@@ -1,0 +1,100 @@
+# THE LAST TOLL  /  THE NEW KEEPER
+# 60 Hz. ticks held mouse_dx mouse_dy. Fresh bridge start.
+# Approach. Look out over the left arcade, turn back to the wax seal.
+56 -
+31 - -4 -1
+19 -
+31 - 4 1
+322 w
+36 -
+18 wj
+135 w
+28 w 8 1
+199 w
+28 w -8 -1
+216 w
+52 e
+22 -
+42 - -11 1
+70 w
+6 wx
+200 w
+55 e
+42 - 11 -1
+# Watch the portcullis rise. Move up to the tower.
+38 -
+244 wd
+162 w 0 0
+31 w 0 -3
+64 w
+31 w 0 3
+46 w
+330 -
+# Seek shelter behind a pier for the first toll.
+116 d
+110 -
+34 d
+80 w
+62 wj
+36 -
+112 wj
+63 -
+6 wx
+112 wj
+89 -
+# Cross the nave as he changes range.
+38 d
+46 -
+37 w
+7 wx
+131 wj
+102 -
+14 -
+8 ax
+62 w
+102 wj
+53 -
+6 wx
+134 wj
+103 -
+# Move out from the second toll, then evade the pair.
+51 s
+52 a
+35 -
+6 wx
+48 w
+6 wx
+88 wj
+58 -
+6 dx
+46 w
+99 wj
+36 -
+7 wx
+113 wj
+60 -
+43 a
+80 -
+23 -
+5 wx
+48 w
+6 wx
+88 wj
+58 -
+6 wx
+106 wj
+49 -
+34 -
+6 wx
+111 wj
+244 -
+# Follow the rope up to its bell. Then walk underneath and take the ring.
+31 - 0 -4
+42 -
+31 - 0 4
+266 w
+44 -
+12 e
+198 -
+12 e
+947 -

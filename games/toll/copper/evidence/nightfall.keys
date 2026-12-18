@@ -1,0 +1,42 @@
+# Optional lighting and attack test. This is separate from the two completed runs.
+# Begin with the ring inputs. After tick 1950 wait at the open gate for 90 s.
+56 -
+31 - -4 -1
+19 -
+31 - 4 1
+322 w
+36 -
+18 wj
+135 w
+28 w 8 1
+199 w
+28 w -8 -1
+216 w
+52 e
+22 -
+42 - -11 1
+70 w
+6 wx
+200 w
+55 e
+42 - 11 -1
+38 -
+244 wd
+60 w 0 0
+5400 -
+102 w 0 0
+31 w 0 -3
+64 w
+31 w 0 3
+46 w
+330 -
+116 d
+110 -
+34 d
+80 w
+62 wj
+36 -
+112 wj
+63 -
+6 wx
+7 wj

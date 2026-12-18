@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "title": "The Last Toll",
+  "extensions": {},
+  "cases": {
+    "ring": {
+      "inputs": "takes/ring.log",
+      "ticks": 7205,
+      "expect": "won",
+      "require": ["checkpoint saved", " phase", " critical", " rope", " dawn", "outcome won 1"],
+      "measure": ["stage", "seals", "sheltevents", "escapes", "bonds", "deaths", "wavehits", "parries"]
+    },
+    "cut": {
+      "inputs": "takes/cut.log",
+      "ticks": 7238,
+      "expect": "won",
+      "require": ["checkpoint saved", " death", " phase", " critical", " snap", " night", "outcome won 2"],
+      "measure": ["stage", "seals", "hits", "escapes", "bonds", "deaths", "wavehits", "parries"]
+    },
+    "rush": {
+      "inputs": "takes/rush.log",
+      "ticks": 4497,
+      "expect": "won",
+      "require": ["checkpoint saved", " phase", " critical", " rope", " dawn", "outcome won 1"],
+      "measure": ["stage", "seals", "hits", "escapes", "bonds", "deaths", "wavehits", "parries"]
+    }
+  }
+}

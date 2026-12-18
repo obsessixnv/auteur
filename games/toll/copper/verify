@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""Replay ordinary controls on the installed game, then check the recorded results."""
+import argparse
+import array
+import math
+import csv
+import hashlib
+import itertools
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import wave
+
+
+ROOT = Path(__file__).resolve().parent
+os.chdir(ROOT)
+EVIDENCE = Path('evidence')
+REPLAY = str(ROOT / 'play')
+
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit('FAIL  ' + message)
+
+
+def digest(path):
+    value = hashlib.sha256()
+    with open(path, 'rb') as src:
+        for chunk in iter(lambda: src.read(1 << 20), b''):
+            value.update(chunk)
+    return value.hexdigest()
+
+
+def read_inputs(path):
+    frames = []
+    for line in path.read_text().splitlines():
+        terms = line.partition('#')[0].split()
+        if not terms:
+            continue
+        duration, keys, *motion = terms
+        dx, dy = list(map(int, motion)) if motion else (0, 0)
+        frames.extend([(frozenset(keys), dx, dy)] * int(duration))
+    return frames
+
+
+def write_inputs(path, frames):
+    with open(path, 'w') as stream:
+        for (keys, dx, dy), batch in itertools.groupby(frames):
+            print(len(list(batch)), ''.join(sorted(keys)), dx, dy, file=stream)
+
+
+def game(*options):
+    result = subprocess.run([REPLAY, *map(str, options)], capture_output=True, text=True)
+    require(result.returncode == 0, 'game failed\n' + result.stderr)
+    return result.stderr
+
+
+def simulate(tmp, tape, *extra):
+    path = tmp / 'session.csv'
+    text = game('--simulate', '--trace', path, '--replay', tape, *extra)
+    with path.open(newline='') as stream:
+        rows = list(csv.DictReader(stream))
+    return rows, text
+
+
+def stages(rows):
+    return [(int(row['tick']), row['stage']) for i, row in enumerate(rows)
+            if i == 0 or row['stage'] != rows[i-1]['stage']]
+
+
+def check_runs(tmp):
+    runs = {}
+    phases = {
+        'ring': [(1, 'crossing'), (2220, 'oath'), (2532, 'duel'),
+                 (5569, 'silence'), (5777, 'rope'), (6250, 'choice'), (6460, 'dawn')],
+        'retry': [(1, 'crossing'), (2155, 'oath'), (2334, 'duel'),
+                  (3678, 'death'), (3851, 'duel')],
+    }
+    phases['cut'] = phases['retry'] + [(6888, 'silence'), (7096, 'rope'),
+                                        (7569, 'choice'), (7779, 'night')]
+    for name, count, hits in [
+        ('ring', 7418, 'melee hits 1  wave hits 1'),
+        ('cut', 8749, 'melee hits 3  wave hits 4'),
+        ('retry', 4160, 'melee hits 2  wave hits 3'),
+    ]:
+        tape = EVIDENCE / (name + '.keys')
+        frames = read_inputs(tape)
+        if name != 'retry':
+            source = EVIDENCE / 'routes' / tape.name
+            require(frames == read_inputs(source), name + ' controls differ from the authored route')
+        else:
+            require(frames == read_inputs(EVIDENCE / 'cut.keys')[:4160], 'retry prefix')
+        rows, summary = simulate(tmp, tape)
+        require(len(rows) == count == len(frames), name + ' duration')
+        require(stages(rows) == phases[name], name + ' stage transitions')
+        require('cover 2' in summary and hits in summary, name + ' damage or cover')
+        if name != 'retry':
+            require(rows[-1]['hp'] == '3' and rows[-1]['bhp'] == '0', name + ' health')
+            require('evaded 12' in summary, name + ' timed dodges')
+            require(int(rows[-1]['age']) >= 835, name + ' ending still in progress')
+        if name != 'ring':
+            require(rows[2333]['held'] == 'k', 'camera skip')
+            require(rows[3677]['hp'] == '0' and rows[3850]['held'] == 'r', 'defeat and retry key')
+            require(rows[3850]['hp'] == '5' and rows[3850]['bhp'] == '36', 'retry health')
+            require(rows[3850]['sun'] == rows[2154]['sun'], 'retry sunset')
+        runs[name] = rows
+        print('PASS  %-7s %4d ticks  %6.2f s  %s' % (name, count, count/60, rows[-1]['stage']))
+    require(runs['cut'][:4160] == runs['retry'], 'retry trace differs from cut prefix')
+
+    # Change only controls. If the sequence were a movie, none of these
+    # changes would affect the playable state.
+    base = read_inputs(EVIDENCE / 'ring.keys')
+    def variation(first, last, key, replace, stop):
+        branch = base[:stop]
+        for i in range(first-1, last):
+            keys, dx, dy = branch[i]
+            if key in keys:
+                changed = (keys - {key}) | set(replace)
+                branch[i] = (changed or frozenset('-'), dx, dy)
+        altered = tmp / 'variation.keys'
+        write_inputs(altered, branch)
+        return simulate(tmp, altered)[0]
+    no_fire = variation(1051, 1280, 'e', '', 2220)
+    require(no_fire[-1]['stage'] == 'crossing' and no_fire[-1]['east'] == '0',
+            'unlit east censer should leave the gate closed')
+    no_cover = variation(2533, 2760, 'd', '', 2760)
+    require(no_cover[2735]['hp'] == '4' and runs['ring'][2735]['hp'] == '5',
+            'leaving the pier should cost one health')
+    no_roll = variation(3048, 3258, 'x', '', 3258)
+    require(no_roll[3199]['hp'] == '3' and runs['ring'][3199]['hp'] == '4',
+            'missing a dodge should cost one health')
+    other_choice = variation(6460, 6470, 'e', 'f', 7418)
+    require(other_choice[:6459] == runs['ring'][:6459] and other_choice[-1]['stage'] == 'night',
+            'changing the last input should change the outcome')
+    print('PASS  altered controls change the gate, wave damage, melee damage and ending')
+
+    for name in ['ring', 'cut']:
+        continuation = EVIDENCE / (name+'-linger.keys')
+        original = read_inputs(EVIDENCE / (name+'.keys'))
+        require(read_inputs(continuation)[:len(original)] == original, name + ' postlude prefix')
+        after, _ = simulate(tmp, continuation)
+        require(after[:len(original)] == runs[name], name + ' change before postlude')
+        require(after[-1]['stage'] == runs[name][-1]['stage'] and
+                float(after[-1]['z']) < float(runs[name][-1]['z'])-7, name + ' postlude walk')
+    print('PASS  walk under player control after both endings')
+
+    # Leave during the oath. Start a new process with the checkpoint and the
+    # suffix of the same ring run beginning at the first playable duel tick.
+    cp = tmp / 'checkpoint'
+    tape = EVIDENCE / 'ring.keys'
+    game('--simulate', '--fresh', '--save', cp, '--frames', 2383, '--replay', tape)
+    require(cp.is_file(), 'missing duel checkpoint')
+    suffix = read_inputs(tape)[2532:]
+    continuation = tmp / 'duel.keys'
+    write_inputs(continuation, suffix)
+    resumed, _ = simulate(tmp, continuation, '--save', cp, '--continue')
+    fields = ['stage', 'hp', 'bhp', 'sun', 'x', 'z', 'bx', 'bz', 'attack', 'ba', 'swing', 'roll']
+    require(len(resumed) == len(suffix) and all(
+        a[field] == b[field] for a, b in zip(resumed, runs['ring'][2532:]) for field in fields
+    ), 'combat or sunset differed after relaunch')
+    suffix[0] = (suffix[0][0] | {'r'}, 0, 0)
+    write_inputs(continuation, suffix)
+    resumed, _ = simulate(tmp, continuation, '--save', cp)
+    require(stages(resumed)[0] == (1, 'duel') and resumed[-1]['stage'] == 'dawn', 'bridge R resume')
+    print('PASS  quit at the oath, restore the duel in a new process, reach dawn again')
+    # A separate, intentionally delayed arrival exercises the night rules.
+    late = read_inputs(tape)
+    late[1950:1950] = [(frozenset('-'), 0, 0)] * 5400
+    late_tape = EVIDENCE / 'nightfall.keys'
+    require(late[:8580] == read_inputs(late_tape), 'nightfall test should only add the wait')
+    rows, _ = simulate(tmp, late_tape)
+    require(rows[7619]['stage'] == 'oath' and float(rows[7619]['sun']) > 104, 'night arrival')
+    require(max(int(r['waves']) for r in rows[7931:8250]) == 3, 'night tower wave and echo')
+    print('PASS  sunset brings a third moving wave into the first encounter')
+
+
+def live_events(tmp):
+    # No physical display, input injection outside this process, or speakers.
+    env = os.environ.copy()
+    env.pop('DISPLAY', None)
+    env.pop('WAYLAND_DISPLAY', None)
+    env.update(SDL_VIDEODRIVER='offscreen', SDL_VIDEO_DRIVER='offscreen',
+               SDL_AUDIODRIVER='dummy', SDL_AUDIO_DRIVER='dummy',
+               SDL_AUDIO_DEVICE_SAMPLE_FRAMES='480')
+    for route in ['ring', 'cut']:
+        source = EVIDENCE / 'routes' / (route + '.keys')
+        recorded = tmp / (route + '-live.keys')
+        actual_csv = tmp / 'live.csv'
+        actual_wav = tmp / 'live.wav'
+        print('Playing the full %s route in real time through SDL...' % route, flush=True)
+        subprocess.run([REPLAY, '--fresh', '--replay', source, '--through-sdl',
+                        '--record', recorded, '--trace', actual_csv, '--wav', actual_wav,
+                        '--save', tmp / 'live-save'], env=env, check=True)
+        require(recorded.read_bytes() == (EVIDENCE / (route + '.keys')).read_bytes(),
+                'recorded controls differ in ' + route)
+        replay_csv = tmp / 'replay.csv'
+        replay_wav = tmp / 'replay.wav'
+        game('--simulate', '--replay', recorded, '--trace', replay_csv, '--wav', replay_wav)
+        require(digest(actual_csv) == digest(replay_csv), route + ' live and replay traces differ')
+        require(digest(actual_wav) == digest(replay_wav), route + ' live and replay PCM differs')
+        print('PASS  ' + route + ' SDL controls, replay state and WAV', flush=True)
+
+
+def check_mix(tmp):
+    for line in (EVIDENCE / 'audio.sha256').read_text().splitlines():
+        expected, file = line.split()
+        name = Path(file).stem
+        dst = tmp / file
+        game('--simulate', '--replay', EVIDENCE / (name+'.keys'), '--wav', dst)
+        with wave.open(str(dst), 'rb') as stream:
+            require(stream.getframerate() == 48000 and stream.getnchannels() == 2, name + ' PCM format')
+            ticks = len(read_inputs(EVIDENCE / (name+'.keys')))
+            require(stream.getnframes() == ticks * 800, name + ' sample count')
+        require(digest(dst) == expected, name + ' PCM hash differs from the release build')
+        print('PASS  ' + name + ' PCM samples and SHA-256')
+
+
+def check_images(tmp):
+    for line in (EVIDENCE / 'frames.txt').read_text().splitlines():
+        route, snaps = line.split()
+        prefix = route + '-'
+        game('--headless', '--replay', EVIDENCE / (route+'.keys'),
+             '--prefix', tmp / prefix, '--snap', snaps)
+        for tick in snaps.split(','):
+            name = prefix + tick + '.png'
+            require(digest(tmp / name) == digest(EVIDENCE / 'screens' / name),
+                    'different PNG for ' + name + ' (check GPU, driver and build)')
+        print('PASS  ' + route + ' final framebuffer PNGs')
+
+
+def check_media():
+    for name, ticks in [('duel', 1440), ('ring', 7418), ('cut', 8749)]:
+        path = EVIDENCE / (name + '.mp4')
+        probe = subprocess.check_output(['ffprobe', '-v', 'error', '-show_streams',
+                                         '-of', 'json', str(path)])
+        streams = {s['codec_type']: s for s in json.loads(probe)['streams']}
+        v, a = streams['video'], streams['audio']
+        require((v['width'], v['height'], v['r_frame_rate']) == (1280,720,'30/1'), name + ' format')
+        require(int(v['nb_frames']) == (ticks+1)//2, name + ' frames')
+        require((int(a['sample_rate']), a['channels']) == (48000, 2), name + ' audio')
+        require(abs(float(a['duration'])-ticks/60) < .024, name + ' audio duration')
+        print('PASS  %-7s %4d frames and %.3f s of stereo audio' %
+              (name, int(v['nb_frames']), float(a['duration'])))
+
+
+def decode(path, at=None, sound=False):
+    command = ['ffmpeg', '-v', 'error', '-nostdin', '-threads', '1', '-filter_threads', '1']
+    if at is not None:
+        command += ['-ss', '%.9f' % at]
+    command += ['-i', str(path)]
+    if sound:
+        command += ['-map', '0:a:0', '-f', 's16le', '-']
+    else:
+        command += ['-an', '-frames:v', '1', '-threads', '1',
+                    '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']
+    return subprocess.check_output(command)
+
+
+def check_sync(tmp):
+    # The MP4 uses lossy encoding. Test decoded picture and sound directly
+    # against the independent screenshots and the raw mix at the same ticks.
+    for movie, route, start, duration, points in [
+        ('duel', 'ring', 2532, 1440, [3450]),
+        ('ring', 'ring', 0, 7418, [0, 3450, 7166]),
+        ('cut', 'cut', 0, 8749, [4190, 7822, 8210]),
+    ]:
+        path = EVIDENCE / (movie+'.mp4')
+        for tick in points:
+            still = EVIDENCE / 'screens' / ('%s-%d.png' % (route, tick))
+            # Seek a fraction of a tick early to avoid rounding up past the frame.
+            video = decode(path, max(0, (tick-start-.2)/60))
+            image = decode(still)
+            require(len(video) == len(image) == 1280*720*3, movie + ' RGB size')
+            mse = sum((x-y)**2 for x, y in zip(image, video)) / len(image)
+            psnr = 10*math.log10(255**2/max(.000001, mse))
+            require(psnr > 26, movie + ' different picture near tick ' + str(tick))
+            print('PASS  %-7s tick %4d  %.2f dB RGB PSNR' % (movie, tick, psnr))
+
+        decoded = array.array('h', decode(path, sound=True))
+        with wave.open(str(tmp / (route+'.wav')), 'rb') as mix:
+            mix.setpos(start*800)
+            original = array.array('h', mix.readframes(duration*800))
+        require(abs(len(decoded) - len(original)) < 4096, movie + ' sample span')
+        # Stereo samples interleaved. An odd stride includes both channels.
+        count = min(len(decoded), len(original))
+        a, b = decoded[:count:113], original[:count:113]
+        norm = math.sqrt(sum(x*x for x in a)*sum(y*y for y in b))
+        similarity = sum(x*y for x,y in zip(a,b)) / max(1, norm)
+        require(similarity > .97, movie + ' audio differs or is out of sync')
+        print('PASS  %-7s PCM and decoded AAC similarity %.5f' % (movie, similarity))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mix', action='store_true', help='rebuild original PCM sample streams')
+    parser.add_argument('--images', action='store_true', help='render stills on the same GPU')
+    parser.add_argument('--media', action='store_true', help='inspect videos using ffprobe')
+    parser.add_argument('--sync', action='store_true', help='compare decoded movies to stills and PCM')
+    parser.add_argument('--full', action='store_true', help='check all recorded media and game results')
+    parser.add_argument('--sdl', action='store_true', help='also repeat the offscreen realtime SDL runs (4m 30s)')
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix='last-toll-') as name:
+        tmp = Path(name)
+        check_runs(tmp)
+        if args.mix or args.sync or args.full:
+            check_mix(tmp)
+        if args.images or args.full:
+            check_images(tmp)
+        if args.media or args.full:
+            check_media()
+        if args.sync or args.full:
+            check_sync(tmp)
+        if args.sdl:
+            live_events(tmp)

@@ -1,0 +1,42 @@
+#!/bin/sh
+# A convenience launcher for the unmodified native Linux bundle.
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+runner="$here/playable/linux/game"
+case "${1:-}" in
+  -h|--help)
+    cat <<'HELP'
+The Last Toll
+  ./play                    Play from the crossing or your local checkpoint
+  ./play --slot second      Use a separate save
+  ./play --demo ring        Watch the ringing route
+  ./play --demo cut         Watch a defeat, retry and cut
+  ./play --demo rush        Watch the fast route
+  ./play --render balanced  Reduce the lighting cost
+  ./play --audio off        Play without audio
+
+Extra engine options go after the slot or demo. P opens help and Esc quits.
+Use ./verify to check the recordings without opening a window.
+HELP
+    exit 0 ;;
+  --verify) exec "$runner" "$@" ;;
+  --slot)
+    case "${2:-}" in
+      ""|*[!A-Za-z0-9_-]*) echo 'Choose a slot name using letters, digits, underscore or hyphen.' >&2; exit 2 ;;
+    esac
+    save="$here/playable/linux/slot-$2.save"
+    shift 2
+    exec "$runner" --pad off --progress "$save" "$@" ;;
+  --demo)
+    case "${2:-}" in
+      ring|cut|rush) name="$2" ;;
+      *) echo 'Choose ring, cut or rush.' >&2; exit 2 ;;
+    esac
+    shift 2
+    rehearsal=$(mktemp -d)
+    trap 'if [ -f "$rehearsal/demo.save" ]; then unlink "$rehearsal/demo.save"; fi; rmdir "$rehearsal"' EXIT
+    ticks=$(tail -n 1 "$here/evidence/controls/$name/hashes" | cut -d ' ' -f1)
+    "$runner" --pad off --inputs "$here/vigil/takes/$name.log" --for "$ticks" --progress "$rehearsal/demo.save" "$@"
+    exit 0 ;;
+  *) exec "$runner" --pad off "$@" ;;
+esac
