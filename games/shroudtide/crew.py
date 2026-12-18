@@ -33,6 +33,9 @@ def shapes(models):
             m=Cast()
             mould(m,*args)
             m.save(models,model(role,name),"Harbour watch "+mould.__name__+" "+name)
+    m=Cast()
+    hook(m,veteran=True)
+    m.save(models,"watch_veteran","Harbour watch pike with twin amber bands")
 
 
 def art(models):
@@ -47,7 +50,8 @@ def place(site,layout):
             for slot in slots:
                 id=200+22*i+slot
                 lit=(1.03,1.08,1.12) if slot in (1,16) else (1.42,1.54,1.86) if slot==17 else None
-                site.body(id,model(role,name),glow=lit,mask=lit is not None)
+                pike=slot==16 and i in layout["veterans"]
+                site.body(id,"watch_veteran" if pike else model(role,name),glow=lit,mask=lit is not None)
                 if slot in (12,15):
                     site.lines.append(f"{id}.capsule_shadow .082 .93 0 -.046 .021 0 -.047 -.172")
         site.values({"present":0,"walk":0,"dir":0,"latch":0,

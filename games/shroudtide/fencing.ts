@@ -188,7 +188,9 @@ function strike(g:Deck) {
       }
     }else if(!covered){
       if(f.mode!==STAGGER&&(heavy||f.mode===WAIT||f.mode===ADVANCE||f.mode===RETREAT)){
-        f.stagger=heavy?33:15;foeAct(f,STAGGER)
+        // A quick cut under the high pike buys time for the third slash.
+        f.stagger=heavy?33:f.guard&&f.guard<=highPike.lower?23:15
+        foeAct(f,STAGGER)
       }
       thrust(g,f,f.hit_yaw,heavy?10:4,radius(role))
     }

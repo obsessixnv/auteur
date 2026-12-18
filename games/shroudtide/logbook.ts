@@ -11,7 +11,7 @@ type Port={
   world:string,
   level:string,name:string,spawn:number[],exit:number[],floors:Slab[],walls:Pier[],fixtures:Fixture[],
   links:{a:number[],b:number[]}[],gates:LockGate[],rests:number[][],
-  tools:[number,number,string,number][],spawnlist:number[][]
+  tools:[number,number,string,number][],spawnlist:number[][],veterans:number[]
 }
 type Row=Record<string,number> & Place
 type Cue={name:string,at:Place,angle:number,amount:number,from:number}

@@ -15,7 +15,19 @@ function surgeReach(d:Row,f:Row){
   const age=f.age-blows[f.stroke].impact
   return age>=8&&age<=44?1+(age-8)*.41:0
 }
-function foeAct(f:Row,mode:number){f.mode=mode;f.age=0}
+function foeAct(f:Row,mode:number){f.mode=mode;f.age=0;f.guard=0;f.retreat=0}
+
+// Once per opening, a brake guard plants his feet and lifts the pike.
+// His facing stays fixed. Only a visible wind-up can draw the counter.
+const highPike={mark:3.72,lift:12,lower:48,span:60,step:16}
+function holdPike(g:Deck,i:number,gap:number){
+  const f=g.enemy[i],d=g.d,k=highPike
+  ++f.guard
+  if(d.action!==CLEAVE||d.age!==8||f.guard-d.age<=k.lift||f.guard>k.lower||
+     !inFront(f,d,.48)||!inFront(d,f,.65))return
+  // Commit to one step. The jab still has to land by its usual rules.
+  if(planAttack(g,i,0,gap))f.retreat=Math.min(1.46,k.mark-gap)
+}
 function wound(g:Deck,i:number,damage:number){
   const d=g.d,f=g.enemy[i]
   if(d.hp===0||d.grace||d.action===FLY||d.film)return
@@ -64,6 +76,10 @@ function swing(g:Deck,i:number,role:number){
   if(until>(k===2?24:role===3?25:14)){
     f.yaw=slew(f.yaw,bearing(f,d),role===3?.057:.077)
     f.tx=d.x;f.ty=d.y;f.tz=d.z
+  }
+  if(f.retreat&&f.age<=highPike.step){
+    const weight=f.age===1||f.age===highPike.step?.5:1
+    thrust(g,f,f.yaw,-60*f.retreat*weight/(highPike.step-1),radius(role))
   }
   if(k===6&&until>0&&until<28)
     thrust(g,f,f.yaw,18.48*curve((28-until)/8),radius(role))
@@ -166,8 +182,14 @@ function watch(g:Deck,i:number){
     return
   }
   if(f.mode===WAIT){foeAct(f,ADVANCE);note(g,"see",f,f.yaw,.75,i);f.wait=17}
+  if(f.guard>0&&f.guard<highPike.span){holdPike(g,i,gap);return}
   const angle=bearing(f,d)
   f.yaw=slew(f.yaw,angle,boss?.053:.129)
+  if(!f.guard&&!f.serial&&!f.wait&&gap<highPike.mark&&sight&&inFront(f,d,.4)&&
+     g.map.veterans.includes(i)&&f.hp===health[role]){
+    f.guard=1
+    return
+  }
   if(!f.wait&&planAttack(g,i,role,gap))return
   const near=role===2?5.4:boss?3.7:1.72
   const distance=gap-near

@@ -5,13 +5,16 @@ from crew_mask import constellation
 from foundry import X,Z,plus
 
 
-def hook(m):
+def hook(m,veteran=False):
     # A bent wrecking pike with a back-facing barb and a broken guard.
     m.pin("oak",(0,0,.266),(0,0,-.898),.032,.024,n=11)
     m.pin("wrought",(0,0,.21),(0,0,.309),.039,.014,n=10)
     m.wrap("linen",(0,0,.139),(0,0,-.372),.034,.006,15,steps=9,n=4)
     for i in (.171,-.282,-.41,-.712,-.839):
         m.torus("brass",(0,0,i),Z,.03,.008,13,6)
+    if veteran:
+        for z in (-.58,-.656):
+            m.pin("coal",(0,0,z),(0,0,z-.045),.032,n=10)
     m.pin("wrought",(0,0,-.79),(0,0,-.988),.04,.046,n=9)
     m.tube("edge",[(0,0,-.926),(0,.003,-1.082),(0,-.013,-1.237),
              (0,-.002,-1.318)],[(.016,.047),(.026,.079),(.015,.048),(.002,.003)],
@@ -20,9 +23,10 @@ def hook(m):
            (0,.183,-.926)],[(.023,.053),(.018,.04),(.013,.029),(.002,.002)],8)
     m.tube("patina",[(0,.015,-.283),(.063,.02,-.209),(.077,.01,-.104),
                (0,.006,-.03)],[.016,.013,.012,.007],7)
+    braid="ochre" if veteran else "indra"
     for i in range(4):
         x=.016*i-.021
-        m.ribbons("indra" if i%2 else "sail",[(x,0,-.771),(x,-.047,-.751),(x+.014,-.122,-.73),
+        m.ribbons(braid if i%2 else "sail",[(x,0,-.771),(x,-.047,-.751),(x+.014,-.122,-.73),
              (x+.023,-.157-i*.03,-.698)],[.013,.018,.012,.0014],Z)
 
 

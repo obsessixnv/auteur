@@ -183,6 +183,8 @@ def fixtures(zone, seats, switches):
         along_x=link["a"][0]!=link["b"][0]
         for side,seat in enumerate(link.values()):
             fit("jib",2*i+side,seat,(2 if along_x else 0)+4*side,2.24,.286,4.32)
+    # The Leadsmen posted at a brake carry the watch's amber-banded pikes.
+    zone["veterans"]=[i for i,(role,x,z,brake) in enumerate(zone["spawnlist"]) if role==0 and brake]
     zone["fixtures"]=items
     return zone
 

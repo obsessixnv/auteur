@@ -14,8 +14,9 @@ function watchBoot(g:Deck,i:number,f:Row,s:number,width:number,lead:number,
     x=goal.x;z=goal.z;yaw=f.yaw;left=0
   }else if(!left&&(err>.143||high>.4)){
     const partner=w.value("watch"+i+"_"+(s===-1?"right_":"left_")+"time")
-    const next=Math.sin(f.pace*4.43)*s>.02
-    if(err>.404||high>.97||(!partner&&(next||speed<.73))){
+    // In a backstep the leading boot must leave first to keep its knee bent.
+    const next=f.retreat&&f.age<=highPike.step?s<0:Math.sin(f.pace*4.43)*s>.02
+    if(err>(f.retreat?.276:.404)||high>.97||(!partner&&(next||speed<.73))){
       steps=speed>3.64?9:speed>1.8?12:15
       left=steps
     }
@@ -65,6 +66,16 @@ function crewPose(g:Deck,i:number){
   const rest=Math.sin(g.d.clock*.047+i*2.37)
   const hit=blows[c].impact
   const attack=f.mode===ATTACK
+  const veteran=g.map.veterans.includes(i)
+  let raised=0
+  if(veteran){
+    const latch="watch"+i+"_latch",last=w.value(latch),p=highPike
+    const lift=f.retreat?1-curve(age/(hit-14)):
+      curve(f.guard/p.lift)*(1-curve((f.guard-p.lower)/(p.span-p.lower)))
+    // Let the pike fall over several frames if a blow interrupts the hold.
+    raised=Math.max(lift,last-.125)
+    if(raised!==last)w.set(latch,raised)
+  }
   const prep=attack?curve(age/(hit-14))*(1-curve((age-hit+15)/14)):0
   const drive=attack?curve((age-hit+13)/13)*(1-curve((age-hit-3)/(c===0?19:31))):0
   const aim=attack?curve(age/32)*(1-curve((age-hit-9)/20)):0
@@ -117,7 +128,9 @@ function crewPose(g:Deck,i:number){
     if(s>0&&thin){
       x+=.147*prep-.18*drive;y+=.213*prep+.139*drive
       z+=.209-.342*prep+.452*drive
-      prone=ori(yaw-.37*(1-drive)-.28*prep,-.43*(1-drive)+.686*prep-.037*drive)
+      y+=.28*raised;z-=.12*raised
+      prone=ori(yaw-.37*(1-drive)-.28*prep+.26*raised,
+          -.43*(1-drive)+.686*prep-.037*drive+1.62*raised)
     }else if(s>0&&armored){
       x+=.121+.103*prep-.315*drive;y+=.118+.712*prep+.114*drive
       z+=.122-.154*prep+.56*drive
@@ -156,6 +169,12 @@ function crewPose(g:Deck,i:number){
         prone=ori(yaw+wrapAngle(sight.yaw-yaw)*aim,-.67*(1-aim)+sight.pitch*aim+.38*recoil)
       }
       if(dead)prone=ori(yaw-.322-.95*fall,-.217*(1-fall),.4*fall)
+      if(dead&&veteran&&present&&age<9){
+        // Roll from the actual pike angle if killed during the lift or jab.
+        const q=w.body(id+16)!.rotation
+        const n=(q.x*prone.x+q.y*prone.y+q.z*prone.z+q.w*prone.w<0?-1:1)*(9-age)
+        prone=rotation(prone.x+n*q.x,prone.y+n*q.y,prone.z+n*q.z,prone.w+n*q.w)
+      }
       part(9,hand,prone)
       part(16,hand,prone)
       tip=local(hand,prone,0,rifle?.077:armored?.083:0,-(rifle?1.197:armored?1.697:1.318))
