@@ -114,6 +114,50 @@ class VisualBudget(unittest.TestCase):
             with self.assertRaises(ValueError):
                 observations.validate(dict(report,move_limit=invalid))
 
+    def test_journey_records_a_full_half_hour_with_a_checked_duration(self):
+        from .journey import LIMIT, states
+        from .recording import parse_recording
+        args = cli.parser().parse_args(["player-mcp",str(self.game),str(self.out),
+                                        "--journey","--moves","1800","--ticks","108000"])
+        def play(path,p):
+            self.connect(p)
+            for _ in range(1800):
+                reply = p.call("wait",dict(ticks=60))
+            self.assertIn("0 moves remaining",reply[0]["text"])
+            p.call("finish",{})
+        with patch.object(cli,"serve",play):
+            cli.execute(args)
+        report = read(self.out/"report.json")
+        self.assertIs(report["journey"],True)
+        self.assertEqual((report["move_limit"],report["states"]),(1800,108001))
+        observations.validate(report)
+        take = self.out/"take.log"
+        self.assertEqual(report["inputs"],digest(take))
+        self.assertEqual(report["hashes"],digest(self.out/"hashes"))
+        ticks,data = parse_recording(take.read_bytes(),limit=LIMIT)
+        self.assertEqual(ticks,108000)
+        self.assertEqual(data,take.read_bytes())
+        with (self.out/"hashes").open("rb") as stream:
+            self.assertEqual(sum(1 for _ in states(stream,ticks,"recorded")),ticks+1)
+        with self.assertRaisesRegex(ValueError,"verify-journey"):
+            import_playtest(Project(self.game,engine=self.root/"engine"),
+                            self.out,self.root/"overlong","long","won")
+        self.assertFalse((self.root/"overlong").exists())
+
+    def test_journey_is_opt_in_and_does_not_extend_sound_or_trace_limits(self):
+        def launch(ticks=216000,**options):
+            return Player(self.game,self.out,ticks,journey=True,**options)
+        self.assertEqual(launch().move_limit,120)
+        self.assertEqual(launch(moves=1800).limit,216000)
+        for kwargs in [dict(ticks=216001),dict(ticks=0),dict(moves=1801),
+                       dict(ticks=36000,audio=True),dict(watch="score")]:
+            with self.assertRaises(ValueError):
+                launch(**kwargs)
+        with self.assertRaises(ValueError):
+            Player(self.game,self.out,36001)
+        with self.assertRaises(ValueError):
+            observations.validate(dict(actions=[],journey=1))
+
     def test_bounds_and_state_only(self):
         def launch(ticks=36000,**options):
             return Player(self.game,self.out,ticks,**options)

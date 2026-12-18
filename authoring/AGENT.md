@@ -688,7 +688,18 @@ Give a separate client access only to `./game player-mcp ../attempt --ticks 2400
 
 The participant can call `wait` with `{"ticks":60}` to see the first second, then `click` with pixel coordinates and a duration like `{"x":366,"y":400,"ticks":60}`. A click includes hover, press and release. The picture is 960×540 with its origin at the top left. The clock stops between requests. Wait 1–600 ticks or click for 3–600. The default session is silent. Use `finish` to verify the recording before disconnecting. Only a successful verification publishes files. Leaving early discards the attempt.
 
-The default is 120 picture replies. For a longer session, try `./game player-mcp ../voyage --mouse --ticks 24000 --moves 400`. Choose 1–600 pictures and allow space for the PNG files. A handoff needs at least two pictures because `observe` uses the first. Invalid requests and `finish` use none. The tick limit still applies from the opening, up to 36,000 ticks without audio. Omit `--moves` with `--watch`.
+The default is 120 picture replies. For a longer session, try `./game player-mcp ../voyage --mouse --ticks 24000 --moves 400`. Choose 1–600 pictures and allow space for the PNG files. A handoff needs at least two pictures because `observe` uses the first. Invalid requests and `finish` use none. A standard visit can run for up to 36,000 ticks from the opening without audio. Omit `--moves` with `--watch`.
+
+For a full campaign, use `./game player-mcp ../expedition --journey --mouse --ticks 108000 --moves 1800`. That allows 30 minutes at 60 Hz with about one picture per second. The clock stops while the agent thinks. Allow disk space for both the temporary recording and its published copy. Hundreds of full-size PNGs can take gigabytes. The agent can finish early.
+
+With `--journey` the limits are 216,000 ticks and 1,800 picture replies. Specify both budgets explicitly for a long visit. Audio still stops at 35,999 ticks, and `--watch` uses the standard session. After `finish`, take the verified inputs and hashes straight to a trusted build. Substitute the expected result for your game.
+
+```sh
+./game verify-journey ../release/linux/game ../expedition/take.log \
+  --hashes ../expedition/hashes --expect won --jobs 2
+```
+
+Use `journey-reel` to watch selected moments with sound. Choose ranges within the recorded duration. The editable regression case format still accepts up to 36,000 ticks.
 
 Add `--keyboard` to the launcher to enable the project's shared keyboard. The player can `tap` with `{"keys":["s"],"ticks":60}` to choose a card once, or `hold` with `{"keys":["w","e","up","enter"],"ticks":12}` to move both players. Hold supplies the complete key set for 1–600 ticks. Repeating a hold keeps the same keys down. Tap takes 3–600 ticks and supplies a fresh press on the second tick. A wait or click releases all keys. The participant gets standard keyboard names without the game's bindings.
 

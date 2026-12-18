@@ -12,6 +12,8 @@ import wave
 
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
 from .observations import DEFAULT_MOVES, attach, validate, visual_budget
+from .journey import LIMIT as JOURNEY_TICKS, states as journey_states
+from .recording import parse_recording, recording_file
 from .soundcheck import BLOCK, RATE
 from .takeover import require_binding
 from .trace import actions, fingerprint
@@ -146,7 +148,7 @@ def handoff_case(game,case,at,limit):
 
 class Player:
     def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False,
-                 pause_at_exit=False, watch=None, mouse=False, moves=None):
+                 pause_at_exit=False, watch=None, mouse=False, moves=None, journey=False):
         self.player = player
         self.keyboard = keyboard or mouse or player is not None
         self.audio = audio
@@ -155,7 +157,11 @@ class Player:
         self.keys = telemetry.selection(watch) if watch is not None else []
         self.tools = catalog(self.keyboard,case is not None,player,audio,pause_at_exit,watch,mouse)
         self.game = Project(path)
-        require(1<=ticks<=LIMIT,f"Use a budget between 1 and {LIMIT} ticks")
+        require(type(journey) is bool and (not journey or watch is None),
+                "Use --journey with pictures, without --watch")
+        self.journey = journey
+        ceiling = JOURNEY_TICKS if journey else LIMIT
+        require(type(ticks) is int and 1<=ticks<=ceiling,f"Use a budget between 1 and {ceiling} ticks")
         require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(self.game.root),
                 "Choose a new directory outside the project")
         self.out, self.limit = out,ticks
@@ -174,7 +180,7 @@ class Player:
         self.case, self.first = case, at or 0
         require(moves is None or watch is None,"Use --moves only for visual play without --watch")
         self.move_limit = self.limit-self.first+1 if watch else visual_budget(
-            DEFAULT_MOVES if moves is None else moves,case is not None)
+            DEFAULT_MOVES if moves is None else moves,case is not None,journey)
         self.now = self.first
         self.closed = False
         self.session = ExitStack()
@@ -248,6 +254,18 @@ class Player:
         require(self.process.wait(timeout=30)==0, "Player did not close cleanly")
         take = self.work/"take.log"
         hashes = self.work/"hashes"
+        if self.journey:
+            # The native player writes raw changes. Give the copy that we
+            # replay, digest and publish the window's recorded duration.
+            header = f"# played with Auteur: {self.now} ticks\n".encode()
+            _, controls = parse_recording(header+recording_file(take),limit=JOURNEY_TICKS)
+            take.write_bytes(controls)
+            recording_file(take)
+            # Match the window verifier's exact per-tick format before
+            # investing in a replay of up to an hour.
+            with hashes.open("rb") as stream:
+                for _ in journey_states(stream,self.now,"recorded"):
+                    pass
         rows = hashes.read_text().splitlines()
         require(len(rows)==self.now+1 and all(line.split()[0]==str(i) for i,line in enumerate(rows)),
                 "Incomplete player trace")
@@ -257,8 +275,9 @@ class Player:
         if self.watch:
             trace = self.work.parent/"trace"
             extra += ["--trace",trace,"--details","full"]
+        timeout = REPLAY_TIMEOUT + self.now/60 if self.journey else REPLAY_TIMEOUT
         result = self.copy.run("run",["--inputs",take,"--ticks",str(self.now),"--hashes",check,*extra],
-                               capture_output=True,text=True,timeout=REPLAY_TIMEOUT)
+                               capture_output=True,text=True,timeout=timeout)
         require(check.read_text().splitlines()==rows,"Player and independent replay disagree")
         require(inventory(self.game.root)==self.files==inventory(self.copy.root) and
                 self.engine==digest(self.game.engine),"Source or engine changed")
@@ -271,6 +290,8 @@ class Player:
             from .evidence import events
             verify_pauses(self.actions,events(result.stdout),self.first)
             report["pause_at_exit"] = True
+        if self.journey:
+            report["journey"] = True
         if self.case is not None:
             report["handoff"] = dict(case=self.case,picture=self.first,inputs=digest(self.original))
             if self.player is not None:
@@ -411,9 +432,11 @@ def import_playtest(game, recording, out, case, expect, after=0):
     metadata = read(recording/"report.json")
     require(metadata["source"]==fingerprint(files) and metadata["engine"]==engine,
             "Recording belongs to another project revision or engine")
-    require("instrumented" not in metadata or "move_limit" not in metadata,
+    require("instrumented" not in metadata or not {"move_limit","journey"}.intersection(metadata),
             "Unexpected visual budget in an instrumented recording")
     ticks = metadata["ticks"]
+    if metadata.get("journey") and type(ticks) is int and ticks>LIMIT:
+        raise ValueError("This playthrough exceeds 36,000 ticks. Use verify-journey or journey-reel with take.log and hashes.")
     require(type(ticks) is int and ticks>0 and 0<=after<=600 and ticks+after<=LIMIT,
             "Use 0–600 additional ticks within a 36,000-tick recording")
     require(not metadata.get("audio") or ticks+after<LIMIT,"Audio replay exceeds 36,000 pictures")
@@ -491,6 +514,8 @@ def import_playtest(game, recording, out, case, expect, after=0):
                       expect=expect,result=result,passed=result["passed"])
         if "handoff" in metadata:
             report["handoff"] = metadata["handoff"]
+        if "journey" in metadata:
+            report["journey"] = metadata["journey"]
         if instrumented:
             report["instrumented"] = metadata["instrumented"]
         elif "move_limit" in metadata:

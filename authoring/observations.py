@@ -8,16 +8,20 @@ from .project import digest, read, require, write_json
 
 DEFAULT_MOVES = 120
 MAX_MOVES = 600
+JOURNEY_MOVES = 1800
 
 
-def visual_budget(moves, handoff):
-    require(type(moves) is int and 1<=moves<=MAX_MOVES,f"Use --moves from 1 to {MAX_MOVES}")
+def visual_budget(moves, handoff, journey=False):
+    require(type(journey) is bool,"Invalid journey mode")
+    ceiling = JOURNEY_MOVES if journey else MAX_MOVES
+    require(type(moves) is int and 1<=moves<=ceiling,f"Use --moves from 1 to {ceiling}")
     require(not handoff or moves>=2,"A handoff needs at least two moves including observe")
     return moves
 
 
 def validate(record):
-    limit = visual_budget(record.get("move_limit",DEFAULT_MOVES),"handoff" in record)
+    limit = visual_budget(record.get("move_limit",DEFAULT_MOVES),"handoff" in record,
+                          record.get("journey",False))
     steps = record["actions"]
     require(isinstance(steps,list) and 1<=len(steps)<=limit,"Invalid observation count")
     start = record.get("handoff",{}).get("picture",0)
@@ -62,7 +66,7 @@ def attach(dest,case,spec,folder,record):
     target = dest/relative
     require(not target.exists(),"Observation file already exists")
     data = {k:record[k] for k in ("engine","source","inputs","hashes","ticks","handoff",
-                                        "audio","pause_at_exit","move_limit") if k in record}
+                                        "audio","pause_at_exit","move_limit","journey") if k in record}
     data["actions"] = [{k:step[k] for k in ("action","ticks","picture","png","wav","requested") if k in step}
                        for step in record["actions"]]
     write_json(target,data)
