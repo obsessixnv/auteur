@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from authoring.impact_check import segment_distance
-from authoring.project import ENGINE
+from authoring.project import ENGINE, Project
 
 SOURCE = Path(__file__).with_name("motion.ts").read_text()
 
@@ -82,7 +82,7 @@ class Contacts(unittest.TestCase):
             for name in ("first", "again"):
                 run = subprocess.run([ENGINE, "run", folder/"scene.world", "--rules", rules,
                                       "--ticks", "12", "--hashes", folder/name],
-                                     text=True, capture_output=True, timeout=30)
+                                     env=Project.environment(), text=True, capture_output=True, timeout=30)
                 self.assertEqual(run.returncode, 0, run.stderr)
             hashes = (folder/"first").read_text()
             self.assertEqual(len(hashes.splitlines()), 13)

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from authoring.impact_check import place, segment_distance
 from authoring.combat.test_humanoid import angle, moved
-from authoring.project import ENGINE, require
+from authoring.project import ENGINE, Project, require
 from authoring.sightline import project
 from scenes.combat import make
 
@@ -22,7 +22,8 @@ EXPECTED = [(96, "block", 1, 0), (180, "parry", 1, 0), (294, "hit", 1, 47),
 
 def execute(root, *args, name):
     command = [str(x) for x in args]
-    result = subprocess.run(command, cwd=root, text=True, capture_output=True, timeout=90)
+    result = subprocess.run(command, cwd=root, env=Project.environment(),
+                            text=True, capture_output=True, timeout=90)
     (root/(name+".txt")).write_text(result.stdout + result.stderr)
     require(not result.returncode, " ".join(command) + "\n" + result.stderr[-2048:])
 

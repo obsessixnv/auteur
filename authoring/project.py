@@ -264,7 +264,9 @@ class Project:
     @staticmethod
     def environment():
         env = os.environ.copy()
-        compiler = next((ROOT/"node_modules/@typescript").glob("*/lib/tsc"),None)
+        name = "tsc.exe" if os.name == "nt" else "tsc"
+        compiler = next((p for p in sorted((ROOT/"node_modules/@typescript").glob(f"*/lib/{name}"))
+                         if p.is_file()), None)
         if compiler:
             env.setdefault("ENG_TSC",str(compiler))
         return env
