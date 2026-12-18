@@ -53,6 +53,21 @@ fn the_ends_follow_different_bodies_and_the_middle_blends_both() {
         let a = frame(&w, &original);
         let b = frame(&w, &next);
         let offsets = [168, 256, 344].map(|x| centre(&a, x) - centre(&b, x));
+        // The offline geometry pass must track the actual rendered strip,
+        // including the sloped section between independently posed ends.
+        let grid = render::survey::Grid::new(size, 1).unwrap();
+        for (frame, poses) in [(&a, &original), (&b, &next)] {
+            let map =
+                render::survey::measure(&w, &w.scene, poses, &view, grid, &[vec![[10, 10]]], mode)
+                    .unwrap();
+            for x in [168, 256, 344] {
+                let column: Vec<_> = (0..size.height)
+                    .filter(|&y| map.samples[(y * size.width + x) as usize].projected == 1)
+                    .collect();
+                let estimated = column.iter().sum::<u32>() as f32 / column.len() as f32;
+                assert!((estimated - centre(frame, x)).abs() < 2., "{mode:?} at {x}");
+            }
+        }
         println!("{mode:?} shifts in pixels {offsets:?}");
         for (shift, expected) in offsets.into_iter().zip([9., 44., 79.]) {
             assert!((shift - expected).abs() < 2.);

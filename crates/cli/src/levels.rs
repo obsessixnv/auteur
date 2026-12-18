@@ -11,7 +11,7 @@ mod tests;
 pub(crate) mod trials;
 pub(crate) use manifest::Manifest;
 pub(crate) use player::player;
-pub(crate) use present::present;
+pub(crate) use present::{pictures, present};
 
 use crate::{
     Args, Session,

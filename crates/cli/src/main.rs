@@ -9,6 +9,7 @@ mod look;
 mod profile;
 mod raycast;
 mod story;
+mod survey;
 
 use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
 use script::RuleDir;
@@ -41,6 +42,9 @@ usage:
   eng look <film> --out <dir> [--against <folder>] [--review <assessment>]
   eng rebuild <file.recipe>
   eng geometry <game.world> --out <new-file> [--meshes on|off]
+  eng survey <game.world> --pictures T,... --out <new-dir> [--subjects 10:19,40/50]
+      [--step 3] [--size WxH] [--render geometry|pbr|balanced|judge|rays]
+      [--levels <file> | --view ID] [--rules <dir>] [--inputs <log>]
   eng raycast <scene> --origin P --target P [--from T] [--ignore ID,ID]
       [--inputs <log>] [--rules <dir>] [--levels <file>]
       P is camera, look, x,y,z, body:ID or body:ID@x,y,z for a local offset in metres.
@@ -538,6 +542,7 @@ fn main_inner() -> Result<()> {
     match cmd.as_str() {
         "build" => build::game(&args),
         "geometry" => geometry::export(&args),
+        "survey" => survey::run(&args),
         "raycast" => raycast::run(&args),
         "framing" => framing::run(&args),
         "trials" => levels::trials::run(&args),

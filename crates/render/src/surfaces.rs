@@ -37,6 +37,14 @@ impl From<Shape> for Geometry {
     }
 }
 
+pub(super) fn primitive(shape: Shape) -> Mesh {
+    match shape {
+        Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
+        Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
+        Shape::Capsule { radius, length } => Capsule3d::new(radius, length).into(),
+    }
+}
+
 // Only rigid surfaces come through this batch. Ray tracing reads the
 // CPU geometry and the level-of-detail report reads both index buffers.
 fn rigid_mesh(model: &Model, mode: Option<&style::RenderMode>) -> Mesh {
@@ -609,11 +617,7 @@ impl Batch {
                 let mesh: Mesh = if let Some(model) = model {
                     rigid_mesh(model, world.get_resource::<style::RenderMode>())
                 } else {
-                    match drawn.shape {
-                        Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
-                        Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
-                        Shape::Capsule { radius, length } => Capsule3d::new(radius, length).into(),
-                    }
+                    primitive(drawn.shape)
                 };
                 world.resource_mut::<Assets<Mesh>>().add(mesh)
             })

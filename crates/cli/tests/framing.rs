@@ -292,3 +292,65 @@ fn level_exit_replaces_the_geometry_at_the_first_new_picture() {
         assert!(expected.lines().any(|e| e == format!("{tick} {}", row[1])));
     }
 }
+
+#[test]
+fn survey_pairs_the_camera_and_projected_owner_table_with_every_replay_state() {
+    let f = Fixture::new("surfaces");
+    f.execute("run", &["--ticks", "7", "--hashes", "ref"], true);
+    let common = [
+        "--pictures",
+        "0,3,7",
+        "--size",
+        "160x90",
+        "--step",
+        "3",
+        "--subjects",
+        "1,2/2",
+        "--out",
+        "survey",
+    ];
+    f.execute("survey", &common, true);
+    assert_eq!(
+        fs::read(f.0.join("ref")).unwrap(),
+        fs::read(f.0.join("survey/states.log")).unwrap()
+    );
+    for tick in [0_u64, 3, 7] {
+        let bytes = fs::read(f.0.join(format!("survey/tick_{tick:06}.survey"))).unwrap();
+        assert_eq!(&bytes[..8], b"AUTVIS01");
+        let u = |i: usize| u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap());
+        assert_eq!([u(8), u(12), u(16), u(20), u(24)], [160, 90, 3, 54, 30]);
+        assert_eq!([u(28), u(32), u(36)], [2, 2, 0]);
+        assert_eq!(u64::from_le_bytes(bytes[40..48].try_into().unwrap()), tick);
+        assert!(bytes.windows(14).any(|s| s == b"art/gable.gltf"));
+        let start = bytes.len() - 54 * 30 * 32;
+        let mut visible = 0;
+        for i in (start..bytes.len()).step_by(32) {
+            if u(i) == 2 {
+                visible += 1;
+                assert_eq!(u(i + 4), 3);
+            }
+            assert_eq!(u(i + 28), 0);
+        }
+        assert!(visible > 100);
+    }
+    f.execute("survey", &common, false);
+    for opts in [
+        ["--step", "2"],
+        ["--step", "16"],
+        ["--subjects", "15:4"],
+        ["--subjects", "1/"],
+        ["--view", "72"],
+        ["--size", "8192x8192"],
+        ["--render", "movie"],
+    ] {
+        f.execute(
+            "survey",
+            &["--pictures", "0", "--out", "bad", opts[0], opts[1]],
+            false,
+        );
+        assert!(!f.0.join("bad").exists());
+    }
+    for list in ["0,1,1", "7,4", "216001", "0,1,2,3,4,5,6"] {
+        f.execute("survey", &["--pictures", list, "--out", "bad"], false);
+    }
+}

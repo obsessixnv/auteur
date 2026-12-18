@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- The [camera survey](../decisions/0240-camera-survey.md) records the first opaque surface and all projected subjects at each sample. It located both ends and the centre of a moving ribbon across two poses. Keeper retained all five control PNGs and 18,621 states.
+
 - [Baked occlusion](../decisions/0236-baked-occlusion.md) shades small recesses while retaining the original response to direct light. The unchanged Keeper recording retained 18,621 states and five matched PBR frames. The [high-detail programme](../action-engine.md) tracks the new engine target.
 
 - [Launch timing](../decisions/0235-launch-timing.md) measures the journey from engine startup to the first submission after graphics preparation. The same Drowned Noon package took 11.44 seconds on an empty private shader cache and 4.34 seconds on the next launch. Both runs reached the same tick-180 state. Use `--pacing summary` on a standalone build to see the active driver and the four costs.

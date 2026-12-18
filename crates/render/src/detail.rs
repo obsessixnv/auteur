@@ -35,29 +35,53 @@ struct Pair {
 
 impl Pair {
     fn choose(&self, camera: &Transform, body: &Transform, focal: f32, near: f32) -> &Handle<Mesh> {
-        if focal <= 0. {
-            return &self.original;
-        }
-        let inverse = camera.rotation.inverse();
-        let rotation = inverse * body.rotation;
-        let delta = inverse * (body.translation - camera.translation);
-        let mut min = Vec2::splat(f32::INFINITY);
-        let mut max = -min;
-        for &point in &self.bounds {
-            let v = delta + rotation * (point * body.scale);
-            if -v.z <= near {
-                return &self.original;
-            }
-            let projected = v.truncate() * (focal / -v.z);
-            min = min.min(projected);
-            max = max.max(projected);
-        }
-        if (max - min).max_element() < self.pixels as f32 {
+        if use_reduced(&self.bounds, self.pixels, camera, body, focal, near) {
             &self.reduced
         } else {
             &self.original
         }
     }
+}
+
+pub(super) fn corners(model: &Model) -> [Vec3; 8] {
+    let (lo, hi) = model.bounds();
+    std::array::from_fn(|i| {
+        Vec3::from_array(std::array::from_fn(|axis| {
+            if i & (1 << axis) == 0 {
+                lo[axis]
+            } else {
+                hi[axis]
+            }
+        }))
+    })
+}
+
+pub(super) fn use_reduced(
+    bounds: &[Vec3; 8],
+    pixels: u32,
+    camera: &Transform,
+    body: &Transform,
+    focal: f32,
+    near: f32,
+) -> bool {
+    if focal <= 0. {
+        return false;
+    }
+    let inverse = camera.rotation.inverse();
+    let rotation = inverse * body.rotation;
+    let delta = inverse * (body.translation - camera.translation);
+    let mut min = Vec2::splat(f32::INFINITY);
+    let mut max = -min;
+    for &point in bounds {
+        let v = delta + rotation * (point * body.scale);
+        if -v.z <= near {
+            return false;
+        }
+        let projected = v.truncate() * (focal / -v.z);
+        min = min.min(projected);
+        max = max.max(projected);
+    }
+    (max - min).max_element() < pixels as f32
 }
 
 #[derive(Default)]
@@ -82,16 +106,7 @@ impl Layer {
             .unwrap_or_else(|| {
                 let mesh = model_mesh(&detail.reduced);
                 let reduced = world.resource_mut::<Assets<Mesh>>().add(mesh);
-                let (lo, hi) = model.bounds();
-                let bounds = std::array::from_fn(|i| {
-                    Vec3::from_array(std::array::from_fn(|axis| {
-                        if i & (1 << axis) == 0 {
-                            lo[axis]
-                        } else {
-                            hi[axis]
-                        }
-                    }))
-                });
+                let bounds = corners(model);
                 Pair {
                     original,
                     reduced,

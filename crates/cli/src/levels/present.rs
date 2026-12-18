@@ -24,7 +24,7 @@ fn muted(bank: &Sounds, name: &str) -> Result<Sounds> {
     Ok(copy)
 }
 
-fn pictures(list: &str) -> Result<Vec<u64>> {
+pub(crate) fn pictures(list: &str) -> Result<Vec<u64>> {
     let mut ticks = Vec::new();
     for field in list.split(',') {
         let Some(tick) = field

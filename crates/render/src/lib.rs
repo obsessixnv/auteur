@@ -167,6 +167,7 @@ mod film;
 pub mod framing;
 mod letters;
 mod mount;
+pub mod survey;
 pub use mount::{PartPose, mount_pose, part_pose};
 mod play;
 mod probe;

@@ -29,7 +29,7 @@ struct Pattern {
 // Earlier hiker worlds used several different hip spacings. Shift the
 // rest vertices once, blending the offset with the same weights that
 // will animate them. Every UV split of a seam stays together.
-fn bound_mesh(rig: &Rig, hips: [f32; 2]) -> Mesh {
+pub(super) fn bound_mesh(rig: &Rig, hips: [f32; 2]) -> Mesh {
     let mut mesh = model_mesh(&rig.mesh);
     let [left, right] = [hips[0] - rig.offsets[3][0], hips[1] - rig.offsets[8][0]];
     if left != 0. || right != 0. {
