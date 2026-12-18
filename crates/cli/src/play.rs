@@ -347,6 +347,7 @@ fn shown(
         models: world.models.clone(),
         skins: world.skins.clone(),
         rigs: world.rigs.clone(),
+        deforms: world.deforms.clone(),
         sounds: Vec::new(),
         pcm: Vec::new(),
         title,

@@ -90,7 +90,9 @@ Use `./game source sound:gong` to see the actual source for a symbol, including 
 ./game studio ../replay.html --case duo --at 330 --radius 60
 ```
 
-The first command returns the measured pose, authored record when present, touching body IDs, camera, replay hash, control names and sound cues. An all-digit query selects an exact body ID. Other queries search model, shape, skin and kind. Project MCP exposes `moment` with integer `at` and string `query`. Use `trace` to locate the picture first.
+The first command returns the measured pose, authored record when present, touching body IDs, camera, replay hash, control names and sound cues. An all-digit query selects an exact body ID. Other queries search model, shape, skin, deforming mesh and kind. Project MCP exposes `moment` with integer `at` and string `query`. Use `trace` to locate the picture first.
+
+For `10.deform ribbon.gltf 11`, body 10 owns the drawing. Slots 0 and 1 of the glTF skin follow the recorded world poses of bodies 10 and 11. Use 2–64 distinct bodies. Check the actual mesh in a film. A body pose alone only locates a pivot.
 
 The second opens the same observation in a standalone read-only 3D replay. Scrub or step back one picture at a time. Drag to orbit and click Follow camera to return to the recorded lens in a 16∶9 frame. Radius is 0–120 pictures per side, limited to a single visit to one level. The inspector compares the recorded coordinates with the original field. Both commands replay and check against the ordinary trace. They include rule-driven poses of static objects. Cue names identify onsets. Use a film for the soundtrack, player interface and final rendering.
 

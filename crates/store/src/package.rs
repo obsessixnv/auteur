@@ -334,6 +334,7 @@ fn load(path: &Path, campaign: Option<&mut Campaign>) -> Result<(crate::World, V
         .chain(world.lighting.decal_sheet.iter().map(|a| &a.file))
         .chain(world.lighting.mounts.values().map(|m| &m.model.file))
         .chain(world.models.values().map(|m| &m.file))
+        .chain(world.deforms.values().map(|b| &b.asset.mesh.file))
         .chain(world.rigs.values().map(|r| &r.mesh.file));
     for name in sources {
         if name.contains('\\') {

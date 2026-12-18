@@ -46,6 +46,7 @@ pub struct Looks<'a> {
     models: Option<&'a Models>,
     skins: Option<&'a store::skin::Skins>,
     rigs: Option<&'a store::skin::Rigs>,
+    deforms: Option<&'a store::skin::Deforms>,
 }
 
 impl<'a> Looks<'a> {
@@ -106,6 +107,7 @@ impl<'a> From<&'a Colours> for Looks<'a> {
             models: None,
             skins: None,
             rigs: None,
+            deforms: None,
         }
     }
 }
@@ -122,6 +124,7 @@ impl<'a> From<&'a store::World> for Looks<'a> {
             models: Some(&w.models),
             skins: Some(&w.skins),
             rigs: Some(&w.rigs),
+            deforms: Some(&w.deforms),
         }
     }
 }
@@ -155,6 +158,7 @@ struct Drawn {
 
 mod assembly;
 mod controls;
+mod deform;
 mod detail;
 pub use detail::ModelLevel;
 mod dialogue;
@@ -302,6 +306,7 @@ pub(crate) struct Stage {
     ink: Handle<StandardMaterial>,
     controls: controls::Layer,
     skins: skin::Layer,
+    deforms: deform::Layer,
     mounts: mount::Layer,
     detail: detail::Layer,
     effects: effects::Layer,
@@ -671,6 +676,7 @@ impl Stage {
             ink,
             controls: controls::Layer::new(world, target),
             skins: skin::Layer::default(),
+            deforms: deform::Layer::default(),
             mounts: mount::Layer::default(),
             detail: detail::Layer::default(),
             effects: effects::Layer::default(),
@@ -738,9 +744,17 @@ impl Stage {
             looks.tick.unwrap_or_default(),
             soft.then_some(eye),
         );
-        let covered = self.skins.draw(world, bodies, &looks);
+        let mut covered = self.skins.draw(world, bodies, &looks);
         let mut seen = Vec::with_capacity(scene.bodies.len());
         let mut batch = self.images.batch();
+        self.deforms.draw(
+            world,
+            bodies,
+            &looks,
+            self.lights.reflections,
+            &mut batch,
+            &mut covered,
+        );
         for (body, state) in scene.bodies.iter().zip(bodies) {
             assert_eq!(body.id, state.id, "bodies are in stable-ID order");
             if covered.contains(&body.id) {

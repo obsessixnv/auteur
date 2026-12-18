@@ -826,6 +826,23 @@ value.roll 0
         report = json.loads(self.run_cli("assets","--query","courier.gltf"))
         self.assertIn("mount:pines:790",report["assets"][0]["usage"]["users"])
 
+    def test_deforming_mesh_dependencies(self):
+        ribbon = ROOT/"scenes/pennant"
+        for name in ("ribbon.gltf","ribbon.recipe"):
+            (self.game/"models"/name).write_bytes((ribbon/name).read_bytes())
+        world = self.game/"pines.world"
+        src = (ribbon/"ribbon.world").read_text().partition("20.view")[0]
+        src = src.replace("ribbon.gltf","models/ribbon.gltf").replace("10.","710.").replace("11.","711.")
+        world.write_text(src.replace("gltf 11","gltf 711")+world.read_text())
+        links = json.loads(self.run_cli("dependencies","body:pines:710"))["links"]
+        refs = {(e["relation"],e["to"]) for e in links if e["from"]=="body:pines:710"}
+        self.assertIn(("deform","asset:models/ribbon.gltf"),refs)
+        self.assertIn(("follows","body:pines:711"),refs)
+        objects = json.loads(self.run_cli("scene","--query","ribbon.gltf"))["objects"]
+        self.assertEqual([o["id"] for o in objects],["710"])
+        report = json.loads(self.run_cli("assets","--query","ribbon.gltf"))
+        self.assertIn("body:pines:710",report["assets"][0]["usage"]["users"])
+
     def test_body_mount_and_panel_opacity_links_keep_their_owners(self):
         world = self.game/"pines.world"
         world.write_text("""1.opacity screen

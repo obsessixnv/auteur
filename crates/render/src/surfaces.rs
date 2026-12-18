@@ -602,6 +602,38 @@ impl Batch {
                 world.resource_mut::<Assets<Mesh>>().add(mesh)
             })
             .clone();
+        let material = self.material(world, drawn, model);
+        let f = drawn.appearance.finish;
+        let physical = style::pbr(world).is_some();
+        let mut entity = world.spawn((Mesh3d(mesh), MeshMaterial3d(material), transform));
+        if f.unlit || (physical && f.additive) {
+            entity.insert(bevy::light::NotShadowCaster);
+        }
+        if physical && let Some([r, g, b, intensity, range]) = drawn.appearance.light {
+            entity.insert((
+                style::order::Lamp(owner),
+                PointLight {
+                    color: Color::srgb(r, g, b),
+                    intensity,
+                    range,
+                    shadow_maps_enabled: drawn.appearance.shadow_near.is_some(),
+                    shadow_map_near_z: drawn
+                        .appearance
+                        .shadow_near
+                        .unwrap_or(PointLight::DEFAULT_SHADOW_MAP_NEAR_Z),
+                    ..default()
+                },
+            ));
+        }
+        entity.id()
+    }
+
+    pub(super) fn material(
+        &mut self,
+        world: &mut World,
+        drawn: Drawn,
+        model: Option<&Model>,
+    ) -> Handle<StandardMaterial> {
         let surface = model.and_then(|m| m.material.as_ref().map(|s| (m.revision, s)));
         if surface.is_some()
             && let Some(previous) = self.previous.take()
@@ -623,8 +655,7 @@ impl Batch {
             flow: f.flow.map(|rate| rate.map(f32::to_bits)),
             relief: f.relief.map(f32::to_bits),
         };
-        let material = self
-            .finishes
+        self.finishes
             .entry(key)
             .or_insert_with(|| {
                 let mut paint = style::material(drawn.colour, drawn.roughness);
@@ -697,28 +728,7 @@ impl Batch {
                 }
                 world.resource_mut::<Assets<StandardMaterial>>().add(paint)
             })
-            .clone();
-        let mut entity = world.spawn((Mesh3d(mesh), MeshMaterial3d(material), transform));
-        if f.unlit || (physical && f.additive) {
-            entity.insert(bevy::light::NotShadowCaster);
-        }
-        if physical && let Some([r, g, b, intensity, range]) = drawn.appearance.light {
-            entity.insert((
-                style::order::Lamp(owner),
-                PointLight {
-                    color: Color::srgb(r, g, b),
-                    intensity,
-                    range,
-                    shadow_maps_enabled: drawn.appearance.shadow_near.is_some(),
-                    shadow_map_near_z: drawn
-                        .appearance
-                        .shadow_near
-                        .unwrap_or(PointLight::DEFAULT_SHADOW_MAP_NEAR_Z),
-                    ..default()
-                },
-            ));
-        }
-        entity.id()
+            .clone()
     }
 }
 

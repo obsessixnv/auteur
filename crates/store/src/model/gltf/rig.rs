@@ -6,10 +6,13 @@ mod hierarchy;
 #[cfg(test)]
 mod tests;
 
-use super::super::{ASSET_BYTES, Model, Recipe, asset, basis, recipe, surface};
-use super::{access, document, fields, geometry, number, one, optional, payload};
+use super::super::{Model, surface};
+#[cfg(test)]
+use super::{access, payload};
+use super::{fields, number, one, optional, skin::Input};
 pub use clips::Clip;
-use kernel::{Fnv64, Result};
+use kernel::Result;
+#[cfg(test)]
 use rmcp::serde_json;
 use std::{
     collections::BTreeMap,
@@ -90,53 +93,23 @@ impl Rig {
 }
 
 pub fn load_rig(dir: &Path, file: &str) -> Result<Rig> {
-    let path = Path::new(file);
-    if path.extension().and_then(|s| s.to_str()) != Some("gltf") {
-        return Err("a rig needs a local .gltf file".into());
-    }
-    let spec = asset::bytes(dir, &path.with_extension("recipe"), recipe::MAX_BYTES)?;
-    let gltf = asset::bytes(dir, path, ASSET_BYTES)?;
-    decode(file, &spec, &gltf, surface::Files::Disk(dir, path))
+    from_skin(Input::open(dir, file)?)
 }
 
 fn decode(file: &str, recipe: &[u8], json: &[u8], files: surface::Files<'_>) -> Result<Rig> {
-    if recipe.len() as u64 > recipe::MAX_BYTES || json.len() as u64 > ASSET_BYTES {
-        return Err("rig exceeds recipe or glTF byte limit".into());
+    from_skin(Input::parse(file, recipe, json, files)?)
+}
+
+fn from_skin(input: Input<'_>) -> Result<Rig> {
+    if input.spec.parts != 1 {
+        return Err("a skinned model needs one connected mesh".into());
     }
-    let spec = Recipe::parse(std::str::from_utf8(recipe)?)?;
-    if spec.lod.is_some() {
-        return Err("rig recipe cannot use lod on weighted geometry".into());
-    }
-    if spec.longest.is_some() || spec.simplify {
-        return Err(
-            "rig recipe requires uniform scale and pre-weighted geometry without simplification"
-                .into(),
-        );
-    }
-    let data: serde_json::Value =
-        serde_json::from_slice(json).map_err(|e| format!("invalid rig glTF JSON: {e}"))?;
-    document(&data, true)?;
-    let bin = payload(&data, None)?;
-    let mut revision = Fnv64::new();
-    for bytes in [recipe, json, &bin] {
-        revision.write_u64(bytes.len() as u64);
-        revision.write(bytes);
-    }
-    let mut rig = Rig::skeleton(&data, &bin, spec.scale)?;
-    rig.clips = clips::read(&data, &bin)?;
-    rig.mesh = geometry(&data, &bin, &spec, spec.triangles, true)?;
-    rig.bind(&data, &bin)?;
-    let primitive = &data["meshes"][0]["primitives"][0];
-    let mut sources = surface::Sources {
-        root: &data,
-        bin: &bin,
-        files,
-        revision: &mut revision,
-    };
-    let material = sources
-        .material(primitive)?
-        .ok_or("rig needs a textured material")?;
-    if let Some(mask) = data["asset"]["extras"].get("auteurTint") {
+    let mut rig = Rig::skeleton(&input)?;
+    rig.clips = clips::read(&input.data, &input.bin)?;
+    rig.mesh = input.geometry()?;
+    rig.bind(&input)?;
+    let material = input.finish(&mut rig.mesh, &mut rig.joints, &mut rig.weights)?;
+    if let Some(mask) = input.data["asset"]["extras"].get("auteurTint") {
         if mask != "roughness.r" {
             return Err("rig auteurTint expects roughness.r".into());
         }
@@ -146,13 +119,6 @@ fn decode(file: &str, recipe: &[u8], json: &[u8], files: surface::Files<'_>) -> 
         }
         rig.tint = true;
     }
-    rig.mesh.material = Some(material);
-    basis::check(&rig.mesh)?;
-    basis::build(&mut rig.mesh)?;
-    rig.copy_splits();
-    rig.mesh.validate(spec.triangles)?;
-    rig.mesh.file = file.into();
-    rig.mesh.revision = revision.finish();
     Ok(rig)
 }
 

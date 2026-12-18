@@ -1,5 +1,5 @@
 //! Validate an acyclic named hierarchy before turning lengths into colliders.
-use super::{Rig, access, fields, number, one, optional};
+use super::{Input, Rig, fields, number, one, optional};
 use kernel::Result;
 use rmcp::serde_json::Value;
 
@@ -52,7 +52,8 @@ fn translation(node: &Value, index: usize, scale: f32) -> Result<[f32; 3]> {
 }
 
 impl Rig {
-    pub(super) fn skeleton(root: &Value, bin: &[u8], scale: f32) -> Result<Self> {
+    pub(super) fn skeleton(input: &Input<'_>) -> Result<Self> {
+        let root = &input.data;
         let skin = one(&root["skins"], "rig skin")?;
         fields(skin, "skin", &["joints", "skeleton", "inverseBindMatrices"])?;
         if skin["skeleton"] != 2
@@ -82,7 +83,7 @@ impl Rig {
         }
         let mut rig = Self::default();
         for (i, p) in rig.offsets.iter_mut().enumerate() {
-            *p = translation(&nodes[i], i, scale)?;
+            *p = translation(&nodes[i], i, input.spec.scale)?;
             let expected: Vec<_> = Self::PARENTS
                 .iter()
                 .enumerate()
@@ -91,46 +92,8 @@ impl Rig {
             children(&nodes[i], "children", &expected)
                 .map_err(|e| format!("{}: {e}", Self::NAMES[i]))?;
         }
-        let matrices = access(root, bin, &skin["inverseBindMatrices"], "MAT4")
-            .map_err(|e| format!("inverse bind matrices: {e}"))?;
-        if matrices.count != 13 {
-            return Err("rig needs one inverse bind matrix for each of 13 joints".into());
-        }
         let pivots = rig.pivots();
-        for (i, (dst, src)) in rig
-            .inverse
-            .iter_mut()
-            .zip(matrices.bytes.chunks(matrices.stride))
-            .enumerate()
-        {
-            for (slot, v) in dst.iter_mut().enumerate() {
-                let b = 4 * slot;
-                *v = f32::from_le_bytes(src[b..b + 4].try_into().unwrap());
-                let translated = (12..15).contains(&slot);
-                let want = if translated {
-                    *v *= scale;
-                    -pivots[i][slot - 12]
-                } else if slot % 5 == 0 {
-                    1.
-                } else {
-                    0.
-                };
-                // No rotation, scaling or perspective in the inverse.
-                // A few ULPs cover rounding the accumulated translations.
-                let tolerance = if translated {
-                    4. * f32::EPSILON * want.abs().max(1.)
-                } else {
-                    0.
-                };
-                if !v.is_finite() || (*v - want).abs() > tolerance {
-                    return Err(format!(
-                        "inverse bind matrix {i} disagrees with {}",
-                        Self::NAMES[i]
-                    )
-                    .into());
-                }
-            }
-        }
+        input.inverse(&mut rig.inverse, &pivots, |i| Self::NAMES[i].to_owned())?;
         Ok(rig)
     }
 }

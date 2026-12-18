@@ -63,7 +63,9 @@ impl Geometry for Corners<'_> {
     }
 }
 
-pub(super) fn build(mesh: &mut Model) -> Result<()> {
+/// Report the source vertex of each new seam copy, in append order.
+/// Two vertices at the same position can have different skin weights.
+pub(super) fn build(mesh: &mut Model, mut split: impl FnMut(usize)) -> Result<()> {
     let mut corners = Corners {
         mesh,
         values: vec![None; mesh.indices.len()],
@@ -98,6 +100,7 @@ pub(super) fn build(mesh: &mut Model) -> Result<()> {
                 mesh.normals.push(mesh.normals[i]);
                 mesh.uvs.push(mesh.uvs[i]);
                 mesh.tangents.push(t);
+                split(i);
                 new
             });
         }

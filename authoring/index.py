@@ -201,11 +201,11 @@ class Index:
                 elif key in mounts and attr in ("show","slide","end_slide","rotate","sag"):
                     for value in ([first] if attr in ("show","sag") else rest[::2]):
                         self.link(f"mount:{stage}:{key}",attr,"value:"+value,file,line)
-                elif attr in ("model","skin"):
+                elif attr in ("model","skin","deform"):
                     target = asset_name(file,first) if attr=="model" or first.endswith(".gltf") else "skin:"+first
                     owner = "mount" if key in mounts else "body"
                     self.link(f"{owner}:{stage}:{key}", attr, target, file, line)
-                    if attr == "skin":
+                    if attr in ("skin","deform"):
                         for body in rest:
                             self.link(f"body:{stage}:{key}", "follows", f"body:{stage}:{body}", file, line)
 

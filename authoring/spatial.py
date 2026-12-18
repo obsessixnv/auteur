@@ -124,7 +124,7 @@ def moment(game,case,at,query="",limit=20):
         obj=lookup.get(key,{})
         if query.isdigit() and key!=query:
             continue
-        if not any(query.casefold() in obj.get(k,"").casefold() for k in ("kind","model","shape","skin")) and query not in key:
+        if not any(query.casefold() in obj.get(k,"").casefold() for k in ("kind","model","shape","skin","deform")) and query not in key:
             continue
         results.append(dict(id=key,authored=obj or None,position=v[:3],quaternion=v[3:],touching=contacts.get(key,[])))
     results.sort(key=lambda o:(o["id"]!=query,int(o["id"])))

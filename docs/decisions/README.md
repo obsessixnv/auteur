@@ -235,3 +235,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0229](0229-small-release.md) | Strip symbols at link time to reduce the fixed cost of shipping a native game. |
 | [0230](0230-reearn-checkpoint.md) | Re-earn a checkpoint after adding props or values and report the first change in an old observation. |
 | [0231](0231-camera-grade.md) | Set exposure and saturation from recorded values and restore the exact grade on a seek. |
+| [0232](0232-deforming-mesh.md) | Let 2–64 recorded pivots pose a weighted glTF mesh without changing physics. |

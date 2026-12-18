@@ -638,6 +638,37 @@ a different coat per player. Leave it out to keep the painted colour.
 [Check a modified character](milestones/night-5/porter/README.md)
 before reusing its movement rules.
 
+For equipment, cloth, animals and figures with your own joints, use a
+deforming mesh. Here is a strip supported by two pivots.
+
+```text
+10.body static
+10.shape ball .2
+10.position -1 0 0
+10.collision off
+10.deform ribbon.gltf 11
+11.body static
+11.shape ball .2
+11.position 1 0 0
+11.collision off
+```
+
+The first entry of `skin.joints` follows body 10 in world space. The
+second follows 11. List up to 63 more bodies after the filename for a
+total of 2 to 64. Use each body once. Put tint and roughness on 10,
+and give rigid accessories their own mount. Leave the shapes in place
+for physics. Only the mesh appears in the picture. Move the bodies with
+rules or let physics supply the pose. Even child joints need world-space
+poses. The glTF hierarchy describes the bind pose.
+
+Use the [strip](../scenes/pennant/ribbon.world) to test your exporter.
+Supply one translation-only skeleton, inverse bind matrices, four joint
+indices and four weights per vertex, plus the same three maps as a
+textured prop. Use `scale`, keep the original weights and stay within
+20,000 triangles. Open sheets work. Paint a reverse side explicitly
+if both faces must show. See the [exact file format](decisions/0232-deforming-mesh.md)
+and the [wind test](../scenes/pennant/README.md) with 48 pivots.
+
 To test a push, give a dynamic body `2.load 3`. Input stream 3 can then supply `force_x`, `force_y` and `force_z` in whole newtons at the centre of mass. Hold the input for the required ticks and release it. A 100 N load for 15 ticks supplies 25 N·s. See [the standing trial](../scenes/body/brace.world) and [input](../scenes/body/push.log). For chains with explicit masses the engine also resolves contact after the joints load the surface. Increasing substeps stiffens those contacts.
 
 A joint cannot join two static bodies. Every number must be finite, a size must be greater than 0, and a key may be given once. A file with any error is rejected whole and the running world stays as it was.

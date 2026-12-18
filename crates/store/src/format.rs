@@ -86,7 +86,7 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 26] = [
+const BODY_VALUES: [&str; 27] = [
     "collision",
     "capsule_shadow",
     "projector",
@@ -100,6 +100,7 @@ const BODY_VALUES: [&str; 26] = [
     "fade",
     "opacity",
     "skin",
+    "deform",
     "roughness",
     "mass",
     "load",
@@ -220,6 +221,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
                 .get(&b.id)
                 .map_or("hiker", |r| r.mesh.file.as_str());
             put(b.id, "skin", skin.text(file));
+        }
+        if let Some(binding) = world.deforms.get(&b.id) {
+            put(b.id, "deform", binding.text());
         }
         if let Some(model) = world.models.get(&b.id) {
             put(b.id, "model", model.file.clone());
@@ -658,6 +662,7 @@ fn read(
     let mut roughness = crate::Roughness::new();
     let fitted_skins = crate::skin::fit::Fitted::read(dir, &owners)?;
     let mut skins = Vec::new();
+    let mut deforms = Vec::new();
     let mut models = crate::model::Models::new();
     let mut loaded = BTreeMap::<(String, bool), std::sync::Arc<crate::model::Model>>::new();
     let read = |file: &str, fit: bool| -> Result<std::sync::Arc<crate::model::Model>> {
@@ -794,6 +799,9 @@ fn read(
                 .ok_or_else(|| format!("line {first_line}: body {id} has no `{id}.shape`"))?;
             if let Some((value, n)) = fields.remove("skin") {
                 skins.push((id, value, n));
+            }
+            if let Some((value, n)) = fields.remove("deform") {
+                deforms.push((id, value, n));
             }
             let fit = shape == "fit";
             if let Some((file, n)) = fields.remove("model") {
@@ -996,9 +1004,10 @@ fn read(
         None => DEFAULT_JOINT_TOLERANCE,
     };
     let (skins, rigs) = crate::skin::bindings(&scene, &models, skins, &fitted_skins)?;
-    Ok(World {
+    let mut world = World {
         skins,
         rigs,
+        deforms: crate::skin::Deforms::new(),
         scene,
         intents,
         joint_tolerance,
@@ -1009,7 +1018,9 @@ fn read(
         roughness,
         models,
         sounds,
-    })
+    };
+    crate::skin::attach(dir, &mut world, deforms)?;
+    Ok(world)
 }
 
 fn number(word: &str, n: usize) -> Result<f32> {

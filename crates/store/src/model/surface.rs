@@ -259,6 +259,7 @@ fn decode(source: &[u8], base_level_only: bool, kind: ImageUse) -> Result<Textur
 }
 
 /// Bundled assets never resolve a URI against the process working directory.
+#[derive(Clone, Copy)]
 pub(super) enum Files<'a> {
     Disk(&'a Path, &'a Path),
     Bundle(&'a [(&'a str, &'a [u8])]),

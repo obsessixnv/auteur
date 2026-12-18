@@ -1,6 +1,8 @@
 //! Bounded offline glTF 2.0 data reader. Ordinary body models reject skinning.
-//! The separate rig entry point checks the hierarchy and weighted surface.
+//! Each skin importer checks its own hierarchy and surface requirements.
+pub(super) mod deform;
 pub(super) mod rig;
+mod skin;
 use super::{ASSET_BYTES, MAX_SOURCE_TRIANGLES, Model, Recipe, asset, check_scale};
 use kernel::Result;
 use rmcp::serde_json::Value;
@@ -298,9 +300,6 @@ fn geometry(
     budget: usize,
     skinned: bool,
 ) -> Result<Model> {
-    if skinned && spec.parts != 1 {
-        return Err("a skinned model needs one connected mesh".into());
-    }
     let mesh = one(&root["meshes"], "connected mesh")?;
     fields(mesh, "mesh", &["primitives"])?;
     let triangle = one(&mesh["primitives"], "triangle primitive")?;

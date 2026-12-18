@@ -161,6 +161,8 @@ pub struct World {
     pub models: model::Models,
     pub skins: skin::Skins,
     pub rigs: skin::Rigs,
+    /// Direct palette-to-body bindings, independent of the fitted hiker.
+    pub deforms: skin::Deforms,
     pub sounds: sound::Sounds,
 }
 
@@ -179,6 +181,7 @@ impl World {
             models: model::Models::new(),
             skins: skin::Skins::new(),
             rigs: skin::Rigs::new(),
+            deforms: skin::Deforms::new(),
             sounds: sound::Sounds::new(),
         }
     }

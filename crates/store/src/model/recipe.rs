@@ -14,7 +14,7 @@ pub struct Recipe {
     pub simplify: bool,
     pub cost: Option<String>,
     pub triangles: usize,
-    /// Exact number of connected pieces in one rigid triangle primitive.
+    /// Exact number of connected pieces in one triangle primitive.
     pub parts: usize,
     /// Optional distant mesh triangle budget and switch size in pixels.
     pub lod: Option<(usize, u32)>,

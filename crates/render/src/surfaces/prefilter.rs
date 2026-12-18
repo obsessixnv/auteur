@@ -121,6 +121,12 @@ fn materials(world: &store::World) -> impl Iterator<Item = (&Surface, Finish)> {
     bodies
         .chain(mounts)
         .filter_map(|(model, finish)| Some((model.material.as_ref()?, finish)))
+        .chain(
+            world
+                .deforms
+                .values()
+                .filter_map(|part| Some((part.asset.mesh.material.as_ref()?, Finish::default()))),
+        )
 }
 
 fn maps((surface, finish): (&Surface, Finish)) -> impl Iterator<Item = Source> {

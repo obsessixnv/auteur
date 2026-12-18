@@ -44,6 +44,7 @@ pub(crate) fn settings(scene: &kernel::Scene, looks: &crate::Looks<'_>) -> Optio
         || looks.models.is_some_and(|m| !m.is_empty())
         || looks.skins.is_some_and(|m| !m.is_empty())
         || looks.rigs.is_some_and(|m| !m.is_empty())
+        || looks.deforms.is_some_and(|m| !m.is_empty())
     {
         return Some(parameters);
     }

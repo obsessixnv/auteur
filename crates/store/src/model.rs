@@ -9,6 +9,7 @@ mod provider;
 mod recipe;
 mod reduce;
 mod surface;
+pub use gltf::deform::{DeformMesh, load_deform};
 pub use gltf::rig::{Clip, Rig, load_rig, porter};
 pub use provider::{Built, rebuild};
 pub use surface::sharing_textures;
@@ -186,7 +187,7 @@ impl Model {
             // after reduction. Tangent generation changes an index only
             // when it appends a vertex for a seam.
             let previous = self.positions.len();
-            basis::build(self)?;
+            basis::build(self, |_| {})?;
             if self.positions.len() != previous {
                 self.validate_parts(budget, parts)?;
             }
@@ -194,6 +195,7 @@ impl Model {
         Ok(())
     }
 
+    #[cfg(test)]
     fn validate(&self, budget: usize) -> Result<()> {
         self.validate_parts(budget, 1)
     }

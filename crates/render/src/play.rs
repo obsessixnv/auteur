@@ -43,6 +43,7 @@ pub struct Shown {
     pub models: store::model::Models,
     pub skins: store::skin::Skins,
     pub rigs: store::skin::Rigs,
+    pub deforms: store::skin::Deforms,
     /// One-shot clips for players without a continuous mix.
     pub sounds: Vec<std::sync::Arc<store::sound::Clip>>,
     /// New mixed ticks since the last frame, in order. Each tick contains
@@ -233,6 +234,7 @@ fn frame(world: &mut World, mut updates: Local<u8>) {
             models: Some(&shown.models),
             skins: Some(&shown.skins),
             rigs: Some(&shown.rigs),
+            deforms: Some(&shown.deforms),
         };
         let caption = looks.caption();
         stage.detail.height = world
