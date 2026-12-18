@@ -38,6 +38,8 @@ Write a portable brief linking a place's function, materials, motif, history and
 
 ### 2. Build objects at three distances
 
+The [construction library](../authoring/architecture/README.md) has two independent [measured examples](decisions/0237-architecture.md). A gate and a mountain observatory share operations for fitted blocks, turned parts, metalwork, weathering and seeded variation. The next test connects the landmark to an approach and return path.
+
 Make reusable metric construction tools for blockout, load-bearing forms and ornament. Preserve the opening, stairs, cover and collision while adding silhouette breaks, structural joints, bevels, fitted stone and timber, fasteners, carving and damage. Let water, handling and load explain where the finish changes. Reserve uniqueness for landmarks. Reuse plain components under a clear material budget.
 
 - Generate two unrelated structures from versioned recipes. Rebuild twice with identical digests. Match the route and openings between blockout and finish to 1 cm. Report triangles, material allocations, bounds, connected parts and UV density.

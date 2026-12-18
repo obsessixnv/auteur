@@ -1,0 +1,318 @@
+"""Compile a checked architectural drawing into local native Auteur assets."""
+
+import json
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
+from pathlib import Path
+from random import Random
+from tempfile import TemporaryDirectory
+
+from .details import DETAILS
+from .materials import Material, image_name, paint
+from .mesh import Stock, Surface
+from .probes import probes
+from .shapes import Cut, OPERATORS as SOLIDS, arch_station
+from .space import ZERO, Frame, count, fields, label, mul, scalar, seed_for, vector
+
+
+OPERATORS = SOLIDS | DETAILS
+
+
+def _unique(entries):
+    doc = dict(entries)
+    if len(doc) != len(entries):
+        raise ValueError("duplicate key in architecture JSON")
+    return doc
+
+
+def read(path):
+    """Read versioned architectural JSON. Refuse ambiguous repeated object keys."""
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=_unique)
+
+
+def _line(values):
+    return " ".join(f"{n:.10g}" for n in values)
+
+
+def _position(value):
+    return vector(value, low=-10_000, high=10_000)
+
+
+def _lights(doc):
+    rgb = [(0, 1)]*3
+    ranges = {
+        "sun": [(-1, 1)]*3 + rgb + [(0, 200_000)],
+        "ambient": rgb+[(0, 200_000)],
+        "skylight": [(0, 10)],
+        "fog": rgb+[(0, 10)],
+        "mist": rgb+[(.0001, .5), (-10_000, 10_000), (.1, 120), (-20, 20), (-20, 20)],
+        "halos": [(.01, 4)]
+    }
+    fields(doc, (), [*ranges, "reflections"])
+    for key, bounds in ranges.items():
+        if key not in doc:
+            continue
+        values = [doc[key]] if len(bounds) == 1 else doc[key]
+        if not isinstance(values, (list, tuple)) or len(values) != len(bounds):
+            raise ValueError(f"{key} needs {len(bounds)} values")
+        for value, (low, high) in zip(values, bounds):
+            scalar(value, low, high)
+        if key == "sun" and max(map(abs, values[:3])) < .00001:
+            raise ValueError("sun needs a direction")
+        yield f"world.{key} {_line(values)}"
+    if type(doc.get("reflections", False)) is not bool:
+        raise ValueError("reflections must be a boolean")
+    if doc.get("reflections"):
+        yield "world.reflections on"
+
+
+def _body(identity, at, size=None):
+    yield f"{identity}.body static"
+    yield f"{identity}.position {_line(at)}"
+    if size is not None:
+        yield f"{identity}.shape box {_line(vector(size, low=.001))}"
+    else:
+        yield f"{identity}.shape ball .01"
+        yield f"{identity}.collision off"
+
+
+def _run_items(items, parent, frame, inherited, stocks, drawing, blockout, state, chain=()):
+    if not isinstance(items, (list, tuple)) or not items:
+        raise ValueError(f"{parent} needs at least one item")
+    if len(chain) > 16:
+        raise ValueError(f"{parent} exceeds 16 levels of nesting")
+    names = set()
+    for pos, entry in enumerate(items):
+        if not isinstance(entry, dict):
+            raise ValueError(f"{parent}[{pos}] expected an item")
+        args = dict(entry)
+        kind = [key for key in ("op", "use", "items") if key in args]
+        if len(kind) != 1:
+            raise ValueError(f"{parent}[{pos}] needs exactly one of op, use, items")
+        name = label(args.pop("name", f"item_{pos}"))
+        if name in names:
+            raise ValueError(f"{parent} repeats the item name {name}")
+        names.add(name)
+        path = f"{parent}/{name}"
+        material = label(args.pop("material", inherited))
+        if material not in stocks:
+            raise ValueError(f"{path} unknown material {material}")
+        when = args.pop("when", "both")
+        if when not in ("both", "blockout", "finish"):
+            raise ValueError(f"{path} unknown detail level {when!r}")
+        if when != "both" and (when == "finish") == blockout:
+            continue
+        repeat = args.pop("repeat", {"count": 1})
+        fields(repeat, ("count",), ("step", "turn", "arch"))
+        if "arch" in repeat and ("step" in repeat or "turn" in repeat):
+            raise ValueError(f"{path} choose arch or step and turn")
+        copies = count(repeat["count"], 1, 512)
+        step = vector(repeat.get("step", ZERO))
+        turn = vector(repeat.get("turn", ZERO), low=-360, high=360)
+        at = vector(args.pop("at", ZERO))
+        rotation = vector(args.pop("rotate", ZERO), low=-360, high=360)
+        kind = kind[0]
+        action = args.pop(kind)
+        if kind != "items":
+            label(action)
+        if kind != "op" and args:
+            raise ValueError(f"{path} unknown group fields {sorted(args)}")
+        for i in range(copies):
+            state["items"] += 1
+            if state["items"] > 100_000:
+                raise ValueError("drawing exceeds 100,000 expanded items")
+            here = path if copies == 1 else f"{path}[{i}]"
+            if "arch" in repeat:
+                station = arch_station(frame, repeat["arch"], i, copies)
+            else:
+                station = frame.local(mul(step, i), mul(turn, i))
+            placement = station.local(at, rotation)
+            if kind == "op":
+                fn = OPERATORS.get(action)
+                if fn is None:
+                    raise ValueError(f"{here} unknown operation {action!r}")
+                rng = Random(seed_for(drawing["seed"], here))
+                face = Surface(stocks[material], here, placement, (rng.random(), rng.random()))
+                try:
+                    fn(Cut(face, rng, not blockout, stocks), **args)
+                except (TypeError, ArithmeticError, ValueError) as err:
+                    raise ValueError(f"{here} {action} failed, {err}") from err
+            else:
+                if kind == "use":
+                    if action in chain:
+                        raise ValueError(f"{here} recursive definition {action!r}")
+                    nested = drawing.get("definitions", {}).get(action)
+                    if nested is None:
+                        raise ValueError(f"{here} unknown definition {action!r}")
+                else:
+                    nested = action
+                _run_items(nested, here, placement, material, stocks, drawing, blockout, state,
+                           chain + (action if kind == "use" else None,))
+
+
+def _build(drawing, dest, root, blockout, resolution, jobs):
+    fields(drawing, ("version", "name", "seed", "materials", "assemblies"),
+           ("definitions", "lights", "views", "probes", "budget", "lamps", "sky"))
+    count(drawing["version"], 1, 1)
+    name = label(drawing["name"])
+    seed = count(drawing["seed"], 0, 2**64-1)
+    budget = count(drawing.get("budget", 1_000_000), 1, 5_000_000)
+    if resolution is not None and count(resolution, 16, 2048) & (resolution-1):
+        raise ValueError("resolution cap must be a power of two")
+    for key in ("materials", "definitions"):
+        if not isinstance(drawing.get(key, {}), dict):
+            raise ValueError(f"{key} must be an object")
+    for key in ("assemblies", "views", "lamps", "probes"):
+        if not isinstance(drawing.get(key, ()), (list, tuple)):
+            raise ValueError(f"{key} must be an array")
+    for key, items in drawing.get("definitions", {}).items():
+        label(key)
+        if not isinstance(items, (list, tuple)) or not items:
+            raise ValueError(f"definition {key} needs at least one item")
+    specs = {}
+    slots = set()
+    for key, values in drawing["materials"].items():
+        label(key)
+        try:
+            spec = Material(**values)
+        except (ValueError, TypeError) as err:
+            raise ValueError(f"material {key} failed, {err}") from err
+        if spec.slot in slots:
+            raise ValueError(f"material {key} repeats slot {spec.slot}")
+        slots.add(spec.slot)
+        if blockout:
+            spec = replace(spec, kind="stone" if spec.kind == "maps" else spec.kind, maps=None,
+                           resolution=16, relief=False, depth=0)
+        elif resolution is not None and spec.kind != "maps":
+            spec = replace(spec, resolution=min(spec.resolution, resolution))
+        specs[key] = spec
+    art = dest/name
+    art.mkdir()
+    lines = list(_lights(drawing.get("lights", {})))
+    if "sky" in drawing and "sun" not in drawing.get("lights", {}):
+        raise ValueError("the sky needs lights.sun")
+    rays = probes(drawing.get("probes", ()))
+    models = []
+    state = dict(items=0, triangles=0)
+    ids, groups, used = set(), set(), set()
+
+    def reserve(key):
+        identity = count(key, 1, 2**32-1)
+        if identity in ids:
+            raise ValueError(f"overlapping stable ID {identity}")
+        ids.add(identity)
+        return identity
+
+    for assembly in drawing["assemblies"]:
+        fields(assembly, ("name", "id", "material", "items"), ("at", "box", "rotate"))
+        group = label(assembly["name"])
+        if group in groups:
+            raise ValueError(f"duplicate assembly {group}")
+        groups.add(group)
+        at = _position(assembly.get("at", ZERO))
+        rotation = vector(assembly.get("rotate", ZERO), low=-360, high=360)
+        base = count(assembly["id"], 1, 2**32-1)
+        default = label(assembly["material"])
+        if default not in specs:
+            raise ValueError(f"{group} unknown material {default}")
+        if "box" in assembly and specs[default].slot != 0:
+            raise ValueError(f"{group} box needs default material in slot 0")
+        before = len(models)
+
+        def write(batch, spec):
+            identity = reserve(batch.identity)
+            used.add(batch.material)
+            state["triangles"] += len(batch.indices)//3
+            if state["triangles"] > budget:
+                raise ValueError(f"{group} exceeds drawing budget of {budget} triangles")
+            images = [image_name(batch.material, kind) for kind in spec.channels()]
+            report = batch.write(art, seed, spec, images)
+            for ray in rays:
+                ray.inspect(batch, at, report["bounds"])
+            models.append(dict(report, assembly=group, at=at))
+            lines.extend(_body(identity, at, assembly.get("box") if identity == base else None))
+            lines.append(f"{identity}.model {report['model']}")
+            if spec.relief:
+                lines.append(f"{identity}.relief {spec.depth/spec.span:.10g}")
+            if any(spec.emission):
+                lines.append(f"{identity}.emission {_line(spec.emission)}")
+
+        stocks = {key: Stock(base, key, spec, write) for key, spec in specs.items()}
+        _run_items(assembly["items"], group, Frame().local(rotate=rotation), default,
+                   stocks, drawing, blockout, state)
+        for stock in stocks.values():
+            stock.finish()
+        if "box" in assembly and not any(m["id"] == base for m in models[before:]):
+            raise ValueError(f"{group} box needs geometry in the base material")
+    if not models:
+        raise ValueError("no geometry emitted")
+    evidence = [ray.verify() for ray in rays]
+    for lamp in drawing.get("lamps", ()):
+        fields(lamp, ("id", "at", "colour", "lumens", "range"))
+        identity = reserve(lamp["id"])
+        lines.extend(_body(identity, _position(lamp["at"])))
+        colour = vector(lamp["colour"], low=0, high=1)
+        power = scalar(lamp["lumens"], 0, 200_000)
+        reach = scalar(lamp["range"], .01, 1000)
+        lines.append(f"{identity}.light {_line((*colour, power, reach))}")
+        lines.append(f"{identity}.emission {_line(mul(colour, 18))}")
+    cameras = []
+    for view in drawing.get("views", ()):
+        fields(view, ("id", "at", "target", "fov"))
+        identity = reserve(view["id"])
+        at, target = _position(view["at"]), _position(view["target"])
+        if at == target:
+            raise ValueError(f"{identity} coincident eye and target")
+        cameras.extend([f"{identity}.view {scalar(view['fov'], 1, 170):.10g}",
+                        f"{identity}.position {_line(at)}", f"{identity}.target {_line(target)}"])
+    tasks = [(art, key, specs[key], seed_for(seed, key), root, blockout) for key in sorted(used)]
+    if jobs == 1:
+        for args in tasks:
+            paint(*args)
+    else:
+        with ProcessPoolExecutor(max_workers=min(len(tasks), jobs)) as pool:
+            pending = [pool.submit(paint, *args) for args in tasks]
+            for future in pending:
+                future.result()
+    if "sky" in drawing:
+        from .sky import sky
+        sky(art, drawing["sky"], drawing["lights"]["sun"], seed)
+        lines.append(f"world.horizon {name}/sky.png 360 .5 0")
+    fragment = "\n".join(lines)+"\n"
+    (dest/f"{name}.fragment").write_text(fragment, encoding="utf-8")
+    (dest/"scene.world").write_text(fragment+"\n".join([*cameras, "world.complete", ""]),
+                                    encoding="utf-8")
+    report = dict(name=name, seed=seed, blockout=blockout, budget=budget, models=models,
+                  surfaces={key: dict(span=specs[key].span, resolution=specs[key].resolution,
+                                      relief=specs[key].relief) for key in sorted(used)},
+                  probes=evidence, **state)
+    (dest/"report.json").write_text(json.dumps(report, indent=2, allow_nan=False)+"\n",
+                                    encoding="utf-8")
+    return report
+
+
+def build(source, out, *, root=None, blockout=False, resolution=None, jobs=1):
+    """Build into a fresh directory, publishing only a complete result.
+
+    Source can be a JSON path or an equivalent dictionary. In the latter case,
+    root sets the directory relative to which supplied maps are read.
+    """
+    if not isinstance(source, dict):
+        path = Path(source)
+        source = read(path)
+        root = path.parent
+    out = Path(out)
+    if out.exists() or out.is_symlink():
+        raise FileExistsError(f"output already exists, choose a fresh directory for {out}")
+    count(jobs, 1, 8)
+    if type(blockout) is not bool:
+        raise ValueError("blockout must be a boolean")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent, prefix=".architecture-") as work:
+        dest = Path(work)/"build"
+        dest.mkdir()
+        result = _build(source, dest, Path(root or "."), blockout, resolution, jobs)
+        if out.exists() or out.is_symlink():
+            raise FileExistsError(f"output appeared during build at {out}")
+        dest.rename(out)
+    return result

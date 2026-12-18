@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Architectural detail](../decisions/0237-architecture.md) took the same drawing from blockout to fitted stone, ironwork and weathering at the gate. A second drawing used the same tools for an alpine observatory. Nine 1080p camera comparisons and the clearance probes passed. The copper gear revealed grain from the screen reflection pass. Its control uses sky reflections alone.
+
 - [Indirect lighting](../decisions/0243-irradiance.md) carries colour from a sunlit wall onto actors as they move. The combined court took 5.72 seconds to bake on eight CPU workers. A relocated Linux package carried the exact baked grid and reproduced all 621 states. Check for light leaking through walls that are thinner than a cell.
 
 - [Posed combat](../decisions/0238-motion-and-combat.md) follows the actual weapon during the swing. Six contacts in the [native study](../../scenes/combat/README.md) landed within 0.0655 mm of the measured edge. A fresh package matched 621 states and the restore at the parry recovered 441. Automated exchanges test motion and timing. A player's judgement on handling is still open.

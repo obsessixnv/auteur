@@ -1,0 +1,135 @@
+# Architecture
+
+Draw in metres, bake local glTF and PNG assets, and compare the same native PBR views at two levels of detail. A drawing is an ordinary JSON file or the equivalent Python dictionary. Python 3.11 or later and the standard library suffice for generation. The [release engine](../../BUILD.md) and a graphics device are required for pictures. Set `AUTEUR_ENGINE` to a release binary with `eng survey` and glTF occlusion support to use a different build.
+
+## Start with a passage
+
+Save this as `porch.json`. The opening is 2.2 m wide at spring height. The last two records deliberately require evidence on opposite sides of its boundary.
+
+```json
+{
+  "version": 1, "name": "porch", "seed": 104, "budget": 24000,
+  "materials": {
+    "stone": {"slot": 0, "span": 1.5, "resolution": 256, "depth": 0.012, "relief": true},
+    "copper": {"slot": 1, "span": 0.72, "kind": "metal", "base": "ad865d",
+               "patina": "306565", "resolution": 256, "roughness": 0.39}
+  },
+  "definitions": {
+    "pier": [
+      {"name": "jamb", "op": "courses", "size": [1,2,0.8], "rows": 4, "columns": 1,
+       "bevel": 0.028, "wear": 0.82, "bed": "stone"},
+      {"name": "shaft", "op": "lathe", "material": "copper", "at": [0,-1,0.425],
+       "profile": [[0.15,0],[0.12,0.09],[0.12,1.89],[0.16,2]], "sides": 24}
+    ]
+  },
+  "assemblies": [
+    {"name": "portal", "id": 600, "material": "stone", "at": [0,0,-3], "items": [
+      {"name": "sides", "use": "pier", "at": [-1.6,1,0], "repeat": {"count": 2, "step": [3.2,0,0]}},
+      {"name": "arch", "op": "arch", "at": [0,2,0], "span": 2.2, "rise": 1.5,
+       "thickness": 0.35, "depth": 0.8, "stones": 6, "key": 0.03},
+      {"name": "rib", "op": "arch_rail", "at": [0,2,0.42], "span": 2.2, "rise": 1.5,
+       "offset": 0.16, "radius": 0.046, "material": "copper", "when": "finish"}
+    ]}
+  ],
+  "lights": {"sun": [0.4,0.59,0.6,1,0.76,0.43,8700], "ambient": [0.55,0.71,1,320]},
+  "views": [{"id": 1, "at": [1.73,1.23,1.9], "target": [0,1.88,-3], "fov": 51}],
+  "probes": [
+    {"name": "clearance", "from": [0,1.3,0], "to": [0,1.3,-5], "grid": [1.8,2,3,3], "expect": "clear"},
+    {"name": "support", "from": [1.82,1.4,0], "to": [1.82,1.4,-5], "expect": "hit",
+     "source": "portal/sides[1]/jamb", "distance": [2.59,2.7]}
+  ]
+}
+```
+
+Run from the repository root. Each output must be a new directory. A failed geometry or material check leaves the destination empty of partial results.
+
+```sh
+python3 -B -m authoring.architecture tools
+python3 -B -m authoring.architecture build porch.json target/porch
+python3 -B -m authoring.architecture compare porch.json target/porch-views --views 1 --step 3
+```
+
+`scene.world` is a complete still scene for the native engine. To integrate the art, copy the asset folder `porch/` beside your own world and insert `porch.fragment` before `world.complete`. The fragment includes any authored lighting and lamps, omits preview cameras and omits the completion marker. Keep each `world.*` field unique. The files are ordinary local models and images. A running game has no dependency on this compiler.
+
+The same library accepts a document from another authoring program.
+
+```python
+from authoring.architecture import Material, bake, build, read
+
+if __name__ == "__main__":
+    doc = read("porch.json")
+    doc["seed"] = 230
+    report = build(doc, "target/porch-230", root=".", jobs=2, resolution=128)
+    print(report["triangles"], report["probes"][-1]["hit"])
+    pngs = bake(Material(slot=1, span=0.7, kind="metal", resolution=128), seed=230)
+```
+
+Keep the main guard for multiple workers. Use the default single worker for a notebook or standard input.
+
+## Lay out the large forms first
+
+Use +Y up, +Z toward the viewer, angles in degrees. Place the origin of each assembly near its geometry. Local coordinates must fit within ±100 m and the largest bounding-box dimension of a batch must be 0.01–100 m. Assembly world positions can reach ±10,000 m. Rotations apply X, Y, Z in that order, then translation in the parent frame. Distances use metres throughout.
+
+* `version` is 1. Names use a lower-case letter followed by up to 47 lower-case letters, digits or underscores. `seed` is an unsigned 64-bit integer. `budget` caps exported triangles across the drawing, default 1,000,000 and maximum 5,000,000.
+* An `assembly` has a unique `name`, positive integer `id`, default `material` and non-empty `items`. Optional `at` and `rotate` default to zero. A material slot reserves 16 consecutive static body IDs starting at `id + 16 * slot`. Batches hold at most 20,000 triangles, so an assembly can reserve 512 IDs. Leave those IDs free when combining worlds and keep lamps and views separate. Only emitted IDs are checked for collisions.
+* Geometry is static with collision disabled. An optional `box` on the assembly gives the full XYZ dimensions of an axis-aligned collider centred at `at`. It belongs to the first model of the slot-zero default material. The authored visual rotation is baked into the mesh and leaves the box axis-aligned. Use separate gameplay shapes for complex returns.
+* An item selects exactly one of `op`, `use` for a named definition, or `items` for a nested group. All accept `at`, `rotate`, `name`, `material`, `when` and `repeat`. A definition is a list of items. Naming an operation keeps its variations stable when other items are inserted. Unnamed siblings use `item_0`, `item_1` and so on. The compiler rejects recursion and expansion past 100,000 items.
+* `repeat` takes `count` and optional XYZ `step` and `turn`. Copy `i` starts in a parent frame translated by `i * step` and rotated by `i * turn`, then applies the item's transform. Use `{"count":12,"turn":[0,30,0]}` with an off-axis `at` for a colonnade. Use an even count and `"arch":{"span":2.2,"rise":1.5,"offset":0.2}` in place of step and turn for paired ornaments along an opening, pointing local +Y outwards.
+* `when` is `both` by default. Choose `finish` for a secondary detail or `blockout` for its simplified substitute. `--blockout` turns off bevels, lays continuous masses where possible and uses solid-colour maps. Keep the traversal space and the light sources intact in both passes. `--resolution 128` caps generated materials while retaining full geometry. `--jobs 3` parallelises independent textures, up to 8 workers.
+
+## Shape the silhouette and the joints
+
+Run `tools` for exact argument names and defaults. The function signatures define this list.
+
+| Operations | Construction |
+| --- | --- |
+| `block`, `panel` | A centred solid or strictly convex XY outline extruded equally along ±Z. `bevel` cuts real edges. Raise `wear` to vary corner loss. At 0.3 and above, substantial bevels on thick blocks also lose material along the front edge. |
+| `courses` | A centred rectangle with rows numbered upwards from 0. Odd rows have an extra block for the stagger. `omit` lists [row, column] pairs. A named `bed` adds recessed mortar across the rectangle, including omitted blocks. Leave out the bed for a through hole. Rotate X by −90° for paving. |
+| `arch`, `haunch`, `arch_rail` | Place the origin at the centre of the spring line. `span` is clear width, `rise` is half the span for a semicircle and up to twice the span for a pointed opening. `offset` grows both radii. `stones` counts each half. `key` projects the crown pair. Fill outside it with two haunches using the original span and rise and an offset equal to the arch's outside offset. |
+| `rail`, `rim`, `foil` | Sweep a round `radius` or a convex [right, front] section along a polyline, an XY arc from +X toward +Y, or cusped tracery. A positive `cubic` subdivides every three control points after the first anchor. Use `end_radius` for taper on an open round rail. Keep the section smaller than the inside bend. |
+| `ring` | Make separate radial blocks with physical joints in XY. Supply `inner`, `width`, `depth`, `stones` and optional angular limits. `omit` lists missing block indices. |
+| `lathe`, `orb`, `blade` | Turn [radius, height] stations about Y. Use `flutes` and `groove` on shafts. A dome is an orb with `half` true. The optional orb `height` is the Y radius. A blade uses [half-width, height] stations with a raised keel and axial curl. |
+| `chain`, `vine`, `scatter` | The two chain ends are at ±span/2 on X and at equal height. Alternate interlocking links along a catenary. Place vines along front-facing curves or scatter leaves and rubble over a local XZ rectangle at Y=0. |
+| `outcrop` | Set a bottom-to-top [radius, height] profile with positive radii. `aspect` scales Z and `lean` displaces the summit in XZ. Fracture the sides with `relief`. Optional `coat` takes a second `material`, local `level` in metres and `slope` between 0 and 1. A continuous field of local elevation and normal Y splits the faces at the boundary. |
+
+Use the [gatehouse](../../scenes/architecture/gate.json) for the pointed portal, broken masonry, side galleries, bronze ornament and chain. See the [observatory](../../scenes/architecture/observatory.json) for nested inclined hoops, calibrated instruments, radial paving, a telescope, domes, a cliff crossing and a snow line. The mechanism is static geometry.
+
+## Choose a surface
+
+Every named material has a unique integer `slot` in 0–31 and a `span` in metres per texture tile. `kind` defaults to `stone`. Choose `metal`, `enamel` or `timber` for oxidation, glaze or grain. `base` and `patina` are six-digit sRGB hex colours without a prefix. `wear`, `wet` and `roughness` each range from 0 to 1. `emission` takes three linear multipliers and defaults to zero. `resolution` defaults to 512 and must be a power of two from 16 to 2048.
+
+The procedural maps share one periodic height field. `depth` is its height range in metres. Central differences in physical units give the tangent-space normal. Positive curvature at two scales approximates cavity darkening. The separate `_height.png` is an editing aid, white at the highest point. In a recipe with `relief` true, the engine receives `depth / span`, within 0.0001–0.05. See [relief](../../docs/decisions/0172-relief.md) and [occlusion](../../docs/decisions/0236-baked-occlusion.md).
+
+| Map | Colour space and channels |
+| --- | --- |
+| `base` | sRGB opaque base colour |
+| `normal` | Linear tangent-space XYZ with positive Z |
+| `finish` without relief | Linear R occlusion, G roughness, B metalness |
+| `finish` with relief | Linear R depth with black high and white recessed, G roughness, B metalness |
+| `occlusion` with relief | Linear R or grayscale, white open and black occluded |
+
+Planar faces use local orthonormal charts. Rails carry UVs by distance along the curve and around the cross-section. Lathes develop tapered bands as cone sectors. For a continuous leather grip or painted stripe, set `turns` to a positive integer. UVs then repeat that many times around every station, with V tracking profile length. This trades uniform density on steep tapers for continuous grain. Orb charts stretch near the poles. Check the reported density range at the intended viewing distance.
+
+To replace a generated material, keep its slot and span and supply local images of the specified square resolution. Filenames are relative to the JSON file, or to `root` when building a dictionary. Use ordinary non-interlaced RGB8 or RGBA8 PNGs up to 16 MiB each, with grayscale8 also supported for occlusion. The build checks containment, header, dimensions, chunk checksums and bounded raster expansion. The native importer checks the final assets. Remove the `occlusion` entry for a packed finish with `relief` false.
+
+```json
+{
+  "slot": 0, "span": 1.5, "kind": "maps", "resolution": 512,
+  "depth": 0.012, "relief": true,
+  "maps": {
+    "base": "maps/wall.png",
+    "normal": "maps/slope.png",
+    "finish": "maps/depth_roughness_metal.png",
+    "occlusion": "maps/visibility.png"
+  }
+}
+```
+
+## Verify geometry and pictures
+
+1. **Check the physical opening.** A `probe` sends a world-space segment from `from` to `to` through the exported float32 triangles, including models with collision disabled. `expect` is `clear` or `hit`. A hit can require the nearest `source`, such as `portal/sides[1]`, and a `distance` interval in metres. `grid` is [width, height, columns, rows] perpendicular to the segment and centred on it. Width follows the cross product of the direction with +Y, switching to +X for near-vertical rays. A vertical grid therefore spans Z then X. The limit is 256 rays including grids. Samples check visible surfaces only. Openings between samples, an actor's swept volume and physics contacts need separate tests.
+2. **Inspect the mesh report.** `report.json` lists assemblies, IDs, sources and triangle ranges, bounds, part counts, square metres, UV tile area, relative density extrema and probe results. A density of 1 matches the authored span. Bounds are local to the assembly's `at`. The compiler checks unit normals, XYZ and UV collapse, normals opposing the face and repeated directed edges. Part counts weld exact float32 positions within a batch. Intersections between independently authored solids can still occur.
+3. **Light the scene.** `lights` accepts `sun`, `ambient`, `skylight`, `fog`, `mist`, `halos` and the boolean `reflections` in the [native units](../../docs/game-author.md). `sky` requires a sun and four sRGB hex colours named `zenith`, `horizon`, `ground` and `cloud`. Optional `cover` is in 0–1. `width` is a multiple of four from 128 to 2048. Each `lamp` has `id`, `at`, sRGB `colour` in 0–1, `lumens` and `range`. Place it inside its luminous fixture. Each `view` specifies `id`, `at`, `target` and vertical `fov` in degrees.
+4. **Compare at a useful distance.** Use `compare` with one to sixteen distinct camera IDs, or omit `--views` to use every authored view. The build runs `eng survey` with native PBR at tick 0. `comparison.json` binds the engine, drawing and each PNG by SHA-256, records state across views, lists nearest visible samples by assembly and counts changed luma samples. A camera with no visible model fails. `--step` is odd from 1 to 15. `--minimum` sets the fraction of all samples that must change by at least 8 encoded luma levels. The default is 0.01 and each view requires at least one changed sample. An unmet threshold returns failure and retains the evidence. This measures a visible change. Review both PNGs for continuity, glare, shadow, surface scale, silhouette and focal hierarchy before choosing the result.
+
+The [decision and reproduction commands](../../docs/decisions/0237-architecture.md) give the full two-scene comparison and a short native test. The tests for pictures are separate from routine CPU checks.

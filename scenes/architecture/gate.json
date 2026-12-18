@@ -1,0 +1,1695 @@
+{
+  "version": 1,
+  "name": "gate",
+  "seed": 371061,
+  "budget": 630000,
+  "materials": {
+    "paving": {
+      "slot": 0,
+      "kind": "stone",
+      "span": 2.74,
+      "base": "5b5954",
+      "patina": "323a37",
+      "wear": 0.54,
+      "roughness": 0.55,
+      "depth": 0.009,
+      "wet": 0.79,
+      "relief": true,
+      "resolution": 1024
+    },
+    "granite": {"slot":1,"kind":"stone","span":1.75,"base":"787570","patina":"3f4846","wear":0.75,"roughness":0.64,"depth":0.014,"wet":0.56,"relief":true},
+    "lime": {"slot":2,"kind":"stone","span":1.54,"base":"ad9e89","patina":"60594d","wear":0.76,"roughness":0.69,"depth":0.009,"wet":0.42,"relief":true},
+    "shade": {"slot":3,"kind":"stone","span":1.32,"base":"47494a","patina":"262f31","wear":0.62,"roughness":0.47,"depth":0.007,"wet":0.76,"relief":true},
+    "mortar": {"slot":4,"kind":"stone","span":1.15,"base":"524e43","patina":"22271c","wear":0.7,"roughness":0.84,"depth":0.011,"wet":0.47,"resolution":256},
+    "copper": {"slot":5,"kind":"metal","span":0.73,"base":"cca565","patina":"366865","wear":0.83,"roughness":0.316,"depth":0.0023,"wet":0.16},
+    "iron": {"slot":6,"kind":"metal","span":0.56,"base":"4b4c4d","patina":"7e4c33","wear":0.72,"roughness":0.45,"depth":0.0018,"wet":0.22},
+    "roof": {"slot":7,"kind":"metal","span":1.1,"base":"55625d","patina":"2c4645","wear":0.92,"roughness":0.48,"depth":0.0028,"wet":0.54},
+    "fire": {
+      "slot": 8,
+      "kind": "enamel",
+      "span": 0.26,
+      "base": "f9be6d",
+      "patina": "bc632d",
+      "wear": 0.69,
+      "roughness": 0.26,
+      "depth": 0.0008,
+      "emission": [6.5,3.8,1.58],
+      "resolution": 128
+    },
+    "glass": {
+      "slot": 9,
+      "kind": "enamel",
+      "span": 0.39,
+      "base": "d97c40",
+      "patina": "6e2418",
+      "wear": 0.82,
+      "roughness": 0.17,
+      "depth": 0.003,
+      "emission": [1.54,0.786,0.32],
+      "resolution": 256
+    },
+    "bark": {"slot":10,"kind":"timber","span":1.86,"base":"70503c","patina":"29312b","wear":0.82,"roughness":0.69,"depth":0.007,"wet":0.48},
+    "leaf": {"slot":11,"kind":"stone","span":0.42,"base":"9b672d","patina":"683322","wear":0.68,"roughness":0.34,"depth":0.0006,"wet":0.44,"resolution":128},
+    "moss": {"slot":12,"kind":"enamel","span":0.25,"base":"4d5936","patina":"242d21","wear":0.72,"roughness":0.65,"wet":0.54,"depth":0.0019,"resolution":128},
+    "plaster": {"slot":13,"kind":"stone","span":3.47,"base":"625f5a","patina":"454843","wear":0.38,"roughness":0.72,"depth":0.014,"wet":0.26,"resolution":512}
+  },
+  "lights": {
+    "sun": [-0.86,0.68,0.46,1,0.785,0.54,10200],
+    "ambient": [0.52,0.71,0.99,328],
+    "skylight": 0.69,
+    "fog": [0.58,0.65,0.71,0.017],
+    "mist": [0.57,0.63,0.68,0.031,0.18,1.48,0.15,-0.18],
+    "halos": 1.08,
+    "reflections": true
+  },
+  "sky": {"zenith":"183952","horizon":"e7c89f","ground":"202428","cloud":"334456","cover":0.47,"width":1024},
+  "views": [
+    {"id":1,"at":[1.36,1.82,5.45],"target":[0,2.919,-7.65],"fov":48},
+    {"id":2,"at":[-0.81,1.56,-5.43],"target":[-2.861,2.228,-8.178],"fov":41.4},
+    {"id":3,"at":[-4.9,2.1,13.2],"target":[0.32,6.51,-9.6],"fov":43},
+    {"id":4,"at":[5.6,2.3,0.8],"target":[-2,1.8,-5.9],"fov":55},
+    {"id":5,"at":[-3.54,0.79,-4.7],"target":[0.23,5.1,-8.7],"fov":53},
+    {"id":6,"at":[-3.1,1.81,1.07],"target":[4.48,1.69,-5.801],"fov":51}
+  ],
+  "probes": [
+    {"name":"fight","from":[0,1.56,6],"to":[0,1.56,-6],"expect":"clear","grid":[10,3,7,3]},
+    {"name":"entry","from":[0,1.58,-5.8],"to":[0,1.58,-12],"expect":"clear","grid":[3.78,3,5,3]},
+    {"name":"jamb","from":[2.68,1.35,-5.8],"to":[2.68,1.35,-12],"expect":"hit"},
+    {"name":"court","from":[0,0.8,0],"to":[0,-0.8,0],"expect":"hit","grid":[10,12,3,3]}
+  ],
+  "definitions": {
+    "drain": [
+      {"name":"trough","op":"block","material":"shade","size":[0.28,0.19,18],"at":[0,0.035,0],"bevel":0.018},
+      {
+        "name": "grating",
+        "op": "block",
+        "material": "iron",
+        "at": [0,0.174,-8.92],
+        "size": [0.27,0.043,0.063],
+        "bevel": 0.008,
+        "repeat": {"count":112,"step":[0,0,0.16]}
+      },
+      {
+        "name": "rails",
+        "op": "block",
+        "material": "copper",
+        "at": [-0.125,0.176,0],
+        "size": [0.034,0.046,17.989],
+        "bevel": 0.005,
+        "repeat": {"count":2,"step":[0.25,0,0]}
+      }
+    ],
+    "quarter": [
+      {"op":"rim","orbit":3.115,"profile":[[-0.019,-0.026],[0.019,-0.026],[0.019,0],[-0.019,0]],"segments":96},
+      {"op":"rim","orbit":3.228,"profile":[[-0.008,-0.03],[0.008,-0.03],[0.008,0],[-0.008,0]],"segments":96},
+      {
+        "op": "panel",
+        "points": [[-0.013,3.146],[0.013,3.146],[0.021,3.184],[0,3.207],[-0.021,3.184]],
+        "depth": 0.02,
+        "at": [0,0,-0.008],
+        "repeat": {"count":96,"turn":[0,0,3.75]}
+      },
+      {"op":"panel","points":[[0,2.77],[0.038,3.016],[0,3.094],[-0.038,3.016]],"depth":0.02,"at":[0,0,-0.009],"repeat":{"count":12,"turn":[0,0,30]}}
+    ],
+    "finial": [
+      {
+        "op": "lathe",
+        "sides": 8,
+        "smooth": false,
+        "profile": [[0.128,0],[0.128,0.074],[0.084,0.12],[0.037,0.33],[0.081,0.38],[0.081,0.416],[0.034,0.454],[0.008,0.78]]
+      },
+      {"op":"lathe","material":"copper","sides":10,"at":[0,0.24,0],"profile":[[0.064,0],[0.072,0.022],[0.066,0.036],[0.061,0.045]]}
+    ],
+    "post": [
+      {
+        "name": "foot",
+        "op": "lathe",
+        "material": "shade",
+        "sides": 12,
+        "smooth": false,
+        "profile": [[0.241,0.03],[0.241,0.18],[0.214,0.22],[0.186,0.232],[0.183,0.28],[0.21,0.302],[0.21,0.346],[0.156,0.406],[0.15,0.473]]
+      },
+      {
+        "name": "shaft",
+        "op": "lathe",
+        "profile": [[0.148,0.394],[0.148,0.546],[0.124,0.594],[0.114,2.665],[0.132,2.74],[0.15,2.763]],
+        "sides": 32,
+        "flutes": 8,
+        "groove": 0.116
+      },
+      {
+        "name": "bands",
+        "op": "lathe",
+        "material": "copper",
+        "profile": [[0.134,0],[0.14,0.017],[0.132,0.037],[0.14,0.053],[0.137,0.068]],
+        "sides": 16,
+        "at": [0,0.61,0],
+        "repeat": {"count":3,"step":[0,1.008,0]}
+      },
+      {
+        "name": "capital",
+        "op": "lathe",
+        "material": "lime",
+        "sides": 16,
+        "profile": [[0.134,2.701],[0.164,2.742],[0.175,2.794],[0.206,2.951],[0.244,2.987],[0.244,3.024],[0.215,3.061],[0.213,3.109]]
+      },
+      {
+        "name": "bracts",
+        "op": "blade",
+        "material": "copper",
+        "at": [0,2.774,0.154],
+        "profile": [[0.014,0],[0.052,0.085],[0.056,0.13],[0.019,0.211]],
+        "keel": 0.037,
+        "curl": 0.089,
+        "repeat": {"count":10,"turn":[0,36,0]}
+      }
+    ],
+    "gate_tooth": [
+      {"name":"tooth","op":"lathe","sides":6,"smooth":false,"profile":[[0.005,0],[0.087,0.231],[0.043,0.31],[0.045,0.401],[0.052,3.125]]},
+      {
+        "name": "pins",
+        "op": "lathe",
+        "material": "copper",
+        "sides": 8,
+        "rotate": [90,0,0],
+        "at": [0,0.59,0.096],
+        "profile": [[0.054,0],[0.054,0.031],[0.025,0.06]],
+        "repeat": {"count":3,"step":[0,0.809,0]}
+      }
+    ],
+    "lantern": [
+      {"name":"lightwell","op":"lathe","material":"fire","profile":[[0.084,-0.254],[0.125,-0.198],[0.157,0.195],[0.137,0.223]],"sides":8,"smooth":false},
+      {
+        "name": "basket",
+        "op": "lathe",
+        "profile": [[0.009,-0.482],[0.055,-0.398],[0.044,-0.355],[0.164,-0.258],[0.153,-0.224],[0.162,-0.197]],
+        "sides": 8,
+        "smooth": false
+      },
+      {"name":"boss","op":"lathe","material":"copper","profile":[[0.018,-0.507],[0.054,-0.469],[0.057,-0.439],[0.032,-0.41]],"sides":12},
+      {
+        "name": "hood",
+        "op": "lathe",
+        "profile": [[0.203,0.173],[0.205,0.218],[0.154,0.248],[0.096,0.325],[0.062,0.443],[0.072,0.472],[0.036,0.509]],
+        "sides": 8,
+        "smooth": false
+      },
+      {"name":"ribs","op":"rail","radius":0.013,"sides":5,"path":[[0,-0.254,0.127],[0,-0.175,0.139],[0,0.191,0.17]],"repeat":{"count":8,"turn":[0,45,0]}},
+      {
+        "name": "eaves",
+        "op": "blade",
+        "material": "copper",
+        "at": [0,0.212,0.172],
+        "rotate": [-23,0,0],
+        "profile": [[0.025,0],[0.044,0.067],[0.023,0.116],[0.005,0.217]],
+        "keel": 0.023,
+        "curl": -0.046,
+        "repeat": {"count":8,"turn":[0,45,0]}
+      },
+      {"name":"keeper","op":"lathe","material":"copper","profile":[[0.15,-0.252],[0.165,-0.236],[0.159,-0.211]],"sides":8,"smooth":false},
+      {
+        "name": "cage",
+        "op": "rail",
+        "radius": 0.009,
+        "sides": 5,
+        "path": [[-0.058,-0.134,0.129],[0,0.087,0.163],[0.058,-0.134,0.129]],
+        "repeat": {"count":8,"turn":[0,45,0]}
+      },
+      {
+        "name": "chains",
+        "op": "rim",
+        "orbit": 0.065,
+        "radius": 0.013,
+        "sides": 6,
+        "segments": 12,
+        "at": [0,0.55,0],
+        "repeat": {"count":3,"step":[0,0.096,0],"turn":[0,90,0]}
+      },
+      {
+        "name": "bracket",
+        "op": "rail",
+        "radius": 0.031,
+        "sides": 8,
+        "cubic": 8,
+        "path": [[0,0.96,-1.34],[0,1.015,-0.71],[0,1.19,0.114],[0,0.94,0.062],[0,0.757,0.062],[0,0.749,-0.129],[0,0.873,-0.138]]
+      },
+      {"name":"brace","op":"rail","radius":0.022,"sides":7,"cubic":7,"path":[[0,0.203,-1.304],[0,0.284,-1.178],[0,0.959,-0.84],[0,1.039,-0.24]]},
+      {
+        "name": "scroll",
+        "op": "rail",
+        "material": "copper",
+        "radius": 0.016,
+        "sides": 6,
+        "cubic": 6,
+        "path": [[0,0.58,-1.29],[0,0.846,-1.31],[0,1.158,-0.977],[0,0.87,-0.936],[0,0.72,-0.914],[0,0.674,-1.117],[0,0.813,-1.099]]
+      },
+      {"name":"staple","op":"rim","material":"copper","orbit":0.051,"radius":0.012,"sides":6,"segments":12,"at":[0,1.039,-0.257]},
+      {"name":"foot","op":"block","size":[0.267,0.973,0.128],"bevel":0.034,"at":[0,0.569,-1.286]},
+      {
+        "name": "pins",
+        "op": "lathe",
+        "material": "copper",
+        "at": [0,0.146,-1.229],
+        "rotate": [90,0,0],
+        "profile": [[0.042,0],[0.044,0.032],[0.033,0.048]],
+        "sides": 8,
+        "repeat": {"count":4,"step":[0,0.271,0]}
+      }
+    ],
+    "sprig": [
+      {"op":"blade","profile":[[0.022,0],[0.052,0.128],[0.094,0.181],[0.017,0.315]],"keel":0.071,"curl":0.126},
+      {"op":"blade","at":[0.021,0.067,0],"rotate":[0,0,-38],"profile":[[0.016,0],[0.052,0.087],[0.011,0.168]],"keel":0.052,"curl":0.044},
+      {"op":"blade","at":[-0.021,0.067,0],"rotate":[0,0,38],"profile":[[0.016,0],[0.052,0.087],[0.011,0.168]],"keel":0.052,"curl":0.044}
+    ],
+    "rose": [
+      {"name":"sill","op":"lathe","material":"shade","rotate":[90,0,0],"sides":40,"profile":[[1.49,-0.229],[1.49,0.018],[1.41,0.091]]},
+      {"name":"lights","op":"lathe","material":"glass","rotate":[90,0,0],"sides":40,"profile":[[1.228,0.092],[1.236,0.115]]},
+      {"name":"rim","op":"rim","material":"lime","at":[0,0,0.098],"orbit":1.336,"radius":0.111,"sides":10,"segments":48},
+      {"name":"lining","op":"rim","material":"copper","at":[0,0,0.113],"orbit":1.484,"radius":0.029,"segments":48},
+      {"name":"tracery","op":"foil","material":"iron","at":[0,0,0.147],"outer":1.183,"lobes":12,"radius":0.06,"segments":8,"sides":7,"aspect":0.82},
+      {
+        "name": "rays",
+        "op": "blade",
+        "material": "iron",
+        "at": [0,0.11,0.134],
+        "profile": [[0.135,0],[0.083,0.252],[0.033,0.716],[0.052,0.946],[0.02,1.134]],
+        "keel": 0.095,
+        "repeat": {"count":12,"turn":[0,0,30]}
+      },
+      {
+        "name": "flames",
+        "op": "blade",
+        "material": "copper",
+        "at": [0,0.43,0.148],
+        "profile": [[0.062,0],[0.122,0.19],[0.03,0.43]],
+        "keel": 0.079,
+        "rotate": [0,0,0],
+        "repeat": {"count":12,"turn":[0,0,30]}
+      },
+      {"name":"inner","op":"rim","material":"iron","at":[0,0,0.173],"orbit":0.497,"radius":0.059,"segments":32},
+      {"name":"flower","op":"foil","material":"copper","at":[0,0,0.27],"outer":0.464,"lobes":6,"radius":0.043,"sides":7,"segments":9},
+      {
+        "name": "heart",
+        "op": "lathe",
+        "material": "copper",
+        "rotate": [90,0,0],
+        "profile": [[0.225,0.148],[0.238,0.243],[0.151,0.31],[0.096,0.42],[0.005,0.503]],
+        "sides": 12,
+        "smooth": false
+      }
+    ],
+    "blind": [
+      {"op":"block","material":"shade","size":[0.697,1.483,0.136],"at":[0,0.741,0],"bevel":0.03},
+      {"op":"panel","material":"shade","depth":0.122,"points":[[-0.34,1.47],[0.34,1.47],[0.275,1.8],[0,2.053],[-0.275,1.8]]},
+      {
+        "op": "lathe",
+        "material": "lime",
+        "profile": [[0.097,0.01],[0.101,0.132],[0.061,0.193],[0.052,1.366],[0.094,1.449],[0.092,1.506]],
+        "sides": 10,
+        "at": [-0.329,0,0.116],
+        "repeat": {"count":2,"step":[0.658,0,0]}
+      },
+      {"op":"arch_rail","material":"lime","span":0.662,"rise":0.554,"offset":0.006,"at":[0,1.493,0.114],"segments":10,"radius":0.063,"sides":7},
+      {"op":"foil","material":"copper","outer":0.226,"lobes":3,"radius":0.021,"at":[0,1.476,0.127],"segments":9,"sides":6},
+      {"op":"blade","material":"granite","profile":[[0.09,0],[0.161,0.242],[0.084,0.51],[0.027,0.894]],"keel":0.103,"at":[0,0.334,0.094]}
+    ],
+    "pilaster": [
+      {"name":"foundation","op":"block","material":"shade","size":[1.847,0.309,2.533],"at":[0,0.152,0],"bevel":0.034,"wear":0.63},
+      {"name":"base","op":"courses","size":[1.703,1.247,2.305],"at":[0,0.903,0],"rows":3,"columns":2,"bevel":0.027,"wear":0.79,"bed":"mortar"},
+      {"name":"foot","op":"block","material":"lime","size":[1.803,0.132,2.374],"at":[0,1.579,0],"bevel":0.025,"wear":0.41},
+      {
+        "name": "body",
+        "op": "courses",
+        "size": [1.467,4.114,2.055],
+        "at": [0,3.669,0],
+        "rows": 11,
+        "columns": 2,
+        "bevel": 0.017,
+        "wear": 0.43,
+        "joint": 0.008,
+        "bed": "mortar"
+      },
+      {"name":"recess","use":"blind","at":[0,2.018,1.045],"when":"finish"},
+      {
+        "name": "shafts",
+        "op": "lathe",
+        "at": [-0.547,1.63,1.023],
+        "profile": [[0.16,0],[0.178,0.12],[0.139,0.22],[0.097,0.266],[0.09,3.794],[0.137,3.846],[0.166,3.993],[0.185,4.067]],
+        "sides": 12,
+        "repeat": {"count":2,"step":[1.094,0,0]},
+        "when": "finish"
+      },
+      {"name":"rosette","op":"foil","material":"lime","outer":0.4,"lobes":4,"radius":0.042,"sides":7,"segments":9,"at":[0,4.801,1.063],"when":"finish"},
+      {"name":"brace","op":"rim","material":"shade","orbit":0.456,"radius":0.052,"sides":8,"segments":32,"at":[0,4.801,1.048],"when":"finish"},
+      {"name":"hips","op":"block","material":"lime","size":[1.609,0.196,2.203],"at":[0,5.723,0],"bevel":0.026},
+      {"name":"upper","op":"courses","size":[1.119,2.025,1.738],"at":[0,6.812,0],"rows":5,"columns":1,"bevel":0.018,"wear":0.29,"bed":"mortar"},
+      {"name":"coping","op":"block","material":"shade","size":[1.326,0.203,1.94],"at":[0,7.912,0],"bevel":0.037},
+      {"name":"slopes","op":"panel","material":"roof","points":[[-0.763,5.817],[0.763,5.817],[0.56,6.224],[-0.56,6.224]],"depth":2.022,"bevel":0.019}
+    ],
+    "pier_roof": [
+      {
+        "name": "shaft",
+        "op": "lathe",
+        "profile": [[0.923,0],[0.936,0.127],[0.747,0.314],[0.704,0.424],[0.694,2.627],[0.852,2.72],[0.861,2.917],[0.631,3.044]],
+        "sides": 8,
+        "smooth": false,
+        "rotate": [0,22.5,0]
+      },
+      {"name":"chapel","use":"blind","at":[0,0.436,0.663],"when":"finish"},
+      {
+        "name": "corner",
+        "op": "lathe",
+        "material": "shade",
+        "at": [-0.479,0.32,0.479],
+        "sides": 8,
+        "profile": [[0.116,0],[0.141,0.163],[0.09,0.276],[0.095,2.304],[0.148,2.454],[0.107,2.507]],
+        "repeat": {"count":4,"turn":[0,90,0]},
+        "when": "finish"
+      },
+      {
+        "name": "cap",
+        "op": "lathe",
+        "material": "roof",
+        "sides": 8,
+        "smooth": false,
+        "profile": [[1.022,2.85],[1.031,2.968],[0.691,3.358],[0.409,4.764],[0.115,6.547]],
+        "rotate": [0,22.5,0]
+      },
+      {"name":"needles","use":"finial","material":"lime","at":[0,2.984,0.948],"repeat":{"count":8,"turn":[0,45,0]},"when":"finish"},
+      {
+        "name": "ribs",
+        "op": "rail",
+        "material": "copper",
+        "path": [[0,2.912,1.032],[0,3.363,0.708],[0,4.769,0.424],[0,6.552,0.129]],
+        "radius": 0.028,
+        "sides": 5,
+        "rotate": [0,22.5,0],
+        "repeat": {"count":8,"turn":[0,45,0]},
+        "when": "finish"
+      },
+      {"name":"tip","use":"finial","material":"copper","at":[0,6.481,0]}
+    ],
+    "sharp_roof": [
+      {
+        "name": "stem",
+        "op": "lathe",
+        "sides": 8,
+        "smooth": false,
+        "profile": [[0.334,0],[0.317,0.323],[0.22,0.388],[0.216,1.44],[0.289,1.534],[0.302,1.629],[0.207,1.773],[0.036,3.192]]
+      },
+      {"name":"crown","use":"finial","material":"roof","at":[0,2.892,0]}
+    ],
+    "bay": [
+      {
+        "name": "jambs",
+        "op": "courses",
+        "size": [0.621,2.67,1.18],
+        "at": [-1.58,1.335,0],
+        "repeat": {"count":2,"step":[3.16,0,0]},
+        "rows": 6,
+        "columns": 1,
+        "recess": 0.003,
+        "bevel": 0.018,
+        "wear": 0.28,
+        "bed": "mortar"
+      },
+      {
+        "name": "capitals",
+        "op": "block",
+        "material": "shade",
+        "size": [0.705,0.145,1.335],
+        "bevel": 0.021,
+        "at": [-1.58,2.556,0.009],
+        "repeat": {"count":2,"step":[3.16,0,0]}
+      },
+      {
+        "name": "voussoirs",
+        "op": "arch",
+        "material": "lime",
+        "span": 2.53,
+        "rise": 1.85,
+        "at": [0,2.67,0],
+        "thickness": 0.34,
+        "depth": 1.237,
+        "stones": 8,
+        "joint": 0.008,
+        "wear": 0.27,
+        "key": 0.048
+      },
+      {
+        "name": "head",
+        "op": "haunch",
+        "span": 2.53,
+        "rise": 1.85,
+        "offset": 0.34,
+        "width": 3.781,
+        "depth": 1.082,
+        "at": [0,2.67,-0.025],
+        "stones": 8,
+        "bevel": 0.009,
+        "wear": 0.18
+      },
+      {"name":"cornice","op":"block","material":"shade","size":[3.787,0.209,1.429],"bevel":0.032,"at":[0,4.965,-0.023]},
+      {
+        "name": "mullions",
+        "op": "lathe",
+        "at": [-1.344,0.021,0.573],
+        "repeat": {"count":2,"step":[2.688,0,0]},
+        "sides": 12,
+        "profile": [[0.162,0.01],[0.167,0.203],[0.122,0.278],[0.081,0.371],[0.077,2.421],[0.109,2.457],[0.139,2.589],[0.143,2.65]],
+        "when": "finish"
+      },
+      {
+        "name": "ribs",
+        "op": "arch_rail",
+        "material": "granite",
+        "span": 2.53,
+        "rise": 1.85,
+        "offset": 0.081,
+        "radius": 0.075,
+        "at": [0,2.67,0.616],
+        "sides": 7,
+        "segments": 12,
+        "when": "finish"
+      },
+      {
+        "name": "drip",
+        "op": "arch_rail",
+        "material": "shade",
+        "span": 2.53,
+        "rise": 1.85,
+        "offset": 0.373,
+        "radius": 0.048,
+        "at": [0,2.67,0.572],
+        "sides": 6,
+        "segments": 12,
+        "when": "finish"
+      }
+    ],
+    "rail_span": [
+      {"name":"foot","op":"block","material":"granite","size":[3.76,0.154,0.336],"bevel":0.021},
+      {
+        "name": "posts",
+        "op": "lathe",
+        "at": [-1.79,0.038,0],
+        "repeat": {"count":14,"step":[0.265,0,0]},
+        "sides": 6,
+        "smooth": false,
+        "profile": [[0.041,0],[0.025,0.221],[0.022,0.758],[0.061,0.824],[0.002,1.037]]
+      },
+      {"name":"rails","op":"block","size":[3.781,0.048,0.077],"at":[0,0.175,0],"bevel":0.006,"repeat":{"count":2,"step":[0,0.533,0]}},
+      {"name":"pier","op":"block","material":"lime","at":[1.823,0.485,0],"size":[0.191,0.96,0.366],"bevel":0.021},
+      {"name":"cap","use":"finial","material":"shade","at":[1.825,0.934,0]}
+    ],
+    "shutter": [
+      {
+        "name": "arch",
+        "op": "panel",
+        "material": "iron",
+        "points": [[-0.361,0],[0.361,0],[0.361,1.548],[0.277,1.88],[0,2.172],[-0.277,1.88],[-0.361,1.548]],
+        "depth": 0.157,
+        "bevel": 0.029
+      },
+      {
+        "name": "glass",
+        "op": "panel",
+        "points": [[-0.283,0.105],[0.283,0.105],[0.283,1.528],[0.22,1.798],[0,2.039],[-0.22,1.798],[-0.283,1.528]],
+        "depth": 0.052,
+        "at": [0,0,0.071]
+      },
+      {"name":"mullion","op":"block","material":"iron","size":[0.056,1.789,0.066],"at":[0,0.976,0.11],"bevel":0.008},
+      {"name":"bars","op":"block","material":"iron","size":[0.591,0.039,0.067],"at":[0,0.381,0.102],"bevel":0.006,"repeat":{"count":4,"step":[0,0.368,0]}},
+      {
+        "name": "jambs",
+        "op": "lathe",
+        "material": "granite",
+        "sides": 7,
+        "at": [-0.356,0,0.084],
+        "profile": [[0.081,0],[0.073,0.176],[0.056,1.386],[0.074,1.449],[0.078,1.52]],
+        "repeat": {"count":2,"step":[0.712,0,0]}
+      },
+      {"name":"pediment","op":"arch_rail","material":"lime","span":0.712,"rise":0.633,"at":[0,1.523,0.084],"radius":0.064,"sides":6,"segments":8},
+      {"name":"sill","op":"block","material":"lime","size":[0.917,0.118,0.296],"at":[0,0.038,0.041],"bevel":0.017}
+    ],
+    "aisle": [
+      {"name":"behind","op":"block","material":"plaster","at":[0,2.306,-2.186],"size":[3.779,4.822,0.723],"bevel":0.042},
+      {"name":"flagstone","op":"block","material":"paving","at":[0,-0.157,-1.272],"size":[3.779,0.303,4.618],"bevel":0.01},
+      {"name":"ceiling","op":"block","material":"mortar","at":[0,4.591,-1.271],"size":[3.776,0.52,1.729],"bevel":0.056},
+      {
+        "name": "beam",
+        "op": "rail",
+        "material": "granite",
+        "radius": 0.103,
+        "sides": 7,
+        "path": [[-1.535,2.545,-1.811],[-1.522,3.416,-1.267],[-1.54,4.279,-0.472]],
+        "when": "finish"
+      },
+      {
+        "name": "base",
+        "op": "courses",
+        "material": "shade",
+        "size": [3.777,0.756,0.316],
+        "at": [0,0.374,-1.709],
+        "rows": 2,
+        "columns": 4,
+        "wear": 0.28,
+        "bevel": 0.018,
+        "recess": 0.004,
+        "when": "finish"
+      },
+      {"name":"rail","op":"block","material":"granite","size":[3.772,0.108,0.397],"at":[0,0.781,-1.711],"bevel":0.017,"when":"finish"},
+      {
+        "name": "ribs",
+        "op": "arch_rail",
+        "material": "granite",
+        "span": 2.913,
+        "rise": 1.689,
+        "offset": 0.142,
+        "at": [0,2.351,-1.795],
+        "segments": 10,
+        "radius": 0.099,
+        "sides": 7,
+        "when": "finish"
+      },
+      {
+        "name": "blind",
+        "op": "lathe",
+        "material": "granite",
+        "at": [-1.583,0.784,-1.758],
+        "sides": 8,
+        "profile": [[0.148,0],[0.134,0.129],[0.098,0.214],[0.103,1.392],[0.155,1.51],[0.168,1.586]],
+        "repeat": {"count":2,"step":[3.166,0,0]},
+        "when": "finish"
+      }
+    ],
+    "vigil": [
+      {
+        "name": "stone",
+        "op": "lathe",
+        "sides": 8,
+        "smooth": false,
+        "profile": [[0.34,0],[0.372,0.237],[0.261,0.316],[0.214,0.767],[0.303,0.891],[0.271,0.977],[0.196,1.139],[0.197,1.734],[0.271,1.81],[0.284,1.878]]
+      },
+      {"name":"cage","op":"lathe","material":"iron","sides":8,"smooth":false,"profile":[[0.165,1.77],[0.241,1.974],[0.246,2.053]]},
+      {"name":"lamp","op":"lathe","material":"fire","sides":8,"profile":[[0.205,2.027],[0.158,2.381],[0.128,2.429]]},
+      {
+        "name": "studs",
+        "op": "rail",
+        "material": "iron",
+        "radius": 0.019,
+        "sides": 5,
+        "path": [[0,2.032,0.221],[0,2.478,0.168]],
+        "repeat": {"count":8,"turn":[0,45,0]},
+        "when": "finish"
+      },
+      {"name":"roof","op":"lathe","material":"iron","sides":8,"smooth":false,"profile":[[0.222,2.399],[0.223,2.473],[0.087,2.601],[0.012,2.819]]}
+    ],
+    "wharf": [
+      {"name":"foundation","op":"block","material":"shade","size":[4.169,1.049,2.31],"at":[0,0.459,0],"bevel":0.034},
+      {"name":"shaft","op":"block","size":[3.448,8.084,1.89],"at":[0,4.963,0],"bevel":0.071,"material":"plaster"},
+      {"name":"windows","use":"shutter","material":"glass","at":[-0.922,2.706,0.944],"repeat":{"count":3,"step":[0.922,0,0]},"when":"finish"},
+      {"name":"shutters","use":"shutter","material":"iron","at":[-0.922,5.72,0.944],"repeat":{"count":3,"step":[0.922,0,0]},"when":"finish"},
+      {
+        "name": "pier",
+        "op": "lathe",
+        "material": "shade",
+        "sides": 8,
+        "smooth": false,
+        "at": [-1.602,0.613,0.917],
+        "profile": [[0.401,0],[0.337,0.556],[0.231,3.588],[0.351,3.904],[0.293,4.12],[0.182,7.28],[0.347,7.569],[0.359,7.724],[0.049,9.127]],
+        "repeat": {"count":2,"step":[3.204,0,0]}
+      },
+      {"name":"roof","op":"panel","material":"roof","depth":2.069,"points":[[-1.956,8.987],[1.956,8.987],[0.059,11.67],[-0.059,11.67]],"bevel":0.06},
+      {"name":"caps","op":"block","material":"lime","size":[3.756,0.201,2.14],"at":[0,5.394,0],"bevel":0.034},
+      {"name":"eaves","op":"block","material":"shade","size":[3.998,0.236,2.26],"at":[0,8.864,0],"bevel":0.028},
+      {"name":"seal","op":"rim","material":"granite","orbit":0.404,"radius":0.079,"at":[0,9.834,1.051],"sides":6,"segments":18},
+      {"name":"roof_ridge","op":"rail","material":"shade","path":[[-2.045,8.953,1.062],[0,11.879,1.062],[2.045,8.953,1.062]],"radius":0.086,"sides":7},
+      {"name":"ornaments","use":"finial","material":"lime","at":[0,11.726,0.893]},
+      {
+        "name": "shaft_skirt",
+        "op": "courses",
+        "material": "granite",
+        "at": [0,1.727,1.011],
+        "size": [3.091,1.348,0.331],
+        "rows": 4,
+        "columns": 4,
+        "bevel": 0.015,
+        "wear": 0.26
+      },
+      {
+        "name": "side",
+        "op": "block",
+        "material": "granite",
+        "size": [0.11,4.582,0.34],
+        "at": [-1.42,5.218,1.008],
+        "bevel": 0.024,
+        "repeat": {"count":2,"step":[2.84,0,0]}
+      },
+      {
+        "name": "crests",
+        "op": "foil",
+        "material": "shade",
+        "outer": 0.328,
+        "lobes": 4,
+        "radius": 0.05,
+        "sides": 6,
+        "segments": 6,
+        "aspect": 0.74,
+        "at": [0,9.834,1.09],
+        "when": "finish"
+      }
+    ],
+    "belfry": [
+      {
+        "name": "core",
+        "op": "lathe",
+        "sides": 8,
+        "smooth": false,
+        "rotate": [0,22.5,0],
+        "profile": [
+          [2.636,-1.7],
+          [2.524,1.006],
+          [2.139,1.443],
+          [1.98,7.674],
+          [2.117,7.902],
+          [2.126,8.319],
+          [1.932,8.427],
+          [1.847,12.029],
+          [2.279,12.393],
+          [2.341,12.733],
+          [1.742,13.044],
+          [1.706,15.554]
+        ]
+      },
+      {
+        "name": "shafts",
+        "op": "lathe",
+        "sides": 7,
+        "smooth": false,
+        "at": [0,1.074,2.064],
+        "profile": [[0.347,0],[0.324,5.57],[0.252,6.917],[0.225,10.899],[0.289,11.365],[0.306,11.705],[0.112,12.887],[0.021,13.335]],
+        "repeat": {"count":8,"turn":[0,45,0]}
+      },
+      {
+        "name": "bell_bay",
+        "op": "panel",
+        "material": "shade",
+        "at": [0,13.077,1.674],
+        "depth": 0.23,
+        "points": [[-0.381,0],[0.381,0],[0.367,1.667],[0.204,2.112],[0,2.351],[-0.206,2.112],[-0.367,1.667]],
+        "repeat": {"count":8,"turn":[0,45,0]}
+      },
+      {"name":"windows","use":"shutter","material":"shade","at":[0,9.065,1.781],"repeat":{"count":8,"turn":[0,45,0]},"when":"finish"},
+      {
+        "name": "cornice",
+        "op": "lathe",
+        "sides": 8,
+        "smooth": false,
+        "material": "lime",
+        "profile": [[1.723,15.107],[1.986,15.314],[2.076,15.517],[2.041,15.684]],
+        "rotate": [0,22.5,0]
+      },
+      {
+        "name": "roof",
+        "op": "lathe",
+        "material": "roof",
+        "sides": 8,
+        "smooth": false,
+        "profile": [[2.221,15.634],[2.243,15.732],[1.378,16.371],[0.645,18.127],[0.155,20.849],[0.043,21.224]],
+        "rotate": [0,22.5,0]
+      },
+      {"name":"needles","use":"sharp_roof","at":[0,12.383,1.791],"repeat":{"count":4,"turn":[0,90,0]}},
+      {"name":"crest","use":"finial","material":"copper","at":[0,21.065,0]}
+    ],
+    "pinnacle": [
+      {
+        "name": "core",
+        "op": "lathe",
+        "smooth": false,
+        "sides": 8,
+        "profile": [[0.981,-8.745],[0.871,6.303],[1.034,6.616],[0.924,6.754],[0.801,8.405],[1.103,8.602],[0.632,8.794],[0.337,10.135],[0.115,11.843],[0.036,12.667]]
+      },
+      {
+        "name": "ligatures",
+        "op": "lathe",
+        "material": "shade",
+        "at": [0,6.718,0.796],
+        "sides": 5,
+        "smooth": false,
+        "profile": [[0.109,0],[0.096,1.744],[0.139,1.997],[0.039,2.815]],
+        "repeat": {"count":6,"turn":[0,60,0]}
+      }
+    ],
+    "viaduct": [
+      {"op":"arch","span":7.544,"rise":5.639,"depth":2.495,"at":[0,3.769,0],"stones":9,"thickness":0.563,"bevel":0.017,"wear":0.127,"joint":0.021},
+      {"op":"haunch","span":7.544,"rise":5.639,"depth":2.107,"offset":0.563,"width":8.851,"at":[0,3.769,0],"stones":9,"bevel":0.013,"wear":0.205},
+      {"op":"block","size":[8.823,0.841,2.457],"at":[0,10.341,0],"bevel":0.023},
+      {"op":"block","size":[0.636,11.804,2.125],"at":[-4.091,-2.059,0],"bevel":0.037,"repeat":{"count":2,"step":[8.182,0,0]}},
+      {
+        "op": "lathe",
+        "smooth": false,
+        "sides": 7,
+        "at": [-4.427,-1.021,1.147],
+        "profile": [[0.717,-7.176],[0.569,4.651],[0.413,5.496],[0.254,10.707],[0.341,11.167],[0.325,11.87],[0.096,12.678],[0.019,13.519]]
+      },
+      {"op":"block","size":[8.844,0.131,0.33],"at":[0,11.853,0.936],"bevel":0.022},
+      {"op":"block","size":[0.189,1.079,0.243],"at":[-4.032,11.257,0.936],"repeat":{"count":14,"step":[0.625,0,0]}}
+    ],
+    "bollard": [
+      {
+        "name": "stone",
+        "op": "lathe",
+        "sides": 8,
+        "smooth": false,
+        "profile": [
+          [0.284,0],
+          [0.297,0.14],
+          [0.212,0.273],
+          [0.176,0.688],
+          [0.199,0.812],
+          [0.212,0.946],
+          [0.167,0.997],
+          [0.167,1.128],
+          [0.218,1.164],
+          [0.203,1.231],
+          [0.025,1.477]
+        ]
+      },
+      {"name":"ring","op":"lathe","material":"copper","sides":10,"profile":[[0.218,0.818],[0.226,0.857],[0.209,0.889]]},
+      {"name":"cap","op":"lathe","material":"iron","sides":8,"smooth":false,"profile":[[0.225,1.158],[0.223,1.204],[0.055,1.461],[0.004,1.523]]}
+    ],
+    "obstruction": [
+      {"name":"posts","use":"bollard","at":[-1.339,0,0],"repeat":{"count":2,"step":[2.678,0,0]}},
+      {"name":"chain","op":"chain","material":"iron","span":2.392,"sag":0.582,"links":20,"gauge":0.014,"at":[0,1.062,0.04]},
+      {
+        "name": "chain_end",
+        "op": "rim",
+        "material": "copper",
+        "orbit": 0.086,
+        "radius": 0.02,
+        "sides": 6,
+        "segments": 12,
+        "at": [-1.215,1.065,0.044],
+        "repeat": {"count":2,"step":[2.43,0,0]}
+      }
+    ],
+    "tangle": [
+      {"op":"vine","path":[[0,0,0],[0.16,-0.51,0.112],[-0.44,-0.858,0.028],[-0.197,-1.471,0.053]],"leaves":27,"size":0.197,"cubic":9},
+      {"op":"vine","path":[[0.089,-0.257,0.029],[0.216,-0.538,0.112],[0.015,-0.823,0.112],[0.644,-0.98,0.089]],"leaves":21,"size":0.141,"cubic":8},
+      {"op":"vine","path":[[-0.193,-0.942,0.054],[-0.636,-1.061,0.014],[-0.14,-1.317,0.197],[-0.449,-1.96,0.104]],"leaves":17,"size":0.119,"cubic":8}
+    ],
+    "bud": [
+      {"op":"blade","profile":[[0.012,0],[0.041,0.051],[0.033,0.088],[0.005,0.153]],"keel":0.037,"curl":0.028},
+      {"op":"blade","profile":[[0.008,0],[0.026,0.061],[0.004,0.112]],"keel":0.019,"curl":0.033,"at":[0,0.021,0],"rotate":[0,0,42]},
+      {"op":"blade","profile":[[0.008,0],[0.026,0.061],[0.004,0.112]],"keel":0.019,"curl":0.033,"at":[0,0.021,0],"rotate":[0,0,-42]}
+    ],
+    "moth": [
+      {
+        "name": "stone",
+        "op": "panel",
+        "material": "shade",
+        "points": [[0,-0.441],[0.251,-0.094],[0.164,0.363],[0,0.417],[-0.164,0.363],[-0.251,-0.094]],
+        "depth": 0.153,
+        "bevel": 0.025
+      },
+      {
+        "name": "abdomen",
+        "op": "lathe",
+        "at": [0,0,0.146],
+        "sides": 10,
+        "profile": [[0.02,-0.422],[0.097,-0.267],[0.116,-0.136],[0.085,0.024],[0.137,0.079],[0.143,0.161],[0.079,0.226],[0.018,0.254]],
+        "flutes": 3,
+        "groove": 0.096
+      },
+      {
+        "name": "jewel",
+        "op": "lathe",
+        "at": [0,0.108,0.258],
+        "material": "glass",
+        "sides": 8,
+        "smooth": false,
+        "rotate": [90,0,0],
+        "profile": [[0.085,0],[0.092,0.043],[0.054,0.102]]
+      },
+      {
+        "name": "left",
+        "op": "blade",
+        "profile": [[0.065,0],[0.169,0.223],[0.128,0.48],[0.016,0.674]],
+        "keel": 0.108,
+        "curl": 0.082,
+        "at": [-0.038,0.02,0.114],
+        "rotate": [0,0,74]
+      },
+      {
+        "name": "right",
+        "op": "blade",
+        "profile": [[0.065,0],[0.169,0.223],[0.128,0.48],[0.016,0.674]],
+        "keel": 0.108,
+        "curl": 0.082,
+        "at": [0.038,0.02,0.114],
+        "rotate": [0,0,-74]
+      },
+      {
+        "name": "tail_left",
+        "op": "blade",
+        "profile": [[0.015,0],[0.082,0.159],[0.057,0.365],[0.005,0.534]],
+        "keel": 0.075,
+        "curl": 0.108,
+        "at": [-0.027,-0.087,0.13],
+        "rotate": [0,0,129]
+      },
+      {
+        "name": "tail_right",
+        "op": "blade",
+        "profile": [[0.015,0],[0.082,0.159],[0.057,0.365],[0.005,0.534]],
+        "keel": 0.075,
+        "curl": 0.108,
+        "at": [0.027,-0.087,0.13],
+        "rotate": [0,0,-129]
+      },
+      {
+        "name": "marks",
+        "op": "rim",
+        "orbit": 0.047,
+        "radius": 0.019,
+        "sides": 5,
+        "segments": 12,
+        "at": [-0.379,0.123,0.241],
+        "repeat": {"count":2,"step":[0.758,0,0]},
+        "material": "iron"
+      },
+      {
+        "name": "antennae_left",
+        "op": "rail",
+        "radius": 0.019,
+        "end_radius": 0.008,
+        "path": [[0,0.186,0.172],[-0.212,0.342,0.185],[-0.211,0.477,0.224],[-0.309,0.441,0.16]],
+        "cubic": 10,
+        "sides": 6
+      },
+      {
+        "name": "antennae_right",
+        "op": "rail",
+        "radius": 0.019,
+        "end_radius": 0.008,
+        "path": [[0,0.186,0.172],[0.212,0.342,0.185],[0.211,0.477,0.224],[0.309,0.441,0.16]],
+        "cubic": 10,
+        "sides": 6
+      }
+    ],
+    "thorn": [
+      {
+        "name": "branch",
+        "op": "rail",
+        "radius": 0.039,
+        "end_radius": 0.012,
+        "sides": 6,
+        "path": [[0,0,0],[0.521,0.39,0.107],[0.113,0.689,0.204],[0.223,0.924,0.117],[0.393,1.253,0.138],[0.644,1.312,0.07],[0.578,1.646,0.093]],
+        "cubic": 4
+      },
+      {"name":"sprig","op":"rail","radius":0.019,"end_radius":0.012,"sides":5,"path":[[0.138,0.844,0.104],[-0.324,1.228,0.034],[-0.358,1.632,0.119]]},
+      {"name":"stub","op":"rail","radius":0.017,"end_radius":0.012,"sides":5,"path":[[0.297,0.433,0.075],[0.941,0.708,0.37],[1.29,1.012,0.284]]}
+    ],
+    "bough": [
+      {
+        "op": "rail",
+        "radius": 0.189,
+        "end_radius": 0.019,
+        "sides": 7,
+        "path": [[0,0,0],[0.768,0.616,-0.1],[1.113,0.365,-0.16],[1.386,0.652,-0.157],[2.075,1.6,0.126],[2.856,1.696,0.221],[3.954,2.489,0.098]],
+        "cubic": 6
+      },
+      {"op":"rail","radius":0.078,"end_radius":0.017,"sides":6,"path":[[1.382,0.657,-0.146],[1.289,1.673,-1.126],[1.632,2.663,-1.489]]},
+      {"use":"thorn","at":[1.619,2.636,-1.462],"rotate":[5,96,-11]},
+      {"use":"thorn","at":[2.067,1.589,0.126],"rotate":[-15,44,28]},
+      {"use":"thorn","at":[2.831,1.689,0.225],"rotate":[6,0,-44]},
+      {"use":"thorn","at":[3.902,2.486,0.091],"rotate":[-26,-11,-19]}
+    ],
+    "tree": [
+      {
+        "op": "rail",
+        "radius": 0.496,
+        "end_radius": 0.023,
+        "sides": 9,
+        "path": [[0,-1.189,0],[0.099,2.982,0.141],[-0.342,4.809,0.033],[0.164,5.888,0.447],[-0.333,7.044,0.331],[0.264,8.588,0.154],[-0.32,9.558,0.123]],
+        "cubic": 8
+      },
+      {"use":"bough","at":[-0.327,4.689,0.053],"rotate":[7,129,-11]},
+      {"use":"bough","at":[0.126,5.8,0.439],"rotate":[12,-22,-9]},
+      {"use":"bough","at":[-0.314,6.958,0.339],"rotate":[-14,218,2]},
+      {"use":"bough","at":[0.026,7.97,0.246],"rotate":[5,14,18]},
+      {"use":"thorn","at":[-0.279,9.484,0.141],"rotate":[21,-39,18]},
+      {"use":"thorn","at":[-0.289,9.476,0.131],"rotate":[-13,153,-2]}
+    ],
+    "side_yard": [
+      {"name":"wall","op":"courses","size":[4.74,2.139,0.67],"at":[0,0.679,-9.214],"rows":5,"columns":5,"wear":0.23,"bed":"mortar"},
+      {"name":"stairs","op":"block","size":[5.426,0.179,0.354],"at":[0,0.062,-5.806],"bevel":0.018,"repeat":{"count":11,"step":[0,0.159,-0.328]}},
+      {"name":"newel","use":"vigil","material":"shade","at":[-2.599,0,-5.479],"when":"finish"},
+      {
+        "name": "curbs",
+        "op": "panel",
+        "points": [[0,-0.083],[4.052,-0.083],[4.052,2.297],[0,0.284]],
+        "depth": 0.251,
+        "rotate": [0,90,0],
+        "at": [-2.58,0,-5.318],
+        "repeat": {"count":2,"step":[5.16,0,0]}
+      },
+      {"name":"landing","use":"bay","at":[0,1.725,-11.76],"when":"finish"},
+      {"name":"tower","op":"block","material":"shade","size":[4.947,7.292,1.424],"at":[0,5.342,-14.399],"bevel":0.092},
+      {"name":"sidelight","use":"shutter","material":"glass","at":[0,2.833,-13.646],"when":"finish"},
+      {
+        "name": "banks",
+        "op": "scatter",
+        "material": "moss",
+        "extent": [4.21,0.911],
+        "pieces": 48,
+        "radius": 0.325,
+        "kind": "leaves",
+        "at": [0.127,0,-4.889],
+        "when": "finish"
+      }
+    ],
+    "arcade_finish": [
+      {"name":"arch","use":"bay"},
+      {"name":"floor","use":"aisle"},
+      {"name":"window","use":"shutter","material":"glass","at":[0.102,0.942,-1.779],"when":"finish"},
+      {"name":"hook","op":"rail","radius":0.104,"sides":6,"path":[[-1.331,2.743,-0.793],[-1.308,3.682,-0.52],[-1.32,4.307,-0.095]],"when":"finish"}
+    ]
+  },
+  "assemblies": [
+    {
+      "id": 10000,
+      "name": "court",
+      "at": [0,-0.2,0],
+      "material": "paving",
+      "box": [16,0.4,18],
+      "items": [
+        {
+          "name": "middle",
+          "op": "courses",
+          "size": [8.4,18,0.232],
+          "at": [0,0.084,0],
+          "rotate": [-90,0,0],
+          "rows": 22,
+          "columns": 7,
+          "recess": 0.004,
+          "joint": 0.009,
+          "bevel": 0.014,
+          "wear": 0.61,
+          "variation": 0.29,
+          "bed": "mortar"
+        },
+        {
+          "name": "aisles",
+          "op": "courses",
+          "size": [3.54,18,0.232],
+          "at": [-6.23,0.084,0],
+          "rotate": [-90,0,0],
+          "rows": 21,
+          "columns": 4,
+          "recess": 0.005,
+          "joint": 0.012,
+          "bevel": 0.015,
+          "wear": 0.52,
+          "bed": "mortar",
+          "repeat": {"count":2,"step":[12.46,0,0]}
+        },
+        {"name":"channels","use":"drain","at":[-4.33,0,0],"repeat":{"count":2,"step":[8.66,0,0]},"when":"finish"},
+        {"name":"inlay","use":"quarter","material":"copper","at":[0,0.202,-0.24],"rotate":[-90,0,0],"when":"finish"},
+        {
+          "name": "seam",
+          "op": "block",
+          "material": "iron",
+          "at": [-4.33,0.047,0],
+          "size": [0.27,0.291,18],
+          "repeat": {"count":2,"step":[8.66,0,0]},
+          "when": "blockout"
+        }
+      ]
+    },
+    {
+      "id": 10600,
+      "name": "entry",
+      "at": [0,0,-9.6],
+      "material": "granite",
+      "items": [
+        {
+          "name": "jamb",
+          "op": "courses",
+          "at": [-3.205,1.55,0],
+          "size": [2.07,3.1,1.36],
+          "rows": 8,
+          "columns": 3,
+          "bevel": 0.018,
+          "wear": 0.66,
+          "bed": "mortar",
+          "repeat": {"count":2,"step":[6.41,0,0]}
+        },
+        {
+          "name": "voussoirs",
+          "op": "arch",
+          "span": 4.34,
+          "rise": 3.36,
+          "thickness": 0.56,
+          "depth": 1.68,
+          "at": [0,3.1,0],
+          "stones": 12,
+          "key": 0.122,
+          "bevel": 0.023,
+          "joint": 0.011,
+          "wear": 0.58
+        },
+        {
+          "name": "spandrel",
+          "op": "haunch",
+          "span": 4.34,
+          "rise": 3.36,
+          "offset": 0.559,
+          "width": 8.48,
+          "depth": 1.32,
+          "at": [0,3.1,-0.068],
+          "stones": 12,
+          "bevel": 0.008,
+          "joint": 0.007,
+          "wear": 0.22
+        },
+        {
+          "name": "outer",
+          "op": "arch",
+          "material": "lime",
+          "span": 4.34,
+          "rise": 3.36,
+          "offset": 0.57,
+          "thickness": 0.296,
+          "depth": 0.445,
+          "at": [0,3.1,0.756],
+          "stones": 11,
+          "key": 0.091,
+          "bevel": 0.011,
+          "wear": 0.44,
+          "when": "finish"
+        },
+        {"name":"cornice","op":"block","material":"shade","size":[8.61,0.189,1.395],"at":[0,7.134,-0.067],"bevel":0.037},
+        {
+          "name": "lower",
+          "op": "block",
+          "material": "shade",
+          "size": [2.27,0.361,1.81],
+          "at": [-3.294,0.188,0.052],
+          "bevel": 0.042,
+          "wear": 0.46,
+          "repeat": {"count":2,"step":[6.588,0,0]}
+        },
+        {"name":"columns","when":"finish","at":[-2.304,0,0.92],"repeat":{"count":2,"step":[4.608,0,0]},"items":[{"use":"post","material":"lime"}]},
+        {"name":"outer_columns","use":"post","when":"finish","material":"shade","at":[-2.808,0,0.954],"repeat":{"count":2,"step":[5.616,0,0]}},
+        {"name":"middle_columns","use":"post","when":"finish","material":"granite","at":[-2.552,0,0.805],"repeat":{"count":2,"step":[5.104,0,0]}},
+        {
+          "name": "inner_ridges",
+          "when": "finish",
+          "items": [
+            {"op":"arch_rail","material":"lime","span":4.34,"rise":3.36,"at":[0,3.1,0.921],"offset":0.133,"radius":0.119,"sides":12},
+            {"op":"arch_rail","material":"copper","span":4.34,"rise":3.36,"at":[0,3.1,0.927],"offset":0.268,"radius":0.026},
+            {
+              "op": "arch_rail",
+              "material": "granite",
+              "span": 4.34,
+              "rise": 3.36,
+              "at": [0,3.1,0.9],
+              "offset": 0.39,
+              "profile": [[-0.099,-0.145],[0.095,-0.145],[0.095,0.035],[0.058,0.083],[-0.051,0.083],[-0.099,0.028]]
+            },
+            {"op":"arch_rail","material":"copper","span":4.34,"rise":3.36,"at":[0,3.1,0.976],"offset":0.39,"radius":0.021},
+            {"op":"arch_rail","material":"shade","span":4.34,"rise":3.36,"at":[0,3.1,0.981],"offset":0.562,"radius":0.087,"sides":10},
+            {"op":"arch_rail","material":"copper","span":4.34,"rise":3.36,"at":[0,3.1,1.013],"offset":0.691,"radius":0.026},
+            {"op":"arch_rail","material":"granite","span":4.34,"rise":3.36,"at":[0,3.1,0.883],"offset":0.881,"radius":0.115,"sides":10}
+          ]
+        },
+        {
+          "name": "portcullis",
+          "material": "iron",
+          "at": [0,3.455,0.08],
+          "items": [
+            {"name":"teeth","use":"gate_tooth","at":[-1.92,0.098,0],"repeat":{"count":13,"step":[0.32,0,0]}},
+            {"name":"crossbars","op":"block","at":[0,0.59,0],"size":[4.54,0.166,0.217],"bevel":0.015,"repeat":{"count":3,"step":[0,0.809,0]}}
+          ]
+        },
+        {
+          "name": "bosses",
+          "at": [0,3.1,0.977],
+          "when": "finish",
+          "items": [
+            {"name":"carved","use":"bud","material":"lime","at":[0,0,0.019],"repeat":{"count":46,"arch":{"span":4.34,"rise":3.36,"offset":0.71}}},
+            {
+              "name": "discs",
+              "op": "lathe",
+              "material": "copper",
+              "rotate": [90,0,0],
+              "profile": [[0.044,-0.045],[0.051,0.004],[0.033,0.034],[0.008,0.043]],
+              "sides": 8,
+              "at": [0,0,0.024],
+              "repeat": {"count":48,"arch":{"span":4.34,"rise":3.36,"offset":0.377}}
+            }
+          ]
+        },
+        {"name":"moth","use":"moth","at":[0,6.951,1.165],"material":"copper","when":"finish"},
+        {
+          "name": "springs",
+          "op": "block",
+          "at": [-2.612,3.109,0.973],
+          "size": [1.088,0.124,0.431],
+          "bevel": 0.017,
+          "repeat": {"count":2,"step":[5.224,0,0]},
+          "material": "shade",
+          "when": "finish"
+        }
+      ]
+    },
+    {
+      "name": "lamps",
+      "id": 11200,
+      "at": [0,0,-7.61],
+      "material": "iron",
+      "items": [
+        {"name":"lamps","use":"lantern","at":[-3.08,2.26,0],"when":"finish","repeat":{"count":2,"step":[6.16,0,0]}},
+        {
+          "name": "lights",
+          "op": "block",
+          "material": "fire",
+          "at": [-3.08,2.26,0],
+          "size": [0.29,0.43,0.29],
+          "when": "blockout",
+          "repeat": {"count":2,"step":[6.16,0,0]}
+        }
+      ]
+    },
+    {
+      "name": "fronton",
+      "id": 11800,
+      "at": [0,0,-9.6],
+      "material": "granite",
+      "items": [
+        {"name":"gable","op":"panel","points":[[-4.205,7.127],[4.205,7.127],[0.092,12.284],[-0.092,12.284]],"depth":1.108,"bevel":0.034,"wear":0.34},
+        {
+          "name": "coping",
+          "op": "rail",
+          "material": "shade",
+          "path": [[-4.369,7.12,0],[0,12.444,0],[4.369,7.12,0]],
+          "profile": [[-0.14,-0.739],[0.16,-0.739],[0.16,0.711],[0.008,0.779],[-0.13,0.731]]
+        },
+        {"name":"window","use":"rose","at":[0,8.931,0.602],"when":"finish"},
+        {
+          "name": "drip",
+          "op": "rail",
+          "material": "lime",
+          "path": [[-4.369,7.149,0.771],[0,12.478,0.771],[4.369,7.149,0.771]],
+          "radius": 0.064,
+          "sides": 10,
+          "when": "finish"
+        },
+        {
+          "name": "ridge",
+          "op": "rail",
+          "material": "copper",
+          "path": [[-4.369,7.338,0.693],[0,12.668,0.693],[4.369,7.338,0.693]],
+          "radius": 0.036,
+          "sides": 7,
+          "when": "finish"
+        },
+        {
+          "name": "crockets_west",
+          "use": "sprig",
+          "material": "lime",
+          "at": [-3.964,7.751,0.572],
+          "rotate": [0,0,50.636],
+          "repeat": {"count":12,"step":[0.331,0.404,0]},
+          "when": "finish"
+        },
+        {
+          "name": "crockets_east",
+          "use": "sprig",
+          "material": "lime",
+          "at": [3.964,7.751,0.572],
+          "rotate": [0,0,-50.636],
+          "repeat": {"count":12,"step":[-0.331,0.404,0]},
+          "when": "finish"
+        },
+        {
+          "name": "pedestal",
+          "op": "lathe",
+          "at": [0,12.146,0],
+          "profile": [[0.213,0],[0.423,0.38],[0.412,0.52],[0.259,0.621],[0.196,1.04],[0.289,1.173],[0.223,1.263],[0.034,1.824]],
+          "sides": 8,
+          "smooth": false
+        },
+        {"name":"ridge_needle","use":"finial","material":"copper","at":[0,13.651,0]},
+        {"name":"blinds","use":"blind","at":[-1.942,7.238,0.555],"repeat":{"count":2,"step":[3.884,0,0]},"when":"finish"},
+        {
+          "name": "high_moulding",
+          "op": "arch_rail",
+          "span": 4.358,
+          "rise": 3.411,
+          "offset": 1.043,
+          "at": [0,3.126,0.721],
+          "segments": 24,
+          "radius": 0.059,
+          "sides": 9,
+          "material": "lime",
+          "when": "finish"
+        },
+        {
+          "name": "window_mass",
+          "op": "lathe",
+          "material": "glass",
+          "at": [0,8.931,0.602],
+          "sides": 18,
+          "rotate": [90,0,0],
+          "profile": [[1.236,-0.11],[1.236,0.115]],
+          "when": "blockout"
+        }
+      ]
+    },
+    {
+      "name": "buttresses",
+      "id": 12400,
+      "at": [0,0,-9.6],
+      "material": "granite",
+      "items": [
+        {"name":"piers","use":"pilaster","at":[-4.056,0,0],"repeat":{"count":2,"step":[8.112,0,0]}},
+        {"name":"west","use":"pier_roof","at":[-4.056,7.99,0]},
+        {"name":"needles","use":"sharp_roof","at":[-4.806,5.754,0.539],"repeat":{"count":2,"step":[9.612,0,0]}},
+        {
+          "name": "broken",
+          "op": "courses",
+          "size": [1.164,1.67,1.395],
+          "at": [4.056,8.82,0],
+          "rows": 5,
+          "columns": 3,
+          "omit": [[4,0],[4,1],[3,0],[3,1],[2,0],[2,1],[1,0]],
+          "bevel": 0.023,
+          "wear": 0.93
+        },
+        {
+          "name": "remnant",
+          "op": "rail",
+          "material": "iron",
+          "path": [[4.01,8.35,0.1],[4.05,9.37,0.1],[3.77,10.38,0.05]],
+          "radius": 0.046,
+          "sides": 6,
+          "when": "finish"
+        },
+        {
+          "name": "cornices",
+          "op": "block",
+          "material": "lime",
+          "size": [1.001,0.101,0.8],
+          "at": [4.391,9.556,-0.099],
+          "rotate": [11,27,6],
+          "bevel": 0.019,
+          "wear": 0.85,
+          "when": "finish"
+        }
+      ]
+    },
+    {
+      "name": "arcades",
+      "id": 13000,
+      "at": [0,0,-9.6],
+      "material": "granite",
+      "items": [
+        {"name":"west","use":"bay","at":[-14.217,0,0.007],"repeat":{"count":3,"step":[3.79,0,0]}},
+        {"name":"east","use":"bay","at":[6.638,0,-0.029],"repeat":{"count":3,"step":[3.79,0,0]}},
+        {"name":"west_rails","use":"rail_span","material":"iron","at":[-14.217,5.136,0.302],"repeat":{"count":3,"step":[3.79,0,0]},"when":"finish"},
+        {"name":"east_rails","use":"rail_span","material":"iron","at":[6.638,5.136,0.264],"repeat":{"count":3,"step":[3.79,0,0]},"when":"finish"},
+        {
+          "name": "frieze",
+          "op": "block",
+          "material": "copper",
+          "size": [11.356,0.034,0.048],
+          "bevel": 0.007,
+          "at": [-10.43,4.942,0.698],
+          "repeat": {"count":2,"step":[20.86,0,0]},
+          "when": "finish"
+        }
+      ]
+    },
+    {
+      "name": "cloister",
+      "id": 13600,
+      "at": [0,0,0],
+      "material": "granite",
+      "items": [
+        {"name":"west","use":"bay","at":[-9.041,0,-6.966],"rotate":[0,90,0],"repeat":{"count":5,"step":[0,0,3.79]}},
+        {"name":"east","use":"bay","at":[9.041,0,-6.966],"rotate":[0,-90,0],"repeat":{"count":5,"step":[0,0,3.79]}},
+        {"name":"west_aisles","use":"aisle","at":[-9.041,0,-6.966],"rotate":[0,90,0],"repeat":{"count":5,"step":[0,0,3.79]}},
+        {"name":"east_aisles","use":"aisle","at":[9.041,0,-6.966],"rotate":[0,-90,0],"repeat":{"count":5,"step":[0,0,3.79]}},
+        {
+          "name": "west_glass",
+          "use": "shutter",
+          "material": "glass",
+          "at": [-10.856,0.746,-6.871],
+          "rotate": [0,90,0],
+          "repeat": {"count":3,"step":[0,0,7.58]},
+          "when": "finish"
+        },
+        {
+          "name": "east_glass",
+          "use": "shutter",
+          "material": "glass",
+          "at": [10.856,0.746,-3.15],
+          "rotate": [0,-90,0],
+          "repeat": {"count":2,"step":[0,0,7.58]},
+          "when": "finish"
+        },
+        {
+          "name": "coping",
+          "op": "block",
+          "material": "shade",
+          "size": [3.181,0.374,19.315],
+          "at": [-9.998,4.911,0.61],
+          "bevel": 0.039,
+          "repeat": {"count":2,"step":[19.996,0,0]}
+        },
+        {"name":"seam","op":"block","size":[0.541,4.896,0.541],"at":[-8.734,2.444,-8.941],"bevel":0.053,"repeat":{"count":2,"step":[17.468,0,0]}},
+        {
+          "name": "aisle_rails_east",
+          "use": "rail_span",
+          "at": [9.095,5.172,-6.857],
+          "material": "iron",
+          "rotate": [0,-90,0],
+          "repeat": {"count":5,"step":[0,0,3.79]},
+          "when": "finish"
+        },
+        {
+          "name": "aisle_rails_west",
+          "use": "rail_span",
+          "at": [-9.095,5.172,-6.857],
+          "material": "iron",
+          "rotate": [0,90,0],
+          "repeat": {"count":5,"step":[0,0,3.79]},
+          "when": "finish"
+        }
+      ]
+    },
+    {
+      "name": "passage",
+      "id": 14200,
+      "at": [0,0,-13.75],
+      "material": "granite",
+      "items": [
+        {
+          "name": "landing",
+          "op": "courses",
+          "size": [19.71,9.548,0.322],
+          "at": [0,-0.165,0],
+          "rotate": [-90,0,0],
+          "rows": 9,
+          "columns": 11,
+          "bevel": 0.017,
+          "wear": 0.29,
+          "material": "paving",
+          "bed": "mortar"
+        },
+        {
+          "name": "sidewalls",
+          "op": "block",
+          "material": "shade",
+          "size": [1.15,0.501,10.06],
+          "at": [-3.812,0.239,0.123],
+          "bevel": 0.041,
+          "repeat": {"count":2,"step":[7.624,0,0]}
+        },
+        {
+          "name": "stairs",
+          "op": "block",
+          "material": "lime",
+          "size": [5.05,0.224,0.426],
+          "at": [0,0.025,-0.278],
+          "bevel": 0.017,
+          "wear": 0.58,
+          "repeat": {"count":11,"step":[0,0.159,-0.412]}
+        },
+        {
+          "name": "banister",
+          "op": "panel",
+          "material": "shade",
+          "depth": 0.459,
+          "at": [-2.614,0,0],
+          "rotate": [0,90,0],
+          "points": [[0,-0.087],[4.985,-0.087],[4.985,2.657],[0,0.712]],
+          "bevel": 0.039,
+          "repeat": {"count":2,"step":[5.228,0,0]}
+        },
+        {"name":"porches","use":"vigil","material":"lime","at":[-2.574,0.009,0.508],"repeat":{"count":2,"step":[5.148,0,0]}},
+        {"name":"dais","op":"block","size":[34,2,13.116],"material":"paving","at":[0,0.728,-11.096],"bevel":0.047},
+        {"name":"low_wings","use":"wharf","at":[-6.984,0.02,-4.165],"repeat":{"count":2,"step":[13.968,0,0]}},
+        {"name":"deep_wings","use":"wharf","at":[-4.418,1.713,-10.281],"repeat":{"count":2,"step":[8.836,0,0]}},
+        {
+          "name": "stairs_deep",
+          "op": "block",
+          "material": "shade",
+          "size": [5.119,0.191,0.398],
+          "at": [0,1.83,-7.428],
+          "bevel": 0.013,
+          "repeat": {"count":7,"step":[0,0.168,-0.381]}
+        },
+        {"name":"rear","op":"block","material":"shade","size":[14.849,11.062,1.354],"at":[0,5.664,-14.024],"bevel":0.11},
+        {"name":"chapel","use":"shutter","material":"glass","at":[-0.936,3.016,-13.263],"repeat":{"count":3,"step":[0.936,0,0]}},
+        {
+          "name": "head_tracery",
+          "op": "foil",
+          "material": "lime",
+          "at": [0,6.113,-13.239],
+          "outer": 0.773,
+          "lobes": 6,
+          "radius": 0.048,
+          "sides": 6,
+          "when": "finish",
+          "segments": 8,
+          "aspect": 0.81
+        },
+        {
+          "name": "arch",
+          "op": "arch",
+          "material": "lime",
+          "span": 3.26,
+          "rise": 2.469,
+          "thickness": 0.364,
+          "depth": 0.823,
+          "at": [0,4.969,-13.263],
+          "stones": 9,
+          "wear": 0.28,
+          "bevel": 0.026
+        },
+        {
+          "name": "jamb",
+          "op": "lathe",
+          "material": "lime",
+          "sides": 8,
+          "smooth": false,
+          "profile": [[0.301,0],[0.304,0.284],[0.212,0.416],[0.18,1.888],[0.267,2.071]],
+          "at": [-1.79,2.886,-13.036],
+          "repeat": {"count":2,"step":[3.58,0,0]}
+        },
+        {"name":"inner_floor","op":"block","size":[8.31,1.239,5.208],"at":[0,2.262,-12.554]},
+        {"name":"far_left","use":"vigil","at":[-1.668,2.886,-11.182],"repeat":{"count":2,"step":[3.336,0,0]}},
+        {"name":"rear_walk","op":"block","material":"shade","size":[31.66,0.47,13.233],"at":[0,-0.254,-0.33],"bevel":0.01}
+      ]
+    },
+    {
+      "name": "skyline",
+      "id": 14800,
+      "at": [0,0,-28],
+      "material": "granite",
+      "items": [
+        {"name":"west_tower","use":"belfry","at":[-15.273,1.288,2.53]},
+        {"name":"east_tower","use":"belfry","material":"shade","at":[18.516,1.919,-6.5],"rotate":[0,17,0]},
+        {"name":"west_walk","use":"viaduct","at":[-24.087,-1.95,2.353],"repeat":{"count":3,"step":[8.851,0,0]}},
+        {"name":"east_walk","use":"viaduct","at":[10.306,1.523,-4.562],"repeat":{"count":2,"step":[8.851,0,0]}},
+        {"name":"cupolas","use":"pinnacle","material":"shade","at":[-9.445,0.332,4.963],"repeat":{"count":2,"step":[20.958,2.386,-2.334]}},
+        {"name":"distant_crown","use":"belfry","material":"shade","at":[33.19,0.67,-16.313]},
+        {"name":"ridge_west","use":"pinnacle","at":[-22.136,3.216,-6.8],"repeat":{"count":3,"step":[3.1,-0.77,1.12]}},
+        {"name":"ridge_east","use":"pinnacle","at":[7.644,-0.74,5.291],"repeat":{"count":2,"step":[6.139,1.005,-1.173]}},
+        {"name":"foot","op":"block","material":"shade","size":[77.32,7.12,35.114],"at":[0,-4.72,-0.044],"bevel":0.13},
+        {
+          "name": "west_wall",
+          "op": "block",
+          "material": "shade",
+          "size": [3.024,9.891,35.673],
+          "at": [-19.862,3.071,-1.174],
+          "bevel": 0.18,
+          "repeat": {"count":2,"step":[39.724,0,0]}
+        },
+        {"name":"north_wall","op":"block","material":"granite","size":[79.1,13.12,12.01],"at":[0,4.971,-20.127],"bevel":0.117},
+        {"name":"west_stag","use":"tree","at":[-11.697,0,14.18],"material":"bark","rotate":[0,18,0],"when":"finish"},
+        {"name":"east_stag","use":"tree","at":[11.102,0.23,15.201],"material":"bark","rotate":[0,-16,0],"when":"finish"}
+      ]
+    },
+    {
+      "name": "relics",
+      "id": 15400,
+      "at": [0,0,-7.3],
+      "material": "granite",
+      "items": [
+        {"name":"barriers","use":"obstruction","at":[-6.623,0,0.028],"repeat":{"count":2,"step":[13.246,0,0]},"when":"finish"},
+        {
+          "name": "broken",
+          "op": "courses",
+          "size": [1.145,0.553,0.534],
+          "at": [4.12,0.213,-0.341],
+          "rotate": [13,21,5],
+          "rows": 2,
+          "columns": 3,
+          "bevel": 0.018,
+          "wear": 0.98,
+          "omit": [[1,0],[1,1]],
+          "when": "finish"
+        },
+        {
+          "name": "coping",
+          "op": "lathe",
+          "material": "shade",
+          "at": [3.03,0.236,0.097],
+          "rotate": [-7,13,-73],
+          "profile": [[0.139,-0.143],[0.225,0],[0.247,0.239],[0.193,0.29],[0.113,0.413],[0.041,0.725]],
+          "sides": 7,
+          "smooth": false,
+          "when": "finish"
+        },
+        {
+          "name": "broken_rail",
+          "op": "block",
+          "material": "lime",
+          "size": [0.928,0.218,0.193],
+          "bevel": 0.02,
+          "wear": 0.88,
+          "rotate": [16,33,-7],
+          "at": [4.528,0.121,0.189],
+          "when": "finish"
+        },
+        {"name":"shale","op":"scatter","material":"granite","extent":[3.234,1.24],"radius":0.261,"pieces":51,"at":[3.898,0,-0.116],"when":"finish"},
+        {"name":"stone","op":"scatter","material":"lime","extent":[3.12,0.964],"radius":0.169,"pieces":28,"at":[3.711,0,0.359],"when":"finish"},
+        {"name":"grit","op":"scatter","material":"shade","extent":[4.076,1.315],"radius":0.071,"pieces":101,"at":[4.239,0,0.548],"when":"finish"},
+        {
+          "name": "moss",
+          "op": "scatter",
+          "material": "moss",
+          "kind": "leaves",
+          "extent": [3.334,1.761],
+          "radius": 0.218,
+          "pieces": 55,
+          "at": [4.061,0,0.371],
+          "when": "finish"
+        }
+      ]
+    },
+    {
+      "name": "growth",
+      "id": 16000,
+      "at": [0,0,-9.6],
+      "material": "moss",
+      "items": [
+        {
+          "name": "west",
+          "when": "finish",
+          "items": [
+            {"use":"tangle","at":[-4.556,5.963,1.109]},
+            {"use":"tangle","at":[-5.276,5.092,0.697],"rotate":[0,0,-21]},
+            {"op":"vine","path":[[-4.763,5.415,1.077],[-4.903,3.126,1.109],[-4.444,3.484,1.018],[-4.816,1.639,1.131]],"cubic":11,"leaves":43,"size":0.22},
+            {"op":"vine","path":[[-3.178,1.328,0.872],[-3.505,1.203,1.327],[-3.258,0.16,1.164],[-2.477,0.031,1.57]],"cubic":10,"leaves":27,"size":0.155},
+            {
+              "op": "vine",
+              "path": [[-3.584,5.739,1.158],[-3.573,4.745,1.182],[-3.218,4.738,0.941],[-3.462,3.646,1.204]],
+              "cubic": 11,
+              "leaves": 23,
+              "size": 0.142,
+              "material": "leaf"
+            },
+            {"op":"vine","path":[[-4.57,8.084,0.928],[-4.605,6.553,0.916],[-5.037,6.061,0.392],[-5.938,5.335,0.33]],"cubic":10,"leaves":37,"size":0.174}
+          ]
+        },
+        {
+          "name": "east",
+          "when": "finish",
+          "items": [
+            {"use":"tangle","at":[4.053,8.335,0.956],"rotate":[0,0,4]},
+            {"use":"tangle","at":[4.793,5.72,1.059],"rotate":[0,0,18]},
+            {"op":"vine","path":[[4.309,8.989,0.766],[4.899,8.288,0.894],[4.423,7.043,0.911],[4.745,5.87,1.06]],"leaves":45,"cubic":11,"size":0.202},
+            {"op":"vine","path":[[4.52,5.743,1.163],[4.496,5.998,1.072],[6.095,5.19,0.685],[5.902,4.712,0.759]],"leaves":26,"cubic":9,"size":0.172}
+          ]
+        },
+        {
+          "name": "drift",
+          "when": "finish",
+          "material": "leaf",
+          "items": [
+            {"op":"scatter","kind":"leaves","extent":[8.312,10.529],"radius":0.137,"pieces":89,"at":[0.007,0,9.108]},
+            {
+              "op": "scatter",
+              "kind": "leaves",
+              "extent": [1.52,16.627],
+              "radius": 0.164,
+              "pieces": 109,
+              "at": [-4.415,0,9.535],
+              "repeat": {"count":2,"step":[8.83,0,0]}
+            },
+            {"op":"scatter","kind":"leaves","extent":[4.16,1.499],"radius":0.142,"pieces":88,"at":[-3.534,0,2.088]}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sides",
+      "id": 16600,
+      "at": [0,0,-9],
+      "material": "granite",
+      "items": [
+        {"name":"grounds","op":"block","material":"paving","size":[39.634,0.659,14.666],"at":[0,-0.363,-6.979],"bevel":0.122},
+        {"name":"courts","use":"side_yard","at":[-10.381,0,0],"repeat":{"count":2,"step":[20.762,0,0]}},
+        {"name":"east","use":"arcade_finish","at":[14.269,0,-3.213],"rotate":[0,-90,0],"repeat":{"count":3,"step":[0,0,-3.79]}},
+        {"name":"west","use":"arcade_finish","at":[-14.269,0,-3.262],"rotate":[0,90,0],"repeat":{"count":3,"step":[0,0,-3.79]}},
+        {
+          "name": "canopy",
+          "op": "block",
+          "material": "roof",
+          "size": [3.491,0.481,11.665],
+          "at": [-15.066,5.189,-7.003],
+          "bevel": 0.099,
+          "repeat": {"count":2,"step":[30.132,0,0]}
+        },
+        {
+          "name": "sills",
+          "op": "courses",
+          "size": [1.176,2.101,0.541],
+          "at": [-6.994,0.843,-8.948],
+          "rows": 5,
+          "columns": 2,
+          "recess": 0.003,
+          "wear": 0.29,
+          "repeat": {"count":2,"step":[13.988,0,0]}
+        },
+        {"name":"posts","use":"vigil","material":"shade","at":[-6.141,0,-4.894],"repeat":{"count":2,"step":[12.282,0,0]},"when":"finish"},
+        {
+          "name": "slope",
+          "op": "block",
+          "material": "shade",
+          "size": [0.719,0.25,7.914],
+          "at": [-4.836,0.076,-5.286],
+          "rotate": [0,12,0],
+          "bevel": 0.056,
+          "repeat": {"count":2,"step":[9.672,0,0]}
+        },
+        {"name":"tangle_west","use":"tangle","material":"moss","at":[-13.653,4.805,-2.116],"rotate":[0,90,0],"when":"finish"},
+        {"name":"tangle_east","use":"tangle","material":"moss","at":[13.59,4.98,-1.409],"rotate":[0,-90,0],"when":"finish"}
+      ]
+    }
+  ],
+  "lamps": [
+    {"id":19801,"at":[-3.08,2.26,-7.61],"colour":[1,0.53,0.2],"lumens":9140,"range":4.96},
+    {"id":19802,"at":[3.08,2.26,-7.61],"colour":[1,0.53,0.2],"lumens":9140,"range":4.96},
+    {"id":19803,"at":[-2.574,2.22,-13.242],"colour":[1,0.493,0.16],"lumens":4300,"range":4.1},
+    {"id":19804,"at":[2.574,2.22,-13.242],"colour":[1,0.493,0.16],"lumens":4300,"range":4.1},
+    {"id":19805,"at":[0,3.662,-25.25],"colour":[1,0.62,0.27],"lumens":15400,"range":5.86},
+    {"id":19806,"at":[-6.141,2.196,-13.894],"colour":[1,0.49,0.21],"lumens":3100,"range":4.29},
+    {"id":19807,"at":[6.141,2.196,-13.894],"colour":[1,0.49,0.21],"lumens":3100,"range":4.29}
+  ]
+}

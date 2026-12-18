@@ -240,6 +240,7 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0234](0234-posed-sightlines.md) | Trace camera rays through a moving garment at its recorded pose. |
 | [0235](0235-launch-timing.md) | Measure game launch through the first submission after graphics preparation, including checkpoint replay and the active adapter. |
 | [0236](0236-baked-occlusion.md) | Give stone grooves, cloth folds and other cavities their own diffuse visibility map. |
+| [0237](0237-architecture.md) | Build metric structures in two passes and check openings, material scale and silhouettes from matched cameras. |
 | [0238](0238-motion-and-combat.md) | Sweep the moving blade against posed targets, keep a planted foot fixed and commit the response on the contact tick. |
 | [0239](0239-material-impacts.md) | Turn confirmed contacts into directional liquid, chips, metal sparks, drying deposits and optional spatial cues. |
 | [0240](0240-camera-survey.md) | Sample posed surfaces, occlusion and UV scale at the player's camera during a native replay. |
