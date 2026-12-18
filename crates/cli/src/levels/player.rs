@@ -1,10 +1,10 @@
-//! A campaign driven by pointer, keyboard or relative mouse. Return the picture
+//! A campaign driven by pointer, keyboard, mouse or gamepad. Return the picture
 //! and optionally the stereo mix since the previous move. Save the input and replay evidence on finish.
 use super::{Journey, Trace};
 use crate::{
     Args,
     mix::{Mixer, wav},
-    play::Keys,
+    play::{Keys, PadSample},
     size_of,
 };
 use kernel::{
@@ -26,6 +26,7 @@ enum Command {
     Hold(Vec<String>, u64),
     Tap(Vec<String>, u64),
     Mouse(Stroke, Vec<String>, u64),
+    Pad(PadSample, u64),
     Finish,
 }
 
@@ -96,6 +97,10 @@ fn parse(line: &str, left: u64) -> Result<Command> {
     let command = match words.as_slice() {
         ["finish"] => return Ok(Command::Finish),
         ["wait", ticks] => Command::Wait(number(ticks)?),
+        ["pad", ticks, lx, ly, rx, ry, lt, rt, buttons @ ..] => Command::Pad(
+            PadSample::new([lx, ly, rx, ry, lt, rt], buttons)?,
+            number(ticks)?,
+        ),
         ["mouse", ticks, dx, dy, mask, held @ ..] => {
             if held.iter().any(|name| name.starts_with("mouse_")) {
                 return Err("use the mouse counts and button mask for mouse controls".into());
@@ -127,13 +132,15 @@ fn parse(line: &str, left: u64) -> Result<Command> {
         }
         _ => {
             return Err(
-                "expected wait TICKS, click X Y TICKS, mouse TICKS DX DY MASK [KEY...], hold or tap TICKS KEY... or finish".into(),
+                "expected wait TICKS, click X Y TICKS, mouse TICKS DX DY MASK [KEY...], pad TICKS LX LY RX RY L2 R2 [BUTTON...], hold or tap TICKS KEY... or finish".into(),
             );
         }
     };
     let (ticks, minimum) = match command {
         Command::Click(_, _, n) | Command::Tap(_, n) => (n, 3),
-        Command::Wait(n) | Command::Hold(_, n) | Command::Mouse(_, _, n) => (n, 1),
+        Command::Wait(n) | Command::Hold(_, n) | Command::Mouse(_, _, n) | Command::Pad(_, n) => {
+            (n, 1)
+        }
         Command::Finish => unreachable!(),
     };
     if ticks > left || ticks > 600 || ticks < minimum {
@@ -315,6 +322,10 @@ pub(crate) fn player(args: &Args) -> Result<()> {
                 return Ok(());
             }
             Command::Wait(ticks) => (ticks, false, Input::default()),
+            Command::Pad(sample, ticks) => {
+                let table = keyboard.as_ref().ok_or("pad requires --keys")?;
+                (ticks, false, sample.input(table))
+            }
             Command::Mouse(stroke, keys, ticks) => {
                 let table = keyboard.as_ref().ok_or("mouse requires --keys")?;
                 mouse = Some((table, stroke));
@@ -446,6 +457,8 @@ mod tests {
             Command::Hold(vec!["d".into(), "enter".into(), "w".into()], 12)
         );
         assert!(parse("wait 1", 0).is_err());
+        assert!(parse("pad 2 0 -500 1000 0 0 1 pad_l1 pad_south", 2).is_ok());
+        assert!(parse("pad 2 0 -500 1000 0 0 1 pad_l1 pad_south", 1).is_err());
         assert!(parse("click 0 0 4", 3).is_err());
         for line in [
             "",
@@ -475,6 +488,21 @@ mod tests {
             "mouse 1 0 1",
             "mouse 1 0 1 1 mouse_dx",
             "mouse 1 0 1 1 pad_view_x",
+            "pad 0 0 0 0 0 0 0",
+            "pad 601 0 0 0 0 0 0",
+            "pad 1 -1001 0 0 0 0 0",
+            "pad 1 0 +20 0 0 0 0",
+            "pad 1 0 0 --5 0 0 0",
+            "pad 1 0 0 0 0 0",
+            "pad 1 0 0 0 0 1001 0",
+            "pad 1 0 0 0 0 0 -2",
+            "pad 1 0 0 0 0 0 0 pad_l2",
+            "pad 1 0 0 0 0 0 0 pad_left pad_right",
+            "pad 1 0 0 0 0 0 0 pad_up pad_down",
+            "pad 1 0 0 0 0 0 0 pad_up pad_up",
+            "pad 1 0 0 0 0 0 0 pad_south pad_south",
+            "pad 1 0 0 0 0 0 0 q",
+            "pad 1 0 0 0 0 0 0 pad_axis_x",
             "wait 18446744073709551616",
             "click 640 0 3",
             "click 0 360 3",

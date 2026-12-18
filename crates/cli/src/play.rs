@@ -18,6 +18,7 @@ mod resume;
 mod together;
 
 pub(crate) use campaign::handoff;
+pub(crate) use controller::PadSample;
 pub use together::{host, join};
 
 use crate::{Args, Session, mix::Mixer, story::Playback};

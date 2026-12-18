@@ -3,27 +3,39 @@
 use super::Keys;
 use kernel::{Input, Result};
 
+mod sample;
+pub(crate) use sample::PadSample;
+
+const STICK_DEAD: i32 = 7849;
+const STICK_RANGE: i32 = i16::MAX as i32 - STICK_DEAD;
+const TRIGGER_DEAD: i32 = 30;
+const TRIGGER_RANGE: i32 = u8::MAX as i32 - TRIGGER_DEAD;
+const FACE: [(&str, &str); 5] = [
+    ("pad_south", "space"),
+    ("pad_east", "q"),
+    ("pad_west", "e"),
+    ("pad_north", "1"),
+    ("pad_start", "enter"),
+];
+const EXTRA: [&str; 5] = ["pad_l1", "pad_r1", "pad_back", "pad_ls", "pad_rs"];
+
 /// Signed thousandths after the left stick's dead zone. Widen before
 /// taking the magnitude so the negative endpoint (-32768) is safe too.
 fn stick_value(raw: i16) -> i32 {
-    const DEAD: i32 = 7849;
-    const RANGE: i32 = i16::MAX as i32 - DEAD;
     let raw = i32::from(raw);
-    if raw.abs() <= DEAD {
+    if raw.abs() <= STICK_DEAD {
         return 0;
     }
-    let value = ((raw.abs() - DEAD) * 1000 + RANGE / 2) / RANGE;
+    let value = ((raw.abs() - STICK_DEAD) * 1000 + STICK_RANGE / 2) / STICK_RANGE;
     raw.signum() * value.clamp(1, 1000)
 }
 
 // Both platforms use the same byte scale before removing the soft stop.
 fn trigger_value(raw: u8) -> i32 {
-    const DEAD: i32 = 30;
-    const RANGE: i32 = u8::MAX as i32 - DEAD;
-    ((i32::from(raw) - DEAD).max(0) * 1000 + RANGE / 2) / RANGE
+    ((i32::from(raw) - TRIGGER_DEAD).max(0) * 1000 + TRIGGER_RANGE / 2) / TRIGGER_RANGE
 }
 
-#[derive(Default)]
+#[derive(Debug, Default, PartialEq)]
 struct State {
     stick: [i16; 2],
     view: [i16; 2],
@@ -56,20 +68,10 @@ impl State {
         give(self.hat[0] > 0 || x > 12000, "pad_right", "right");
         give(self.hat[1] < 0 || y < -12000, "pad_up", "up");
         give(self.hat[1] > 0 || y > 12000, "pad_down", "down");
-        for (down, (name, fallback)) in self.buttons.into_iter().zip([
-            ("pad_south", "space"),
-            ("pad_east", "q"),
-            ("pad_west", "e"),
-            ("pad_north", "1"),
-            ("pad_start", "enter"),
-        ]) {
+        for (down, (name, fallback)) in self.buttons.into_iter().zip(FACE) {
             give(down, name, fallback);
         }
-        for (down, name) in self
-            .extra
-            .into_iter()
-            .zip(["pad_l1", "pad_r1", "pad_back", "pad_ls", "pad_rs"])
-        {
+        for (down, name) in self.extra.into_iter().zip(EXTRA) {
             if down && keys.bindings.contains_key(name) {
                 held.push(name.into());
             }

@@ -39,7 +39,7 @@ def validate(record):
             n = step.get("ticks")
             kind = step.get("action")
             minimum = 3 if kind in ("click","tap") else 1
-            require(kind in ("click","tap","hold","wait","mouse") and type(n) is int and minimum<=n<=600,
+            require(kind in ("click","tap","hold","wait","mouse","pad") and type(n) is int and minimum<=n<=600,
                     "Invalid recorded action")
             now+=n
         if "requested" in step:

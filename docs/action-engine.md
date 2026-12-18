@@ -87,6 +87,8 @@ Drive particles, sound, recoil and persistent wet marks from confirmed contact. 
 
 ### 7. Integrate and try to break it
 
+Drive the route with [two sticks, triggers and buttons](decisions/0262-player-pad.md) through the same mapping as a window. Switch between instrumented runs and blind playtests. Give the player only the observations appropriate to the test.
+
 Build one recomposable courtyard test with cover, a short stair, a wet threshold, a readable landmark, two contrasting opponents and a challenging camera turn. Use it to expose faults in the engine. A fresh project must be able to use each library independently. Re-run a second recipe and different moves without transferring a game's code or assets.
 
 1. Record a 60-second encounter at 60 simulation ticks per second. Inspect the opening, closest miss, blocked heavy, hit, stagger and recovery. Replay all 3,600 ticks from source and a relocated native package. Restore mid-fight and verify the suffix.

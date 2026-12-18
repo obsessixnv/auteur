@@ -31,9 +31,13 @@ KEYS = list("abcdefghijklmnopqrstuvwxyz0123456789") + [
     "up","down","left","right","space","enter","backspace","tab",
     "shift_left","shift_right","control_left","control_right","alt_left","alt_right"]
 BUTTONS = ["left","right","middle"]
+PAD_BUTTONS = ["pad_"+key for key in
+               "left right up down south east west north start back l1 r1 ls rs".split()]
+PAD_AXES = ("lx","ly","rx","ry","l2","r2")
 
 
-def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_exit=False, watch=None, mouse=False):
+def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_exit=False, watch=None,
+            mouse=False, pad=False):
     def integer(low,high):
         return dict(type="integer",minimum=low,maximum=high)
     def tool(name,description,**fields):
@@ -71,6 +75,17 @@ def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_ex
                   "Try 120 horizontal counts in 12 ticks to turn the camera. "
                   "Use zero counts to hold a button without turning."+picture,
                   dx=counts,dy=counts,keys=dict(keys,minItems=0),buttons=buttons,ticks=integer(1,600)))
+    if pad:
+        stick,trigger = integer(-1000,1000),integer(0,1000)
+        buttons = dict(type="array",items=dict(type="string",enum=PAD_BUTTONS),minItems=0,
+                       maxItems=len(PAD_BUTTONS)-2,uniqueItems=True)
+        tools.insert(-1,tool("pad","Hold a complete gamepad state for 1–600 ticks at 60 Hz. "
+                  "lx and ly are the left stick, rx and ry the right. Right and down are positive. "
+                  "Use -1000 to 1000 per axis and 0 to 1000 for l2 and r2 trigger pressure, "
+                  "rounded to physical steps. Center with zero. Use [] for no buttons. "
+                  "Choose one direction per D-pad axis. Each move replaces the prior controls."+picture,
+                  lx=stick,ly=stick,rx=stick,ry=stick,l2=trigger,r2=trigger,
+                  buttons=buttons,ticks=integer(1,600)))
     if handoff or watch:
         tools[0]["description"] = tools[0]["description"].removeprefix("Start here. ")
         action = "Read the initial measurements" if watch else "See the current picture"
@@ -148,9 +163,10 @@ def handoff_case(game,case,at,limit):
 
 class Player:
     def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False,
-                 pause_at_exit=False, watch=None, mouse=False, moves=None, journey=False, stream_audio=False):
+                 pause_at_exit=False, watch=None, mouse=False, pad=False, moves=None, journey=False, stream_audio=False):
         self.player = player
         self.keyboard = keyboard or mouse or player is not None
+        self.pad = pad
         require(type(stream_audio) is bool and (not stream_audio or (journey and not audio)),
                 "Use --stream-audio with --journey and omit --audio")
         self.stream_audio = stream_audio
@@ -158,7 +174,7 @@ class Player:
         self.pause_at_exit = pause_at_exit
         self.watch = watch
         self.keys = telemetry.selection(watch) if watch is not None else []
-        self.tools = catalog(self.keyboard,case is not None,player,self.audio,pause_at_exit,watch,mouse)
+        self.tools = catalog(self.keyboard,case is not None,player,self.audio,pause_at_exit,watch,mouse,pad)
         self.game = Project(path)
         require(type(journey) is bool and (not journey or watch is None),
                 "Use --journey with pictures, without --watch")
@@ -223,7 +239,7 @@ class Player:
             cmd.extend(["--pause","exit"])
         if self.audio:
             cmd.extend(["--audio","stream" if self.stream_audio else "on"])
-        if self.keyboard:
+        if self.keyboard or self.pad:
             cmd.extend(["--keys",self.copy.local("play.keys")])
         self.process = self.session.enter_context(subprocess.Popen(
             cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,cwd=self.copy.root,
@@ -334,6 +350,10 @@ class Player:
                 continue
             require(type(args[key]) is int and bounds["minimum"]<=args[key]<=bounds["maximum"],
                     f"Choose an integer {key} from {bounds['minimum']} to {bounds['maximum']}")
+        if name=="pad":
+            pressed = set(args["buttons"])
+            require(not ({"pad_left","pad_right"}<=pressed or {"pad_up","pad_down"}<=pressed),
+                    "Choose one direction per D-pad axis")
         if self.case is not None or self.watch:
             require((name=="observe")==(not self.actions),"Call observe once before your first move")
         if name=="finish":
@@ -356,6 +376,8 @@ class Player:
                 elif name=="mouse":
                     mask = sum(1<<BUTTONS.index(key) for key in args["buttons"])
                     command = " ".join([f"mouse {n} {args['dx']} {args['dy']} {mask}",*args["keys"]])
+                elif name=="pad":
+                    command = " ".join([f"pad {n}",*(str(args[k]) for k in PAD_AXES),*args["buttons"]])
                 elif name in ("tap","hold"):
                     command = f"{name} {n} "+" ".join(args["keys"])
                 else:

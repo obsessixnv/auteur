@@ -160,6 +160,33 @@ rule("private", w => {
         self.assertIn("16 1 -lean",rows)
         self.assertFalse(any("-pointer_inside" in row for row in rows))
 
+    def test_gamepad_returns_pictures_and_imports_the_actual_rounded_trigger(self):
+        (self.game/"play.keys").write_text(
+            "pad_axis_x move\npad_axis_y run\npad_view_x look\npad_view_y tilt=-1\n"
+            "pad_south evade\npad_r2 strong\npad_rs focus\n")
+        player=Player(self.game,self.out,20,pad=True,audio=True)
+        self.addCleanup(player.close)
+        self.assertNotIn("strong",json.dumps(player.tools))
+        sample=dict(lx=317,ly=-802,rx=-151,ry=1000,l2=0,r2=501,buttons=["pad_rs","pad_south"],ticks=7)
+        reply=player.call("pad",sample)
+        self.assertEqual([v["type"] for v in reply],["text","image","audio"])
+        player.call("wait",dict(ticks=1))
+        player.call("click",dict(x=635,y=350,ticks=4))
+        player.call("finish",{})
+        self.assertEqual(b64decode(reply[1]["data"]),(self.out/"tick_000007.png").read_bytes())
+        self.assertEqual(b64decode(reply[2]["data"]),(self.out/"tick_000007.wav").read_bytes())
+        rows=(self.out/"take.log").read_text().splitlines()
+        self.assertEqual(rows[0],"0 1 +evade +focus +look=-151 +move=317 +run=-802 +strong=502 +tilt=-1000")
+        self.assertEqual(rows[1],"7 1 -evade -focus -look -move -run -strong -tilt")
+        export=import_playtest(Project(self.game),self.out,self.game.parent/"copy","pad","won")
+        self.assertTrue(export["passed"])
+        self.assertEqual(read(self.out/"report.json")["actions"][0]["r2"],501)
+        # A project keeps observation times and digests, with the original
+        # request and the media staying in the participant's directory.
+        summary=read(self.game.parent/"copy/takes/pad.views.json")["actions"][0]
+        self.assertEqual((summary["action"],summary["picture"]),("pad",7))
+        self.assertNotIn("r2",summary)
+
     def test_mouse_replaces_the_pointer_and_click_restores_it(self):
         (self.game/"play.keys").write_text(
             "mouse_dx turn\nmouse_dy look=-1\nmouse_left strike\nw stride\n")

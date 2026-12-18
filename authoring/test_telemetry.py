@@ -90,6 +90,60 @@ class Telemetry(unittest.TestCase):
         self.assertEqual((last["requested"],last["travel"],last["dy"]),(8,[5,-2],-19))
         import_playtest(Project(self.game),self.out,self.root/"export","look","unfinished")
 
+    def test_pad_survives_invalid_moves_and_level_change(self):
+        (self.game/"play.keys").write_text(
+            "pad_axis_y forward\npad_view_x turn=-1\npad_l2 private_charge\npad_south reset\n")
+        move=dict(lx=0,ly=-801,rx=412,ry=0,l2=413,r2=0,buttons=["pad_l1"],ticks=5)
+        def act(name,args):
+            return dict(method="tools/call",id=1,params=dict(name=name,arguments=args))
+        invalid=[dict(lx=False),dict(rx=1001),dict(r2=-1),dict(ly=-1001),dict(buttons=["space"]),
+                 dict(buttons=["pad_r2"]),dict(buttons=["pad_north"]*2),
+                 dict(buttons=["pad_left","pad_right"]),dict(buttons=["pad_down","pad_up"])]
+        steps=[dict(method="tools/list",id=0),act("observe",{}),
+               *(act("pad",dict(move,**change)) for change in invalid),
+               act("pad",move),act("wait",dict(ticks=2)),
+               act("pad",dict(move,buttons=["pad_south"])),act("finish",{})]
+        proc=subprocess.run([ROOT/"auteur","player-mcp",self.game,self.out,"--pad",
+                             "--watch","counter","--ticks","24","--pause-at-exit"],
+                            input="".join(json.dumps(dict(s,jsonrpc="2.0"))+"\n" for s in steps),
+                            text=True,capture_output=True,timeout=60)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        results=[json.loads(line)["result"] for line in proc.stdout.splitlines()]
+        self.assertEqual(len(results),len(steps))
+        tools=results[0]["tools"]
+        self.assertEqual([s["name"] for s in tools],["observe","wait","click","pad","finish"])
+        self.assertNotIn("private_charge",json.dumps(tools[3]))
+        self.assertTrue(all(r.get("isError") for r in results[2:-4]))
+        for result in results[-4:]:
+            self.assertFalse(result.get("isError"),result)
+        a,b,c=[json.loads(r["content"][0]["text"]) for r in results[-4:-1]]
+        self.assertEqual((a["readings"]["counter"],b["readings"]["counter"]),(5,5))
+        self.assertEqual((c["advanced"],c["local"],c["picture"]),(1,0,8))
+        log=(self.out/"take.log").read_text()
+        self.assertIn("0 1 +forward=-801 +private_charge=413 +turn=-412",log)
+        self.assertIn("5 1 -forward -private_charge -turn",log)
+        self.assertIn("L 0, -801 · R 412, 0",(self.out/"index.html").read_text())
+        self.assertTrue(import_playtest(Project(self.game),self.out,self.root/"export","pad","unfinished")["passed"])
+
+    def test_pad_takeover_keeps_the_other_seat_unchanged(self):
+        (self.game/"play.keys").write_text(
+            "pad_view_x pan 1\npad_view_x pan=-1 2\npad_l1 start 1\npad_l1 lift 2\n")
+        (self.game/"takes/smoke.log").write_text("0 1 +forward\n0 2 +lift\n4 1 -forward\n")
+        manifest=self.game/"auteur.json"
+        data=read(manifest)
+        data["cases"]["smoke"]["ticks"]=8
+        write_json(manifest,data)
+        player=Player(self.game,self.out,60,case="smoke",at=2,player=2,pad=True,watch="counter")
+        self.addCleanup(player.close)
+        player.call("observe",{})
+        reply=player.call("pad",dict(lx=0,ly=0,rx=611,ry=0,l2=0,r2=0,ticks=3,buttons=["pad_l1"]))
+        self.assertEqual(json.loads(reply[0]["text"])["readings"]["counter"],4)
+        player.call("wait",dict(ticks=3))
+        player.call("finish",{})
+        self.assertEqual((self.out/"take.log").read_text(),
+                         "0 1 +forward\n0 2 +lift\n2 2 +pan=-611\n4 1 -forward\n5 2 -lift -pan\n")
+        self.assertTrue(import_playtest(Project(self.game),self.out,self.root/"replay","pad","unfinished")["passed"])
+
     def test_mouse_can_drive_a_second_seat_without_moving_the_partner(self):
         (self.game/"play.keys").write_text(
             "mouse_dx pan 1\nmouse_dx pan=-1 2\nmouse_left start 1\nmouse_left lift 2\nw push 1\n")
