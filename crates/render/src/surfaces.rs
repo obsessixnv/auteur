@@ -17,7 +17,7 @@ use std::{
     collections::BTreeMap,
     sync::{Arc, Weak},
 };
-use store::model::{Surface, Texture};
+use store::model::{Occlusion, Surface, Texture};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Geometry {
@@ -64,6 +64,7 @@ struct Maps {
     colour: Handle<Image>,
     normal: Handle<Image>,
     roughness: Handle<Image>,
+    occlusion: Option<Handle<Image>>,
 }
 
 // A shared allocation is an exact match and can be several megabytes.
@@ -291,6 +292,7 @@ impl Maps {
         shared: Option<&Self>,
         uploads: &mut Uploads,
     ) -> Self {
+        let physical = style::pbr(world).is_some();
         let mut upload = |map, kind, source| uploads.image(world, map, kind, source);
         Self {
             colour: upload(
@@ -306,6 +308,13 @@ impl Maps {
                 || upload(&surface.roughness, Map::Finish, PixelSource::Original),
                 |m| m.roughness.clone(),
             ),
+            occlusion: match &surface.occlusion {
+                Some(Occlusion::Separate(map)) if physical => Some(shared.map_or_else(
+                    || upload(map, Map::Finish, PixelSource::Original),
+                    |m| m.occlusion.clone().expect("coats share one material"),
+                )),
+                _ => None,
+            },
         }
     }
 
@@ -328,6 +337,13 @@ impl Maps {
         paint.normal_map_texture = Some(self.normal.clone());
         // Bevy reads G for roughness and B for metallic on RGBA textures.
         paint.metallic_roughness_texture = Some(self.roughness.clone());
+        if physical {
+            paint.occlusion_texture = match &surface.occlusion {
+                Some(Occlusion::Packed) => Some(self.roughness.clone()),
+                Some(Occlusion::Separate(_)) => self.occlusion.clone(),
+                None => None,
+            };
+        }
     }
 }
 
@@ -764,6 +780,7 @@ mod tests {
                 colour: tile([seed * 10, 78, 162]),
                 normal: tile([113, 120 + seed, 254]),
                 roughness: tile([13, seed * 12, 255 - seed * 9]),
+                occlusion: None,
                 tint: [0.8, 1. - t, 0.5],
                 roughness_factor: 1. - t,
                 metallic_factor: t,
@@ -858,6 +875,32 @@ mod tests {
         let mesh = rigid_mesh(&model, Some(&mode));
         assert_eq!(mesh.asset_usage, RenderAssetUsages::default());
         assert_eq!(mesh.indices().unwrap().len(), model.indices.len());
+    }
+
+    #[test]
+    fn packed_visibility_adds_no_upload_and_coats_share_separate_visibility() {
+        let mut world = World::new();
+        world.insert_resource(style::RenderMode::Pbr(Default::default()));
+        world.init_resource::<Assets<Image>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        let mut surface = swatch(1).material.unwrap();
+        surface.occlusion = Some(Occlusion::Packed);
+        let mut paint = style::material([1.; 3], 1.);
+        Maps::new(&mut world, &surface).apply(&mut paint, &surface, true);
+        assert_eq!(paint.occlusion_texture, paint.metallic_roughness_texture);
+        assert_eq!(world.resource::<Assets<Image>>().len(), 3);
+        surface.occlusion = Some(Occlusion::Separate(swatch(2).material.unwrap().roughness));
+        let mut coats = Coats::default();
+        let a = coats.material(&mut world, &surface, None, 1.);
+        let b = coats.material(&mut world, &surface, Some([0., 0.3, 0.7]), 1.);
+        let paints = world.resource::<Assets<StandardMaterial>>();
+        let original = paints.get(&a).unwrap();
+        let dyed = paints.get(&b).unwrap();
+        assert_ne!(original.base_color_texture, dyed.base_color_texture);
+        assert_ne!(original.metallic_roughness_texture, dyed.occlusion_texture);
+        assert!(original.occlusion_texture.is_some());
+        assert_eq!(original.occlusion_texture, dyed.occlusion_texture);
+        assert_eq!(world.resource::<Assets<Image>>().len(), 8);
     }
 
     #[test]

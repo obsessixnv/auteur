@@ -390,7 +390,7 @@ checks. See [the balloon fleet](../scenes/look/regatta/build.py)
 and [the projection test](decisions/0107-detail.md).
 
 Use one opaque single-sided glTF material with float `TEXCOORD_0`.
-Supply the three PNGs as sibling filenames, embedded PNG data URIs or
+Supply the three required PNGs and any optional occlusion map as sibling filenames, embedded PNG data URIs or
 buffer views. Each must fit in 4096 pixels per side and 4,194,304 pixels
 total. Use the default sampler or linear filtering and repeat wrapping.
 With the default sampler, `--render pbr` blends progressively smaller
@@ -403,6 +403,13 @@ The judge renderer always samples the full texture.
 | `pbrMetallicRoughness.baseColorTexture` | Colour in sRGB. Optional body colour tints it. |
 | `normalTexture` | Linear tangent-space normals, positive Z, scale 1. The engine rebuilds tangents on the reduced surface. |
 | `pbrMetallicRoughness.metallicRoughnessTexture` | Linear green roughness, blue metalness. Optional body roughness multiplies green. |
+| `occlusionTexture` | Optional linear red visibility to diffuse indirect light. White is open. Strength ranges from 0 to 1 and defaults to 1. |
+
+Use the finish texture index for packed occlusion, roughness and metalness.
+If you also need depth for `.relief`, an emission mask or a rig dye mask,
+give occlusion its own image and texture index. A grayscale PNG works.
+Keep both on `TEXCOORD_0`. The [material example](decisions/0236-baked-occlusion.md)
+shows both layouts and the exact lighting test.
 
 The default tint is white and the default roughness multiplier is one.
 The [gate decision](decisions/0093-textured-models.md) covers the bounds

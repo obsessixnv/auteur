@@ -113,6 +113,9 @@ fn from_skin(input: Input<'_>) -> Result<Rig> {
         if mask != "roughness.r" {
             return Err("rig auteurTint expects roughness.r".into());
         }
+        if matches!(material.occlusion, Some(crate::model::Occlusion::Packed)) {
+            return Err("rig auteurTint needs a separate occlusionTexture".into());
+        }
         let (a, b) = (&material.colour, &material.roughness);
         if (a.width, a.height) != (b.width, b.height) {
             return Err("rig tint needs matching colour and roughness dimensions".into());

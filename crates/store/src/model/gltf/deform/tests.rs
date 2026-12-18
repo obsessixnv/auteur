@@ -552,6 +552,31 @@ fn weighted_geometry_obeys_accessor_source_and_recipe_limits() {
 }
 
 #[test]
+fn deforming_cloth_can_have_an_independent_visibility_map() -> Result<()> {
+    let mut f = Fixture::sheet();
+    f.data["images"]
+        .as_array_mut()
+        .unwrap()
+        .push(image([71, 0, 0]));
+    f.data["textures"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"source":3}));
+    f.data["materials"][0]["occlusionTexture"] = json!({"index":3});
+    let material = f.read(RECIPE)?.mesh.material.unwrap();
+    let Some(crate::model::Occlusion::Separate(map)) = material.occlusion else {
+        panic!("lost the cloth occlusion map")
+    };
+    assert_eq!(&*map.rgba, &[71, 0, 0, 255]);
+    f.data["materials"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("occlusionTexture");
+    refused(f.read(RECIPE), "unused glTF textures");
+    Ok(())
+}
+
+#[test]
 fn shared_maps_and_views_are_valid_but_unreferenced_resources_fail() -> Result<()> {
     let mut f = Fixture::sheet();
     let colour = png([120, 47, 28]);

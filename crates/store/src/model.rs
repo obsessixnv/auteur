@@ -37,12 +37,21 @@ pub struct Texture {
     pub base_level_only: bool,
 }
 
+/// The red channel is linear visibility to indirect light. A packed map
+/// owns the finish red channel, which rules out other uses of that mask.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Occlusion {
+    Packed,
+    Separate(Texture),
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Surface {
     pub colour: Texture,
     pub normal: Texture,
     /// Green carries roughness, blue carries metalness, as in glTF.
     pub roughness: Texture,
+    pub occlusion: Option<Occlusion>,
     pub tint: [f32; 3],
     pub roughness_factor: f32,
     pub metallic_factor: f32,

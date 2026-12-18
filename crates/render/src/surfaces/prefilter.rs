@@ -136,6 +136,12 @@ fn maps((surface, finish): (&Surface, Finish)) -> impl Iterator<Item = Source> {
         (!emission_only || !masked).then_some((Map::Colour, &surface.colour, None)),
         (!emission_only).then_some((Map::Normal, &surface.normal, None)),
         (!emission_only).then_some((Map::Finish, &surface.roughness, None)),
+        match &surface.occlusion {
+            Some(store::model::Occlusion::Separate(map)) if !emission_only => {
+                Some((Map::Finish, map, None))
+            }
+            _ => None,
+        },
         masked.then_some((Map::Colour, &surface.colour, Some(&surface.roughness))),
     ]
     .into_iter()

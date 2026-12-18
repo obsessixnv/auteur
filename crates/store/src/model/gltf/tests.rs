@@ -102,6 +102,14 @@ fn flask_refuses_material_and_geometry_properties_that_would_be_ignored() -> Res
     data["materials"][0]["doubleSided"] = json!(false);
     data["materials"][0]["extras"] = json!({"artist":"fixture"});
     import(&data, &recipe)?;
+    // The flask's finish map is a valid packed occlusion source. It must
+    // survive reduction and the unsupported second UV set must still fail.
+    data["materials"][0]["occlusionTexture"] = json!({"index":1});
+    let flask = import(&data, &recipe)?;
+    assert_eq!(
+        flask.material.unwrap().occlusion,
+        Some(crate::model::Occlusion::Packed)
+    );
     let pbr = "/materials/0/pbrMetallicRoughness";
     let primitive = "/meshes/0/primitives/0";
     let attrs = "/meshes/0/primitives/0/attributes";
@@ -128,7 +136,7 @@ fn flask_refuses_material_and_geometry_properties_that_would_be_ignored() -> Res
         (
             "/materials/0",
             "occlusionTexture",
-            json!({"index":1}),
+            json!({"index":1, "texCoord":1}),
             "occlusionTexture",
         ),
         (

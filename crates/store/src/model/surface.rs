@@ -1,7 +1,7 @@
-//! Opaque textured glTF. Resolve, decode and validate all three data sources
+//! Opaque textured glTF. Resolve, decode and validate all material sources
 //! before changing a world. Neither the kernel nor the renderer reads paths.
 use super::{
-    ASSET_BYTES, Surface, Texture, asset,
+    ASSET_BYTES, Occlusion, Surface, Texture, asset,
     gltf::{embedded, fields, number, optional},
 };
 use kernel::{Fnv64, Result};
@@ -120,6 +120,41 @@ struct Decoded {
     // Loading a colour or finish map says nothing about normal validity.
     // The first normal use must still check every pixel.
     valid_normal: Arc<OnceLock<bool>>,
+    // Share the last fractional-strength conversion of this exact image
+    // within an import. Never retain extra maps after the last user drops.
+    adjusted: Arc<Mutex<Option<Adjusted>>>,
+}
+
+struct Adjusted {
+    strength: f32,
+    pixels: std::sync::Weak<[u8]>,
+}
+
+impl Decoded {
+    fn with_strength(mut self, strength: f32) -> Texture {
+        // glTF specifies 1 + strength * (red - 1). Do it once in linear
+        // space, before mip filtering. Preserve G/B and the source cache.
+        if strength != 1. {
+            let mut last = self.adjusted.lock().unwrap();
+            if let Some(item) = &*last
+                && item.strength == strength
+                && let Some(pixels) = item.pixels.upgrade()
+            {
+                self.texture.rgba = pixels;
+            } else {
+                let table: [u8; 256] =
+                    std::array::from_fn(|r| (255. - strength * (255 - r) as f32).round() as u8);
+                for red in Arc::make_mut(&mut self.texture.rgba).iter_mut().step_by(4) {
+                    *red = table[*red as usize];
+                }
+                *last = Some(Adjusted {
+                    strength,
+                    pixels: Arc::downgrade(&self.texture.rgba),
+                });
+            }
+        }
+        self.texture
+    }
 }
 
 // Only workers in this import share the bounded decode table. Release
@@ -172,6 +207,7 @@ fn load_image(source: &[u8], base_level_only: bool, kind: ImageUse) -> Result<De
         Ok(Decoded {
             texture: decode(source, base_level_only, kind)?,
             valid_normal: Arc::default(),
+            adjusted: Arc::default(),
         })
     };
     IMAGES.with_borrow(|current| {
@@ -343,7 +379,7 @@ impl Sources<'_> {
                 {
                     return Err("expected normal map scale 1".into());
                 }
-            } else {
+            } else if name != "occlusion" {
                 fields(reference, "texture reference", &["index", "texCoord"])?;
             }
             let tex = &self.root["textures"][number(&reference["index"], "texture index")?];
@@ -406,6 +442,7 @@ impl Sources<'_> {
                 "doubleSided",
                 "pbrMetallicRoughness",
                 "normalTexture",
+                "occlusionTexture",
                 "emissiveFactor",
             ],
         )?;
@@ -439,9 +476,37 @@ impl Sources<'_> {
         };
         let colour = self.map(&pbr["baseColorTexture"], "colour")?.texture;
         let normal = self.map(&mat["normalTexture"], "normal")?;
-        let roughness = self
-            .map(&pbr["metallicRoughnessTexture"], "roughness")?
-            .texture;
+        let finish = &pbr["metallicRoughnessTexture"];
+        let finish_map = self.map(finish, "roughness")?;
+        let (roughness, occlusion) = if let Some(ao) = mat.get("occlusionTexture") {
+            fields(ao, "occlusionTexture", &["index", "texCoord", "strength"])?;
+            if optional(ao, "texCoord", 0)? != 0 {
+                return Err("occlusionTexture requires TEXCOORD_0".into());
+            }
+            let strength = ao
+                .get("strength")
+                .map_or(Ok(1.), factor)
+                .map_err(|e| format!("occlusionTexture strength: {e}"))?;
+            let i = number(&ao["index"], "occlusionTexture index")?;
+            let j = number(&finish["index"], "finish index")?;
+            if i == j {
+                (finish_map.with_strength(strength), Some(Occlusion::Packed))
+            } else {
+                let map = self.map(ao, "occlusion")?;
+                if self.root["textures"][i]["source"] == self.root["textures"][j]["source"] {
+                    return Err(
+                        "occlusionTexture sharing the finish image must share its texture index"
+                            .into(),
+                    );
+                }
+                (
+                    finish_map.texture,
+                    Some(Occlusion::Separate(map.with_strength(strength))),
+                )
+            }
+        } else {
+            (finish_map.texture, None)
+        };
         let valid = normal.valid_normal.get_or_init(|| {
             normal.texture.rgba.as_chunks::<4>().0.iter().all(|p| {
                 let squared = p[..3]
@@ -462,6 +527,7 @@ impl Sources<'_> {
             colour,
             normal,
             roughness,
+            occlusion,
             tint,
             roughness_factor: pbr.get("roughnessFactor").map_or(Ok(1.), factor)?,
             metallic_factor: pbr.get("metallicFactor").map_or(Ok(1.), factor)?,

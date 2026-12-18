@@ -88,7 +88,9 @@ fn all_resources_used(data: &Value) -> Result<()> {
             &pbr["baseColorTexture"]["index"],
             &pbr["metallicRoughnessTexture"]["index"],
             &material["normalTexture"]["index"],
-        ],
+        ]
+        .into_iter()
+        .chain(material.get("occlusionTexture").map(|info| &info["index"])),
     )?;
     let images = referenced(data, "images", textures.iter().map(|t| &t["source"]))?;
     referenced(

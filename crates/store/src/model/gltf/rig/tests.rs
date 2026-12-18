@@ -50,6 +50,27 @@ fn refused<T>(result: Result<T>, reason: &str) {
 }
 
 #[test]
+fn dye_and_baked_shade_cannot_share_a_channel() -> Result<()> {
+    let mut data = raw()?;
+    data["asset"]["extras"]["auteurTint"] = json!("roughness.r");
+    data["materials"][0]["occlusionTexture"] =
+        data["materials"][0]["pbrMetallicRoughness"]["metallicRoughnessTexture"].clone();
+    refused(
+        import(&data),
+        "auteurTint needs a separate occlusionTexture",
+    );
+    data["asset"]["extras"]
+        .as_object_mut()
+        .unwrap()
+        .remove("auteurTint");
+    assert_eq!(
+        import(&data)?.mesh.material.unwrap().occlusion,
+        Some(crate::model::Occlusion::Packed)
+    );
+    Ok(())
+}
+
+#[test]
 fn weighted_vertices_cannot_request_static_lod() {
     let recipe = [PORTER_RECIPE, b"\nlod 2000 200\n"].concat();
     refused(

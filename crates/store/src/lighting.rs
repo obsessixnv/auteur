@@ -526,6 +526,16 @@ impl Appearance {
         if f.unlit && f.emission.is_some() {
             return Err(format!("{id}.unlit excludes emission").into());
         }
+        if (f.masked || f.relief.is_some())
+            && matches!(
+                surface.and_then(|s| s.occlusion.as_ref()),
+                Some(crate::model::Occlusion::Packed)
+            )
+        {
+            return Err(format!(
+                "{id}.relief or emission mask needs a separate occlusionTexture because both use finish red"
+            ).into());
+        }
         if let Some((v, n)) = fields.remove("additive") {
             if v != "on" {
                 return Err(format!("line {n}: expected {id}.additive on").into());
