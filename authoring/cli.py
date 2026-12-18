@@ -517,14 +517,18 @@ def parser():
     journey.add_argument("--hashes",type=Path,help="Also match the original window's states including tick zero")
     journey.add_argument("--jobs",type=int,choices=(1,2),default=1,help="Use 2 to run both replays together")
     edit = command("journey-reel","Film selected ranges of one campaign with its original sound")
-    take = edit.add_mutually_exclusive_group(required=True)
-    take.add_argument("--case",help="Campaign case in auteur.json, using its declared duration")
-    take.add_argument("--recording",type=Path,help="Full window recording, up to 216,000 ticks")
-    edit.add_argument("--hashes",type=Path,help="Also match all original states, including unfilmed ticks")
+    stills = command("journey-stills","Export selected campaign pictures as lossless PNGs in one replay")
+    for target in (edit,stills):
+        take = target.add_mutually_exclusive_group(required=True)
+        take.add_argument("--case",help="Campaign case in auteur.json, using its declared duration")
+        take.add_argument("--recording",type=Path,help="Full window recording, up to 216,000 ticks")
+        target.add_argument("--hashes",type=Path,help="Also match all original states, including unfilmed ticks")
+        target.add_argument("--size",default="1280x720",help="Width x height, default 1280x720")
+        target.add_argument("--render",choices=("pbr","balanced","judge"),default="pbr",help="Default pbr")
     edit.add_argument("--cuts",required=True,help="Ascending inclusive picture ranges, for example 0:119,48000:48239")
     edit.add_argument("--out",required=True,type=Path,help="New directory for film, mix and replay evidence")
-    edit.add_argument("--size",default="1280x720")
-    edit.add_argument("--render",choices=("pbr","balanced","judge"),default="pbr")
+    stills.add_argument("--pictures",required=True,help="1–64 increasing global ticks, for example 0,207,208,48000")
+    stills.add_argument("--out",required=True,type=Path,help="New directory outside the game for PNGs and report.json")
     ship.add_argument("--guide",type=Path,help="Bundle a UTF-8 Markdown player guide in the standalone ZIP")
     for target in (ship,package,reopen):
         target.add_argument("--jobs",type=int,default=1,help="Verify 1–4 campaigns concurrently, default 1")
@@ -858,10 +862,11 @@ def execute(args):
                        previous_engine=args.previous_engine,out=args.out)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
-    if action=="journey-reel":
-        from .journey_reel import journey_reel
-        report = journey_reel(game,args.recording,args.cuts,args.out,case=args.case,hashes=args.hashes,
-                              size=args.size,render=args.render)
+    if action in ("journey-reel","journey-stills"):
+        from .journey_reel import journey_reel, journey_stills
+        export,selection = (journey_reel,args.cuts) if action=="journey-reel" else (journey_stills,args.pictures)
+        report = export(game,args.recording,selection,args.out,case=args.case,hashes=args.hashes,
+                        size=args.size,render=args.render)
         print(json.dumps(report,indent=2))
         return 0
     if action=="playtime":

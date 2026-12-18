@@ -30,12 +30,12 @@ def batch_size(width, height, keep_frames):
     return min(9000, 9000*1280*720//(width*height))
 
 
-def movie_size(size):
+def movie_size(size, *, still=False):
     require(isinstance(size,str) and re.fullmatch(r"[1-9][0-9]{0,3}x[1-9][0-9]{0,3}",size),
             "Use a size like 960x540")
     width,height = map(int,size.split("x"))
-    require(width%2==height%2==0 and width*height<=3840*2160,
-            "H.264 needs even dimensions. Use at most 3840×2160 pixels")
+    require(width*height<=3840*2160 and (still or width%2==height%2==0),
+            ("" if still else "H.264 needs even dimensions. ")+"Use at most 3840×2160 pixels")
     return width,height
 
 

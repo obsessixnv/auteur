@@ -1,13 +1,17 @@
-"""Two full passes over one take. Draw and mix the selected absolute ticks only."""
+"""Draw selected absolute ticks from a complete campaign. Keep a film or lossless stills."""
+from contextlib import nullcontext
 from hashlib import sha256
 from io import BytesIO
+from math import isfinite
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 import threading
 import wave
+import zlib
 
 from .journey import LIMIT, states, status
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
@@ -15,6 +19,9 @@ from .recording import parse_recording, recording_file
 from .reel import FPS, encoder, movie_size, mux
 from .soundcheck import BLOCK, RATE
 from .trace import fingerprint
+
+
+HEADER = "picture\ttick\tlevel\tlocal\thash\tview"
 
 
 def selection(cuts, ticks):
@@ -51,9 +58,9 @@ def frames(source, video, log, chosen, size):
     return hashes
 
 
-def render_pass(game, work, options, report, size, chosen):
+def render_pass(game, work, options, report, size, chosen, video):
     with game.command("run") as cmd, (work/"film.log").open("wb") as log, \
-            tempfile.TemporaryFile() as err, encoder(work,raw_size=size) as video:
+            tempfile.TemporaryFile() as err:
         args = cmd+options+["--mix",work/"film","--hashes",work/"film.states",
                             "--stream","rgba","--size",size,"--render",report["render"]]
         with subprocess.Popen(args,cwd=game.root,env=game.environment(),
@@ -90,23 +97,63 @@ def read_states(path,ticks,end,recorded):
     return hashes
 
 
-def ledger(folder, metadata, chosen, hashes, pixels):
-    header = "picture\ttick\tlevel\tlocal\thash\tview"
-    with metadata.open(encoding="utf-8") as source, wave.open(str(folder/"timeline.wav"),"rb") as audio, \
-            (folder/"frames.tsv").open("w",encoding="utf-8",newline="\n") as table:
-        require(audio.getparams()[:4]==(2,2,RATE,len(chosen)*BLOCK),"Invalid reel mix")
-        require(source.readline().rstrip("\n")==header,"Invalid timeline header")
-        table.write(header+"\trgba_sha256\tpcm_sha256\n")
-        for index,(tick,pixel) in enumerate(zip(chosen,pixels,strict=True)):
-            row = source.readline().rstrip("\n")
-            fields = row.split("\t")
-            require(len(fields)==6 and fields[:2]==[str(index),str(tick)] and
+def timeline(metadata, chosen, hashes):
+    with metadata.open(encoding="utf-8") as source:
+        require(source.readline(65537).rstrip("\n")==HEADER,"Invalid timeline header")
+        for index,tick in enumerate(chosen):
+            line = source.readline(65537)
+            fields = line.rstrip("\n").split("\t")
+            require(len(line)<=65536 and len(fields)==6 and fields[:2]==[str(index),str(tick)] and
                     fields[2] and fields[3].isdigit() and fields[4]==hashes[tick] and
                     len(fields[5].split())==8,f"Wrong timeline entry at tick {tick}")
-            block = audio.readframes(BLOCK)
-            require(len(block)==BLOCK*4,f"Incomplete audio at tick {tick}")
-            table.write(f"{row}\t{pixel}\t{sha256(block).hexdigest()}\n")
+            yield fields
         require(not source.read(1),"Unexpected entries after the last picture")
+
+
+def ledger(folder, metadata, chosen, hashes, pixels):
+    with wave.open(str(folder/"timeline.wav"),"rb") as audio, \
+            (folder/"frames.tsv").open("w",encoding="utf-8",newline="\n") as table:
+        require(audio.getparams()[:4]==(2,2,RATE,len(chosen)*BLOCK),"Invalid reel mix")
+        table.write(HEADER+"\trgba_sha256\tpcm_sha256\n")
+        for fields,pixel in zip(timeline(metadata,chosen,hashes),pixels,strict=True):
+            row = "\t".join(fields)
+            block = audio.readframes(BLOCK)
+            require(len(block)==BLOCK*4,f"Incomplete audio at tick {fields[1]}")
+            table.write(f"{row}\t{pixel}\t{sha256(block).hexdigest()}\n")
+
+
+class Stills:
+    """A stream sink like the movie encoder. Each write is one checked RGBA8 frame."""
+    def __init__(self, folder, chosen, width, height):
+        self.paths = [folder/f"tick_{tick:06}.png" for tick in chosen]
+        self.pending = iter(self.paths)
+        self.header = struct.pack(">IIBBBBB",width,height,8,6,0,0,0)
+        self.stride = 4*width
+
+    def write(self, picture):
+        # PNG filter zero keeps all four channels verbatim. Compress one row at a time.
+        with next(self.pending).open("xb") as file:
+            def chunk(kind,data):
+                file.write(struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)))
+            file.write(b"\x89PNG\r\n\x1a\n")
+            chunk(b"IHDR",self.header)
+            stream = zlib.compressobj(1)
+            for start in range(0,len(picture),self.stride):
+                if data := stream.compress(b"\0"+picture[start:start+self.stride]):
+                    chunk(b"IDAT",data)
+            chunk(b"IDAT",stream.flush())
+            chunk(b"IEND",b"")
+
+    def evidence(self, game, metadata, chosen, hashes, pixels):
+        rows = []
+        for fields,path,pixel in zip(timeline(metadata,chosen,hashes),self.paths,pixels,strict=True):
+            _,tick,level,local,state,view = fields
+            camera,*lens = view.split()
+            require(level in game.worlds and int(local)<=int(tick) and camera.isdecimal() and
+                    all(isfinite(float(value)) for value in lens),f"Invalid level or view at tick {tick}")
+            rows.append(dict(tick=int(tick),level=level,local=int(local),hash=state,view=view,
+                             file=path.name,rgba_sha256=pixel,png_sha256=digest(path)))
+        return rows
 
 
 def input_source(project, recording, case):
@@ -125,10 +172,22 @@ def input_source(project, recording, case):
 
 
 def journey_reel(project,recording,cuts,out,*,case=None,hashes=None,size="1280x720",render="pbr"):
+    return _export(project,recording,cuts,out,case,hashes,size,render,stills=False)
+
+
+def journey_stills(project,recording,pictures,out,*,case=None,hashes=None,size="1280x720",render="pbr"):
+    require(isinstance(pictures,str) and re.fullmatch(r"[0-9]{1,6}(?:,[0-9]{1,6}){0,63}",pictures),
+            "Choose 1–64 increasing comma-separated picture numbers, e.g. 0,207,208")
+    cuts = ",".join(f"{tick}:{tick}" for tick in pictures.split(","))
+    return _export(project,recording,cuts,out,case,hashes,size,render,stills=True)
+
+
+def _export(project,recording,cuts,out,case,hashes,size,render,*,stills):
     require(not out.resolve().is_relative_to(project.root),"Choose a folder outside the game")
-    require(shutil.which("ffmpeg") and shutil.which("ffprobe"),"A reel requires ffmpeg and ffprobe")
+    if not stills:
+        require(shutil.which("ffmpeg") and shutil.which("ffprobe"),"A reel requires ffmpeg and ffprobe")
     require(render in {"pbr","balanced","judge"},"Unknown renderer")
-    width,height = movie_size(size)
+    width,height = movie_size(size,still=stills)
     recording,ticks,raw,controls = input_source(project,recording,case)
     chosen,shots = selection(cuts,ticks)
     saved = recording_file(hashes) if hashes is not None else None
@@ -138,8 +197,11 @@ def journey_reel(project,recording,cuts,out,*,case=None,hashes=None,size="1280x7
     report = dict(title=project.data["title"],source=fingerprint(files),engine=engine,render=render,
                   recording=sha256(raw).hexdigest(),inputs=sha256(controls).hexdigest(),
                   recorded_states_sha256=sha256(saved).hexdigest() if saved is not None else None,
-                  ticks=ticks,states=ticks+1,pictures=len(chosen),shots=shots,width=width,height=height,
-                  fps=FPS,seconds=len(chosen)/FPS)
+                  ticks=ticks,states=ticks+1,pictures=len(chosen))
+    if stills:
+        report.update(width=width,height=height,fps=FPS)
+    else:
+        report.update(shots=shots,width=width,height=height,fps=FPS,seconds=len(chosen)/FPS)
     with destination(out) as folder, tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         copy_source(project.root,work/"source")
@@ -153,23 +215,30 @@ def journey_reel(project,recording,cuts,out,*,case=None,hashes=None,size="1280x7
         take = work/"take.log"
         take.write_bytes(controls)
         options = ["--inputs",take,"--ticks",str(ticks),"--cuts",cuts]
-        with (work/"check.log").open("wb") as log:
-            game.run("run",options+["--mix",work/"check","--hashes",work/"check.states"],
-                     stdout=log,stderr=subprocess.PIPE,text=True,timeout=300+ticks/60)
-        end = status(work/"check.log",ticks)
-        track = read_states(work/"check.states",ticks,end,recorded)
-        report.update(end=end,states_sha256=digest(work/"check.states"),events_sha256=digest(work/"check.log"))
-        pixels = render_pass(game,work,options,report,size,chosen)
-        read_states(work/"film.states",ticks,status(work/"film.log",ticks),track)
-        for suffix in [".log",".states","/timeline.tsv","/timeline.wav"]:
-            require(digest(work/("check"+suffix))==digest(work/("film"+suffix)),
-                    f"Replay changed during filming ({suffix})")
-        shutil.copyfile(work/"film/timeline.wav",folder/"timeline.wav")
-        ledger(folder,work/"film/timeline.tsv",chosen,track,pixels)
-        report["files"] = mux(work,folder,report)
+        if not stills:
+            with (work/"check.log").open("wb") as log:
+                game.run("run",options+["--mix",work/"check","--hashes",work/"check.states"],
+                         stdout=log,stderr=subprocess.PIPE,text=True,timeout=300+ticks/60)
+            recorded = read_states(work/"check.states",ticks,status(work/"check.log",ticks),recorded)
+        sink = nullcontext(Stills(folder,chosen,width,height)) if stills else encoder(work,raw_size=size)
+        with sink as video:
+            pixels = render_pass(game,work,options,report,size,chosen,video)
+        end = status(work/"film.log",ticks)
+        track = read_states(work/"film.states",ticks,end,recorded)
+        report.update(end=end,states_sha256=digest(work/"film.states"),events_sha256=digest(work/"film.log"))
+        if stills:
+            report["matched_states"] = len(track) if recorded is not None else 0
+            report["stills"] = video.evidence(game,work/"film/timeline.tsv",chosen,track,pixels)
+        else:
+            for suffix in [".log",".states","/timeline.tsv","/timeline.wav"]:
+                require(digest(work/("check"+suffix))==digest(work/("film"+suffix)),
+                        f"Replay changed during filming ({suffix})")
+            shutil.copyfile(work/"film/timeline.wav",folder/"timeline.wav")
+            ledger(folder,work/"film/timeline.tsv",chosen,track,pixels)
+            report["files"] = mux(work,folder,report)
         require(inventory(project.root)==files==inventory(game.root) and digest(project.engine)==engine,
                 "The game or engine changed during filming")
         require(take.read_bytes()==controls and recording_file(recording)==raw and
                 (hashes is None or recording_file(hashes)==saved),"Recording changed during filming")
-        write_json(folder/"journey-reel.json",report)
+        write_json(folder/("report.json" if stills else "journey-reel.json"),report)
     return report

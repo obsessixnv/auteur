@@ -12,6 +12,57 @@ from .screens import screens, selection
 
 
 class Pictures(unittest.TestCase):
+    def test_journey_stills_match_native_pixels_across_levels(self):
+        from hashlib import sha256
+        from .margins import _scanlines
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            create(root/"game","switchback")
+            game = Project(root/"game")
+            original = inventory(game.root)
+            case = game.cases["win"]
+            take,hashes = root/"take.log",root/"hashes"
+            take.write_text(f"# played with a private filename: {case['ticks']} ticks\n"+
+                            game.local(case["inputs"]).read_text())
+            game.run("run",["--inputs",take,"--hashes",hashes,"--ticks",str(case["ticks"]),
+                            "--pictures","0,208,508,1800","--render","pbr","--size","960x540",
+                            "--out",root/"native"],capture_output=True,timeout=120)
+            states = [line.split()[1] for line in hashes.read_text().splitlines()]
+            chosen = [0,207,208,507,508,1060,1061,1706,1800]
+            command = [ROOT/"auteur","journey-stills",game.root,"--size","960x540","--hashes",hashes,
+                       "--pictures",",".join(map(str,chosen))]
+            def export(name,*args):
+                out = root/name
+                result = subprocess.run(command+["--out",out,*args],text=True,capture_output=True,timeout=180)
+                self.assertEqual(result.returncode,0,result.stderr)
+                self.assertNotIn("private filename",result.stdout)
+                report = json.loads(result.stdout)
+                self.assertEqual(report,read(out/"report.json"))
+                self.assertEqual(len(list(out.iterdir())),1+len(chosen))
+                self.assertEqual(report["states_sha256"],digest(hashes))
+                self.assertEqual(report["states"],case["ticks"]+1)
+                self.assertEqual(report["matched_states"],len(states))
+                self.assertEqual(report["pictures"],len(chosen))
+                self.assertEqual([row["tick"] for row in report["stills"]],chosen)
+                return report
+            named = export("named","--case","win")
+            recorded = export("recorded","--recording",take)
+            self.assertEqual(named["case"],"win")
+            self.assertEqual(named["expected"],named["end"]["result"])
+            self.assertEqual(named["stills"],recorded["stills"])
+            self.assertEqual([row["tick"] for row in named["stills"] if not row["local"]],[0,508,1061])
+            for row in named["stills"]:
+                self.assertEqual(row["hash"],states[row["tick"]])
+                file = root/"named"/row["file"]
+                self.assertEqual(row["png_sha256"],digest(file))
+                raw = b"".join(_scanlines(file.read_bytes(),960))
+                self.assertEqual(sha256(raw).hexdigest(),row["rgba_sha256"])
+                native = root/"native"/row["file"]
+                if row["tick"] in (0,208,508,1800):
+                    reference = b"".join(_scanlines(native.read_bytes(),960))
+                    self.assertEqual(sha256(reference).hexdigest(),row["rgba_sha256"])
+            self.assertEqual(inventory(game.root),original)
+
     def test_selection(self):
         self.assertEqual(selection("0,5,21,88,301,36000"),[0,5,21,88,301,36000])
         for bad in ["","1,0","7,7","1,02,2","12,","1,2,3,4,5,6,7","-2","2..5","2 5","100000","1\n2"]:

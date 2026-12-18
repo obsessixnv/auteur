@@ -699,7 +699,7 @@ With `--journey` the limits are 216,000 ticks and 1,800 picture replies. Specify
   --hashes ../expedition/hashes --expect won --jobs 2
 ```
 
-Use `journey-reel` to watch selected moments with sound. Choose ranges within the recorded duration. The editable regression case format still accepts up to 36,000 ticks.
+Use [journey-stills](#export-campaign-stills) for individual PNGs or `journey-reel` to watch selected moments with sound. Choose ranges within the recorded duration. The editable regression case format still accepts up to 36,000 ticks.
 
 For a campaign already in `auteur.json`, use `./game journey-reel --case win --cuts 0:59,140:209 --out ../review`. Replace the name and picture numbers with ones from your case. This uses the declared duration and preserves gaps, with two passes through the full take. Add `--hashes` if you have a state log from the same revision. For one stage in isolation, use `reel`.
 
@@ -775,6 +775,22 @@ If a pan seems to expose a strip beyond the backdrop, add `--edge left`, `--edge
 For project MCP, call `screens` with `{"case":"photo","pictures":"0,326,645"}`. The first block contains JSON with the source, recording and engine fingerprints, absolute and local clocks, inputs, camera, captions, sound cues, and the hash of each PNG. The remaining blocks contain 960×540 images in request order. The CLI without `--out` includes those blocks in JSON. A client may send them to its provider. Use `trace` for a smaller text-only observation, `soundcheck` to listen, or `review` to see continuous motion.
 
 Each number in `presentation` is the first **picture** that differs for that field. For example, `"sounds":165` means the cue sequence first changed at picture 165. When this happens, `first_sound_change` shows up to eight ordered cues on each side and a few removed and added events with their timing. An event moving from one picture to another appears on both lists. A cue change need not be audible. Replacing the audio file can change the mix while leaving every cue unchanged. Use `soundcheck` to compare actual sound.
+
+### Export campaign stills
+
+Inspect both sides of a level change in Switchback, or select pictures from a full recording.
+
+```sh
+./game journey-stills --case win --pictures 0,207,208,507,508,1060,1061 --out ../crossings
+./game journey-stills --recording ../expedition/take.log --hashes ../expedition/hashes \
+  --pictures 0,37000,37001 --size 1920x1080 --render pbr --out ../frames
+```
+
+Choose 1–64 increasing global ticks from zero through the last picture. At 60 Hz, input 507 leads to picture 508. Use a campaign case or a recording up to 216,000 ticks. The default is 1280×720 PBR. Other render modes are `balanced` and `judge`. Choose a new folder outside the game. A graphics adapter is required. No movie tools are needed.
+
+One native replay draws only the requested pictures. It checks each picture against the campaign timeline and checks the final state. Add `--hashes` to compare **every** state with the original, including ticks after the last requested picture. A mismatch prevents publication. Without a reference, `matched_states` is zero.
+
+Open `tick_000508.png` and find its entry in `report.json` under `stills` for the level, local clock, camera, state hash and SHA-256 digests of the raw RGBA and PNG. Use `check` separately to evaluate a case's requirements.
 
 ### Find a message the player missed
 
