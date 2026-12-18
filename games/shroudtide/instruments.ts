@@ -162,6 +162,7 @@ function instrumentsFrame(g:Deck){
   const lost=main&&d.hp<=0
   write("end",lost?1:d.win&&show?d.choice+1:0)
   write("endfade",lost?curve((d.age-48)/25):1)
+  write("heart",play?(d.carried&2?2:1):0)
   const life=d.hp/fullLife(d)
   const trailing=d.torn>3?old("damage"):old("damage")-.0087
   write("hp",life);write("damage",Math.max(life,trailing))

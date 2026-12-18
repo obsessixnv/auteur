@@ -18,6 +18,7 @@ CARRY = dict(vials=3,carried=0,attempts=0,slain=0,escapes=0,wounds=0,
              hooks=0,crossed=0,spills=0,paralysed=0,active=0,rested=0)
 
 VITALITY = [84,152,91,1570]
+DIVER_LIFE = [120,148]
 
 
 def initial(layout, chapter):
@@ -29,7 +30,7 @@ def initial(layout, chapter):
                  choice=0,win=0,ready=0,open_air=0,step_back=0,aspect=0,camera_x=x,camera_z=z+5.4,
                  camera_y=y+2.32,azimuth=0,slope=.154,shudder=0,fx=0,scope=0,
                  toast=0,notice=0,prompt=0,way=0,heading=0,game_over=0,
-                 x=x,y=y,z=z,yaw=0,vx=0,vz=0,distance=0,hp=120,breath=100,
+                 x=x,y=y,z=z,yaw=0,vx=0,vz=0,distance=0,hp=DIVER_LIFE[0],breath=100,
                  flasks=CARRY["vials"],reserve=0,drink_timer=0,rest_index=-1,
                  strain=0,lock=-1,view_lost=0,victim=-1,victim_time=0,
                  action=0,age=0,span=1,impact=-1,queue=0,queue_left=0,recovery=0,

@@ -6,7 +6,7 @@ from math import dist, isfinite
 from pathlib import Path
 
 from shoal import chapters
-from sitecraft import height
+from sitecraft import DIVER_LIFE, height
 
 
 SAMPLE=["chapter","hp","flags","phase","slain","action","escapes","hooks","attempts",
@@ -54,7 +54,17 @@ def evidence(trace,route,comparison=None):
             if int(d["flags"]):
                 successes.add((stage,int(d["flags"])))
             require(all(isfinite(n) for n in d.values()),f"nonfinite state at {tick}")
-            require(0<=d["hp"]<=(148 if int(d["carried"])&2 else 120),f"life at {tick}")
+            tier=1 if int(d["carried"])&2 else 0
+            require(0<=d["hp"]<=DIVER_LIFE[tier],f"life at {tick}")
+            if "ui_heart" in d:
+                require(d["ui_heart"]==(tier+1 if d["ui_play"] else 0),f"health frame at {tick}")
+                if stage!=previous.get("chapter"):
+                    # On the entry picture the world has loaded its defaults.
+                    # The first rule step consumes the carried upgrade.
+                    require(not d["clock"] and not d["ui_play"] and d["ui_hp"]==1 and
+                            d["hp"]==DIVER_LIFE[0],f"initial life at {tick}")
+                else:
+                    require(abs(d["ui_hp"]-d["hp"]/DIVER_LIFE[tier])<.00001,f"life bar at {tick}")
             require(0<=d["breath"]<=100 and 0<=d["flasks"]<=d["vials"],f"supply at {tick}")
             if d["action"]!=7:
                 ground=height(scene,d["x"],d["z"])
@@ -119,7 +129,7 @@ def evidence(trace,route,comparison=None):
                     f"missing moving iron or brine evidence {counts}")
             require(counts["sever"]==(2 if choice==1 else 0),"missing cut or release")
     elif route=="fall":
-        require(not end_tick and d["attempts"]==1 and d["hp"]==120 and d["action"]==0,"recovery")
+        require(not end_tick and d["attempts"]==1 and d["hp"]==DIVER_LIFE[0] and d["action"]==0,"recovery")
         require(any(tag=="recovered" for _,tag,*_ in milestones),"missing recovery")
     return dict(route=route,ticks=tick,seconds=round(tick/60,3),outcome=row["outcome"],won_at=end_tick,
                 final_hash=row["hash"],compared=compared,max_position_error=round(worst,7),

@@ -136,7 +136,7 @@ def relevant(name,chapter):
 
 def watchface(chapter):
     out=Press()
-    out.defaults=dict(title=1,invite=1,play=0,hp=1,damage=1,breath=1,line=1,
+    out.defaults=dict(title=1,invite=1,play=0,heart=0,hp=1,damage=1,breath=1,line=1,
                       scar=0,duel=0,boss=0,rival=0,phase=0,enemy=0,film=0,
                       box=0,voice=0,caption=0,fade=0,choice=0,end=0,
                       endfade=0,pause=0,port=0,notice=0,wash=0,guide=0,

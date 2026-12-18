@@ -1,5 +1,6 @@
 """Cast brass, enamel and engraved lettering for Shroudtide."""
 from math import cos,sin,pi,tau
+from sitecraft import DIVER_LIFE
 from engraver import (PAPER,GOLD,ICE,SALT,INK,SERIF,ROMAN,SANS,SHADOW,
                       group,rect,line,ring,type_line,divider)
 
@@ -48,25 +49,47 @@ def title(p):
                weight=500,tracking=1.96),show="title")
 
 
-def meter(p):
-    board=rect(0,0,227,63,"url(#shadeout)",.57)
-    for y,r,h in [(21,163,7),(30.75,142,4.7),(38,100,2.75)]:
-        board+=line(f"M32 {y}h{r}l4.3 {h*.5}l-4.3 {h*.5}H32Z",SHADOW,1.69,INK)
-        board+=line(f"M32 {y}h{r}l4.3 {h*.5}l-4.3 {h*.5}H32Z","#a68258",.51)
-        board+=finial(36+r,y+h*.5,.564)
-    board+=line("M42 16.9L53 14.6H121L132 16.9H196","#c49c71",.41,alpha=.72)
+def rim(y,r,h):
+    path=f"M32 {y}h{r}l4.3 {h*.5}l-4.3 {h*.5}H32Z"
+    return line(path,SHADOW,1.69,INK)+line(path,"#a68258",.51)+finial(36+r,y+h*.5,.564)
+
+
+def gauge(extra):
+    board=rim(21,163+extra,7)
+    board+=line(f"M42 16.9L53 14.6H121L132 16.9H{196+extra}","#c49c71",.41,alpha=.72)
     board+=line("M41 18.2H172L180 16.91","#ecd39b",.48,alpha=.68)
     board+=finial(53,14.5,.57)+finial(121,14.5,.57)
-    for x in range(60,195,10):
+    for x in range(60,195+extra,10):
         board+=line(f"M{x} 19.7v-1.6",GOLD,.42,alpha=.75)
+    if extra:
+        # Keep a bright marker where the original gauge ended.
+        board+=line("M194 20V28.7",PAPER,.82)+finial(194,16.9,.88)
+        board+=group(204+extra,24.5,
+            line("M0 5L-4.1 .1C-7 -4.4 -1.6 -6.4 0 -2.7C1.6 -6.4 7 -4.4 4.1 .1Z",
+                 GOLD,.81,"#8d2418")+line("M0 -2.6V3.4",PAPER,.51))
+    return board
+
+
+def meter(p):
+    # The same loss of health removes the same length of enamel at either tier.
+    board=rect(0,0,244,63,"url(#shadeout)",.57)
+    board+=rim(30.75,142,4.7)+rim(38,100,2.75)
     board+=line("M9 33Q24 62 52 46.5L86 46.5","#9f774b",.7)
-    p.panel("board",0,0,227,63,board,show="play")
+    p.panel("board",0,0,244,63,board,show="play")
+    widths=[round(151*life/DIVER_LIFE[0]) for life in DIVER_LIFE]
+    for i,w in enumerate(widths):
+        extra=w-widths[0]
+        p.panel(f"heartboard{i}",30,12,181+extra,19,group(-30,-12,gauge(extra)),show=f"heart {i+1}")
     for name,y,w,h,coat,key in [("loss",22,151,5,"#faa377","damage"),
                                 ("pulse",22,151,5,"url(#blood)","hp"),
                                 ("breath",31.5,130,3.2,"url(#air)","breath"),
                                 ("link",38.5,88,1.8,"url(#lift)","line")]:
         p.die(name,w,6,rect(0,0,w,6,coat))
-        p.send(name,43,y,size=(w,h),show="play",control=f"fill ui_{key} x")
+        if key in ("hp","damage"):
+            for i,width in enumerate(widths):
+                p.send(name,43,y,size=(width,h),show=f"heart {i+1}",control=f"fill ui_{key} x")
+        else:
+            p.send(name,43,y,size=(w,h),show="play",control=f"fill ui_{key} x")
     p.panel("clock",7,8,47,47,group(23.5,23.5,tideclock(16.62)),show="play")
     bottle=rect(0,0,87,46,"url(#shadeout)",.64)
     bottle+=group(26,21,line("M-9 -6L-2 -13H2L9 -6V5L5 12H-5L-9 5Z",SHADOW,1.41,INK)+

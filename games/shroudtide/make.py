@@ -8,7 +8,7 @@ import shutil
 import subprocess
 
 from shoal import chapters
-from sitecraft import Site, VITALITY, campaign, initial, residents
+from sitecraft import Site, DIVER_LIFE, VITALITY, campaign, initial, residents
 
 
 HERE=Path(__file__).resolve().parent
@@ -28,7 +28,8 @@ def code(data, modules):
     rows=[f"const maps:Port[]={encoded(data)}",
           f"const names={encoded(fields)}",
           f"const tags={encoded(tags)}",
-          f"const health={encoded(VITALITY)}"]
+          f"const health={encoded(VITALITY)}",
+          f"const diverLife={encoded(DIVER_LIFE)}"]
     if "instruments" in modules:
         from soundings import charts
         rows.append(f"const charts:Chart[]={encoded(charts(data))}")

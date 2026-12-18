@@ -41,7 +41,7 @@ function wrapAngle(a:number){return a-2*pi*Math.floor((a+pi)/(2*pi))}
 function slew(a:number,b:number,speed:number){return wrapAngle(a+bounded(wrapAngle(b-a),-speed,speed))}
 function inFront(a:Row,b:Vec3,angle:number){return Math.abs(wrapAngle(bearing(a,b)-a.yaw))<=angle}
 function hasKey(d:Row,mask:number){return (d.flags&mask)===mask}
-function fullLife(d:Row){return d.carried&2?148:120}
+function fullLife(d:Row){return diverLife[d.carried&2?1:0]}
 function readDeck(world:World):Deck {
   const values=(prefix:string,fields:string[])=>{
     const row:Row={x:0,y:0,z:0}
