@@ -35,6 +35,7 @@ from .soundcheck import soundcheck
 from .screens import screens
 from .trace import trace
 from .motion import motion
+from .observations import DEFAULT_MOVES, MAX_MOVES
 from .sightline import sightline
 from .spatial import moment
 from .story import branches
@@ -637,6 +638,8 @@ def parser():
     participant.add_argument("--player",type=int,choices=range(1,5),
                              help="Take one keyboard seat and replay the other seats up to the case end")
     participant.add_argument("--ticks",type=int,default=3600,help="Maximum simulated ticks, up to 36000")
+    participant.add_argument("--moves",type=int,
+                             help=f"Visual replies including any handoff observation, 1–{MAX_MOVES} (default {DEFAULT_MOVES})")
     server=command("mcp","Expose project tools over MCP stdio")
     server.add_argument("--note",type=Path,help="Attach one exported director comment for this session")
     server.add_argument("--reel",type=Path,help="Original film directory for --note")
@@ -689,7 +692,8 @@ def execute(args):
     if action=="player-mcp":
         from .player import Player
         participant = Player(path,args.out,args.ticks,args.keyboard,case=args.case,at=args.at,player=args.player,
-                             audio=args.audio,pause_at_exit=args.pause_at_exit,watch=args.watch,mouse=args.mouse)
+                             audio=args.audio,pause_at_exit=args.pause_at_exit,watch=args.watch,
+                             mouse=args.mouse,moves=args.moves)
         try:
             serve(path,participant)
         finally:

@@ -11,7 +11,7 @@ from threading import Thread
 import wave
 
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
-from .observations import MAX_STEPS, attach
+from .observations import DEFAULT_MOVES, attach, validate, visual_budget
 from .soundcheck import BLOCK, RATE
 from .takeover import require_binding
 from .trace import actions, fingerprint
@@ -146,7 +146,7 @@ def handoff_case(game,case,at,limit):
 
 class Player:
     def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False,
-                 pause_at_exit=False, watch=None, mouse=False):
+                 pause_at_exit=False, watch=None, mouse=False, moves=None):
         self.player = player
         self.keyboard = keyboard or mouse or player is not None
         self.audio = audio
@@ -172,7 +172,9 @@ class Player:
                 require(at<self.limit,"Choose a picture with recorded partner input remaining")
         require(not audio or self.limit<LIMIT,"Audio supports up to 35,999 ticks plus picture zero")
         self.case, self.first = case, at or 0
-        self.move_limit = self.limit-self.first+1 if watch else MAX_STEPS
+        require(moves is None or watch is None,"Use --moves only for visual play without --watch")
+        self.move_limit = self.limit-self.first+1 if watch else visual_budget(
+            DEFAULT_MOVES if moves is None else moves,case is not None)
         self.now = self.first
         self.closed = False
         self.session = ExitStack()
@@ -283,6 +285,9 @@ class Player:
                 telemetry.verify(temp,report,trace)
                 telemetry.review_page(temp,report)
             else:
+                if self.move_limit!=DEFAULT_MOVES:
+                    report["move_limit"] = self.move_limit
+                validate(report)
                 for step in self.actions:
                     require(digest(temp/f"tick_{step['picture']:06}.png")==step["png"],"A player picture changed")
                 review_page(temp,report)
@@ -406,6 +411,8 @@ def import_playtest(game, recording, out, case, expect, after=0):
     metadata = read(recording/"report.json")
     require(metadata["source"]==fingerprint(files) and metadata["engine"]==engine,
             "Recording belongs to another project revision or engine")
+    require("instrumented" not in metadata or "move_limit" not in metadata,
+            "Unexpected visual budget in an instrumented recording")
     ticks = metadata["ticks"]
     require(type(ticks) is int and ticks>0 and 0<=after<=600 and ticks+after<=LIMIT,
             "Use 0–600 additional ticks within a 36,000-tick recording")
@@ -486,5 +493,7 @@ def import_playtest(game, recording, out, case, expect, after=0):
             report["handoff"] = metadata["handoff"]
         if instrumented:
             report["instrumented"] = metadata["instrumented"]
+        elif "move_limit" in metadata:
+            report["move_limit"] = metadata["move_limit"]
         write_json(dest/".auteur/playtest.json",report)
     return dict(report,project=str(out.absolute()))

@@ -14,7 +14,7 @@ Keep the ordinary `player-mcp` session for a test of what someone can perceive o
 
 The agent calls `observe` once before moving. `hold`, `tap`, `wait` and `click` use the normal controls. `finish` verifies the take and closes it. A response gives the global picture, level, local clock, replay hash, outcome, event, ticks advanced and remaining, and up to 24 selected readings. A dynamic body gives its world position and quaternion. A missing value or body gives null, which can happen when the level changes. One value can describe the previous decision while body positions already include its physics step. The game decides when to write values.
 
-The native player uses `--render state` without a renderer or a window. Both modes use the same keyboard mapping, input recording, campaign, seat takeover, optional audio and pause at level exits. State sampling includes picture zero or the handoff picture and each move boundary. The instrumented mode permits up to one move per tick through the existing 36,000-tick ceiling. The 120-request limit for visual trials stays in place.
+The native player uses `--render state` without a renderer or a window. Both modes use the same keyboard mapping, input recording, campaign, seat takeover, optional audio and pause at level exits. State sampling includes picture zero or the handoff picture and each move boundary. The instrumented mode permits up to one move per tick through the existing 36,000-tick ceiling. Visual trials [default to 120 picture replies](0127-playtest.md#choose-how-often-a-visual-player-can-look).
 
 ## What survives
 
