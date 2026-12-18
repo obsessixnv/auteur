@@ -152,7 +152,7 @@ TOOLS = {
               "Use history with one value name to see its last eight changes per trial. "
               "Large MCP replies default to brief trial verdicts. Use view=full for measurements and digests.",
               ("case","control","start"), ("end","step","duration","through_duration","value","then_value","then_duration","goal","min_score","jobs","history","view")),
-    "framing": ("Check the 16:9 camera against rigid meshes at every recorded tick. Target look "
+    "framing": ("Check the 16:9 camera against rigid and deforming meshes at every recorded tick. Target look "
                 "or body:ID@x,y,z. Supply up to five more space-separated targets with also. Each must "
                 "pass the limits independently. Select mesh IDs LOW:HIGH with only. Skip frames where "
                 "a named value is nonzero with when_zero. Default reach 5000 mm and margin 240 mm. "

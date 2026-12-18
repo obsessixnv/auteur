@@ -34,3 +34,5 @@ On the development PC, the first nine-pass version reached 10.3% absolute relati
 Removing only the drawing left all 1,441 campaign states and corner observations unchanged. Moving the standalone game and restricting its program search path to FFmpeg gave 721 identical PBR pictures at 960×540 and 721 matching states. The final film state was `f3e0371a604ceab3`. These comparisons use the same local GPU and driver.
 
 The small [ribbon.world](ribbon.world) fixture isolates joint numbering and the direction of a bend. It needs neither a rule nor generated inputs.
+
+The [framing probe](../../docs/decisions/0234-posed-sightlines.md) looks at a point 1.45 m behind the flag's rest plane. The cloth crossed 17,034 of 21,615 rays and obscured the centre of the target on 1,424 of 1,441 poses. A second probe on the top corner excluded the flag itself. Removing the drawing freed every ray without changing the state hashes.

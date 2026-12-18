@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Framing](../decisions/0234-posed-sightlines.md) now measures a moving garment at each recorded pose. The pennant obscured the centre of a target behind it for 1,424 of 1,441 pictures. Removing the artwork cleared all 21,615 rays.
+
 - [Weighted meshes](../decisions/0232-deforming-mesh.md) can follow 2 to 64 recorded poses. [Tern](../../scenes/pennant/README.md) runs its cloth rules with and without the artwork. All 1,441 poses and hashes matched. A relocated Linux game reproduced all 721 PBR pictures.
 
 - [Camera grade](../decisions/0231-camera-grade.md) shifts exposure and saturation with recorded values. Balanced and PBR delivered identical centre colours in the test. A cut back to neutral restored the entire picture byte for byte.

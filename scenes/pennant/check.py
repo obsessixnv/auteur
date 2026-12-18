@@ -44,6 +44,39 @@ def motion(path):
           flush=True)
 
 
+def visibility(engine, out):
+    """Look through the flag at a point 1.45 m behind its bind plane."""
+    for name in ("game", "control"):
+        report = out / (name + ".visibility")
+        subprocess.run([engine, "framing", name + ".world", "--rules", "rules", "--levels",
+                        name + ".levels", "--ticks", "1440", "--only", "10:10",
+                        "--target", "body:2@1.455,.84,-1.45", "--also", "body:57",
+                        "--reach", "12", "--margin", ".05", "--out", report],
+                       cwd=out / "source", check=True)
+        with report.open(newline="") as stream:
+            rows = list(csv.DictReader(stream, delimiter="\t"))
+        states = (out / (name + ".states")).read_text().splitlines()
+        if len(rows) != 1441 or [r["tick"] + " " + r["hash"] for r in rows] != states:
+            raise ValueError(f"{name} framing disagrees with the campaign")
+        hits = centres = 0
+        for row in rows:
+            if row["parts_1"] != "0" or ":" in row["rays_1"]:
+                raise ValueError("the top corner obstructed itself")
+            if row["state"] != "sample" or int(row["parts"]) != int(name == "game"):
+                raise ValueError(f"wrong part count or missing sample at tick {row['tick']}")
+            rays = row["rays"].split(",")
+            if len(rays) != 15 or any(c != "." and not c.startswith("10:") for c in rays):
+                raise ValueError(f"unexpected obstruction at tick {row['tick']}")
+            hits += sum(c != "." for c in rays)
+            centres += rays[7] != "."
+        print(f"{name} crossings {hits}/21615, blocked centres {centres}/1441", flush=True)
+        if name == "game":
+            if not (0 < centres < 1441 and centres < hits < 21615):
+                raise ValueError("the moving cloth must cross the centre and clear it")
+        elif hits:
+            raise ValueError("an absent drawing blocked the shot")
+
+
 def check(engine, out):
     out.mkdir()
     source = out / "source"
@@ -64,6 +97,7 @@ def check(engine, out):
     for suffix in ("tsv", "states"):
         same(out / ("control." + suffix), out / ("game." + suffix))
     motion(out / "game.tsv")
+    visibility(engine, out)
 
     common = ["game.world", "--rules", "rules", "--render", "pbr", "--size", "960x540"]
     subprocess.run([engine, "film", *common, "--ticks", "720", "--out", out / "film",

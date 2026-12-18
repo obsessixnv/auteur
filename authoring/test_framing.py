@@ -104,6 +104,32 @@ class Framing(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "additional subjects"):
                 operate(self.game, "framing", target=targets[0], also=extra, **opts)
 
+    def test_moving_pivot_clears_a_weighted_obstruction(self):
+        ribbon = ROOT/"scenes/pennant"
+        for name in ("ribbon.gltf", "ribbon.recipe"):
+            shutil.copyfile(ribbon/name, self.game/"art"/name)
+        source = (ribbon/"ribbon.world").read_text().replace("ribbon.gltf", "art/ribbon.gltf")
+        self.world.write_text(source.replace("world.complete", """1.body static
+1.shape ball .001
+1.position 0 0 -1
+1.collision off
+world.complete"""))
+        (self.game/"rules"/"main.ts").write_text("""
+        rule("lift", w => {
+            if (w.tick === 2) w.body(11)!.place(1, 1.6, 0)
+        })
+        """)
+        summary = operate(self.game, "framing", case="smoke", only="10:10",
+                          target="body:1", also="body:11", max_blocked=3)
+        self.assertTrue(summary["primary_passed"])
+        self.assertEqual((summary["frames"], summary["blocked"]), (7, 3))
+        obstruction = summary["obstacles"][0]
+        self.assertEqual(obstruction["owner"], 10)
+        self.assertEqual(obstruction["authored"]["fields"]["deform"],
+                         dict(line=5, value="art/ribbon.gltf 11"))
+        self.assertFalse(summary["also"][0]["coverage"])
+        self.assertFalse(summary["passed"])
+
     def test_blur_even_when_the_aim_and_every_ray_are_correct(self):
         self.world.write_text("world.focus rack iris\nvalue.rack 4\nvalue.iris 48\n"+WORLD)
         (self.game/"rules"/"main.ts").write_text("""

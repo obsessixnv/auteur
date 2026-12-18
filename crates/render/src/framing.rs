@@ -9,7 +9,7 @@ use bevy::{
     transform::components::Transform,
 };
 use kernel::{BodyState, View};
-use mesh::{Mesh, Ray};
+use mesh::{Mesh, Ray, Skin};
 use std::{collections::BTreeMap, sync::Arc};
 use store::{model::Model, mount::Mount};
 
@@ -38,13 +38,35 @@ struct Part {
     opacity: Option<String>,
 }
 
-/// The full rigid meshes of one authored world, including visible mounts.
+struct Sight<'a> {
+    rays: [Ray; 15],
+    nearest: [f32; 15],
+    hits: &'a mut [Option<Crossing>; 15],
+}
+
+impl Sight<'_> {
+    fn record(&mut self, i: usize, id: u64, depth: f32) {
+        // Rigid and deforming parts can arrive in either ID order.
+        if depth < self.nearest[i]
+            || (depth == self.nearest[i] && self.hits[i].is_none_or(|hit| id < hit.id))
+        {
+            self.nearest[i] = depth;
+            self.hits[i] = Some(Crossing {
+                id,
+                distance: depth * self.rays[i].direction.length(),
+            });
+        }
+    }
+}
+
+/// Full meshes of rigid bodies, visible mounts and `N.deform` bindings.
 /// Excludes additive effects and fully uncovered parts. A partial mask
-/// still counts as a blocker. Primitive shapes, skinning, lower detail
+/// still counts as a blocker. Primitive shapes, standing rigs, lower detail
 /// levels, screen overlays and particles are outside this measurement.
 pub struct Framing {
     parts: Vec<Part>,
     models: Vec<Mesh>,
+    skins: Vec<Skin>,
     lens: Option<[String; 2]>,
 }
 
@@ -89,6 +111,7 @@ impl Framing {
         Self {
             parts,
             models,
+            skins: Skin::selected(&world.deforms, include),
             lens: world.lighting.focus.clone(),
         }
     }
@@ -119,14 +142,18 @@ impl Framing {
     }
 
     pub fn parts(&self) -> usize {
-        self.parts.len()
+        self.parts.len() + self.skins.len()
     }
 
-    /// Omit just the body under test. Other subjects may occlude it.
+    /// Omit the tested body's mesh, including a skin it helps pose.
+    /// Separate attachments and other subjects may still occlude it.
     pub fn parts_except(&self, subject: Option<u64>) -> usize {
-        let hidden =
-            subject.is_some_and(|id| self.parts.binary_search_by_key(&id, |p| p.id).is_ok());
-        self.parts.len() - usize::from(hidden)
+        let Some(id) = subject else {
+            return self.parts();
+        };
+        let rigid = self.parts.binary_search_by_key(&id, |p| p.id).is_ok();
+        let skins = self.skins.iter().filter(|s| s.contains(id)).count();
+        self.parts() - usize::from(rigid) - skins
     }
 
     /// Sample a central patch of the 16:9 picture around the target. Stop
@@ -145,7 +172,7 @@ impl Framing {
     }
 
     /// Trace one subject of a group at a common pose. Reuse the same
-    /// scene index while excluding the tested body's own rigid mesh.
+    /// scene index while excluding the tested body's own mesh.
     pub fn subject(
         &self,
         view: &View,
@@ -182,19 +209,26 @@ impl Framing {
         if stop < NEAR || x.abs() > 16. / 9. || y.abs() > 1. {
             return out;
         }
-        let mut rays = [Vec3::ZERO; 15];
+        let mut sight = Sight {
+            rays: [Ray {
+                eye,
+                direction: Vec3::ZERO,
+                start: NEAR,
+            }; 15],
+            nearest: [stop; 15],
+            hits: &mut out.hits,
+        };
         let mut far = 0_f32;
-        for (i, direction) in rays.iter_mut().enumerate() {
+        for (i, ray) in sight.rays.iter_mut().enumerate() {
             let u = x + (i / 3) as f32 * 0.325 - 0.65;
             let v = y + (i % 3) as f32 * 0.28 - 0.28;
             if u.abs() > 16. / 9. || v.abs() > 1. {
                 continue;
             }
             out.sampled |= 1 << i;
-            *direction = camera.rotation * Vec3::new(u * half, v * half, -1.);
-            far = far.max(direction.length() * stop);
+            ray.direction = camera.rotation * Vec3::new(u * half, v * half, -1.);
+            far = far.max(ray.direction.length() * stop);
         }
-        let mut nearest = [stop; 15];
         for part in &self.parts {
             if Some(part.id) == subject
                 || part
@@ -232,25 +266,23 @@ impl Framing {
                 v
             };
             let origin = inverse(from);
-            for (i, &direction) in rays.iter().enumerate() {
+            for i in 0..sight.rays.len() {
                 if out.sampled & (1 << i) == 0 {
                     continue;
                 }
                 let ray = Ray {
                     eye: origin,
-                    direction: inverse(direction),
+                    direction: inverse(sight.rays[i].direction),
                     start: NEAR,
                 };
-                if let Some(depth) = mesh.hit(&ray, nearest[i]) {
-                    // Equal depths keep the earlier (smaller) owner ID.
-                    if out.hits[i].is_none() || depth < nearest[i] {
-                        nearest[i] = depth;
-                        out.hits[i] = Some(Crossing {
-                            id: part.id,
-                            distance: depth * direction.length(),
-                        });
-                    }
+                if let Some(depth) = mesh.hit(&ray, sight.nearest[i]) {
+                    sight.record(i, part.id, depth);
                 }
+            }
+        }
+        for skin in &self.skins {
+            if subject.is_none_or(|id| !skin.contains(id)) {
+                skin.trace(bodies, &mut sight, out.sampled);
             }
         }
         out

@@ -1,4 +1,4 @@
-"""Audit rigid geometry against every view in a verified replay."""
+"""Audit rigid and posed geometry against every view in a verified replay."""
 from collections import Counter
 import csv
 from hashlib import sha256
@@ -42,7 +42,7 @@ def location(game, level, owner):
     fields = {}
     for number, (field, *data) in lines(path, world=True):
         key, _, name = field.partition(".")
-        if key == str(owner) and name in ("model", "mount", "body", "position"):
+        if key == str(owner) and name in ("model", "deform", "mount", "body", "position"):
             fields[name] = dict(line=number, value=" ".join(data))
     return dict(file=path.relative_to(game.root).as_posix(), fields=fields)
 

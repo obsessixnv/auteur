@@ -1,6 +1,8 @@
-//! Index only full-resolution, rigid glTF triangles. The local index is shared
-//! by repeated placements and survives changes to the part's world transform.
+//! Partition full-resolution glTF triangles once in model space. Rigid
+//! placements and skins can each reuse their index across poses.
+mod deform;
 use bevy::math::Vec3;
+pub(super) use deform::Skin;
 use std::sync::{Arc, OnceLock};
 use store::model::Model;
 
@@ -43,6 +45,7 @@ impl Bounds {
     }
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct Ray {
     pub eye: Vec3,
     // Length in a local frame can differ from one. The parameter is
@@ -84,35 +87,46 @@ impl Ray {
     }
 }
 
-fn triangle(model: &Model, i: u32) -> [Vec3; 3] {
+fn corners(model: &Model, i: u32) -> [usize; 3] {
     let n = i as usize * 3;
-    std::array::from_fn(|j| Vec3::from_array(model.positions[model.indices[n + j] as usize]))
+    std::array::from_fn(|j| model.indices[n + j] as usize)
 }
 
-struct Node {
-    bounds: Bounds,
+fn triangle(model: &Model, i: u32) -> [Vec3; 3] {
+    corners(model, i).map(|k| Vec3::from_array(model.positions[k]))
+}
+
+struct Node<B> {
+    bounds: B,
     first: usize,
     count: usize,
     right: usize,
 }
 
-#[derive(Default)]
-struct Index {
-    nodes: Vec<Node>,
+struct Index<B = Bounds> {
+    nodes: Vec<Node<B>>,
     order: Vec<u32>,
 }
 
-impl Index {
-    fn new(model: &Model) -> Self {
-        let mut tree = Self::default();
+impl<B> Index<B> {
+    fn new(model: &Model, capture: impl Fn(Bounds, &[u32]) -> B) -> Self {
+        let mut tree = Self {
+            nodes: Vec::new(),
+            order: Vec::new(),
+        };
         let indices = &mut (0..(model.indices.len() / 3) as u32).collect::<Vec<_>>();
-        tree.split(model, indices);
+        tree.split(model, indices, &capture);
         tree
     }
 
     // Children of an internal node are immediately next and at 'right'.
     // Median partition bounds recursion even with coincident triangles.
-    fn split(&mut self, model: &Model, indices: &mut [u32]) {
+    fn split(
+        &mut self,
+        model: &Model,
+        indices: &mut [u32],
+        capture: &impl Fn(Bounds, &[u32]) -> B,
+    ) {
         let mut bounds = Bounds::EMPTY;
         for &i in indices.iter() {
             for p in triangle(model, i) {
@@ -121,7 +135,7 @@ impl Index {
         }
         let here = self.nodes.len();
         self.nodes.push(Node {
-            bounds,
+            bounds: capture(bounds, indices),
             first: self.order.len(),
             count: 0,
             right: 0,
@@ -148,11 +162,13 @@ impl Index {
             centre(a).total_cmp(&centre(b)).then(a.cmp(&b))
         });
         let (left, right) = indices.split_at_mut(middle);
-        self.split(model, left);
+        self.split(model, left, capture);
         self.nodes[here].right = self.nodes.len();
-        self.split(model, right);
+        self.split(model, right, capture);
     }
+}
 
+impl Index {
     fn visit(&self, node: usize, model: &Model, ray: &Ray, hit: &mut Option<f32>, stop: f32) {
         let n = &self.nodes[node];
         if !n.bounds.meets(ray, hit.unwrap_or(stop)) {
@@ -198,7 +214,7 @@ impl Mesh {
         if !self.bounds.meets(ray, stop) {
             return None;
         }
-        let tree = self.index.get_or_init(|| Index::new(&self.model));
+        let tree = self.index.get_or_init(|| Index::new(&self.model, |b, _| b));
         let mut hit = None;
         tree.visit(0, &self.model, ray, &mut hit, stop);
         hit

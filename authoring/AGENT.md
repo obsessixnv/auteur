@@ -94,6 +94,8 @@ The first command returns the measured pose, authored record when present, touch
 
 For `10.deform ribbon.gltf 11`, body 10 owns the drawing. Slots 0 and 1 of the glTF skin follow the recorded world poses of bodies 10 and 11. Use 2–64 distinct bodies. Check the actual mesh in a film. A body pose alone only locates a pivot.
 
+To find when this strip covers a face on body 9, run `./game framing --case smoke --target body:9 --only 10:10`. The report follows the moving triangles and points to the `10.deform` line. Testing body 10 or 11 itself excludes the entire strip as part of the subject. Selecting only a subject's own drawing leaves no evidence and fails the check.
+
 The second opens the same observation in a standalone read-only 3D replay. Scrub or step back one picture at a time. Drag to orbit and click Follow camera to return to the recorded lens in a 16∶9 frame. Radius is 0–120 pictures per side, limited to a single visit to one level. The inspector compares the recorded coordinates with the original field. Both commands replay and check against the ordinary trace. They include rule-driven poses of static objects. Cue names identify onsets. Use a film for the soundtrack, player interface and final rendering.
 
 ## Check the camera
