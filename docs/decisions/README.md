@@ -263,3 +263,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0260](0260-weather-shelters.md) | World-space shelters keep rain, ash and ripple effects out of covered rooms. |
 | [0261](0261-belfry.md) | A bronze profile drives geometry, moving parts, contact and spatial sound. |
 | [0262](0262-player-pad.md) | Playtests drive the window mapping with two sticks, analogue triggers and buttons. |
+| [0263](0263-paving.md) | Lay worn flagstones and bed the edges to break up repeated highlights. |

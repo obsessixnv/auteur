@@ -152,7 +152,7 @@ def block(cut, size, bevel=0, wear=0):
 
 
 def courses(cut, size, rows, columns, joint=.012, bevel=.015, wear=.4,
-            variation=.18, recess=.008, omit=(), bed=None, flush=False):
+            variation=.18, recess=.008, omit=(), bed=None, flush=False, traffic=None):
     """Fill a centred rectangle with staggered bonded stone. Omit [row, column] pairs."""
     w, h, d = vector(size, low=.001)
     count(rows, 1, 128)
@@ -169,6 +169,14 @@ def courses(cut, size, rows, columns, joint=.012, bevel=.015, wear=.4,
         holes.add((row, count(col, 0, columns-1+row%2)))
     if type(flush) is not bool or flush and bed is None:
         raise ValueError("flush needs a mortar bed")
+    if cut.face.stock.spec.kind == "flagstone":
+        from .paving import lay, passages
+        lines = passages(traffic, w, h)
+        if cut.finish:
+            return lay(cut, size, rows, columns, joint, bevel, wear, variation,
+                       recess, holes, bed, flush, lines)
+    elif traffic is not None:
+        raise ValueError("traffic needs a flagstone material")
     if not cut.finish and not holes:
         block(cut, size)
         return

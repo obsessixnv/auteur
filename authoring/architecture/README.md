@@ -126,6 +126,35 @@ To replace a generated material, keep its slot and span and supply local images 
 }
 ```
 
+### Lay weathered paving
+
+Choose `kind: "flagstone"` for a surface with worn edges, chips, calcite streaks, tool marks and rain collected in depressions. Use it with `courses` to fit the wear to individual slabs. A material and a floor item for a 4 m by 6 m passage might look like this.
+
+```json
+{
+  "flags": {
+    "slot": 0, "kind": "flagstone", "span": 3.56, "resolution": 2048,
+    "base": "655f56", "patina": "343b3c", "roughness": 0.568,
+    "depth": 0.0078, "relief": true, "wet": 0.78, "wear": 0.81
+  }
+}
+```
+
+```json
+{
+  "name": "passage", "op": "courses", "material": "flags",
+  "size": [4,6,0.24], "rotate": [-90,0,0], "rows": 8, "columns": 4,
+  "joint": 0.007, "bevel": 0.012, "recess": 0.001, "wear": 0.81,
+  "bed": "flags", "flush": true, "traffic": [[0,-3,0,3,1.3],[0,0,2,0,0.8]]
+}
+```
+
+Each `traffic` record sweeps a strip `[x0,y0,x1,y1,radius]` across the unrotated course. In this example local +Y runs toward world −Z. A strip with coincident ends wears a round spot. The strongest overlapping strip wins. Leave the field out for a central path along Y or supply `[]` for low traffic. A course accepts up to 64 strips. Selection happens per stone, so use radii comparable to the pitch or larger. Changing traffic leaves positions, normals and colliders fixed.
+
+The map has four rows of wear and four columns of water retention. Each slab uses one randomly oriented cell. Set `span` near four times the typical stone width and use 2048 for close shots. Texel density varies with slab size. The shoulders and mortar can have much lower density. Plain blocks retain the ordinary planar chart and show the whole repeating grid. Set the material's `wet` to zero for a dry surface. Water here is baked into the finish.
+
+Allow at least 95 mm of pitch along both axes and a 0.5 mm bevel. Budget 96 triangles per stone, including extra half stones on staggered rows, and 12 for an optional bed. A navigation deck with `tiles` and this finish gets the central path automatically. See [the paving study](../../docs/decisions/0263-paving.md) for a district swap and close native views.
+
 ## Verify geometry and pictures
 
 1. **Check the physical opening.** A `probe` sends a world-space segment from `from` to `to` through the exported float32 triangles, including models with collision disabled. `expect` is `clear` or `hit`. A hit can require the nearest `source`, such as `portal/sides[1]`, and a `distance` interval in metres. `grid` is [width, height, columns, rows] perpendicular to the segment and centred on it. Width follows the cross product of the direction with +Y, switching to +X for near-vertical rays. A vertical grid therefore spans Z then X. The limit is 256 rays including grids. Samples check visible surfaces only. Openings between samples, an actor's swept volume and physics contacts need separate tests.
