@@ -141,6 +141,36 @@ the hands. It uses world values prefixed `hm<ID>_`. Combat uses `cb<ID>_`
 including a per-target hit registry. Regenerate declarations when changing
 the roster or extension schema.
 
+## Use an authored performance
+
+For a fixed action choose either a single signed distance in `advance` or
+a `travel` array of cumulative forward metres, including the initial zero
+and one endpoint per tick of windup, active time and recovery. The travel
+array must have `1 + windup + active + recovery` finite entries. The solver
+consumes successive signed differences. An interrupted or frozen action
+cannot accumulate unseen displacement. Use `motionTravel(move, picture)`
+for a prediction at a fractional picture, clamped to the track endpoints.
+
+The optional `style.layer` supplies pelvis, chest, head, weapon and off-hand
+controls in the facing frame. Supply only the controls you need. Positions
+are metres at the current character size. A scalar `weight` blends them over
+the existing gesture. Two-handed reach, grip, reaction, ground clearance
+and interrupted transitions are still solved. Define `gripClearance` for the
+costume and use `lift` from 0 to 1 to raise the shoulders.
+
+For a move with specific foot timing, pass `style.plants`. Each entry gives
+`side` (−1 left, +1 right), the last supported picture `lift`, first new
+contact picture `land`, local `x` and `z` metres at landing and relative `yaw`
+in radians. Leave at least three intervals between lift and land. Order
+events per foot without overlap. Picture 0 precedes the move. The planner
+predicts remaining travel and reduces steering as the foot descends. A
+late interruption or blocked root can change the mark. An empty list
+requests both feet stay down. Omit the list for the default steps.
+
+The independent [glTF importer](../motionclips/README.md) supplies these
+controls in the [keyed point](../../scenes/combat/lunge.ts). Both bare
+rules and generated projects can share the same motion extension.
+
 ## Boundaries and checks
 
 This is kinematic animation. Mass and angular recoil inform the authored

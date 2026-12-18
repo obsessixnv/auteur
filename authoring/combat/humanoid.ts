@@ -9,7 +9,7 @@ interface HumanoidDrive {
     clock: number
     fresh: boolean
     guard: boolean
-    move?: {id: number; kind: string; windup: number; active: number; recovery: number; advance?: number}
+    move?: MotionTimedTravel & {id: number; recovery: number}
     age: number
     phase: number
     stagger: number
@@ -17,7 +17,38 @@ interface HumanoidDrive {
     reaction: Vec3
 }
 type HumanoidStroke = "cut" | "return" | "chop" | "thrust"
+/** Optional sampled controls in the actor's facing frame. Positions are
+ * metres at the current character size. The feet, exact reach, grip and
+ * reaction still come from the solver. The layer need not specify every
+ * control, so an upper body clip can accompany procedural locomotion. */
+interface HumanoidLayer {
+    weight?: number
+    pelvis?: MotionFrame
+    chest?: Quat
+    head?: Quat
+    weapon?: MotionFrame
+    guard?: MotionFrame
+    /** Positive lift of the clavicles, 0 to 1. */
+    lift?: number
+    /** Minimum distance from a two-handed grip to the centre of the rib
+     * cage along its forward axis. Defaults to .466 at standard size. */
+    gripClearance?: number
+}
+/** Plant relative to the facing frame at landing. Pictures count from
+ * zero before the move. Keep ground contact through lift, resume at land.
+ * X and Z are metres at the current character size. Y comes from terrain. */
+interface HumanoidPlant {
+    side: -1 | 1
+    lift: number
+    land: number
+    x: number
+    z: number
+    yaw: number
+}
 interface HumanoidStyle {
+    layer?: HumanoidLayer
+    /** Replace the default step pattern for this move. [] holds both feet. */
+    plants?: readonly HumanoidPlant[]
     /** Stable body ID of the pelvis. Defaults to actor.id. */
     base?: number
     ground?: MotionGround
@@ -145,7 +176,8 @@ function humanoidStep(f: HumanoidDrive, mem: HumanoidMemory, style: HumanoidStyl
     const turn = f.fresh ? 0 : humanoidTurn(mem.yaw, yaw)
     const stride = motionRotate(motionInverse(facing), motionMul(f.velocity, 1 / size))
     const speed = motionLength(stride)
-    const attack = f.move?.kind === "strike" ? f.move : undefined
+    const sequence = f.move && style.plants
+    const attack = f.move?.kind === "strike" || sequence ? f.move : undefined
     const active = !attack && !f.fallen && (speed > .14 || Math.abs(turn) > .026)
     const running = motionSmooth(speed, 1.9, 4.65)
     const moving = active ? motionSmooth(speed, .1, 1.1) : 0
@@ -185,7 +217,22 @@ function humanoidStep(f: HumanoidDrive, mem: HumanoidMemory, style: HumanoidStyl
         if (foot.age > 0) ++foot.age
         else foot.age = Math.max(-60, foot.age - 1)
     }
-    if (attack) {
+    if (sequence && attack) {
+        const picture = f.age + 1
+        const end = attack.windup + attack.active + attack.recovery
+        let left = 0, right = 0
+        for (let i=0; i<sequence.length; ++i) {
+            const plant = sequence[i], {side, lift, land} = plant
+            if (side !== -1 && side !== 1 || !Number.isSafeInteger(lift) || !Number.isSafeInteger(land)
+                || lift < (side < 0 ? left : right) || land-lift < 3 || land > end
+                || !Number.isFinite(plant.x) || !Number.isFinite(plant.z) || !Number.isFinite(plant.yaw))
+                throw Error("Invalid foot plant " + i + " in move " + attack.id)
+            if (side < 0) left = land
+            else right = land
+            if (picture > lift && picture <= land && feet[side < 0 ? 0 : 1].step !== 5+i)
+                launch(side,land + 1 - picture,5+i)
+        }
+    } else if (attack) {
         // Load the back leg, then land the leading heel at release. The
         // rear foot catches the lunge and the leading foot recovers last.
         const lift = Math.round(attack.windup * .513)
@@ -226,12 +273,16 @@ function humanoidStep(f: HumanoidDrive, mem: HumanoidMemory, style: HumanoidStyl
         let lift = 0, pitch = 0
         if (swing) {
             let goal = ready(side), endYaw = yaw + .17 * side
-            if (attack && (foot.step === 2 || foot.step === 3)) {
+            const plant = sequence && sequence[foot.step-5]
+            if (plant && attack) {
+                const push = motionTravelDelta(attack, f.age + 1, plant.land)
+                goal = local(plant.x / size, (plant.z - push) / size)
+                endYaw = yaw + plant.yaw
+            } else if (attack && (foot.step === 2 || foot.step === 3)) {
                 const at = f.age + 1
-                const land = motionAdvance(attack, at + foot.span - foot.age)
-                const push = (attack.advance ?? 0) * (land - motionAdvance(attack, at))
+                const push = motionTravelDelta(attack, at, at + foot.span - foot.age)
                 const before = foot.step === 2
-                goal = local(.211 * side, (before ? -.397 : .264) - Math.min(.256, push/size))
+                goal = local(.211 * side, (before ? -.397 : .264) - motionClamp(push/size, -.256, .256))
                 endYaw = yaw + side * (before ? .081 : .462)
             } else if (active && foot.step === 1) {
                 const leadTime = Math.max(3, period - .5 * foot.span) + foot.span - foot.age
@@ -275,7 +326,8 @@ function humanoidStep(f: HumanoidDrive, mem: HumanoidMemory, style: HumanoidStyl
             const load = active ? motionSmooth(-foot.age, plant * .57, plant) : 0
             const toe = -(.52 + run*.28) * motionClamp(-stride.z/1.5, -1, 1)
             pitch = motionMix(foot.toe, toe * load, .57)
-            if (attack && side !== lead) pitch -= .14 * humanoidPulse(f.phase, .61, .93, 1, 1.2)
+            if (attack && side !== lead && (!sequence || sequence.some(p => p.side === side)))
+                pitch -= .14 * humanoidPulse(f.phase, .61, .93, 1, 1.2)
             foot.toe = pitch
         }
         const sample = surface(center)
@@ -579,6 +631,35 @@ function humanoidPose(w: World, f: HumanoidDrive, style: HumanoidStyle = {}): Mo
     let r = at(p.right), l = at(p.left)
     let blade = world(p.blade)
     let guard = world(humanoidRotation(p.guard, .04 - 1.527*p.fall, -.052))
+    let clearance = .466
+    const layer = style.layer
+    if (layer && layer.weight !== 0) {
+        const amount = motionClamp(layer.weight ?? 1)
+        const place = (from: Vec3, frame: MotionFrame) =>
+            motionBlend(from, motionLocal(root, frame.position), amount)
+        const turn = (from: Quat, q: Quat) => motionSlerp(from, world(q), amount)
+        if (layer.pelvis) {
+            hip = place(hip, layer.pelvis)
+            pelvisQ = turn(pelvisQ, layer.pelvis.rotation)
+            const d = motionRotate(layer.pelvis.rotation, motionVec(0, 0, -1))
+            p.pelvis += humanoidTurn(p.pelvis, Math.atan2(d.x, -d.z)) * amount
+        }
+        if (layer.chest) chestQ = motionSlerp(chestQ,
+            motionCompose(torso, world(layer.chest)), amount)
+        if (layer.head) skullQ = motionSlerp(skullQ,
+            motionCompose(motionSlerp(motionQuat(), torso, .61), world(layer.head)), amount)
+        if (layer.weapon) {
+            r = place(r, layer.weapon)
+            blade = turn(blade, layer.weapon.rotation)
+        }
+        if (layer.guard) {
+            l = place(l, layer.guard)
+            guard = turn(guard, layer.guard.rotation)
+        }
+        if (layer.lift !== undefined) p.raise = motionMix(p.raise, motionClamp(layer.lift), amount)
+        if (layer.gripClearance !== undefined)
+            clearance = motionMix(clearance, Math.max(0,layer.gripClearance / size), amount)
+    }
     if (ease < 1) {
         // Blend from the actual interrupted pose, including its weapon.
         const carried = (slot: number) => motionAlong(prior(slot).position, f.velocity, 1/60)
@@ -622,7 +703,7 @@ function humanoidPose(w: World, f: HumanoidDrive, style: HumanoidStyle = {}): Mo
         const d = motionMul(motionRotate(motionInverse(chestQ), hand), 1 / size)
         const below = motionSmooth(d.y, .508, .19)
         const center = motionVec(motionClamp(d.x,-.181,.181),d.y,
-                                 motionMix(d.z,Math.min(d.z,-.466),below))
+                                 motionMix(d.z,Math.min(d.z,-clearance),below))
         r = motionSub(motionLocal(chest,motionMul(center,size)),half)
         for (let i=0; i<2; ++i) {
             const across = motionSmooth(-sides[i] * center.x, -.13, .169)

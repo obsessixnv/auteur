@@ -16,9 +16,9 @@ function studyControl(w: World): CombatControl {
     }
 }
 rule("study",w => {
-    const result = sparring(w,STUDY_CONTROL,STUDY_OPTIONS)
+    const result = STUDY_RUN(w,STUDY_CONTROL,STUDY_OPTIONS)
     // STUDY_IMPACT
-    const view = sparringView(result.actors)
+    const view = STUDY_VIEW(result.actors)
     w.view(1)!.look(view.eye,view.target,view.fov)
     for (const contact of result.contacts) {
         const name = "drill_" + contact.kind

@@ -66,7 +66,7 @@ Evaluate directional light, sky and local bounce, practical lamps, contact shado
 
 ### 5. Tie combat to the performance
 
-Run the [combat study](../scenes/combat/README.md) or install [motion, combat and humanoid rules](../authoring/combat/README.md) in a project. The [first measurements](decisions/0238-motion-and-combat.md) cover the sweeps, grounded motion, response and replay. Open tasks include player handling, confined camera turns and authored performance transfer.
+Run the [combat study](../scenes/combat/README.md) or install [motion, combat and humanoid rules](../authoring/combat/README.md) in a project. The [first measurements](decisions/0238-motion-and-combat.md) cover sweeps, grounded motion, response and replay. [Authored motion](decisions/0242-motion-clips.md) now supports retargeting and forward travel from glTF. Test player handling, confined camera turns and the transition between walking and attacking.
 
 Use a portable rules library to define attacks, body volumes, guard, movement and responses. The simulation owns time, poses, resources and outcome. The same sockets that draw a weapon define the part that can hit. Resolve contact in a stable order and report the time within the tick, point, normal, direction, energy, material and outcome. Give authors control of buffering, commitment, stamina, poise, recovery and cancels. Avoid genre assumptions in the kernel.
 

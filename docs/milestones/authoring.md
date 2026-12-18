@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Authored performance](../decisions/0242-motion-clips.md) took the same blade from a miss to a leather hit at tick 112 by changing footwork. A 60 Hz editing copy returned from Blender preserved the hit, its 34 damage and its time within the tick. The largest measured tip difference was 0.000834 mm across 211 pictures.
+
 - [Local blood settings](../decisions/0248-local-blood-display.md) apply to display, captures and packaged games. The same 171 states produced identical stereo audio and camera records in all three modes. Reduced kept 14 of the 1,671 affected airborne pixels in the renderer check.
 
 - [Frame timing](../decisions/0251-timing-distributions.md) puts the slowest gameplay interval and the slowest readback on the replay timeline. A short 1080p court run missed the 16.7 ms p95 gameplay target. The floor-only control reached 18.4 ms on the same virtual display. The connected route still needs its full-minute test.

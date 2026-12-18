@@ -21,15 +21,13 @@ interface CombatGuard {
     /** Fraction of ordinary damage that gets through an intact guard. */
     chip?: number
 }
-interface CombatTiming {
+interface CombatTiming extends MotionTravel {
     /** Positive integer used in inputs and in combat state. Zero means rest. */
     id: number
     windup: number
     active: number
     recovery: number
     cost: number
-    /** Forward metres. For an evade, along the wish direction at launch. */
-    advance?: number
     /** Fraction of normal turning speed in windup. Tracking stops at release. */
     tracking?: number
     /** Permit a specific chain at this zero-based age in recovery. */
@@ -221,7 +219,7 @@ function combatValidate(actor: CombatActor): void {
     for (const m of actor.moves) {
         if (!valid(m.id) || ids.has(m.id) || !valid(m.active) || !valid(m.windup + 1)
             || !valid(m.recovery + 1) || !amount(m.cost) || !amount(m.tracking)
-            || !Number.isFinite(m.advance ?? 0)
+            || !motionValidTravel(m)
             || (m.kind === "strike" && (!m.edges.length || !m.edges.every(volume)
                 || !positive(m.effectiveMass ?? 1) || !amount(m.impulse) || !amount(m.damage)
                 || !amount(m.poise) || !amount(m.guardCost) || !valid((m.stop ?? 0) + 1)))
@@ -328,10 +326,10 @@ function combatPlan(w: World, fighter: CombatStep, buffer: number): void {
     let travel = motionMul(motionAdd(v, motionVec(s.kickx, 0, s.kickz)), 1/60)
     s.kickx *= .847
     s.kickz *= .847
-    if (move?.advance) {
-        const step = motionAdvance(move, s.age + 1) - motionAdvance(move, s.age)
+    if (move?.advance || move?.travel) {
+        const step = motionTravelDelta(move, s.age, s.age + 1)
         const yaw = move.kind === "evade" ? s.dodge : s.yaw
-        travel = motionAlong(travel, motionVec(Math.sin(yaw), 0, -Math.cos(yaw)), move.advance * step)
+        travel = motionAlong(travel, motionVec(Math.sin(yaw), 0, -Math.cos(yaw)), step)
     }
     f.end = motionAdd(f.start, travel)
     // Damped torsion around the waist. The angular velocity comes from

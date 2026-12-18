@@ -353,3 +353,39 @@ function motionAdvance(move: {kind: string; windup: number; active: number}, tic
     return motionSmooth(tick, evade ? 0 : move.windup * .48,
                         move.windup + move.active * (evade ? 1 : .55))
 }
+
+interface MotionTravel {
+    /** Forward metres. For an evade, along the wish direction at launch. */
+    advance?: number
+    /** Alternative authored displacement. Start at zero and provide one
+     * cumulative forward distance in metres at the end of each tick. */
+    travel?: readonly number[]
+}
+type MotionTimedTravel = MotionTravel & {kind: string; windup: number; active: number}
+
+/** Sample root travel for movement and for the next predicted heel plant.
+ * Negative increments allow an authored weight shift or withdrawal. */
+function motionTravel(move: MotionTimedTravel, tick: number): number {
+    const path = move.travel
+    if (!path) return (move.advance ?? 0) * motionAdvance(move,tick)
+    const at = motionClamp(tick, 0, path.length-1)
+    const i = Math.floor(at)
+    return i+1 === path.length ? path[i] : motionMix(path[i],path[i+1],at-i)
+}
+
+function motionTravelDelta(move: MotionTimedTravel, from: number, to: number): number {
+    if (move.travel) return motionTravel(move,to) - motionTravel(move,from)
+    return (move.advance ?? 0) * (motionAdvance(move,to)-motionAdvance(move,from))
+}
+function motionValidTravel(move: MotionTimedTravel & {recovery: number}): boolean {
+    const path = move.travel
+    if (path === undefined) return move.advance === undefined || Number.isFinite(move.advance)
+    if (move.advance !== undefined || !Array.isArray(path) || path[0] !== 0 ||
+        path.length !== 1 + move.windup + move.active + move.recovery) return false
+    let last = 0
+    for (const distance of path) {
+        if (!Number.isFinite(distance) || !Number.isFinite(distance-last)) return false
+        last = distance
+    }
+    return true
+}

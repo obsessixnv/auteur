@@ -83,9 +83,22 @@ def operators(folder, data, occlusion=True):
 
 
 def make(out, *, fragment=False, draft=False, gate=None, wall=False, occlusion=True,
-         impact=False, live=False):
+         impact=False, live=False, lunge=None, lunge_source=None):
     if fragment and (live or gate):
         raise ValueError("A fragment leaves the controls and surrounding stage to the host")
+    sampled = lunge is not None or lunge_source is not None
+    if sampled:
+        from authoring import motionclips
+        from scenes.combat import action
+        if lunge_source:
+            nodes = motionclips.load(lunge_source,lunge)["nodes"]
+            parents = {node["name"]:nodes[node["parent"]]["name"] if node["parent"]>=0 else None
+                       for node in nodes}
+            required = {"Travel":None,"Hips":"Travel","Hilt":"Travel","Ribs":"Hips","Gaze":"Ribs"}
+            if any(name not in parents or parents[name]!=parent for name,parent in required.items()):
+                raise ValueError("Keep the Travel, Hips, Hilt, Ribs and Gaze control hierarchy")
+        elif lunge not in ("Step","Hold"):
+            raise ValueError("Choose Step or Hold, or supply an edited --lunge-source")
     out = Path(out)
     out.mkdir(parents=True)
     art = out/"combat"
@@ -93,6 +106,10 @@ def make(out, *, fragment=False, draft=False, gate=None, wall=False, occlusion=T
     data = read_pose()
     combat.rules(out/"rules")
     shutil.copyfile(HERE/"sparring.ts",out/"rules"/"sparring.ts")
+    if sampled:
+        source = lunge_source or action.write(out/"point.gltf")
+        motionclips.rules(out/"rules",source,"lunge",animation=lunge,root="Travel",ticks=action.INTERVALS)
+        shutil.copyfile(HERE/"lunge.ts",out/"rules"/"lunge.ts")
     subprocess.run(["node",HERE/"maps.mjs",art,"64" if draft else "512"],check=True,timeout=90)
     text = operators(art,data,occlusion)
     if wall: text += WALL
@@ -116,6 +133,8 @@ def make(out, *, fragment=False, draft=False, gate=None, wall=False, occlusion=T
             f'1.target {digits(shot["target"])}\n')
     (out/"scene.world").write_text(stage+text+view+metrics+"world.complete\n")
     main=(HERE/"study.ts").read_text().replace("STUDY_CONTROL","studyControl(w)" if live else "undefined")
+    main=main.replace("STUDY_RUN","lunge" if sampled else "sparring")
+    main=main.replace("STUDY_VIEW","lungeView" if sampled else "sparringView")
     main=main.replace("STUDY_OPTIONS",'{obstacles:[{body:298,material:"stone"}]}' if wall else '{}')
     main=main.replace("// STUDY_IMPACT","sparringEffects(w,result)" if impact else "")
     (out/"rules"/"main.ts").write_text(main)
@@ -132,5 +151,7 @@ if __name__ == "__main__":
     parser.add_argument("--wall",action="store_true",help="put a fixed barrier between opponents")
     parser.add_argument("--no-ao",action="store_false",dest="occlusion",help="older renderer")
     parser.add_argument("--impact",action="store_true",help="include impact responses")
+    parser.add_argument("--lunge",metavar="ACTION",help="original glTF Step, stationary Hold or an edited action")
+    parser.add_argument("--lunge-source",type=Path,help="an edited glTF or GLB of the same control rig")
     parser.add_argument("--live",action="store_true",help="take over the harness using recorded actions")
     make(**vars(parser.parse_args()))

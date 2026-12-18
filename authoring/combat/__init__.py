@@ -16,9 +16,13 @@ def rules(folder):
     folder = Path(folder)
     folder.mkdir(exist_ok=True, parents=True)
     for name in FILES:
-        require(not (folder / name).exists(), f"Rule already present: {name}")
+        item = folder / name
+        require(not item.is_symlink(), f"Rule cannot be a symbolic link: {name}")
+        shared = name == "motion.ts" and item.is_file() and item.read_bytes() == (ROOT / name).read_bytes()
+        require(shared or not item.exists(), f"Rule already present: {name}")
     for name in FILES:
-        shutil.copyfile(ROOT / name, folder / name)
+        if not (folder / name).exists():
+            shutil.copyfile(ROOT / name, folder / name)
 
 
 def declarations(ids):
@@ -42,6 +46,12 @@ def install(project, ids, stage=None):
     project = Path(project).resolve()
     game = Project(project)
     for key in ("motion", "combat", "humanoid"):
+        if key == "motion" and key in game.components:
+            helper = project/"extensions"/"motion"/"motion.ts"
+            require(game.components[key]["version"] == 1 and
+                    helper.read_bytes() == (ROOT/"motion.ts").read_bytes(),
+                    "A different motion extension is already enabled")
+            continue
         require(key not in game.components and not (project/"extensions"/key).exists()
                 and not (project/"rules"/(key + ".ts")).exists(), f"Name in use: {key}")
     require(stage is None or stage in game.worlds, f"Unknown stage: {stage}")
@@ -52,8 +62,9 @@ def install(project, ids, stage=None):
     existing = {line.split()[0] for line in before.splitlines() if line.strip()}
     require(not any(line.split()[0] in existing for line in values.splitlines()),
             "The stage already contains combat or motion state for this roster")
-    extension(project, "motion", "Poses, grounded movement and continuous capsule sweeps",
-              (ROOT/"motion.ts").read_text())
+    if "motion" not in game.components:
+        extension(project, "motion", "Poses, grounded movement and continuous capsule sweeps",
+                  (ROOT/"motion.ts").read_text())
     extension(project, "combat", "Melee timing, resources, defences and impact reports",
               (ROOT/"combat.ts").read_text(), {"motion": 1})
     extension(project, "humanoid", "Terrain foot anchors and two-bone poses",

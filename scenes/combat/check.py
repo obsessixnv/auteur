@@ -128,13 +128,13 @@ def framing(file, poses, gear):
     print(f"worst boot or blade margin at 16 by 9 was {100*margin:.2f}%")
 
 
-def observe(contacts, poses, impact, trace):
+def observe(contacts, poses, impact, trace, expected_contacts=EXPECTED):
     gear = {actor["id"]:actor for actor in make.read_pose()["suits"]}
     kinematics(gear, poses)
     framing(trace, poses, gear)
-    require(len(contacts) == len(EXPECTED), "A contact was lost or repeated")
+    require(len(contacts) == len(expected_contacts), "A contact was lost or repeated")
     peak = 0.
-    for (tick,kind,c,sound), (expected,action,material,damage) in zip(contacts,EXPECTED):
+    for (tick,kind,c,sound), (expected,action,material,damage) in zip(contacts,expected_contacts):
         require((tick,kind,c["material"],c["damaged"]) == (expected,action,material,damage),
                 f"Unexpected interaction at picture {tick} {kind} {c}")
         actor, t = int(c["attacker"]), c["time"]
