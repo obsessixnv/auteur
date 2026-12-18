@@ -31,6 +31,23 @@ directory can call `authoring.combat.rules(folder)` and insert the string from
 movement tool, take only `motion.ts`. For another character without combat,
 combine it with `humanoid.ts` and declare only `humanoidDeclarations(ids)`.
 
+## Add a fighter from an existing rig
+
+For a contiguous rig, `authoring.combat.roster.rules(folder)` adds the
+optional TypeScript helper beside `combat.ts`. Call
+`combatInstance(keeper, 300, spawn, yaw, 18)` to use the keeper's moves
+with a new starting pose. Pass the count of owned pivots as the last
+argument. Set the copy's team, health and timings in your own roster.
+
+Generate its opening parts using the same pose function as live play.
+Given a fragment with the earlier bodies and combat declarations, append
+`roster.instance(fragment, keeper_id, parts)`. This references the same
+assets, remaps the joints and adds the [independent hit records](../../docs/decisions/0259-combat-instances.md).
+For a further instance include the preceding additions in `fragment`.
+Use `roster.place(fragment, parts)` to set the pose of an existing
+fighter without allocating another. Both functions take an unfinished
+fragment. The host writes the final `world.complete` once.
+
 ## Step an exchange
 
 [The example roster](../../scenes/combat/sparring.ts) shows a working loadout.
