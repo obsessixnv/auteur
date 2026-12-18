@@ -313,6 +313,10 @@ pub(crate) struct Stage {
     images: surfaces::LiveImages,
 }
 
+fn adapter_label(info: &RenderAdapterInfo) -> String {
+    format!("{} ({:?}, {})", info.name, info.backend, info.driver_info)
+}
+
 impl Renderer {
     /// Starts a renderer. `Ok(None)` if this machine has no graphics adapter
     /// that can draw; the reason is printed to standard error.
@@ -400,7 +404,7 @@ impl Renderer {
             // Same WARP identification as wgpu-hal's DX12 adapter. Keep
             // at most one draw outstanding on the Windows software driver.
             (
-                format!("{} ({:?}, {})", info.name, info.backend, info.driver_info),
+                adapter_label(info),
                 info.name.contains("Microsoft Basic Render Driver"),
             )
         };

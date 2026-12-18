@@ -238,3 +238,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0232](0232-deforming-mesh.md) | Let 2–64 recorded pivots pose a weighted glTF mesh without changing physics. |
 | [0233](0233-windows-camera-shaders.md) | Apply the lighting job's DX12 shader settings to the camera tests on Windows. |
 | [0234](0234-posed-sightlines.md) | Trace camera rays through a moving garment at its recorded pose. |
+| [0235](0235-launch-timing.md) | Measure game launch through the first submission after graphics preparation, including checkpoint replay and the active adapter. |

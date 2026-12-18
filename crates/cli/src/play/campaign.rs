@@ -82,7 +82,7 @@ pub(crate) fn handoff(
     result
 }
 
-pub(super) fn play(args: &Args) -> Result<()> {
+pub(super) fn play(args: &Args, started: Instant, loading: Instant) -> Result<()> {
     args.allow(&[
         "levels",
         "progress",
@@ -161,12 +161,12 @@ pub(super) fn play(args: &Args) -> Result<()> {
             &mut first,
         )?;
     }
-    let report = pacing::Pacing::new(args)?;
-    let intervals = report.clone();
     let mut pace = Pace::default();
     let name = file.display().to_string();
     let window = name.clone();
     let prepared = mode.prepare_materials(game.worlds());
+    let report = pacing::Pacing::new(args, started, loading)?;
+    let intervals = report.clone();
     let played = Rc::new(RefCell::new((game, hashes)));
     let state = played.clone();
     let play = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
@@ -265,12 +265,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
             frame.subtitle = Some(hint);
         }
         frame.pcm = pcm;
-        intervals.campaign_frame(
-            game.now,
-            game.local(),
-            frozen || starting,
-            window_input.preparing(),
-        );
+        intervals.campaign_frame(game.now, game.local(), frozen || starting, window_input);
         Ok(Some(frame))
     };
     let run = prepared.play(size, &name, Box::new(play), audio);

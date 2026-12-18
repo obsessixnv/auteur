@@ -354,9 +354,10 @@ fn shown(
     })
 }
 
-pub fn play(args: &Args) -> Result<()> {
+pub fn play(args: &Args, started: Instant) -> Result<()> {
+    let loading = Instant::now();
     if args.opt("levels").is_some() {
-        return campaign::play(args);
+        return campaign::play(args, started, loading);
     }
     args.allow(&[
         "rules",
@@ -416,7 +417,7 @@ pub fn play(args: &Args) -> Result<()> {
             &mut first,
         )?;
     }
-    let report = pacing::Pacing::new(args)?;
+    let report = pacing::Pacing::new(args, started, loading)?;
     let intervals = report.clone();
     let mut pace = Pace::default();
 
@@ -482,7 +483,7 @@ pub fn play(args: &Args) -> Result<()> {
             frozen,
         )?;
         frame.pcm = pcm;
-        intervals.frame(show.session.kernel.tick(), frozen, window_input.preparing());
+        intervals.frame(show.session.kernel.tick(), frozen, window_input);
         Ok(Some(frame))
     };
     let run = mode.play(size, &name, Box::new(game), audio);

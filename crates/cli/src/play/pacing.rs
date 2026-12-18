@@ -18,6 +18,7 @@ pub(super) struct Pacing(Option<Rc<RefCell<Samples>>>);
 
 #[derive(Default)]
 struct Samples {
+    startup: Option<Startup>,
     last: Option<(Instant, u64, bool)>,
     visit: u64,
     entries: VecDeque<Entry>,
@@ -29,6 +30,52 @@ struct Samples {
     opening_intervals: u64,
     play_submissions: u64,
     play: Intervals,
+}
+
+// The engine can prepare graphics even with the simulation waiting for
+// a live input chord. Record first submission and release independently
+// of the rolling window, including submissions while the clock is held.
+struct Startup {
+    started: Instant,
+    loading: Instant,
+    window: Instant,
+    first: Option<Instant>,
+    ready: Option<Instant>,
+    adapter: Option<String>,
+}
+
+impl Startup {
+    fn new(started: Instant, loading: Instant, window: Instant) -> Self {
+        Self {
+            started,
+            loading,
+            window,
+            first: None,
+            ready: None,
+            adapter: None,
+        }
+    }
+
+    fn submit(&mut self, now: Instant, preparing: bool) {
+        self.first.get_or_insert(now);
+        if !preparing {
+            self.ready.get_or_insert(now);
+        }
+    }
+
+    fn line(&self) -> String {
+        let ms = |time: Duration| format!("{:.3}", time.as_secs_f64() * 1000.);
+        let observed = |span: Option<Duration>| span.map(ms).unwrap_or_else(|| "unobserved".into());
+        format!(
+            "pacing startup dispatch_ms {} load_ms {} window_ms {} warmup_ms {} ready_ms {} adapter {:?}",
+            ms(self.loading - self.started),
+            ms(self.window - self.loading),
+            observed(self.first.map(|t| t - self.window)),
+            observed(self.ready.zip(self.first).map(|(t, f)| t - f)),
+            observed(self.ready.map(|t| t - self.started)),
+            self.adapter.as_deref().unwrap_or("unobserved"),
+        )
+    }
 }
 
 // A change of level can spend time on either side of the first new
@@ -79,27 +126,45 @@ impl Intervals {
 }
 
 impl Pacing {
-    pub fn new(args: &Args) -> Result<Self> {
+    pub fn new(args: &Args, started: Instant, loading: Instant) -> Result<Self> {
         match args.opt("pacing") {
             None => Ok(Self::default()),
-            Some("summary") => Ok(Self(Some(Default::default()))),
+            Some("summary") => {
+                let samples = Samples {
+                    startup: Some(Startup::new(started, loading, Instant::now())),
+                    ..Samples::default()
+                };
+                Ok(Self(Some(Rc::new(RefCell::new(samples)))))
+            }
             Some(_) => Err("use --pacing summary".into()),
         }
     }
 
-    pub fn frame(&self, tick: u64, paused: bool, preparing: bool) {
-        if let Some(samples) = &self.0 {
-            samples
-                .borrow_mut()
-                .observe(Instant::now(), tick, paused, preparing);
-        }
+    pub fn frame(&self, tick: u64, paused: bool, window: &render::WindowInput) {
+        self.campaign_frame(tick, tick, paused, window);
     }
 
-    pub fn campaign_frame(&self, tick: u64, local: u64, paused: bool, preparing: bool) {
+    pub fn campaign_frame(
+        &self,
+        tick: u64,
+        local: u64,
+        paused: bool,
+        window: &render::WindowInput,
+    ) {
         if let Some(samples) = &self.0 {
-            samples
-                .borrow_mut()
-                .submit(Instant::now(), tick, paused, preparing, tick - local);
+            let mut samples = samples.borrow_mut();
+            if let Some(start) = &mut samples.startup
+                && start.adapter.is_none()
+            {
+                start.adapter = window.adapter().map(str::to_owned);
+            }
+            samples.submit(
+                Instant::now(),
+                tick,
+                paused,
+                window.preparing(),
+                tick - local,
+            );
         }
     }
 
@@ -109,6 +174,9 @@ impl Pacing {
             println!("{}", samples.summary());
             println!("{}", samples.phases());
             println!("{}", samples.play_totals());
+            if let Some(start) = &samples.startup {
+                println!("{}", start.line());
+            }
             if samples.changes != 0 {
                 println!(
                     "pacing level_changes {} reported {}",
@@ -124,11 +192,15 @@ impl Pacing {
 }
 
 impl Samples {
+    #[cfg(test)]
     fn observe(&mut self, time: Instant, tick: u64, paused: bool, preparing: bool) {
         self.submit(time, tick, paused, preparing, 0);
     }
 
     fn submit(&mut self, time: Instant, tick: u64, paused: bool, preparing: bool, visit: u64) {
+        if let Some(start) = &mut self.startup {
+            start.submit(time, preparing);
+        }
         if paused {
             self.last = None;
             self.pending = false;
@@ -230,6 +302,52 @@ impl Samples {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn measure_launch_once_with_verification_warmup_and_a_waiting_player() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut samples = Samples {
+            startup: Some(Startup::new(start, at(33), at(254))),
+            ..Samples::default()
+        };
+        let report = |s: &Samples| s.startup.as_ref().unwrap().line();
+        assert_eq!(
+            report(&samples),
+            r#"pacing startup dispatch_ms 33.000 load_ms 221.000 window_ms unobserved warmup_ms unobserved ready_ms unobserved adapter "unobserved""#
+        );
+        samples.submit(at(1000), 4000, true, true, 2800);
+        assert!(
+            report(&samples).contains("window_ms 746.000 warmup_ms unobserved ready_ms unobserved")
+        );
+        samples.startup.as_mut().unwrap().adapter = Some("A\nB".into());
+        samples.submit(at(3000), 4000, true, true, 2800);
+        samples.submit(at(3144), 4000, true, false, 2800);
+        samples.submit(at(9404), 4001, false, false, 2800);
+        samples.submit(at(9420), 4002, false, false, 2800);
+        assert_eq!(
+            report(&samples),
+            r#"pacing startup dispatch_ms 33.000 load_ms 221.000 window_ms 746.000 warmup_ms 2144.000 ready_ms 3144.000 adapter "A\nB""#
+        );
+        assert_eq!((samples.total, samples.play_submissions), (1, 2));
+        assert_eq!(samples.opening, Duration::ZERO);
+        assert_eq!(
+            samples.play.worst,
+            Some((Duration::from_millis(16), 4001, 4002))
+        );
+    }
+
+    #[test]
+    fn a_ready_first_pose_has_zero_warmup_and_an_observed_total() {
+        let start = Instant::now();
+        let mut startup = Startup::new(start, start, start);
+        startup.submit(start + Duration::from_millis(42), false);
+        assert!(
+            startup
+                .line()
+                .contains("window_ms 42.000 warmup_ms 0.000 ready_ms 42.000")
+        );
+    }
 
     #[test]
     fn campaign_entries_cover_both_sides_of_the_first_shown_pose() {

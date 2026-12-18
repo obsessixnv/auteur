@@ -104,7 +104,7 @@ pub(super) fn game(args: &Args) -> Result<()> {
 
 /// No caller-supplied path can switch to another world, program or
 /// manifest. The same executable can replay a log or make a film.
-pub(super) fn launch(manifest: &[u8], raw: &[String]) -> Result<()> {
+pub(super) fn launch(manifest: &[u8], raw: &[String], started: std::time::Instant) -> Result<()> {
     let exe = std::env::current_exe()?;
     let dir = exe.parent().ok_or("missing game directory")?;
     let data = dir.join("data");
@@ -174,6 +174,6 @@ pub(super) fn launch(manifest: &[u8], raw: &[String]) -> Result<()> {
     if film || check {
         story::present(&game, film)
     } else {
-        play::play(&game)
+        play::play(&game, started)
     }
 }

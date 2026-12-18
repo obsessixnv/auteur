@@ -526,9 +526,10 @@ fn write_movie(film: &render::Film, track: Option<&Path>) -> Result<()> {
 }
 
 fn main_inner() -> Result<()> {
+    let started = std::time::Instant::now();
     let raw: Vec<String> = std::env::args().skip(1).collect();
     if let Some(manifest) = script::package::manifest()? {
-        return build::launch(&manifest, &raw);
+        return build::launch(&manifest, &raw, started);
     }
     let Some((cmd, rest)) = raw.split_first() else {
         return Err(usage().into());
@@ -684,7 +685,7 @@ fn main_inner() -> Result<()> {
             );
             Ok(())
         }
-        "play" => play::play(&args),
+        "play" => play::play(&args, started),
         "player" => levels::player(&args),
         "host" => play::host(&args),
         "join" => play::join(&args),

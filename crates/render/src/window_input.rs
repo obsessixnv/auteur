@@ -34,6 +34,7 @@ pub enum NoteKey {
 #[derive(Default)]
 pub struct WindowInput {
     pub(crate) preparing: bool,
+    adapter: Option<String>,
     reader: MessageCursor<WindowEvent>,
     keys: Vec<String>,
     muted: BTreeSet<String>,
@@ -64,6 +65,11 @@ impl WindowInput {
         self.preparing
     }
 
+    /// Device and backend selected by this window, for launch reports.
+    pub fn adapter(&self) -> Option<&str> {
+        self.adapter.as_deref()
+    }
+
     /// Ask for raw motion instead of the absolute cursor in this window.
     pub fn relative_mouse(&mut self, active: bool) {
         self.relative = active;
@@ -82,6 +88,11 @@ impl WindowInput {
     }
 
     pub(crate) fn read(&mut self, world: &mut World) {
+        if self.adapter.is_none() {
+            self.adapter = world
+                .get_resource::<bevy::render::renderer::RenderAdapterInfo>()
+                .map(crate::adapter_label);
+        }
         // Network windows do not poll the editor. Its frame must never
         // accumulate across reads like the game's zero-tick input queue.
         self.note_keys.clear();
