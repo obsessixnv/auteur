@@ -276,11 +276,12 @@ pub fn local_window(
 pub struct PreparedPlay {
     mode: crate::RenderMode,
     materials: prefilter::Plan,
+    mixed_reflections: bool,
 }
 
 impl PreparedPlay {
     pub fn play(self, size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
-        open(self.mode, size, title, game, audio, None, self.materials)
+        open(self, size, title, game, audio, None)
     }
 }
 
@@ -291,14 +292,21 @@ impl crate::RenderMode {
         self,
         worlds: impl Iterator<Item = &'a store::World>,
     ) -> PreparedPlay {
+        let worlds = worlds.collect::<Vec<_>>();
+        let mixed_reflections = self != Self::Judge
+            && worlds.windows(2).any(|pair| {
+                pair[0].lighting.environment.reflections != pair[1].lighting.environment.reflections
+            });
         PreparedPlay {
             mode: self,
-            materials: prefilter::Plan::new(self, worlds),
+            materials: prefilter::Plan::new(self, worlds.into_iter()),
+            mixed_reflections,
         }
     }
 
     pub fn play(self, size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
-        open(self, size, title, game, audio, None, Default::default())
+        self.prepare_materials(std::iter::empty())
+            .play(size, title, game, audio)
     }
 
     pub fn local_window(
@@ -309,26 +317,29 @@ impl crate::RenderMode {
         speaker: Option<crate::Speaker>,
     ) -> Result<()> {
         open(
-            self,
+            self.prepare_materials(std::iter::empty()),
             size,
             title,
             game,
             speaker.is_some(),
             speaker,
-            Default::default(),
         )
     }
 }
 
 fn open(
-    mode: crate::RenderMode,
+    prepared: PreparedPlay,
     size: Size,
     title: &str,
     game: Game,
     audio: bool,
     speaker: Option<crate::Speaker>,
-    materials: prefilter::Plan,
 ) -> Result<()> {
+    let PreparedPlay {
+        mode,
+        materials,
+        mixed_reflections,
+    } = prepared;
     let mut app = App::new();
     let opening = Opening::default();
     if let Some(worker) = materials.start(opening.0.clone()) {
@@ -374,7 +385,7 @@ fn open(
         .add_systems(Render, after_draw.in_set(RenderSystems::Cleanup));
     app.insert_resource(opening);
     let stage = Stage::new(app.world_mut(), None);
-    warmup::install(app.sub_app_mut(RenderApp), stage.camera);
+    warmup::install(app.sub_app_mut(RenderApp), stage.camera, mixed_reflections);
     app.insert_resource(stage);
     app.insert_non_send(game);
     let wayland = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
