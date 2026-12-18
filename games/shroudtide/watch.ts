@@ -15,11 +15,6 @@ function surgeReach(d:Row,f:Row){
   const age=f.age-blows[f.stroke].impact
   return age>=8&&age<=44?1+(age-8)*.41:0
 }
-function powderPath(g:Deck,f:Row,origin=up(f,1.368)){
-  const target=pt(f.tx,f.ty+.947,f.tz)
-  const fraction=clip(g,origin,target,.034)
-  return {end:towards(origin,target,fraction),clear:fraction===1}
-}
 function foeAct(f:Row,mode:number){f.mode=mode;f.age=0}
 function wound(g:Deck,i:number,damage:number){
   const d=g.d,f=g.enemy[i]
@@ -104,7 +99,7 @@ function swing(g:Deck,i:number,role:number){
       const delta=wrapAngle(bearing(f,d)-f.yaw)
       hit=gap<=card.reach&&Math.cos(delta)>0&&Math.abs(gap*Math.sin(delta))<1.17
     }
-    if(shot)hit=near<.875&&shot.clear
+    if(shot)hit=shot.hit
     if(k===5)hit=near<wellRadius
     if(hit&&valid)wound(g,i,card.harm)
     if(k!==3)f.hit=1

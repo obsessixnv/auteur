@@ -144,17 +144,16 @@ function crewPose(g:Deck,i:number){
     }
     const position=offset(mount,yaw,x,y+.027*rest,z)
     const collapse=local(mount,spine,x+s*.23,.177,.12)
-    const goal=towards(position,collapse,fall)
+    const sight=rifle&&s>0&&attack?powderAim(f):undefined
+    const goal=sight?towards(position,sight.hand,aim):towards(position,collapse,fall)
     const pole=orient(ori(yaw),s*.61,-.77,.54)
     const arm=poseChain(armpit,goal,pole,.336,.333)
     part(elbowId,armpit,lineBone(armpit,arm.middle,yaw))
     part(elbowId+1,arm.middle,lineBone(arm.middle,arm.end,yaw))
     const hand=arm.end
     if(s>0){
-      if(rifle&&attack&&age>34){
-        const target=pt(f.tx,f.ty+.947,f.tz)
-        const pitch=Math.atan2(target.y-hand.y-.077,planGap(hand,target))
-        prone=ori(yaw+wrapAngle(bearing(hand,target)-yaw)*aim,-.67*(1-aim)+pitch*aim+.38*recoil)
+      if(sight){
+        prone=ori(yaw+wrapAngle(sight.yaw-yaw)*aim,-.67*(1-aim)+sight.pitch*aim+.38*recoil)
       }
       if(dead)prone=ori(yaw-.322-.95*fall,-.217*(1-fall),.4*fall)
       part(9,hand,prone)

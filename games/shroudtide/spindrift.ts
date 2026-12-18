@@ -25,9 +25,10 @@ function driftShot(g:Deck,i:number){
   const showing=f.mode===ATTACK&&f.stroke===2&&since>=-12&&since<=4&&!d.film&&d.hp>0
   hoistVisible(w,name,showing)
   if(!showing||since>0)return
-  const muzzle=g.crew?.[i]?.tip||offset(f,f.yaw,0,1.368,1.42)
-  const target=powderPath(g,f,muzzle)
-  const at=towards(muzzle,target.end,since<0?bounded(.012+.02*(1-Math.abs(since)/12)):1)
+  const muzzle=g.crew?.[i]?.tip||powderAim(f).muzzle
+  const fired=g.cues.find(c=>c.name==="shot"&&c.from===i)
+  const end=fired?fired.at:powderPath(g,f).end
+  const at=towards(muzzle,end,since<0?bounded(.012+.02*(1-Math.abs(since)/12)):1)
   hoistPoint(w,name,0,muzzle)
   hoistPoint(w,name,1,at)
 }
