@@ -15,7 +15,7 @@ use bevy::{
 use kernel::{BodyKind, Fnv64, Kernel, Result};
 use std::collections::BTreeSet;
 use store::{
-    irradiance::Plan,
+    irradiance::{Plan, selected, valid_selection},
     lighting::{Appearance, Finish},
     model::{Model, Surface, Texture},
 };
@@ -86,6 +86,13 @@ pub(super) struct Cone {
     pub offset: f32,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Pass {
+    Signature,
+    Light,
+    Clearance,
+}
+
 #[derive(Default)]
 struct Collected {
     hash: Fnv64,
@@ -111,7 +118,7 @@ impl Collected {
         mesh: &Model,
         tint: [f32; 3],
         paint: Appearance,
-        geometry: bool,
+        pass: Pass,
     ) -> Result<()> {
         if self.seen.len() >= 32_768 || self.faces.len() + mesh.indices.len() / 3 > 2_000_000 {
             return Err("bake supports up to 32768 objects and 2000000 triangles".into());
@@ -136,7 +143,9 @@ impl Collected {
         h.write_f32s(&paint.light.unwrap_or_default());
         h.write_f32s(&[paint.shadow_near.unwrap_or_default()]);
         self.seen.push(id);
-        if let Some([r, g, b, lumens, range]) = paint.light {
+        if pass != Pass::Clearance
+            && let Some([r, g, b, lumens, range]) = paint.light
+        {
             if self.lamps.len() >= 64 {
                 return Err("select at most 64 static light sources for an irradiance bake".into());
             }
@@ -156,7 +165,7 @@ impl Collected {
             finish: f,
             lamp: paint.light.is_some(),
         });
-        if !geometry || f.additive {
+        if pass == Pass::Signature || f.additive {
             return Ok(());
         }
         for tri in mesh.indices.as_chunks::<3>().0 {
@@ -166,7 +175,7 @@ impl Collected {
                 .iter()
                 .any(|v| !v.is_finite() || v.abs().max_element() > 1_000_000.)
             {
-                return Err(format!("invalid irradiance surface coordinates on {id}").into());
+                return Err(format!("invalid static surface coordinates on {id}").into());
             }
             let uv = tri.map(|k| {
                 mesh.uvs
@@ -182,8 +191,7 @@ impl Collected {
     }
 }
 
-fn collect(w: &store::World, plan: &Plan, geometry: bool) -> Result<Collected> {
-    plan.cells()?;
+fn collect(w: &store::World, ids: &[[u64; 2]], pass: Pass) -> Result<Collected> {
     let mut target = Collected::default();
     let env = w.lighting.environment;
     target.hash.write(b"auteur/bounce/1");
@@ -212,12 +220,12 @@ fn collect(w: &store::World, plan: &Plan, geometry: bool) -> Result<Collected> {
     let states = Kernel::new(&w.scene).bodies();
     for (body, p) in w.scene.bodies.iter().zip(&states) {
         let id = body.id;
-        if !plan.contains(id) {
+        if !selected(ids, id) {
             continue;
         }
         if !stationary.contains(&id) || w.skins.contains_key(&id) || w.deforms.contains_key(&id) {
             return Err(
-                format!("exclude non-stationary body or joint {id} from the light bake").into(),
+                format!("exclude non-stationary body or joint {id} from the static bake").into(),
             );
         }
         let pose = PartPose {
@@ -244,7 +252,7 @@ fn collect(w: &store::World, plan: &Plan, geometry: bool) -> Result<Collected> {
                     target.hash.write_f32s(&[radius, length]);
                 }
             }
-            shape = if geometry {
+            shape = if pass != Pass::Signature {
                 primitive_model(body.shape)
             } else {
                 Model::default()
@@ -258,10 +266,10 @@ fn collect(w: &store::World, plan: &Plan, geometry: bool) -> Result<Collected> {
         };
         let tint = w.colours.get(&id).copied().unwrap_or(default);
         let appearance = w.lighting.bodies.get(&id).copied().unwrap_or_default();
-        target.add(id, pose, mesh, tint, appearance, geometry)?;
+        target.add(id, pose, mesh, tint, appearance, pass)?;
     }
     for (&id, m) in &w.lighting.mounts {
-        if !plan.contains(id) {
+        if !selected(ids, id) {
             continue;
         }
         if !stationary.contains(&m.parent)
@@ -272,15 +280,15 @@ fn collect(w: &store::World, plan: &Plan, geometry: bool) -> Result<Collected> {
                 !stationary.contains(&s.target) || !s.slide.is_empty() || s.sag.is_some()
             })
         {
-            return Err(format!("exclude moving or driven mount {id} from the light bake").into());
+            return Err(format!("exclude moving or driven mount {id} from the static bake").into());
         }
         target.hash.write(&[4]);
         let pose = crate::part_pose(m, &states, &w.scene.values)
             .ok_or_else(|| format!("no static pose for mount {id}"))?;
-        target.add(id, pose, &m.model, [1.; 3], m.appearance, geometry)?;
+        target.add(id, pose, &m.model, [1.; 3], m.appearance, pass)?;
     }
     for (&id, s) in &w.lighting.spots {
-        if !plan.contains(id) {
+        if pass == Pass::Clearance || !selected(ids, id) {
             continue;
         }
         if target.lamps.len() >= 64 {
@@ -325,21 +333,33 @@ fn collect(w: &store::World, plan: &Plan, geometry: bool) -> Result<Collected> {
         });
     }
     target.seen.sort_unstable();
-    for &[lo, hi] in &plan.include {
+    for &[lo, hi] in ids {
         let at = target.seen.partition_point(|&v| v < lo);
         if target.seen.get(at).is_none_or(|&v| v > hi) {
-            return Err(format!("empty irradiance ID range {lo}:{hi}").into());
+            return Err(format!("empty static bake ID range {lo}:{hi}").into());
         }
     }
     Ok(target)
 }
 
+pub(super) fn surfaces(w: &store::World, ids: &[[u64; 2]]) -> Result<Vec<Face>> {
+    if !valid_selection(ids) {
+        return Err("select 1–128 increasing non-overlapping ID ranges".into());
+    }
+    if let Some(id) = w.lighting.opacities.keys().find(|&&id| selected(ids, id)) {
+        return Err(format!("exclude opacity-controlled object {id} from clearance").into());
+    }
+    Ok(collect(w, ids, Pass::Clearance)?.faces)
+}
+
 pub(super) fn signature(w: &store::World, plan: &Plan) -> Result<u64> {
-    Ok(collect(w, plan, false)?.hash.finish())
+    plan.cells()?;
+    Ok(collect(w, &plan.include, Pass::Signature)?.hash.finish())
 }
 
 pub(super) fn scene(w: &store::World, plan: &Plan) -> Result<Set> {
-    let c = collect(w, plan, true)?;
+    plan.cells()?;
+    let c = collect(w, &plan.include, Pass::Light)?;
     if c.faces.is_empty() {
         return Err("no opaque triangles selected for irradiance".into());
     }

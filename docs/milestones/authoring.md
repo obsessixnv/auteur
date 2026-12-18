@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Clearance](../decisions/0267-clearance.md) lets a camera test scenery with collision disabled. The junction checks pass with either kind of wall. Compare the [scripted probes](../../authoring/clearance/README.md) with native survey frames, especially on close turns and strikes.
+
 - [Skyline](../decisions/0266-skyline.md) adds two reproducible horizons and visible roof details. The port and mountain builds kept the gate and observatory in view across 12 native cameras. Re-bake linked lighting after changing the sky.
 
 - [Windows software reflections](../decisions/0254-software-reflections.md) use the coherent pass for both settings after two more failed mappings. Hardware adapters retain both. Local Vulkan passed the cuts and exact coverages. Check the latest Windows results before assuming recovery.

@@ -31,6 +31,9 @@ impl Face {
     pub fn coord(&self, uv: Vec2) -> Vec2 {
         self.uv[0] * (1. - uv.x - uv.y) + self.uv[1] * uv.x + self.uv[2] * uv.y
     }
+    pub fn corners(&self) -> [[f32; 3]; 3] {
+        [self.a, self.a + self.e, self.a + self.f].map(|p| p.to_array())
+    }
     fn centre(&self) -> Vec3 {
         self.a + (self.e + self.f) * (1. / 3.)
     }

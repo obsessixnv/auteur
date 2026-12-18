@@ -441,3 +441,54 @@ fn the_irradiance_bake_follows_static_art_and_refuses_a_stale_link() {
         assert!(!f.0.join("art/bad.irr").exists());
     }
 }
+
+#[test]
+fn the_clearance_volume_tracks_a_non_solid_gable_and_rejects_stale_data() {
+    let f = Fixture::new("clearance");
+    let common = [
+        "--include",
+        "2",
+        "--min",
+        "-3,0,-2",
+        "--max",
+        "3,2,2",
+        "--cell",
+        ".0625",
+    ];
+    let run = |extra: &[&str], ok| f.execute("clearance", &[&common[..], extra].concat(), ok);
+    run(&[], false);
+    for args in [
+        &["--out", "first.ts", "--check", "first.ts"][..],
+        &["--out", "first.ts", "--cell", ".1"],
+        &["--out", "start.world"],
+        &["--check", "missing.ts"],
+    ] {
+        run(args, false)
+    }
+    run(&["--out", "first.ts"], true);
+    run(&["--out", "first.ts"], false);
+    run(&["--check", "first.ts"], true);
+    let code = fs::read_to_string(f.0.join("first.ts")).unwrap();
+    assert!(code.contains("const bakedClearance = {"));
+    assert!(code.contains("nx:96, ny:32, nz:64"));
+    fs::write(f.0.join("changed.ts"), format!("{code} ")).unwrap();
+    run(&["--check", "changed.ts"], false);
+    let path = f.0.join("start.world");
+    let scene = fs::read_to_string(&path).unwrap();
+    fs::write(&path, scene.replace("2.position 0", "2.position .25")).unwrap();
+    run(&["--check", "first.ts"], false);
+    run(&["--out", "moved.ts"], true);
+    let moved = fs::read_to_string(f.0.join("moved.ts")).unwrap();
+    assert_ne!(code, moved);
+    assert_eq!(fs::read_to_string(f.0.join("first.ts")).unwrap(), code);
+    for selection in ["2/1", "2:1", "2,2", "3", "1,5"] {
+        let mut bad = common;
+        bad[1] = selection;
+        f.execute(
+            "clearance",
+            &[&bad[..], &["--out", "bad.ts"]].concat(),
+            false,
+        );
+    }
+    assert!(!f.0.join("bad.ts").exists());
+}

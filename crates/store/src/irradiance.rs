@@ -39,20 +39,28 @@ impl Plan {
         {
             return Err("irradiance needs at most 196608 cells, 32–4096 samples per cell and up to 134217728 samples in total".into());
         }
-        if self.include.is_empty()
-            || self.include.len() > MAX_RANGES
-            || self.include.iter().any(|[lo, hi]| lo > hi)
-            || self.include.windows(2).any(|p| p[0][1] >= p[1][0])
-        {
+        if !valid_selection(&self.include) {
             return Err("irradiance needs 1–128 increasing non-overlapping ID ranges".into());
         }
         Ok(count)
     }
 
     pub fn contains(&self, id: u64) -> bool {
-        let i = self.include.partition_point(|[_, hi]| *hi < id);
-        self.include.get(i).is_some_and(|[lo, _]| *lo <= id)
+        selected(&self.include, id)
     }
+}
+
+/// Shared by the stationary lighting and visibility bakes.
+pub fn valid_selection(ids: &[[u64; 2]]) -> bool {
+    !ids.is_empty()
+        && ids.len() <= MAX_RANGES
+        && ids.iter().all(|[lo, hi]| lo <= hi)
+        && ids.windows(2).all(|p| p[0][1] < p[1][0])
+}
+
+pub fn selected(ids: &[[u64; 2]], id: u64) -> bool {
+    let i = ids.partition_point(|[_, hi]| *hi < id);
+    ids.get(i).is_some_and(|[lo, _]| *lo <= id)
 }
 
 /// Incoming diffuse light for a white receiver. Axis order +X, −X,

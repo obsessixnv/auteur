@@ -2,6 +2,7 @@
 
 mod bounce;
 mod build;
+mod clearance;
 mod framing;
 mod geometry;
 mod highlight;
@@ -45,6 +46,8 @@ usage:
   eng geometry <game.world> --out <new-file> [--meshes on|off]
   eng bounce <game.world> [--include 10:99,120 --min X,Y,Z --max X,Y,Z --grid X,Y,Z
       [--samples 256] [--jobs 4] --out <new-file.irr>]
+  eng clearance <game.world> --include 10:99,120 --min X,Y,Z --max X,Y,Z --cell M
+      (--out <new-file.ts> | --check <existing-file.ts>)
   eng survey <game.world> --pictures T,... --out <new-dir> [--subjects 10:19,40/50]
       [--step 3] [--size WxH] [--render geometry|pbr|balanced|judge|rays]
       [--levels <file> | --view ID] [--rules <dir>] [--inputs <log>]
@@ -562,6 +565,7 @@ fn main_inner() -> Result<()> {
         "build" => build::game(&args),
         "geometry" => geometry::export(&args),
         "bounce" => bounce::run(&args),
+        "clearance" => clearance::run(&args),
         "survey" => survey::run(&args),
         "raycast" => raycast::run(&args),
         "framing" => framing::run(&args),

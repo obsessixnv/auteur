@@ -30,16 +30,28 @@ rule("find", w => {
 
 class BlindCorner(unittest.TestCase):
     def test_press_and_turn_in_a_shallow_junction(self):
+        self.turn(art=False)
+
+    def turn(self, *, art):
         lines=["value.found 0"]
         for i,(p,size) in enumerate(WALLS, 900):
             lines.extend([f"{i}.body static",f"{i}.position {digits(p)}",f"{i}.shape box {digits(size)}"])
+            if art:
+                lines.append(f"{i}.collision off")
         with tempfile.TemporaryDirectory() as work:
             folder=Path(work)
             project.create(folder/"start", "empty")
             game=followcam.create(folder/"corner", folder/"start")
             world=game.worlds[game.first]
             world.write_text("\n".join(lines)+"\n"+world.read_text())
-            (game.root/"rules"/"main.ts").write_text(RULE)
+            script = RULE
+            if art:
+                from authoring import clearance
+                clearance.bake(world, game.root/"rules", include="900:903",
+                               minimum=(-6,-.1,-7), maximum=(6,4,2), cell=.04)
+                script=script.replace('{distance:3.72', '{occluder:(a,b)=>clearanceProbe(bakedClearance,a,b),distance:3.72')
+            (game.root/"rules"/"main.ts").write_text(script)
+            game = project.Project(game.root)
             path=game.root/"turn.log"
             path.write_text("18 1 +pan=-800\n62 1 -pan\n80 1 +focus\n81 1 -focus\n")
             game.run("run",["--inputs",path,"--hashes",folder/"audit",

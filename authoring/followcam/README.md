@@ -86,6 +86,7 @@ forward approaches the selected subject and strafe circles it. Read `plan.yaw`,
 | `grace` | 18 ticks | Retain a selected but hidden subject for this duration |
 | `autoSwitch` | true | Acquire a visible alternative on loss |
 | `ignore` | empty | Body IDs skipped by all camera and visibility rays |
+| `occluder` | absent | An optional segment test for additional stationary scenery |
 
 With shoulder framing, the arm can pull closer to complete a turn. A closer
 camera moves to the side to keep a lane open beside the player. Boots can
@@ -94,7 +95,12 @@ In both modes the visible view still determines the movement basis.
 
 Use collision-off pose bodies or list the player and opponents' solid bodies
 in `ignore`. Model the relevant walls, floors, lintels and ceilings with
-colliders. A decorative mesh without collision is invisible to the probes.
+colliders. To include decorative meshes without collision, provide the
+[baked surface test](../clearance/README.md). Camera and selection rays
+then see the nearer obstacle. The slope probe still uses physical support.
+With that option the lens also checks both sides of the target and limits
+its final angular step. In shoulder mode a turn in a tight space can
+change shoulders before a lock. Check the viewpoint on entry and exit.
 Only the chosen subject and nearest relevant visible companion influence
 framing. The player takes priority when the available space cannot fit the
 group. No local camera solver guarantees visibility in an enclosed volume,

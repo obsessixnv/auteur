@@ -74,7 +74,7 @@ Evaluate directional light, sky and local bounce, practical lamps, contact shado
 
 ### 5. Tie combat to the performance
 
-At a corner, test the [shoulder view](decisions/0265-shoulder-camera.md) with a stick turn followed by a lock. Look at the actual picture for obstructions from the player, weapons and decorative surfaces.
+At a corner, test the [shoulder view](decisions/0265-shoulder-camera.md) with a stick turn followed by a lock. [Bake decorative surfaces](decisions/0267-clearance.md) for sight and camera queries. Look at the actual picture for obstructions from the player, weapons and moving props.
 
 Give the [fighters](decisions/0259-combat-instances.md) different [decisions](decisions/0257-opponent-decisions.md). Watch the shield guard commit after a delayed cue and the pursuer check an advance. Change a player's movement behind cover and require the guard's perception and decisions to stay identical until the player becomes visible.
 

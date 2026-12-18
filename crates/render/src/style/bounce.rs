@@ -1,5 +1,6 @@
 //! Bake the scene's measured sky visibility, glowing surfaces and one
 //! diffuse reflection into a portable six-direction irradiance grid.
+pub mod clearance;
 mod scene;
 mod tree;
 
