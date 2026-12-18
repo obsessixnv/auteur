@@ -232,3 +232,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0226](0226-static-poses.md) | Skip wake and joint work for pose edits in worlds made entirely of static props with collision off. |
 | [0227](0227-impact-poses.md) | Measure the distance from each part of a moving weapon to a target when a value changes. |
 | [0228](0228-camera-opacity.md) | Open the camera's view through a rigid object while keeping its shadow, light and collision. |
+| [0229](0229-small-release.md) | Strip symbols at link time to reduce the fixed cost of shipping a native game. |

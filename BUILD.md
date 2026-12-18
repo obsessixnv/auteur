@@ -105,6 +105,8 @@ sudo apt install build-essential pkg-config libwayland-dev libxkbcommon-dev liba
 
 Windows uses the MSVC toolchain. The native CLI is `target/release/eng` on Linux and macOS, or `target\release\eng.exe` on Windows. The project launchers in this guide use a POSIX shell.
 
+The [release build](docs/decisions/0229-small-release.md) strips symbols before the game description is embedded. Keep the executable that shipped with each game. For a separate release build with symbols on Linux, run `cargo build --config 'profile.release.package.cli.strip="none"' --release --locked --workspace --bin eng --target-dir target/diagnostic`. For line numbers use the development profile. Running a stripping tool on a finished game may discard its embedded description.
+
 ### Use a CI build
 
 Download `eng-linux-x86_64` or `eng-windows-x86_64` from a [successful workflow run](https://github.com/obsessixnv/auteur/actions/workflows/ci.yml). Extract the ZIP. On Linux, run `tar -xzf eng-linux-x86_64.tar.gz` to preserve execute permission. For the Linux quick start, place the executable at `target/release/eng` in the matching checkout and run `npm ci`. You can skip the Rust build.

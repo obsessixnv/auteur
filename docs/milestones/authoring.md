@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Smaller native games](../decisions/0229-small-release.md) saved 77,096,544 bytes in the Linux build of Silver. All game data, recorded states and restarts matched.
+
 - [The Last Toll](../../games/toll/STUDY.md) tested two agents against one prompt and an undisclosed follow-up. Both games kept their endings. The C++ game accepted the old checkpoint directly. The Auteur game needed the original approach replayed. A clean rebuild confirmed all 29,420 revised states and 25,300 states after restarting Silver's five routes.
 
 - [Camera opacity](../decisions/0228-camera-opacity.md) reveals a subject behind one prop without moving the lens or switching off the prop's light, shadow or collider. [Meridian Hall](../../scenes/meridian/README.md) checks all 17 coverage levels, two neighbouring props, the framing report and a relocated native game.

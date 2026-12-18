@@ -23,3 +23,8 @@ debug = "line-tables-only"
 
 [profile.release]
 opt-level = 3
+
+# The release launcher also travels inside every native game.
+# Keep diagnostic names and line tables in the development build.
+[profile.release.package.cli]
+strip = "symbols"
