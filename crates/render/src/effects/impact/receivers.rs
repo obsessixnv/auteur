@@ -1,9 +1,9 @@
-//! Draw-time queries on the actual static, opaque render triangles. A model
+//! Draw-time queries on the actual rigid, opaque render triangles. A model
 //! can have a tiny proxy collider, or no collider at all. Never change which
 //! bodies take part in simulation in order to receive a mark.
 use crate::Looks;
 use bevy::prelude::{Quat, Vec3};
-use kernel::{BodyKind, BodyState, Scene, Shape};
+use kernel::{BodyKind, BodyState, Scene, SceneBody, Shape};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{Arc, OnceLock},
@@ -12,6 +12,12 @@ use store::model::Model;
 
 const MAX_RECEIVERS: usize = 256;
 const MAX_TRIANGLES: usize = 1_000_000;
+// Direct transfer gets an independent budget. One elaborate prop must not
+// displace the floor or force a scan of all its faces at every contact.
+const LOCAL_TRIANGLES: usize = 262_144;
+const LOCAL_PER_BODY: usize = 65_536;
+const LOCAL_RADIUS: f32 = 0.09;
+const LOCAL_CANDIDATES: usize = 4096;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Face(pub [Vec3; 3]);
@@ -25,6 +31,20 @@ impl Face {
     fn bounds(self) -> Bounds {
         let [a, b, c] = self.0;
         Bounds(a.min(b).min(c), a.max(b).max(c))
+    }
+
+    fn closest(self, p: Vec3, normal: Vec3) -> Vec3 {
+        let [a, b, c] = self.0;
+        let q = p - normal * normal.dot(p - a);
+        let edges = [(a, b - a), (b, c - b), (c, a - c)];
+        if edges.iter().all(|&(v, d)| d.cross(q - v).dot(normal) >= 0.) {
+            return q;
+        }
+        edges
+            .map(|(v, d)| v + d * ((p - v).dot(d) / d.length_squared()).clamp(0., 1.))
+            .into_iter()
+            .min_by(|a, b| p.distance_squared(*a).total_cmp(&p.distance_squared(*b)))
+            .unwrap()
     }
 
     // One-sided segment/triangle test. Preserve hits at either endpoint.
@@ -154,12 +174,13 @@ impl Index {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Source {
+pub(super) enum Source {
     Model(u64),
     Box([u32; 3]),
 }
 
 struct Geometry {
+    source: Source,
     local: Bounds,
     model: Option<Arc<Model>>,
     index: OnceLock<Index>,
@@ -178,6 +199,7 @@ impl Geometry {
             }
         };
         Self {
+            source,
             local,
             model: model.cloned(),
             index: OnceLock::new(),
@@ -262,16 +284,43 @@ impl Field {
         looks: &Looks<'_>,
         covered: &BTreeSet<u64>,
     ) -> bool {
+        self.collect(scene.bodies.iter().zip(states), looks, covered, false)
+    }
+
+    /// Only the named rigid receivers, with no world transform. An owner's
+    /// motion cannot invalidate its index or the clipped local polygons.
+    pub fn select(
+        &mut self,
+        scene: &Scene,
+        states: &[BodyState],
+        looks: &Looks<'_>,
+        covered: &BTreeSet<u64>,
+        ids: &BTreeSet<u64>,
+    ) {
+        let parts = ids.iter().filter_map(|id| {
+            let i = scene.bodies.binary_search_by_key(id, |b| b.id).ok()?;
+            Some((&scene.bodies[i], states.get(i)?))
+        });
+        self.collect(parts, looks, covered, true);
+    }
+
+    fn collect<'a>(
+        &mut self,
+        parts: impl Iterator<Item = (&'a SceneBody, &'a BodyState)>,
+        looks: &Looks<'_>,
+        covered: &BTreeSet<u64>,
+        local: bool,
+    ) -> bool {
         let mut count = 0;
         let mut total = 0;
         let mut used = BTreeSet::new();
         let mut changed = false;
-        for (body, state) in scene.bodies.iter().zip(states) {
+        for (body, state) in parts {
             if count == MAX_RECEIVERS {
                 break;
             }
             let id = body.id;
-            if body.kind != BodyKind::Static || covered.contains(&id) {
+            if (!local && body.kind != BodyKind::Static) || covered.contains(&id) {
                 continue;
             }
             if let Some(light) = looks.lighting {
@@ -285,6 +334,12 @@ impl Field {
                 }
             }
             let model = looks.models.and_then(|m| m.get(&id));
+            if local {
+                let triangles = model.map_or(12, |m| m.indices.len() / 3);
+                if triangles > LOCAL_PER_BODY || total + triangles > LOCAL_TRIANGLES {
+                    continue;
+                }
+            }
             let source = if let Some(m) = model {
                 Source::Model(m.revision)
             } else if let Shape::Box(d) = body.shape {
@@ -301,18 +356,25 @@ impl Field {
             let size = high - low;
             // Small, non-colliding rigid parts commonly form animated props.
             // Include architectural meshes even with collision switched off.
-            if !body.collision
+            if !local
+                && !body.collision
                 && (size.max_element() < 1.
                     || size.to_array().iter().filter(|&&a| a >= 0.35).count() < 2)
             {
                 continue;
             }
-            if total + geometry.triangles() > MAX_TRIANGLES {
+            if !local && total + geometry.triangles() > MAX_TRIANGLES {
                 continue;
             }
             total += geometry.triangles();
-            let position = Vec3::from_array(state.position);
-            let rotation = Quat::from_array(state.rotation).normalize();
+            let (position, rotation) = if local {
+                (Vec3::ZERO, Quat::IDENTITY)
+            } else {
+                (
+                    Vec3::from_array(state.position),
+                    Quat::from_array(state.rotation).normalize(),
+                )
+            };
             let same = self.bodies.get(count).is_some_and(|r| {
                 r.id == id
                     && Arc::ptr_eq(&r.geometry, geometry)
@@ -339,6 +401,58 @@ impl Field {
         }
         self.sources.retain(|source, _| used.contains(source));
         changed
+    }
+
+    fn receiver(&self, id: u64) -> Option<usize> {
+        self.bodies.binary_search_by_key(&id, |r| r.id).ok()
+    }
+
+    pub fn source(&self, id: u64) -> Option<Source> {
+        Some(self.bodies[self.receiver(id)?].geometry.source)
+    }
+
+    /// A direct contact can be reported on a proxy capsule. Snap only a
+    /// short distance to real geometry on this body. Prefer the incoming
+    /// side of a blade when two faces are exactly equidistant.
+    pub fn nearest(&self, id: u64, p: Vec3, velocity: Vec3) -> Option<Hit> {
+        let receiver = self.receiver(id)?;
+        let geometry = &self.bodies[receiver].geometry;
+        let pad = Vec3::splat(LOCAL_RADIUS);
+        let query = Bounds(p - pad, p + pad);
+        if !query.overlaps(geometry.local) {
+            return None;
+        }
+        let mut nearest = None::<Hit>;
+        let mut best = LOCAL_RADIUS * LOCAL_RADIUS;
+        let mut tested = 0;
+        geometry.index().visit(query, |face| {
+            tested += 1;
+            if tested > LOCAL_CANDIDATES {
+                // A partial nearest-face query could choose the wrong side.
+                nearest = None;
+                return false;
+            }
+            let normal = face.normal();
+            if normal != Vec3::ZERO {
+                let point = face.closest(p, normal);
+                let d = p.distance_squared(point);
+                if d < best
+                    || (d == best
+                        && nearest.is_none_or(|h| velocity.dot(normal) < velocity.dot(h.normal)))
+                {
+                    nearest = Some(Hit {
+                        fraction: 0.,
+                        point,
+                        normal,
+                        receiver,
+                        face,
+                    });
+                    best = d;
+                }
+            }
+            true
+        });
+        nearest
     }
 
     pub fn cast(&self, p: Vec3, q: Vec3) -> Option<Hit> {

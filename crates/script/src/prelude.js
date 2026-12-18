@@ -379,6 +379,17 @@
       if (impact && arguments[2] === undefined) throw new TypeError("effect: expected a velocity");
       out.push(`effect ${kind} ${words3("effect position", position)} ${words3(impact ? "effect velocity" : "effect normal", normal)}`);
     },
+    stain(body, point, velocity) {
+      if (arguments.length !== 3 || !isId(body)) {
+        throw new TypeError("stain needs a body ID, local position and local velocity");
+      }
+      for (const v of [point, velocity]) {
+        if (v && Object.keys(v).some(k => k !== "x" && k !== "y" && k !== "z")) {
+          throw new TypeError("stain vectors accept only x, y, z");
+        }
+      }
+      out.push(`effect stain ${body} ${words3("stain local position", point)} ${words3("stain local velocity", velocity)}`);
+    },
     sound(name) {
       cue("sound", arguments);
     },

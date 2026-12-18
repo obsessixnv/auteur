@@ -12,6 +12,8 @@ pub enum EffectKind {
     Sparks,
     Spray,
     Pigment,
+    /// Direct surface transfer in the local frame of this stable body.
+    Stain(u64),
     Water,
     Chips,
     HotMetal,
@@ -22,7 +24,7 @@ impl EffectKind {
         match self {
             Self::Dust | Self::Spray => 42,
             Self::Sparks => 27,
-            Self::Pigment => 3600,
+            Self::Pigment | Self::Stain(_) => 3600,
             Self::Water => 120,
             Self::Chips => 75,
             Self::HotMetal => 45,
@@ -35,6 +37,7 @@ impl EffectKind {
             Self::Sparks => "sparks",
             Self::Spray => "spray",
             Self::Pigment => "pigment",
+            Self::Stain(_) => "stain",
             Self::Water => "water",
             Self::Chips => "chips",
             Self::HotMetal => "hotmetal",
@@ -45,8 +48,12 @@ impl EffectKind {
     pub fn uses_velocity(self) -> bool {
         matches!(
             self,
-            Self::Pigment | Self::Water | Self::Chips | Self::HotMetal
+            Self::Pigment | Self::Stain(_) | Self::Water | Self::Chips | Self::HotMetal
         )
+    }
+
+    pub fn stains(self) -> bool {
+        matches!(self, Self::Pigment | Self::Stain(_))
     }
 }
 
@@ -55,8 +62,9 @@ pub struct Effect {
     /// Tick of the rule call. Its result first appears one tick later.
     pub tick: u64,
     pub kind: EffectKind,
+    /// Local to the receiver for a stain. In world space otherwise.
     pub origin: [f32; 3],
-    /// World-space direction, or metres per second for material impacts.
+    /// Direction, or m/s for material impacts, in the same frame as origin.
     pub normal: [f32; 3],
 }
 
@@ -67,8 +75,12 @@ impl Effect {
     }
 
     pub fn line(&self) -> String {
+        let receiver = match self.kind {
+            EffectKind::Stain(id) => format!(" {id}"),
+            _ => String::new(),
+        };
         format!(
-            "effect {} {}{}{}",
+            "effect {} {}{receiver}{}{}",
             self.tick,
             self.kind.name(),
             nums(&self.origin),
@@ -83,11 +95,12 @@ impl Effect {
             "sparks" => EffectKind::Sparks,
             "spray" => EffectKind::Spray,
             "pigment" => EffectKind::Pigment,
+            "stain" => EffectKind::Stain(t.u64()?),
             "water" => EffectKind::Water,
             "chips" => EffectKind::Chips,
             "hotmetal" => EffectKind::HotMetal,
             _ => return Err(t.err(
-                "unknown effect, expected dust, sparks or spray, pigment, water, chips or hotmetal",
+                "unknown effect, expected dust, sparks or spray, pigment, water, chips, hotmetal or stain",
             )),
         };
         let event = Self {
@@ -115,6 +128,14 @@ impl Effect {
         if self.origin.iter().any(|n| !n.is_finite()) {
             return Err("effect position must be finite".into());
         }
+        if let EffectKind::Stain(id) = self.kind {
+            if id > 9_007_199_254_740_991 {
+                return Err("stain needs an exactly representable body ID".into());
+            }
+            if !self.origin.iter().map(|n| n * n).sum::<f32>().is_finite() {
+                return Err("stain local position is out of range".into());
+            }
+        }
         let length = self.normal.iter().map(|n| n * n).sum::<f32>();
         if !length.is_normal() {
             if self.kind.uses_velocity() {
@@ -129,6 +150,11 @@ impl Effect {
 impl Scene {
     pub(crate) fn emit(&mut self, e: Effect) -> Result<()> {
         e.check()?;
+        if let EffectKind::Stain(id) = e.kind
+            && !self.bodies.iter().any(|body| body.id == id)
+        {
+            return Err(format!("stain names missing body {id}").into());
+        }
         if self.effects.last().is_some_and(|prev| prev.tick > e.tick) {
             return Err("effect ticks cannot go backwards".into());
         }
@@ -156,7 +182,7 @@ impl Scene {
         self.effects
             .iter()
             .rev()
-            .filter(|e| e.kind == EffectKind::Pigment && e.tick < now)
+            .filter(|e| e.kind.stains() && e.tick < now)
             .nth(HISTORY - 1)
             .map_or(0, |e| e.tick)
     }
@@ -164,17 +190,16 @@ impl Scene {
     /// Select visible launches even when a guest has read ahead.
     pub fn visible_effects(&self, now: u64) -> impl Iterator<Item = &Effect> {
         let oldest = self.oldest_stain(now);
-        self.effects.iter().filter(move |e| {
-            e.age(now).is_some() && (e.kind != EffectKind::Pigment || e.tick >= oldest)
-        })
+        self.effects
+            .iter()
+            .filter(move |e| e.age(now).is_some() && (!e.kind.stains() || e.tick >= oldest))
     }
 
     /// Retire bursts after committing a tick. Pending edits remain intact.
     pub fn expire_effects(&mut self, now: u64) {
         let oldest = self.oldest_stain(now);
         self.effects.retain(|e| {
-            now.saturating_sub(e.tick) <= e.kind.ticks()
-                && (e.kind != EffectKind::Pigment || e.tick >= oldest)
+            now.saturating_sub(e.tick) <= e.kind.ticks() && (!e.kind.stains() || e.tick >= oldest)
         });
     }
 }
@@ -220,6 +245,69 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn local_stains_round_trip_and_are_retired_with_the_receiver() {
+        let mut scene = Scene::parse("body 7 static box 1 1 1\nbody 8 dynamic box 1 1 1").unwrap();
+        let stain = event(2, EffectKind::Stain(8));
+        assert_eq!(stain.line(), "effect 2 stain 8 0 1 0 3 1 -4");
+        assert_eq!(stain.kind.ticks(), EffectKind::Pigment.ticks());
+        let edit = crate::Edit::parse(&stain.line(), 1).unwrap();
+        scene.apply(&edit).unwrap();
+        let visible = scene.frame_hash_at(&[], 3);
+        assert_eq!(Scene::parse_at(&scene.to_text(), 3).unwrap(), scene);
+        let mut other = scene.clone();
+        other.effects[0].kind = EffectKind::Stain(7);
+        assert_ne!(other.frame_hash_at(&[], 3), visible);
+        scene.emit(event(2, EffectKind::Stain(7))).unwrap();
+        scene.emit(event(2, EffectKind::Pigment)).unwrap();
+        let reuse = scene.bodies[1].clone();
+        scene.apply(&crate::Edit::Remove(8)).unwrap();
+        scene.apply(&crate::Edit::Body(reuse)).unwrap();
+        assert_eq!(
+            scene.effects,
+            [
+                event(2, EffectKind::Stain(7)),
+                event(2, EffectKind::Pigment)
+            ]
+        );
+        assert!(scene.emit(event(2, EffectKind::Stain(9))).is_err());
+        for bad in [
+            "effect 2 stain 8 0 0 0 0 0 0",
+            "effect 2 stain 8 0 0 0 1 0 NaN",
+            "effect 2 stain 8 1e30 0 0 1 0 0",
+            "effect 2 stain 8 1 0 0 1e30 0 0",
+            "effect 2 stain 8 1 0 0 1 0",
+            "effect 2 stain 8 1 0 0 1 0 0 3",
+            "effect 2 stain 9007199254740992 1 0 0 1 0 0",
+            "effect 2 stain 2.5 1 0 0 1 0 0",
+        ] {
+            assert!(crate::Edit::parse(bad, 1).is_err(), "{bad}");
+        }
+        scene.expire_effects(3603);
+        assert!(scene.effects.is_empty());
+    }
+
+    #[test]
+    fn local_and_world_stains_keep_complete_ticks_in_one_bounded_history() {
+        let mut scene = Scene::parse("body 7 static box 1 1 1").unwrap();
+        for tick in 0..50 {
+            for kind in [
+                EffectKind::Stain(7),
+                EffectKind::Pigment,
+                EffectKind::Stain(7),
+                EffectKind::Stain(7),
+                EffectKind::Pigment,
+            ] {
+                scene.emit(event(tick, kind)).unwrap();
+            }
+        }
+        assert_eq!(scene.visible_effects(10).count(), 50);
+        assert_eq!(scene.visible_effects(45).count(), 100);
+        scene.expire_effects(50);
+        assert_eq!(scene.effects.len(), 100);
+        assert_eq!(scene.effects[0].tick, 30);
     }
 
     #[test]

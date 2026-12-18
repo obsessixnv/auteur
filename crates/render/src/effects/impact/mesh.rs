@@ -67,6 +67,18 @@ impl Batch {
         self.finish.push(atlas::roughness(roughness));
     }
 
+    /// Move only the newly emitted surface vertices. Rotate the tangent
+    /// frame as well, so wet highlights follow a turning receiver.
+    pub fn place_since(&mut self, start: usize, position: Vec3, rotation: Quat) {
+        for i in start..self.xyz.len() {
+            self.xyz[i] = (position + rotation * Vec3::from_array(self.xyz[i])).to_array();
+            self.normals[i] = (rotation * Vec3::from_array(self.normals[i])).to_array();
+            let [x, y, z, w] = self.tangent[i];
+            let t = rotation * Vec3::new(x, y, z);
+            self.tangent[i] = [t.x, t.y, t.z, w];
+        }
+    }
+
     fn mesh(self) -> Mesh {
         let mut mesh = Mesh::new(
             PrimitiveTopology::TriangleList,

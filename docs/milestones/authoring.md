@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Rigid surface marks](../decisions/0249-receiver-local-stains.md) followed a rotating blade and helmet. A clean overlapping helmet stayed clean. The Linux probe restored 74 states and all four comparison PNGs. The script prelude revision has changed. Retain the earlier executable for older saves.
+
 - [Aimed light](../decisions/0250-aimed-light.md) held the same 621 states at the gate with seven spotlights and two moving shadows. The relocated package reproduced every state. At 1080p, draw and readback took 19.55 ms at p95 in PBR and 17.80 ms in Balanced. Both are over the 16.7 ms target.
 
 - [Stain and spray uploads](../decisions/0253-impact-vertex-uploads.md) cut p95 draw and readback time for 64 launches from 20.51 to 13.97 ms on the repeat. Six PNGs and all 241 states matched. The virtual window still exceeded its 60 Hz target.

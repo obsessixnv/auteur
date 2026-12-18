@@ -10,6 +10,9 @@ use bevy::prelude::Vec3;
 use kernel::EffectKind;
 
 const MAX_FACES: usize = 32;
+// A direct smear can cross several bands of a weapon or armour inlay.
+// Only one patch is emitted per contact, versus many ballistic drops.
+const CONTACT_FACES: usize = 160;
 const MAX_VERTICES: usize = 98_304;
 
 struct Polygon {
@@ -92,6 +95,7 @@ impl Patch {
         along: Vec3,
         half: [f32; 2],
         tile: usize,
+        face_budget: usize,
     ) -> Self {
         let u = half[0] * along;
         let v = half[1] * hit.normal.cross(along);
@@ -122,7 +126,7 @@ impl Patch {
                     tangent: [t.x, t.y, t.z, 1.],
                 });
             }
-            pieces.len() < MAX_FACES
+            pieces.len() < face_budget
         });
         Self {
             centre,
@@ -221,6 +225,11 @@ impl Deposit {
             incoming,
             [length, width],
             tile,
+            if matches!(kind, EffectKind::Stain(_)) {
+                CONTACT_FACES
+            } else {
+                MAX_FACES
+            },
         );
         let fall = gravity.reject_from_normalized(n);
         let drip = if !water && fall.length() > 5. && radius > 0.009 && r(23) > 0.18 {
@@ -234,6 +243,7 @@ impl Deposit {
                 down,
                 [distance, breadth],
                 12 + (4. * r(25)) as usize,
+                MAX_FACES,
             ))
         } else {
             None

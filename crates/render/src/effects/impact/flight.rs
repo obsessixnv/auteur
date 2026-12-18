@@ -125,13 +125,7 @@ impl Flight {
         let size = (speed / 7.).sqrt().clamp(0.38, 1.3);
         let u = axis.any_orthonormal_vector();
         let v = axis.cross(u);
-        let seed = launch
-            .origin
-            .into_iter()
-            .chain(launch.normal)
-            .fold(launch.tick as u32 ^ (launch.tick >> 32) as u32, |s, q| {
-                s.rotate_left(11) ^ q.to_bits()
-            });
+        let seed = super::seed(launch);
         let reduced = blood == Blood::Reduced && launch.kind == EffectKind::Pigment;
         let count = match launch.kind {
             EffectKind::Pigment if reduced => 8,

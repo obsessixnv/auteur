@@ -191,6 +191,12 @@ interface World {
    * for up to sixty seconds (the newest 96 launches, keeping whole ticks).
    */
   effect(kind: "pigment" | "water" | "chips" | "hotmetal", position: Vec3, velocity: Vec3): void;
+  /**
+   * Transfer pigment to a rigid body's surface. Both contact position (m)
+   * and incoming velocity (m/s) are in the body's local frame. Counts
+   * against the same eight effects per tick and 96 staining events.
+   */
+  stain(body: number, localPoint: Vec3, localVelocity: Vec3): void;
   /** Play a named sound once, when this tick succeeds. */
   sound(name: string): void;
   /** Play once at a world position in metres, rounded to millimetres. Gain is 0 to 1, default 1. */

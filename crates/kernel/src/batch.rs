@@ -27,6 +27,18 @@ fn check<'a>(
         if let Edit::Effect(launch) = edit {
             launch.check_tick(tick)?;
         }
+        // A new stain needs its receiver through the first visible tick.
+        // Immediate removal would also let a later launch reuse its slot.
+        if let Edit::Remove(id) = edit
+            && scene
+                .effects
+                .iter()
+                .rev()
+                .take_while(|e| e.tick == tick)
+                .any(|e| e.kind == crate::EffectKind::Stain(*id))
+        {
+            return Err(format!("cannot remove body {id} in the tick of its stain").into());
+        }
         scene.apply_recording(edit, before.as_deref_mut())?;
     }
     scene.validate()
@@ -127,6 +139,23 @@ mod tests {
         }
         expected.validate().unwrap();
         assert_eq!(scene, expected);
+    }
+
+    #[test]
+    fn a_stain_cannot_reclaim_its_launch_slot_by_retiring_the_part_in_the_same_tick() {
+        let mut scene = scene();
+        let stain = edit("effect 3 stain 1 0 .5 0 0 -3 0");
+        let remove = edit("remove 1");
+        let original = scene.clone();
+        let fail = stage(&mut scene, 3, &[stain.clone(), remove.clone()]).unwrap_err();
+        assert!(fail.to_string().contains("tick of its stain"));
+        assert_eq!(scene, original);
+        stage(&mut scene, 3, &[stain]).unwrap();
+        let before = scene.clone();
+        assert!(stage(&mut scene, 3, std::slice::from_ref(&remove)).is_err());
+        assert_eq!(scene, before);
+        stage(&mut scene, 4, &[remove]).unwrap();
+        assert!(scene.effects.is_empty());
     }
 
     #[test]

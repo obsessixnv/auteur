@@ -58,7 +58,7 @@ speed. Direct launches use `w.effect("pigment", point, velocity)` for the
 red liquid, or the other three material names unchanged. The velocity is
 in m/s. Each launch first appears on the next picture.
 
-## Receivers and preparation
+## Flight receivers and preparation
 
 Use a static box or a static rigid glTF model for the landing surface. The
 visible mesh takes precedence over its collider. A model can receive marks
@@ -80,11 +80,57 @@ during the opening. Use `world.particles soft impacts` if you also want
 the existing soft-particle treatment. Preparation costs extra startup
 time. The launches work without either line.
 
+## Pigment on moving parts
+
+For a direct strike on a rigid part, use `w.stain`. The point and incoming
+velocity are in the part's local axes. For example, on a blade pointing
+up its own Y axis, transfer pigment 544 mm up the blade, moving mostly
+towards its hilt.
+
+```ts
+w.stain(11, {x: -.005, y: .544, z: .014}, {x: 1.6, y: -7.2, z: -4.2});
+```
+
+Give an existing body ID, local metres and a nonzero relative velocity in
+m/s. A direct mark emits no spray or sound. It shares the eight-effect
+budget and the 96-event pigment history. Let the part reach its first
+visible picture before removing it. Removing it also retires its stains.
+
+Static, pose-driven and dynamic boxes and rigid models can receive the
+mark, even on a tiny part with collision disabled. Keep the point within
+9 cm of the intended face. The nearest point on that part receives the
+mark. Put a blade contact slightly to the desired side of its centreline.
+Film on moving gear dries in place. A part hidden by a skin or deformation
+receives no mark. Other exclusions for unlit, additive, emission-masked
+and camera-faded materials still apply.
+
+With the combat extension, copy [transfer.ts](combat/transfer.ts) beside
+`motion.ts`, `combat.ts` and `impact.ts`. After resolving the current pose,
+use this single call in place of `emitImpacts`.
+
+```ts
+emitCombatImpacts(w, result, {
+  transfer: "both",
+  materials: {plate: "blood"},
+  sounds: {blood: "cut_a"},
+});
+```
+
+The optional plate mapping allows a damaging strike on a rigid helmet
+to transfer pigment. Blocks and parries retain their guard response.
+Omit that mapping for the ordinary metal response. The helper allocates
+spray and cues first, then spends remaining slots on each blood contact's
+zone and weapon in order. Choose `transfer: "weapon"` for a deformed
+costume or `"zone"` for the struck part alone. The helper measures both
+local frames at the fractional time of impact. See the [limits and
+turning-gear check](../../docs/decisions/0249-receiver-local-stains.md).
+
 ## Player choice
 
 Pass `--blood reduced` or `--blood off` to a game executable or to
 `eng play`, `host` or `join`. The default is `--blood full`. Reduced keeps
 eight small airborne beads and up to two brief spots per pigment launch.
+Each direct transfer becomes one small spot for up to two seconds.
 Off hides the entire pigment response. Both settings leave water, sparks,
 other particles, authored artwork and sound cues intact.
 

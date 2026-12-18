@@ -1,4 +1,4 @@
-//! Material responses derived from launch data and the current static mesh.
+//! Material responses derived from launch data and rigid receiver meshes.
 //! Caches contain no integration state. A seek rebuilds the same flights.
 mod atlas;
 mod deposits;
@@ -8,12 +8,23 @@ mod mesh;
 mod receivers;
 #[cfg(test)]
 mod tests;
+mod transfer;
 
 use super::sample;
 use bevy::prelude::{Vec3, World};
 use flight::Flight;
-use kernel::{BodyState, EffectKind, Scene};
+use kernel::{BodyState, Effect, EffectKind, Scene};
 use std::collections::BTreeSet;
+
+fn seed(launch: Effect) -> u32 {
+    launch
+        .origin
+        .into_iter()
+        .chain(launch.normal)
+        .fold(launch.tick as u32 ^ (launch.tick >> 32) as u32, |s, q| {
+            s.rotate_left(11) ^ q.to_bits()
+        })
+}
 
 /// Local presentation of pigment launches. The scene, sound cues and
 /// launch history stay intact for replays and other players.
@@ -32,6 +43,7 @@ pub(crate) struct Layer {
     cached: Blood,
     field: receivers::Field,
     flights: Vec<Flight>,
+    transfer: transfer::Layer,
     gravity: Vec3,
     draw: mesh::Draw,
     sizes: mesh::Sizes,
@@ -81,7 +93,7 @@ impl Layer {
         let mut events: Vec<_> = scene
             .visible_effects(tick)
             .filter(|e| {
-                if e.kind != EffectKind::Pigment {
+                if !e.kind.stains() {
                     return e.kind.uses_velocity();
                 }
                 match self.blood {
@@ -93,18 +105,24 @@ impl Layer {
             .copied()
             .collect();
         if events.is_empty() {
-            if self.flights.is_empty() {
+            if self.flights.is_empty() && self.transfer.is_empty() {
                 return None;
             }
             self.flights.clear();
+            self.transfer = transfer::Layer::default();
             self.sizes = mesh::Sizes::default();
             return Some(mesh::Picture::default());
         }
         // Under sustained overload, keep the newest short bursts. Staining
         // launches have their own bounded, tick-aligned history in the scene.
         let mut transient = 0;
+        let mut contacts = Vec::new();
         events.reverse();
         events.retain(|e| {
+            if let EffectKind::Stain(id) = e.kind {
+                contacts.push((id, *e));
+                return false;
+            }
             if e.kind == EffectKind::Pigment {
                 return true;
             }
@@ -113,7 +131,7 @@ impl Layer {
         });
 
         let gravity = Vec3::from_array(scene.gravity).clamp_length_max(40.);
-        if self.field.update(scene, states, looks, covered)
+        if (!events.is_empty() && self.field.update(scene, states, looks, covered))
             || self.gravity != gravity
             || self.cached != self.blood
         {
@@ -135,6 +153,12 @@ impl Layer {
             self.flights.push(flight);
         }
         let mut picture = self.sizes.first();
+        if !contacts.is_empty() || !self.transfer.is_empty() {
+            self.transfer
+                .update(scene, states, looks, covered, contacts, self.blood);
+            self.transfer
+                .draw(picture.batch(mesh::Kind::Stain), states, tick);
+        }
         for flight in self.flights.iter().rev() {
             flight.draw(&mut picture, tick);
         }

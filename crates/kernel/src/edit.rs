@@ -439,6 +439,9 @@ impl Scene {
                         .into());
                     }
                     self.bodies.remove(at);
+                    // A later body that reuses the ID starts with a clean surface.
+                    self.effects
+                        .retain(|e| e.kind != crate::EffectKind::Stain(*id));
                 } else {
                     return Err(format!("there is nothing with stable ID {id}").into());
                 }

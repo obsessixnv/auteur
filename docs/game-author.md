@@ -1031,6 +1031,8 @@ to launch spray. The water and tyres belong to the game.
 
 For [material impacts](decisions/0239-material-impacts.md), give the measured contact point and the launch velocity in metres per second. The new kinds are `pigment`, `water`, `chips` and `hotmetal`. For example, `w.effect("pigment", point, {x:2, y:1.6, z:-3})` sends liquid toward the first eligible static receiver. The [portable helper](../authoring/impact/README.md) can choose the response and play a positional sound. Add `world.particles impacts` to prepare those shaders during startup or `world.particles soft impacts` when you also use soft particles. Launches share the existing budget of eight per tick and count in the visible replay history. Preserve the executable with any revision-sensitive saves.
 
+For a mark that turns with a [rigid part](decisions/0249-receiver-local-stains.md), call `w.stain(bodyId, localPoint, localVelocity)`. Give the contact in metres and the incoming velocity in metres per second, both expressed in the body's frame at impact. This uses one of the eight launch slots. The body must survive that tick. Removing the body later clears its marks. The [combat bridge](../authoring/impact/combat/transfer.ts) can apply this to the blade and the struck part. A weighted sleeve needs a different attachment method.
+
 Use [`--blood reduced` or `--blood off`](decisions/0248-local-blood-display.md) in a window or recording to limit or hide the pigment and its stains. The default is `--blood full`. Each player can choose independently. All choices preserve the recorded launches, other particles and sound cues. Blood painted into artwork remains visible.
 
 A resting body stays in contact for many ticks. Save the previous

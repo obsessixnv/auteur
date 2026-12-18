@@ -185,6 +185,124 @@ fn picture(layer: &mut Layer, scene: &Scene, tick: u64) -> Picture {
 }
 
 #[test]
+fn direct_transfer_selects_only_the_named_part_and_follows_its_full_pose() {
+    let mut scene = Scene::parse(
+        "body 7 static box .2 .16 .03 collision off
+         body 8 dynamic box .2 .16 .03",
+    )
+    .unwrap();
+    scene.effects.push(Effect {
+        tick: 0,
+        kind: EffectKind::Stain(8),
+        origin: [0.02, 0., 0.02],
+        normal: [2., 1., -7.],
+    });
+    let mut layer = Layer::default();
+    let mut local = picture(&mut layer, &scene, 15);
+    assert!(local.batch(Kind::Solid).xyz.is_empty());
+    assert!(layer.flights.is_empty());
+    let before = local.batch(Kind::Stain);
+    assert!(before.xyz.len() >= 4);
+    assert!(
+        before.xyz.iter().all(|p| p[0].abs() <= 0.10001
+            && p[1].abs() <= 0.08001
+            && (0.015..0.017).contains(&p[2]))
+    );
+    let offset = Vec3::new(1.6, 0.37, -2.54);
+    for angle in [0.23, -1.7, 2.37, -3.1] {
+        let rotation = Quat::from_rotation_x(angle) * Quat::from_rotation_z(1.4);
+        scene.bodies[1].position = offset.to_array();
+        scene.bodies[1].rotation = rotation.to_array();
+        let mut moved = picture(&mut layer, &scene, 15);
+        assert_eq!(moved, picture(&mut Layer::default(), &scene, 15));
+        let after = moved.batch(Kind::Stain);
+        assert_eq!(before.xyz.len(), after.xyz.len());
+        assert_eq!(before.finish, after.finish);
+        assert_eq!(before.indices, after.indices);
+        for (i, p) in before.xyz.iter().enumerate() {
+            let expected = offset + rotation * Vec3::from_array(*p);
+            assert!(Vec3::from_array(after.xyz[i]).distance(expected) < 1e-5);
+            assert!(Vec3::from_array(after.normals[i]).dot(rotation * Vec3::Z) > 0.99999);
+        }
+    }
+    let mut dry = picture(&mut layer, &scene, 2500);
+    assert!(before.finish[0][0] + 0.18 < dry.batch(Kind::Stain).finish[0][0]);
+    layer.blood = Blood::Reduced;
+    let mut small = picture(&mut layer, &scene, 15);
+    assert_ne!(small, Picture::default());
+    let width = |b: &Batch| {
+        b.xyz
+            .iter()
+            .map(|p| Vec3::from_array(*p).distance(Vec3::from_array(b.xyz[0])))
+            .fold(0., f32::max)
+    };
+    assert!(width(small.batch(Kind::Stain)) < width(before) * 0.4);
+    assert_eq!(picture(&mut layer, &scene, 120), Picture::default());
+    layer.blood = Blood::Off;
+    assert_eq!(picture(&mut layer, &scene, 15), Picture::default());
+    layer.blood = Blood::Full;
+    assert_eq!(picture(&mut layer, &scene, 2500), dry);
+    assert_eq!(picture(&mut layer, &scene, 3601), Picture::default());
+}
+
+#[test]
+fn contact_uses_small_render_triangles_and_rejects_missing_or_overloaded_surfaces() {
+    let (mut scene, _) = wall();
+    scene.effects.push(Effect {
+        tick: 5,
+        kind: EffectKind::Stain(2),
+        origin: [0.052, 0., 0.024],
+        normal: [3., 1., -8.],
+    });
+    let draw = |layer: &mut Layer, revision, z, copies, covered| {
+        let colours = Colours::new();
+        let model = Model {
+            revision,
+            positions: vec![
+                [-0.05, -0.02, z],
+                [0.05, -0.02, z],
+                [0.05, 0.02, z],
+                [-0.05, 0.02, z],
+            ],
+            indices: [0, 1, 2, 0, 2, 3].repeat(copies),
+            ..Model::default()
+        };
+        let models = Models::from([(2, model.into())]);
+        let mut looks = Looks::from(&colours).at_tick(25);
+        looks.models = Some(&models);
+        layer
+            .picture(&scene, &poses(&scene), &looks, &covered)
+            .unwrap_or_default()
+    };
+    let mut layer = Layer::default();
+    let mut film = draw(&mut layer, 1, 0., 1, BTreeSet::new());
+    let batch = film.batch(Kind::Stain);
+    assert!(batch.xyz.len() >= 3);
+    for &[x, y, z] in &batch.xyz {
+        assert!(x.abs() <= 0.05001 && (y - 1.).abs() <= 0.02001 && (-2.0..-1.998).contains(&z));
+    }
+    // Skin or deformation owns this pivot. Never mark its hidden proxy.
+    assert_eq!(
+        draw(&mut layer, 1, 0., 1, BTreeSet::from([2])),
+        Picture::default()
+    );
+    assert_eq!(draw(&mut layer, 1, 0., 1, BTreeSet::new()), film);
+    assert_eq!(
+        draw(&mut layer, 2, -0.2, 1, BTreeSet::new()),
+        Picture::default()
+    );
+    assert_eq!(
+        draw(&mut layer, 3, 0., 2049, BTreeSet::new()),
+        Picture::default()
+    );
+    assert_eq!(
+        draw(&mut layer, 4, 0., 32769, BTreeSet::new()),
+        Picture::default()
+    );
+    assert_eq!(draw(&mut layer, 1, 0., 1, BTreeSet::new()), film);
+}
+
+#[test]
 fn cold_seek_reverse_edits_and_expiry_recreate_the_same_geometry() {
     let mut scene = room();
     scene.effects.push(launch(0, EffectKind::Pigment));
