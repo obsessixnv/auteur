@@ -7,6 +7,7 @@ struct Field {
     origin: vec4<f32>, // wind minus camera in cells, phase
     wind: vec4<f32>,   // x and z m/s, pixel size at 1 m, kind
     units: vec4<f32>,  // cell size, fall speed for one descent per cycle
+    cover: Cover,
 }
 @group(0) @binding(0) var<uniform> field: Field;
 
@@ -15,6 +16,7 @@ struct Sprite {
     @location(0) uv: vec2<f32>,
     @location(1) ink: vec4<f32>,
     @location(2) kind: f32,
+    @location(3) relative: vec3<f32>,
 }
 
 fn noise(seed: u32) -> f32 {
@@ -49,7 +51,7 @@ fn particle(@builtin(vertex_index) corner: u32, @builtin(instance_index) id: u32
     let fade = smoothstep(0.65, 1.92, distance) * (1.0 - smoothstep(10.2, 15.7, distance));
     var pos = (field.view * vec4<f32>(world, 0.0)).xyz;
     if fade <= 0.0 || pos.z > 0.45 {
-        return Sprite(vec4<f32>(2.0,2.0,0.0,1.0),uv,vec4<f32>(0.0),0.0);
+        return Sprite(vec4<f32>(2.0,2.0,0.0,1.0),uv,vec4<f32>(0.0),0.0,vec3<f32>(0.0));
     }
     let pixel = field.wind.z * max(0.2, -pos.z);
     var ink: vec4<f32>;
@@ -80,11 +82,17 @@ fn particle(@builtin(vertex_index) corner: u32, @builtin(instance_index) id: u32
         let silver = mix(vec3<f32>(0.29,0.41,0.55),vec3<f32>(0.91,1.09,1.29),c*c);
         ink = vec4<f32>(silver, fade * (0.33 + 0.32*b) * radius / width);
     }
-    return Sprite(field.clip * vec4<f32>(pos,1.0),uv,ink,select(field.wind.w,2.0,ember));
+    // Rotate the expanded corners back to world axes. Interpolating this
+    // position clips a wind-blown streak exactly where it enters the room.
+    let relative = (vec4<f32>(pos,0.0) * field.view).xyz;
+    return Sprite(field.clip * vec4<f32>(pos,1.0),uv,ink,select(field.wind.w,2.0,ember),relative);
 }
 
 @fragment
 fn shade(input: Sprite) -> @location(0) vec4<f32> {
+    if sheltered(input.relative) {
+        discard;
+    }
     let p = input.uv;
     var weight: f32;
     if input.kind < 0.5 {

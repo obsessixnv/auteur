@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Weather shelters](../decisions/0260-weather-shelters.md) let authors keep visible rain outdoors while walking into a dry room. The local release run passed 18 lighting tests, the live edit test and all four native rendering tests for shelters, weather and ripples. The district needed nine boxes including the foot of the stair.
+
 - [Gamepad playtests](../decisions/0262-player-pad.md) are available through both `eng player` and `./game player-mcp --pad`. The 17 Rust mapping and protocol tests, seven Python telemetry checks and a native picture, sound and replay import passed. The first district drive exposed a turn that the camera could not follow at the foot of the stairs.
 
 - [Enemy decisions](../decisions/0257-opponent-decisions.md) add two roles to the public combat controller. Eight local roster, camera and tactics tests passed. Changing an attack behind cover kept the defender identical for 114 monitored pictures. Run the [shield duel and paired pursuit](../../scenes/tactics/README.md) to check timing with a different weapon.

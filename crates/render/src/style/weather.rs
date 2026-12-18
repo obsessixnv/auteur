@@ -1,5 +1,7 @@
-//! A camera samples one periodic volume at a time. The only upload is the
-//! transform and phase for this picture. The shader constructs the flakes.
+//! A camera samples one periodic volume at a time. The shader constructs
+//! the flakes and clips them to the exposed parts of the scene.
+pub(super) mod shelter;
+
 use bevy::{
     core_pipeline::{
         Core3d, Core3dSystems,
@@ -14,7 +16,7 @@ use bevy::{
         view::{ExtractedView, ViewDepthStencilTexture, ViewTarget},
     },
 };
-use store::lighting::{Precipitation, Weather};
+use store::lighting::{Lighting, Precipitation, Weather};
 
 #[derive(Resource, Clone, Copy, PartialEq, ExtractResource)]
 #[extract_app(RenderApp)]
@@ -25,6 +27,7 @@ pub(super) fn install(app: &mut App) {
         return;
     }
     app.add_plugins(ExtractResourcePlugin::<Sky>::default());
+    app.add_plugins(ExtractResourcePlugin::<shelter::Volumes>::default());
     app.sub_app_mut(RenderApp).add_systems(
         Core3d,
         draw.after(main_transparent_pass_3d)
@@ -32,7 +35,10 @@ pub(super) fn install(app: &mut App) {
     );
 }
 
-pub(crate) fn place(world: &mut World, camera: Entity, weather: Option<Weather>, tick: u64) {
+pub(crate) fn place(world: &mut World, camera: Entity, lighting: Option<&Lighting>, tick: u64) {
+    // Ripples can be active even when the air is clear.
+    shelter::place(world, lighting);
+    let weather = lighting.and_then(|l| l.environment.weather);
     let next = Sky(weather.map(|w| (camera, w, tick)));
     if let Some(mut sky) = world.get_resource_mut::<Sky>() {
         if *sky != next {
@@ -70,6 +76,7 @@ struct Field {
     origin: Vec4,
     wind: Vec4,
     units: Vec4,
+    cover: shelter::Uniform,
 }
 
 struct Pass {
@@ -85,11 +92,20 @@ impl Pass {
         let label = "weather";
         let module = device.create_and_validate_shader_module(ShaderModuleDescriptor {
             label: Some(label),
-            source: ShaderSource::Wgsl(include_str!("weather.wgsl").into()),
+            source: ShaderSource::Wgsl(
+                concat!(
+                    include_str!("weather/shelter.wgsl"),
+                    include_str!("weather.wgsl")
+                )
+                .into(),
+            ),
         });
         let layout = device.create_bind_group_layout(
             label,
-            &BindGroupLayoutEntries::single(ShaderStages::VERTEX, uniform_buffer::<Field>(false)),
+            &BindGroupLayoutEntries::single(
+                ShaderStages::VERTEX_FRAGMENT,
+                uniform_buffer::<Field>(false),
+            ),
         );
         let bindings = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             label: Some(label),
@@ -143,6 +159,7 @@ impl Pass {
 
 fn draw(
     sky: Option<Res<Sky>>,
+    shelters: Option<Res<shelter::Volumes>>,
     view: ViewQuery<(&ExtractedView, &ViewTarget, &ViewDepthStencilTexture)>,
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
@@ -164,12 +181,15 @@ fn draw(
     };
     let [x, z] = weather.wind;
     let pixel = 2. / (camera.viewport.w as f32 * camera.clip_from_view.y_axis.y);
+    let eye = camera.world_from_view.translation();
     let data = Field {
         clip: camera.clip_from_view,
         view: camera.world_from_view.to_matrix().inverse(),
-        origin: offset(camera.world_from_view.translation(), weather.wind, tick),
+        origin: offset(eye, weather.wind, tick),
         wind: Vec4::new(x, z, pixel, ash),
         units: Vec4::new(SIZE, SIZE / PERIOD as f32, 0., 0.),
+        // 15.7 m fade, at most 39 cm of streak, and a two-pixel margin.
+        cover: shelter::Uniform::nearby(shelters.as_deref(), eye, 17. * (1. + 2. * pixel)),
     };
     let pass = if let Some(pass) = saved.as_mut() {
         if *pass.field.get() != data {

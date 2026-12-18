@@ -8,8 +8,10 @@ use kernel::{Fnv64, Result};
 use std::{collections::BTreeMap, path::Path};
 
 mod projector;
+mod shelter;
 mod spot;
 pub use projector::{Decal, MAX_DECALS, MAX_PROJECTORS, Projector};
+pub use shelter::{MAX_SHELTERS, Shelter};
 pub use spot::{MAX_SHADOW_SPOTS, MAX_SPOTS, Spot};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -113,6 +115,7 @@ pub struct Lighting {
     pub projections: Option<std::sync::Arc<crate::panel::Atlas>>,
     pub projectors: BTreeMap<u64, Projector>,
     pub spots: BTreeMap<u64, Spot>,
+    pub shelters: BTreeMap<u64, Shelter>,
     /// Marks applied to visible surfaces before mist and translucent objects.
     pub decal_sheet: Option<std::sync::Arc<crate::panel::Atlas>>,
     pub decals: BTreeMap<u64, Decal>,

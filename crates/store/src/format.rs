@@ -129,6 +129,7 @@ const JOINT_VALUES: [&str; 9] = [
 const INTENT_VALUES: [&str; 4] = ["intent", "anchor1", "anchor2", "drive"];
 const VIEW_VALUES: [&str; 3] = ["view", "position", "target"];
 const SPOT_VALUES: [&str; 3] = ["spot", "position", "target"];
+const SHELTER_VALUES: [&str; 2] = ["shelter", "position"];
 const LABEL_VALUES: [&str; 3] = ["label", "position", "size"];
 
 pub(crate) fn nums(vs: &[f32]) -> String {
@@ -256,6 +257,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     }
     for (&id, spot) in &world.lighting.spots {
         spot.records(id, &mut put);
+    }
+    for (&id, shelter) in &world.lighting.shelters {
+        shelter.records(id, &mut put);
     }
     for (&id, name) in &world.lighting.fades {
         put(id, "fade", name.clone());
@@ -716,6 +720,20 @@ fn read(
         };
     for (id, mut fields) in owners {
         fitted_skins.expand(id, &mut fields)?;
+        if let Some(definition) = fields.remove("shelter") {
+            use crate::lighting::{MAX_SHELTERS, Shelter};
+            if lighting.shelters.len() >= MAX_SHELTERS {
+                return Err(format!(
+                    "line {}: at most {MAX_SHELTERS} shelters in one world",
+                    definition.1
+                )
+                .into());
+            }
+            lighting
+                .shelters
+                .insert(id, Shelter::parse(id, definition, fields)?);
+            continue;
+        }
         if let Some(definition) = fields.remove("spot") {
             use crate::lighting::{MAX_SPOTS, Spot};
             if lighting.spots.len() >= MAX_SPOTS {
@@ -890,7 +908,7 @@ fn read(
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.view` or `{id}.label` and no `{id}.mount`, `{id}.panel` or `{id}.spot`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.view` or `{id}.label` and no `{id}.mount`, `{id}.panel`, `{id}.spot` or `{id}.shelter`"
             )
             .into());
         };
@@ -935,6 +953,7 @@ fn read(
         .chain(labels.iter().map(|l| l.id))
         .chain(lighting.mounts.keys().copied())
         .chain(lighting.spots.keys().copied())
+        .chain(lighting.shelters.keys().copied())
         .chain(lighting.panels.keys().copied())
         .collect();
     others.sort_unstable();
@@ -972,6 +991,7 @@ fn read(
             || labels.iter().any(|l| l.id == id)
             || lighting.mounts.contains_key(&id)
             || lighting.spots.contains_key(&id)
+            || lighting.shelters.contains_key(&id)
             || lighting.panels.contains_key(&id)
     };
     for (f, n) in fixed.iter().zip(fixed_lines) {
@@ -1019,6 +1039,7 @@ fn read(
                     Ok(id) if labels.iter().any(|l| l.id == id) => &LABEL_VALUES,
                     Ok(id) if lighting.mounts.contains_key(&id) => crate::mount::FIELDS,
                     Ok(id) if lighting.spots.contains_key(&id) => &SPOT_VALUES,
+                    Ok(id) if lighting.shelters.contains_key(&id) => &SHELTER_VALUES,
                     Ok(id) if lighting.panels.contains_key(&id) => crate::panel::FIELDS,
                     _ => &[],
                 };

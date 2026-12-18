@@ -4,6 +4,7 @@ struct Field {
     world_from_view: mat4x4<f32>,
     clip: vec4<f32>,
     settings: vec4<f32>,
+    cover: Cover,
 }
 @group(0) @binding(0) var<uniform> field: Field;
 @group(0) @binding(1) var depth_map: texture_depth_2d;
@@ -106,6 +107,18 @@ fn stamp(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<u32> {
     let packed = textureLoad(source_map, vec2<i32>(pos.xy), 0).r;
     if packed == 0u {
         discard;
+    }
+    // Clip only the surviving rings. Keeping this out of impact preserves
+    // the arithmetic of the original slope field on every exposed surface.
+    if field.cover.low_count.w > 0.0 {
+        let ndc = pos.xy / vec2<f32>(textureDimensions(depth_map)) * vec2<f32>(2.0, -2.0) + vec2<f32>(-1.0, 1.0);
+        let z = textureLoad(depth_map, vec2<i32>(pos.xy), 0);
+        let d = field.clip.z / max(0.00001, z);
+        let ray = vec4<f32>(ndc / field.clip.xy, -1.0, 0.0);
+        // Include receiver height and omit the wrapped world origin.
+        if sheltered((field.world_from_view * ray).xyz * d) {
+            discard;
+        }
     }
     return vec4<u32>(0u, 0u, 0u, packed);
 }

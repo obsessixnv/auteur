@@ -1,6 +1,7 @@
 //! Perturb the actual deferred normals before lighting and screen reflections.
 //! The temporary image holds one word per pixel. Never sample the attachment
 //! being written, or round-trip any of the colour / emissive / property data.
+use super::weather::shelter;
 use bevy::{
     core_pipeline::{
         Core3d, Core3dSystems, deferred::DEFERRED_PREPASS_FORMAT, prepass::ViewPrepassTextures,
@@ -81,10 +82,16 @@ struct Field {
     world_from_view: Mat4,
     clip: Vec4,
     settings: Vec4,
+    cover: shelter::Uniform,
 }
 
 impl Field {
-    fn new(camera: &ExtractedView, [strength, limit]: [f32; 2], tick: u64) -> Self {
+    fn new(
+        camera: &ExtractedView,
+        [strength, limit]: [f32; 2],
+        tick: u64,
+        shelters: Option<&shelter::Volumes>,
+    ) -> Self {
         let mut world_from_view = camera.world_from_view.to_matrix();
         // Keep cell coordinates small even on a long route. The wrapped
         // origin and phase are both exact at the repeat boundaries.
@@ -93,6 +100,8 @@ impl Field {
         world_from_view.w_axis.x = world_from_view.w_axis.x.rem_euclid(METRES);
         world_from_view.w_axis.z = world_from_view.w_axis.z.rem_euclid(METRES);
         let p = camera.clip_from_view;
+        // The ripple fade is in view depth, so include the far corners.
+        let reach = 21.1 * Vec3::new(1. / p.x_axis.x, 1. / p.y_axis.y, 1.).length();
         Self {
             world_from_view,
             clip: Vec4::new(p.x_axis.x, p.y_axis.y, p.w_axis.z, 0.),
@@ -102,6 +111,7 @@ impl Field {
                 (tick % TICKS) as f32 / TICKS as f32,
                 METRES,
             ),
+            cover: shelter::Uniform::nearby(shelters, camera.world_from_view.translation(), reach),
         }
     }
 }
@@ -119,7 +129,13 @@ impl Pass {
         let label = "rain impacts";
         let module = device.create_and_validate_shader_module(ShaderModuleDescriptor {
             label: Some(label),
-            source: ShaderSource::Wgsl(include_str!("ripples.wgsl").into()),
+            source: ShaderSource::Wgsl(
+                concat!(
+                    include_str!("weather/shelter.wgsl"),
+                    include_str!("ripples.wgsl")
+                )
+                .into(),
+            ),
         });
         let layout = device.create_bind_group_layout(
             label,
@@ -166,6 +182,7 @@ impl Pass {
 
 fn draw(
     rain: Option<Res<Rain>>,
+    shelters: Option<Res<shelter::Volumes>>,
     view: ViewQuery<(&ExtractedView, Option<&ViewPrepassTextures>)>,
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
@@ -187,7 +204,7 @@ fn draw(
     let (Some(depth), Some(buffer)) = (textures.depth_only_view(), textures.deferred_view()) else {
         return;
     };
-    let data = Field::new(camera, values, tick);
+    let data = Field::new(camera, values, tick, shelters.as_deref());
     let pass = if let Some(pass) = saved.as_mut() {
         if *pass.field.get() != data {
             pass.field.set(data);

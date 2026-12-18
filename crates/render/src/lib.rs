@@ -736,7 +736,7 @@ impl Stage {
         style::weather::place(
             world,
             self.camera,
-            looks.lighting.and_then(|l| l.environment.weather),
+            looks.lighting,
             looks.tick.unwrap_or_default(),
         );
         style::ripples::place(
