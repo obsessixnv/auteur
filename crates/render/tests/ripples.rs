@@ -13,6 +13,50 @@ fn pixels(a: &[u8], b: &[u8]) -> usize {
         .count()
 }
 
+// On software DX12 a pair of settled, unlit pictures has occasionally
+// differed. Keep the byte comparison, but distinguish isolated rounding
+// from a missing draw. Include alpha and even a single changed bit.
+fn difference(a: &[u8], b: &[u8], width: usize) -> String {
+    assert_eq!(a.len(), b.len());
+    let mut count = 0;
+    let mut largest = 0;
+    let mut at = 0;
+    for (i, (x, y)) in a.iter().zip(b).enumerate() {
+        let delta = x.abs_diff(*y);
+        count += usize::from(delta != 0);
+        if delta > largest {
+            largest = delta;
+            at = i / 4;
+        }
+    }
+    if count == 0 {
+        return "identical".to_owned();
+    }
+    let rgba = at * 4..at * 4 + 4;
+    format!(
+        "{count} bytes, RGB pixels above 4 = {}, peak {largest} at ({}, {}), {:?} vs {:?}",
+        pixels(a, b),
+        at % width,
+        at / width,
+        &a[rgba.clone()],
+        &b[rgba]
+    )
+}
+
+#[test]
+fn differences_include_small_deltas_and_alpha() {
+    let a = [0; 24];
+    let mut b = a;
+    assert_eq!(difference(&a, &b, 3), "identical");
+    b[4] = 1;
+    b[16] = 6;
+    b[23] = 7;
+    assert_eq!(
+        difference(&a, &b, 3),
+        "3 bytes, RGB pixels above 4 = 1, peak 7 at (2, 1), [0, 0, 0, 0] vs [0, 0, 0, 7]"
+    );
+}
+
 #[test]
 fn rain_catches_the_light_only_on_smooth_lit_surfaces() {
     // A failed map returns only BufferAsyncError. This integration binary
@@ -90,10 +134,21 @@ world.complete\n"
         let cycle = 128 * u64::from(kernel::TICKS_PER_SECOND);
         assert!(wet == draw(WET, polished, cycle + 31), "seam at the repeat");
         for surface in ["1.roughness .76", "1.roughness .17\n1.unlit on"] {
-            assert!(
-                draw(DRY, surface, 31) == draw(WET, surface, 31),
-                "{surface}"
-            );
+            let a = draw(DRY, surface, 31);
+            let b = draw(WET, surface, 31);
+            if a != b {
+                let compare = |x: &[u8], y: &[u8]| difference(x, y, size.width as usize);
+                eprintln!("{mode:?}, {surface:?}, dry vs wet {}", compare(&a, &b));
+                // Repeat for diagnosis only. A matching repeat still fails.
+                let c = draw(DRY, surface, 31);
+                let d = draw(WET, surface, 31);
+                panic!(
+                    "dry vs dry {}, wet vs wet {}, second dry vs wet {}",
+                    compare(&a, &c),
+                    compare(&b, &d),
+                    compare(&c, &d)
+                );
+            }
         }
         assert!(dry == draw(DRY, polished, 31), "wet normals persisted");
         draw("", polished, 75);
