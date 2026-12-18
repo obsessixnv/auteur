@@ -76,7 +76,7 @@ Use a portable rules library to define attacks, body volumes, guard, movement an
 
 ### 6. Make the response specific to the surface
 
-See the [contact helper and spatial sound generator](../authoring/impact/README.md), [native measurements](decisions/0239-material-impacts.md) and [local blood settings](decisions/0248-local-blood-display.md). The 64-launch case is over budget. Current deposits attach to static geometry. Moving receivers remain open.
+See the [contact helper and spatial sound generator](../authoring/impact/README.md), [native measurements](decisions/0239-material-impacts.md) and [local blood settings](decisions/0248-local-blood-display.md). After [faster vertex uploads](decisions/0253-impact-vertex-uploads.md) the 64-launch case met its 720p draw and readback budget. Window timing and moving receivers remain open.
 
 Drive particles, sound, recoil and persistent wet marks from confirmed contact. Separate a cut, an armoured deflection, a stone strike and a miss. Let velocity control the fan, gravity bend the path and the receiving surface determine the deposit. Support a reduced-blood setting and a bounded cost.
 

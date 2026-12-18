@@ -252,3 +252,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0246](0246-stable-reflections.md) | Reflect the visible scene on metal and polished stone without accumulating earlier images. |
 | [0248](0248-local-blood-display.md) | Choose full, reduced or hidden blood for one local player or recording while preserving sounds, inputs and state. |
 | [0251](0251-timing-distributions.md) | Report p50, p95, p99 and the slowest sampled tick separately for gameplay and synchronous picture reads. |
+| [0253](0253-impact-vertex-uploads.md) | Pack projected deposits in a single pass and move complete impact meshes during extraction. |

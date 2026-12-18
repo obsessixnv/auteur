@@ -6,6 +6,7 @@ use super::{
 };
 use bevy::{math::ops::sin_cos, prelude::Vec3};
 use kernel::{EffectKind, TICKS_PER_SECOND};
+use std::sync::LazyLock;
 
 impl Flight {
     pub fn draw(&self, picture: &mut Picture, tick: u64) {
@@ -76,6 +77,13 @@ const STRAND: [[f32; 3]; 13] = [
     [1., 0.04, 1.],
 ];
 
+fn circle<const N: usize>() -> [(f32, f32); N] {
+    std::array::from_fn(|j| sin_cos(std::f32::consts::TAU * j as f32 / N as f32))
+}
+
+static FOUR: LazyLock<[(f32, f32); 4]> = LazyLock::new(circle);
+static SEVEN: LazyLock<[(f32, f32); 7]> = LazyLock::new(circle);
+
 fn drop(batch: &mut Batch, f: &Fragment, time: f32, water: bool) {
     if batch.xyz.len() >= 98_200 {
         return;
@@ -100,7 +108,12 @@ fn drop(batch: &mut Batch, f: &Fragment, time: f32, water: bool) {
     let roughness = 0.148 + 0.118 * sample(f.seed, 15);
     let base = f.path.speed(0.).normalize().any_orthonormal_vector();
     let (a, b) = sin_cos(sample(f.seed, 16) * std::f32::consts::TAU);
-    let sides = if jet { 7 } else { 4 };
+    let rim = if jet {
+        SEVEN.as_slice()
+    } else {
+        FOUR.as_slice()
+    };
+    let sides = rim.len() as u32;
     let rings = if jet {
         STRAND.as_slice()
     } else {
@@ -109,14 +122,14 @@ fn drop(batch: &mut Batch, f: &Fragment, time: f32, water: bool) {
     let start = batch.first();
     for (i, &[q, r, slope]) in rings.iter().enumerate() {
         let t = tail + q * (head - tail);
-        let axis = f.path.speed(t).normalize_or(Vec3::Y);
+        let (mut p, velocity) = f.path.ring(t);
+        let axis = velocity.normalize_or(Vec3::Y);
         let u = base
             .reject_from_normalized(axis)
             .normalize_or(axis.any_orthonormal_vector());
         let v = axis.cross(u);
         let across = u * a + v * b;
         let up = axis.cross(across);
-        let mut p = f.path.at(t);
         if q < 0.5 || time < f.path.end {
             p += axis * (q - 0.5) * size * 1.78;
         }
@@ -138,12 +151,12 @@ fn drop(batch: &mut Batch, f: &Fragment, time: f32, water: bool) {
             r
         };
         let row = batch.first();
-        for j in 0..sides {
-            let (s, c) = sin_cos(std::f32::consts::TAU * j as f32 / sides as f32);
+        for (j, &(s, c)) in rim.iter().enumerate() {
             let pos = p + across * (c * r * size * stretch + kink) + up * (s * r * size / stretch);
             let n = (across * (c / stretch) + up * (s * stretch) + axis * slope).normalize();
             batch.vertex(pos, n, colour, roughness);
             if row > start {
+                let j = j as u32;
                 let x = row + j;
                 let y = row + (j + 1) % sides;
                 batch

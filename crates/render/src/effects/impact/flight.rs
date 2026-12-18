@@ -29,12 +29,24 @@ impl Path {
     }
 
     pub fn at(self, t: f32) -> Vec3 {
-        let s = self.travel(t);
+        self.position(t, self.travel(t))
+    }
+
+    fn position(self, t: f32, s: f32) -> Vec3 {
         self.origin + self.velocity * s + self.gravity * ((t - s) / self.drag)
     }
 
     pub fn speed(self, t: f32) -> Vec3 {
-        self.velocity + (self.gravity - self.drag * self.velocity) * self.travel(t)
+        self.derivative(self.travel(t))
+    }
+
+    fn derivative(self, s: f32) -> Vec3 {
+        self.velocity + (self.gravity - self.drag * self.velocity) * s
+    }
+
+    pub fn ring(self, t: f32) -> (Vec3, Vec3) {
+        let s = self.travel(t);
+        (self.position(t, s), self.derivative(s))
     }
 
     fn trace(

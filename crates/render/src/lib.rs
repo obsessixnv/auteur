@@ -386,6 +386,9 @@ impl Renderer {
             (RenderErrorHandler::default().0)(error, main, render)
         }));
         mode.install(&mut app);
+        if matches!(mode, RenderMode::Pbr(_) | RenderMode::Balanced) {
+            assembly::install(&mut app, true);
+        }
         // No clock of the machine: every frame is one tick long.
         app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_nanos(
             1_000_000_000 / kernel::TICKS_PER_SECOND as u64,

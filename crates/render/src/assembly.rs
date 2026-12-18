@@ -23,9 +23,12 @@ use bevy::{
     shape::BoundingVolume,
 };
 
-pub(crate) fn install(app: &mut App) {
+pub(crate) fn install(app: &mut App, deposits_only: bool) {
     app.sub_app_mut(RenderApp)
-        .init_resource::<Batch>()
+        .insert_resource(Batch {
+            deposits_only,
+            ..default()
+        })
         .add_systems(
             Render,
             (
@@ -40,6 +43,7 @@ pub(crate) fn install(app: &mut App) {
 
 #[derive(Resource, Default)]
 struct Batch {
+    deposits_only: bool,
     meshes: Vec<(AssetId<Mesh>, Mesh)>,
     rows: Vec<Buffers>,
 }
@@ -80,7 +84,9 @@ fn select(
     mut batch: ResMut<Batch>,
 ) {
     if !meshes.extracted.iter().any(|(_, mesh)| {
-        mesh.final_aabb.is_some() && mesh.asset_usage == RenderAssetUsages::RENDER_WORLD
+        mesh.final_aabb.is_some()
+            && mesh.asset_usage == RenderAssetUsages::RENDER_WORLD
+            && (!batch.deposits_only || mesh.get_vertex_size() == 72)
     }) {
         return;
     }
@@ -196,13 +202,9 @@ fn interleave(mesh: &Mesh, mut write: impl FnMut(usize, &[u8])) -> bool {
     let mut attrs = mesh
         .attributes()
         .map(|(a, values)| (a.format.size(), values.get_bytes()));
-    let (Some((12, p)), Some((12, n)), uv, t, None) = (
-        attrs.next(),
-        attrs.next(),
-        attrs.next(),
-        attrs.next(),
-        attrs.next(),
-    ) else {
+    let (Some((12, p)), Some((12, n)), uv, t) =
+        (attrs.next(), attrs.next(), attrs.next(), attrs.next())
+    else {
         return false;
     };
     let vertices = mesh.count_vertices();
@@ -210,20 +212,46 @@ fn interleave(mesh: &Mesh, mut write: impl FnMut(usize, &[u8])) -> bool {
         return false;
     }
     let pn = p.as_chunks::<12>().0.iter().zip(n.as_chunks::<12>().0);
-    match (uv, t) {
-        (None, None) => {
+    match (uv, t, attrs.next()) {
+        (None, None, None) => {
             for (i, (p, n)) in pn.enumerate() {
                 write(i * 24, p);
                 write(i * 24 + 12, n);
             }
         }
-        (Some((8, uv)), Some((16, t))) if uv.len() == vertices * 8 && t.len() == vertices * 16 => {
+        (Some((8, uv)), Some((16, t)), None)
+            if uv.len() == vertices * 8 && t.len() == vertices * 16 =>
+        {
             let tail = uv.as_chunks::<8>().0.iter().zip(t.as_chunks::<16>().0);
             for (i, ((p, n), (uv, t))) in pn.zip(tail).enumerate() {
                 write(i * 48, p);
                 write(i * 48 + 12, n);
                 write(i * 48 + 24, uv);
                 write(i * 48 + 32, t);
+            }
+        }
+        // A projected, tangent-mapped mark with a second set of UVs for
+        // roughness. Stream six attributes in their physical order.
+        (Some((8, a)), Some((8, b)), Some((16, t))) => {
+            let (Some((16, c)), None) = (attrs.next(), attrs.next()) else {
+                return false;
+            };
+            if a.len() != vertices * 8
+                || b.len() != a.len()
+                || t.len() != vertices * 16
+                || c.len() != t.len()
+            {
+                return false;
+            }
+            let uv = a.as_chunks::<8>().0.iter().zip(b.as_chunks::<8>().0);
+            let tc = t.as_chunks::<16>().0.iter().zip(c.as_chunks::<16>().0);
+            for (i, (((p, n), (a, b)), (t, c))) in pn.zip(uv).zip(tc).enumerate() {
+                write(i * 72, p);
+                write(i * 72 + 12, n);
+                write(i * 72 + 24, a);
+                write(i * 72 + 32, b);
+                write(i * 72 + 40, t);
+                write(i * 72 + 56, c);
             }
         }
         _ => return false,
@@ -268,6 +296,9 @@ mod tests {
             mesh.insert_attribute(Mesh::ATTRIBUTE_TANGENT, vec![[1., 0., 0., -1.]; len]);
             mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, vec![[0.25, 0.75]; len]);
             check(&mesh);
+            mesh.insert_attribute(Mesh::ATTRIBUTE_UV_1, vec![[0.5, 1.]; len]);
+            mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.3, 0., -0., 1.]; len]);
+            check(&mesh);
         }
     }
 
@@ -295,6 +326,11 @@ mod tests {
         skip(&mesh);
         mesh.insert_attribute(Mesh::ATTRIBUTE_TANGENT, vec![[0.; 4]; 2]);
         mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.; 4]; 2]);
+        skip(&mesh);
+        mesh.insert_attribute(Mesh::ATTRIBUTE_UV_1, vec![[0.; 2]; 1]);
+        skip(&mesh);
+        mesh.insert_attribute(Mesh::ATTRIBUTE_UV_1, vec![[0.; 2]; 2]);
+        mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.; 4]; 1]);
         skip(&mesh);
         let mut mesh = surface(2);
         mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[1.; 3]; 1]);

@@ -34,6 +34,7 @@ pub(crate) struct Layer {
     flights: Vec<Flight>,
     gravity: Vec3,
     draw: mesh::Draw,
+    sizes: mesh::Sizes,
     preparing: bool,
 }
 
@@ -96,6 +97,7 @@ impl Layer {
                 return None;
             }
             self.flights.clear();
+            self.sizes = mesh::Sizes::default();
             return Some(mesh::Picture::default());
         }
         // Under sustained overload, keep the newest short bursts. Staining
@@ -132,10 +134,11 @@ impl Layer {
             };
             self.flights.push(flight);
         }
-        let mut picture = mesh::Picture::default();
+        let mut picture = self.sizes.first();
         for flight in self.flights.iter().rev() {
             flight.draw(&mut picture, tick);
         }
+        self.sizes.remember(&picture);
         Some(picture)
     }
 }

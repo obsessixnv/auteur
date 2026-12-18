@@ -139,23 +139,28 @@ impl Patch {
             return;
         }
         for piece in &self.pieces {
-            let mut poly = Polygon::new(&piece.points);
-            if width < 1. {
-                poly.interval(0, offset - width, offset + width);
-            }
-            if height < 1. {
-                poly.interval(1, -height, height);
-            }
-            if poly.count < 3 || batch.xyz.len() + poly.count > MAX_VERTICES {
+            // After the deposit spreads, its receiver polygon is already
+            // clipped. Only active edges need a scratch polygon.
+            let mut poly;
+            let points = if width < 1. || height < 1. {
+                poly = Polygon::new(&piece.points);
+                if width < 1. {
+                    poly.interval(0, offset - width, offset + width);
+                }
+                if height < 1. {
+                    poly.interval(1, -height, height);
+                }
+                poly.slice()
+            } else {
+                &piece.points
+            };
+            if points.len() < 3 || batch.xyz.len() + points.len() > MAX_VERTICES {
                 continue;
             }
             let first = batch.first();
-            for q in poly.slice() {
-                let p = self.centre
-                    + q.x * self.u
-                    + q.y * self.v
-                    + q.z * self.depth
-                    + piece.normal * finish.lift;
+            let lift = piece.normal * finish.lift;
+            for q in points {
+                let p = self.centre + q.x * self.u + q.y * self.v + q.z * self.depth + lift;
                 let uv = atlas::uv(self.tile, (q.x - offset) / width, q.y / height);
                 batch.mark(
                     p,
@@ -166,7 +171,7 @@ impl Patch {
                     finish.roughness,
                 );
             }
-            for i in 1..poly.count as u32 - 1 {
+            for i in 1..points.len() as u32 - 1 {
                 batch.indices.extend([first, first + i, first + i + 1]);
             }
         }

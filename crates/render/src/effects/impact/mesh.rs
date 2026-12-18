@@ -70,7 +70,9 @@ impl Batch {
     fn mesh(self) -> Mesh {
         let mut mesh = Mesh::new(
             PrimitiveTopology::TriangleList,
-            RenderAssetUsages::default(),
+            // These meshes are overwritten as a whole. Let extraction move
+            // their vectors rather than cloning every vertex and index.
+            RenderAssetUsages::RENDER_WORLD,
         )
         .with_inserted_indices(Indices::U32(self.indices))
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.xyz)
@@ -87,6 +89,37 @@ impl Batch {
 
 #[derive(Default, Debug, PartialEq)]
 pub(super) struct Picture([Batch; KINDS.len()]);
+
+/// Approximate next frame's capacity without affecting the geometry budget.
+#[derive(Default)]
+pub(super) struct Sizes([(usize, usize); KINDS.len()]);
+
+impl Sizes {
+    pub fn first(&self) -> Picture {
+        let mut picture = Picture::default();
+        for (kind, (n, i)) in KINDS.into_iter().zip(self.0) {
+            if n == 0 {
+                continue;
+            }
+            let b = picture.batch(kind);
+            let n = n + n / 8;
+            b.xyz.reserve(n);
+            b.normals.reserve(n);
+            b.colours.reserve(n);
+            b.uv.reserve(n);
+            if matches!(kind, Kind::Stain | Kind::Puddle) {
+                b.tangent.reserve(n);
+                b.finish.reserve(n);
+            }
+            b.indices.reserve(i + i / 8);
+        }
+        picture
+    }
+
+    pub fn remember(&mut self, picture: &Picture) {
+        self.0 = picture.0.each_ref().map(|b| (b.xyz.len(), b.indices.len()));
+    }
+}
 
 impl Picture {
     // Request the same pipelines and texture bindings before a first hit.
