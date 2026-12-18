@@ -150,6 +150,36 @@ fn rigid_mesh_follows_replay_and_refuses_a_bad_probe() {
 }
 
 #[test]
+fn a_rule_can_cut_to_a_narrow_lens_and_restore_the_wide_view() {
+    let f = Fixture::new("lens");
+    fs::create_dir(f.0.join("rules")).unwrap();
+    fs::write(
+        f.0.join("rules/camera.ts"),
+        "rule('lens', w => {
+            const v = w.view(20)!
+            const target = { x: 2, y: 2, z: 0 }
+            if (w.tick === 0) v.look(v.position, target, 18)
+            else if (w.tick < 6) v.look(v.position, target)
+            else v.look(v.position, target, 47)
+        })",
+    )
+    .unwrap();
+    let rows = f.check(&["--ticks", "7", "--rules", "rules"]);
+    assert_eq!(
+        rows.iter()
+            .map(|r| (r[0].as_str(), r[11].as_str(), r[13].as_str()))
+            .collect::<Vec<_>>(),
+        [
+            ("0", "47", "sample"),
+            ("3", "18", "outside"),
+            ("6", "18", "outside"),
+            ("7", "47", "sample")
+        ]
+    );
+    assert_eq!(&rows[2][4..11], &rows[3][4..11]);
+}
+
+#[test]
 fn shared_geometry_excludes_only_the_current_subject() {
     let f = Fixture::new("group");
     let targets = ["body:1@0,1,0", "body:2@0,1,0", "body:1@0,8,2", "look"];

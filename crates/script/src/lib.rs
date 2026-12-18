@@ -402,12 +402,13 @@ fn edits_of(
             }
             "look" => {
                 let id = id()?;
-                let v = coordinates::<6>(words).ok_or_else(bad)?;
-                let old = (scene.views.iter().find(|view| view.id == id))
-                    .ok_or_else(|| format!("a rule moved view {id}, which does not exist"))?;
+                let v = coordinates::<7>(words).ok_or_else(bad)?;
+                if !scene.views.iter().any(|view| view.id == id) {
+                    return Err(format!("a rule moved view {id}, which does not exist").into());
+                }
                 views.push(Edit::View(View {
                     id,
-                    fov: old.fov,
+                    fov: v[6],
                     position: [v[0], v[1], v[2]],
                     target: [v[3], v[4], v[5]],
                 }));

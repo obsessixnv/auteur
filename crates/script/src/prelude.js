@@ -19,7 +19,7 @@
 // The commands are text, one per line, in the order the rules made them:
 //   push <id> x y z | place <id> x y z | turn <id> x y z w | stop <id>
 //   add <a body in the words of a kernel scene> | remove <id>
-//   set <name> <number> | look <id> <position> <target> | report <result> <score>
+//   set <name> <number> | look <id> <position> <target> <fov> | report <result> <score>
 //   sound <name> [at x y z gain | music gain | ambience gain]
 "use strict";
 (() => {
@@ -349,8 +349,12 @@
         fov: v.fov,
         position: v.position,
         target: v.target,
-        look(from, at) {
-          out.push(`look ${id} ${words3(`look of view ${id}: from`, from)} ${words3(`look of view ${id}: at`, at)}`);
+        look(from, at, fov = v.fov) {
+          finite(`field of view ${id}`, fov);
+          if (!(fov > 0 && fov < 180)) {
+            throw new RangeError(`field of view ${id}: expected degrees between 0 and 180`);
+          }
+          out.push(`look ${id} ${words3(`look of view ${id}: from`, from)} ${words3(`look of view ${id}: at`, at)} ${fov}`);
         },
       });
     },

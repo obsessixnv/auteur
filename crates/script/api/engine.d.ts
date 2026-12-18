@@ -91,8 +91,9 @@ interface View {
   readonly fov: number;
   readonly position: Vec3;
   readonly target: Vec3;
-  /** Moves the view: where the eye is and the point it looks at. */
-  look(from: Vec3, at: Vec3): void;
+  /** Place the eye and aim it. The optional vertical field of view is in
+   * degrees (0 < fov < 180). Omit it to keep the value at tick start. */
+  look(from: Vec3, at: Vec3, fov?: number): void;
 }
 
 /** What the game has said has happened. */

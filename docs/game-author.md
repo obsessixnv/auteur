@@ -693,7 +693,7 @@ interface View {
   readonly fov: number;              // degrees
   readonly position: Vec3;
   readonly target: Vec3;
-  look(from: Vec3, at: Vec3): void;  // moves the view
+  look(from: Vec3, at: Vec3, fov?: number): void;
 }
 
 interface Outcome { readonly result: string; readonly score: number }
@@ -777,6 +777,26 @@ What you must know:
 - Numbers must be finite. `world.body(id)` and `world.view(id)` are `undefined` for an ID that is not there: check them.
 - If a rule throws, or a command is not valid, nothing of that tick is applied, the tick does not run and the command gives an error. Fix the file and run the command again.
 - The files are checked with TypeScript in strict mode. A type error rejects all rule files and the rules that were running stay.
+
+### Change a lens during play
+
+The third argument to `look` sets the vertical field of view in degrees.
+It must be finite and strictly between 0 and 180 at camera precision.
+Use a smaller angle to fill the screen with a gesture while keeping
+the eye clear of nearby props. For example, with a value named `close`,
+
+```ts
+rule("lens", w => {
+  const view = w.view(1)!
+  view.look(view.position, view.target, w.value("close") ? 31 : 53)
+})
+```
+
+Calling `look(from, at)` keeps the angle at the start of this tick.
+A cut to 31° lasts until you change it. Restore the gameplay angle on
+every exit, including a skip. If several rules write the same camera in
+one tick, the last complete view wins. Lens changes enter the state
+hash and [framing checks](#checking-camera-framing).
 
 ### When a route almost works
 

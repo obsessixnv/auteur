@@ -444,6 +444,62 @@ fn commands_are_applied_in_a_fixed_order_whatever_order_the_rules_run_in() {
 }
 
 #[test]
+fn a_rule_can_change_the_lens_and_keep_it_when_it_next_moves_the_eye() {
+    let text = "
+        rule('camera', w => {
+            const v = w.view(50);
+            if (v.fov !== [45, 31.25, 31.25, 53][w.tick]) throw new Error('lens');
+            if (w.tick === 0) v.look(v.position, v.target, 31.25);
+            if (w.tick === 1) v.look({ x:1, y:5, z:9 }, v.target);
+            if (w.tick === 2) v.look(v.position, v.target, 53);
+            if (w.tick === 3) {
+                v.look(v.position, v.target, 74);
+                v.look(v.position, v.target);
+            }
+        });";
+    let mut kernel = yard();
+    play(&mut kernel, text, 4).unwrap();
+    let view = &kernel.structure().views[0];
+    assert_eq!(view.fov, 53.);
+    assert_eq!(view.position, [1., 5., 9.]);
+    let mut expected = yard();
+    expected
+        .apply(&[Edit::parse("view 50 53 at 1 5 9 target 0 0 0", 1).unwrap()])
+        .unwrap();
+    for _ in 0..4 {
+        expected.step(Input::default());
+    }
+    assert_eq!(expected.state_hash(), kernel.state_hash());
+}
+
+#[test]
+fn invalid_lenses_cannot_leave_other_edits_or_advance_the_tick() {
+    // Include valid doubles that narrow to 0 and 180 at kernel precision.
+    for angle in [
+        "0",
+        "180",
+        "-1",
+        "1e-50",
+        "179.9999999",
+        "NaN",
+        "Infinity",
+        "'31'",
+    ] {
+        let text = format!(
+            "rule('camera',w=>{{
+            w.set('turns',7);
+            const v=w.view(50);
+            v.look(v.position,v.target,{angle});
+        }});"
+        );
+        let mut kernel = yard();
+        let before = kernel.state_hash();
+        assert!(play(&mut kernel, &text, 1).is_err(), "{angle}");
+        assert_eq!(before, kernel.state_hash(), "{angle}");
+    }
+}
+
+#[test]
 fn rules_see_the_view_the_outcome_and_what_each_player_holds() {
     let text = "
         rule('a', w => {
