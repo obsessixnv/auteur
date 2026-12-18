@@ -3,7 +3,7 @@
 const initial={}
 for(let id=1000;id<10000;id+=200) {
   const block={}
-  for(const kind of ['diver','thrall','warden','pike','ora']) {
+  for(const kind of ['diver','thrall','warden','pike','ora','smith','cantor']) {
     const bones={}
     const world={tick:0,body(index){return {
       place(x,y,z){bones[index-id]=[x,y,z]},

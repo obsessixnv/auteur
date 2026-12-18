@@ -82,7 +82,14 @@ def rig(g,rng):
     b=(-2.33,10.96,101.16)
     spar(g,a,b,.194,r2=.158,bindings=(.015,.15,.46,.54,.97))
     canvas(g,rng,"sail",offset(a,Y,-.07),offset(b,Y,-.08),(-15.62,2.27,100.2),(-4.3,4.54,99.84),
-           across=26,down=13,blow=1.62,scallop=.49,shred=.51,holes=.11)
+           across=26,down=13,blow=1.62,scallop=.49,shred=.51,holes=.11,gust=(5,3,.196,.31))
+    for j in range(13):
+        t=(j+.5)/13
+        clew=lerp(a,b,t)
+        # Tight lashings at the sail head keep its fixed selvage on the spar.
+        g.pole("line",lerp(a,b,t-.0031),lerp(a,b,t+.0031),.213-.032*t,sides=8)
+        g.beam("line",add(clew,(0,0,.142)),add(clew,(0,-.353,.016)),.041)
+        g.beam("line",add(clew,(0,0,-.142)),add(clew,(0,-.353,.016)),.038)
     line(g,head,a,.057,sag=.23)
     line(g,head,b,.062,sag=.33)
     line(g,head,(-4.63,2.68,95.1),.064,sag=.43)
@@ -104,7 +111,7 @@ def rig(g,rng):
     line(g,b,(4.91,3.36,109.57),.071,sag=.24)
     line(g,b,(6.6,2.4,101.25),.037,sag=.48)
     canvas(g,rng,"linen",b,(14.83,1.74,95.55),(5.16,1.11,105.26),(13.51,.12,94.42),
-           across=16,down=8,blow=1.13,scallop=.98,shred=.37,holes=.09)
+           across=16,down=8,blow=1.13,scallop=.98,shred=.37,holes=.09,gust=(2,2,.119,3.8))
     # Ratlines below the surviving shroud.
     a,b,c=(5.28,1.39,96.32),(7.58,8.01,105.69),(5.23,1.25,100.63)
     for p in (a,c):

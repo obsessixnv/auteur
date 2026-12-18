@@ -40,6 +40,8 @@ const projection=q=>project(d.camera,q)
 let lastScene=-1
 let prev=actor(0)
 let lastStruck=0,lastHit=0,lastSwing=-1
+let previousEye,previousAim
+values.angles={maxLocked:0,maxStep:0}
 for(let n=0;n<take.ticks;n++) {
   d.step(next(n,d.pad))
   const s=d.state,t=d.tick
@@ -54,6 +56,27 @@ for(let n=0;n<take.ticks;n++) {
   if(s.mode===Mode.explore) {
     const eye=d.camera.position,head=above(p,1.58),chest=above(p,1.04)
     const crossing=p.act===Act.chain&&s.hook<0
+    const goal=d.camera.target
+    const pitch=Math.atan2(eye.y-goal.y,horizontal(eye,goal))*180/Math.PI
+    if(s.aim) {
+      if(pitch>50) add('lock_above_50_degrees',t)
+      if(pitch>65) add('lock_above_65_degrees',t)
+      if(pitch>values.angles.maxLocked) {
+        values.angles.maxLocked=r(pitch)
+        values.angles.steepest=t
+      }
+    } else if(!crossing && pitch>65 && s.pitch<.7) add('automatic_tilt_above_65_degrees',t)
+    if(previousEye && !crossing && !previousAim.crossing) {
+      const step=distance(eye,previousEye)
+      if(step>values.angles.maxStep) {
+        values.angles.maxStep=r(step)
+        values.angles.sharpest=t
+      }
+      if(step>.55) add('camera_moved_over_55cm',t)
+      if(Math.abs(pitch-previousAim.pitch)>9) add('camera_pitched_over_9_degrees',t)
+    }
+    previousEye=eye
+    previousAim={pitch,crossing}
     const step=distance(prev,p)
     if(step>0 && step<.75) {
       values.distance+=step
@@ -94,6 +117,7 @@ for(let n=0;n<take.ticks;n++) {
     lastHit=s.light_hits+s.heavy_hits
     lastStruck=s.struck
   }
+  if(s.mode!==Mode.explore) previousEye=undefined
   prev=p
 }
 for(const k of ['play','film','falling','guide','choose','retry','end']) values.seconds[k]=r(values[k]/60)

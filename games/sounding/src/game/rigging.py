@@ -191,6 +191,7 @@ def make(dest:Path):
     body(lines,63,None,'.7 .86 1',['light .16 .8 1 5000 4','emission .3 3 6'])
     body(lines,64,None,'1 .12 .06',['light 1 .18 .04 2000 2.6','emission 5 1 .1'])
     body(lines,65,None,'.17 .23 .32',['light .74 .86 1 9200 7.5'])
+    body(lines,66,None,'.28 .19 .11',['light 1 .595 .315 10380 2.45'])
     moving_strip(lines,70,6,'glint','2.1 1.25 .46','blade',False)
     moving_strip(lines,80,6,'glint','1.75 .5 .14','trail',False)
     moving_strip(lines,200,40,'crest','.24 .87 1.38','ring',True)

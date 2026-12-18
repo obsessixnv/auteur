@@ -2,8 +2,9 @@
 from pathlib import Path
 import time
 
-from castle import pigments,sky,fabric,skyline,coast,wreck,instruments,glass,heart,chapels,weathering,foundry,cloister,yard,ramparts,squall
+from castle import pigments,sky,fabric,skyline,coast,wreck,instruments,glass,heart,chapels,weathering,foundry,cloister,yard,ramparts,squall,facing,gatehouse,harbour
 from castle.finishes import MATERIALS
+from castle.rigging import wind_rule
 from castle.stonework import Yard
 
 
@@ -14,7 +15,9 @@ def compose(dest,*,draft=False,batch=True):
     glass.prepare(dest)
     weathering.prepare(dest)
     squall.prepare(dest)
-    g=Yard(dest,{**MATERIALS,**glass.MATERIALS,**weathering.MATERIALS,**squall.MATERIALS},batch=batch)
+    facing.prepare(dest,draft=draft)
+    harbour.prepare(dest)
+    g=Yard(dest,{**MATERIALS,**glass.MATERIALS,**weathering.MATERIALS,**squall.MATERIALS,**facing.MATERIALS,**harbour.MATERIALS},batch=batch)
     g.world.extend(sky.LIGHTING)
     g.world.append("world.projections models/stone/shafts.png")
     g.world.append("world.decals models/stone/scars.png")
@@ -34,7 +37,10 @@ def compose(dest,*,draft=False,batch=True):
     ramparts.build(g)
     weathering.deposits(g)
     squall.build(g)
+    gatehouse.build(g)
+    harbour.build(g)
     g.package()
+    wind_rule(dest,g.folds)
     # The source fragment has no camera. Both game and survey add their own.
     Path(dest,"castle.world").write_text("\n".join(g.world)+"\n")
     print(f"{g.counts} in {time.perf_counter()-started:.1f} s")

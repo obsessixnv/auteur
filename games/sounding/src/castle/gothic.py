@@ -154,7 +154,7 @@ def lancet(g,c,r,height,*,fill="black",trim="stone",frame=.15,depth=.12,
                 with g.frame((sign*r*.48,spring*.69,.046)):
                     band(g,trim,r*.46,r*.69,frame*.46,-.02,depth*.72,steps=3,backs=False)
             g.box(trim,(0,spring*.345,.03),(frame*.71,spring*.69,depth),omit="btn")
-            g.ring(trim,(0,spring+rise*.17,.052),r*.363,frame*.5,depth,steps=14)
+            g.ring(trim,(0,spring+rise*.17,.052),r*.363,frame*.5,depth,steps=14,back=False)
         if light:
             g.lamp((0,height*.53,.41),*light)
 
@@ -273,4 +273,4 @@ def chain(g,a,b,width,*,m="iron",sag=0,style=1):
                 g.ring(m,(0,k,0),r,.29*width,.29*width,steps=4,start=0,end=pi)
                 g.ring(m,(0,-k,0),r,.29*width,.29*width,steps=4,start=pi,end=tau)
             else:
-                g.box(m,(0,0,0),(width,2*h,width*.48))
+                g.box(m,(0,0,0),(width,2*h,width*.48),omit="tb" if width<.125 else "")

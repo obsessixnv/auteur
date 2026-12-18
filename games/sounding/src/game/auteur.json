@@ -5,7 +5,7 @@
   "cases": {
     "open": {
       "inputs": "takes/open.log",
-      "ticks": 29959,
+      "ticks": 30824,
       "expect": "won",
       "require": [
         "checkpoint save",
@@ -14,7 +14,7 @@
     },
     "seal": {
       "inputs": "takes/seal.log",
-      "ticks": 31954,
+      "ticks": 33301,
       "expect": "won",
       "require": [
         "checkpoint save",
@@ -31,7 +31,7 @@
     },
     "rematch": {
       "inputs": "takes/rematch.log",
-      "ticks": 27387,
+      "ticks": 28251,
       "expect": "won",
       "require": [
         "checkpoint save",

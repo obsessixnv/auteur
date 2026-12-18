@@ -13,7 +13,7 @@ function compile(base) {
   const ts=sources.map(n=>fs.readFileSync(path.join(base,'rules',n),'utf8')).join('\n')
   const js=stripTypeScriptTypes(ts)
   const callbacks={}
-  const expose='return {Act,ACTIONS,ROSTER,FLOORS,WALLS,Mode,Story,LANDMARKS,loadTide,visible,blocked,groundAt,heightAt,deckAt,walkable,arenaReady,weaponContact,evaded,steel,haul,poseCast,socketHistory,throwWave,wavePhysics,gesture,moveBy,castGoal,beginCast,chainPhysics,follow,closestSteel,selectStrike,nearRing,advance,fracture,operate,callLantern,standing,startUse,cinema,U,separate,routeGoal}'
+  const expose='return {Act,ACTIONS,ROSTER,FLOORS,WALLS,Mode,Story,LANDMARKS,loadTide,visible,blocked,groundAt,heightAt,deckAt,walkable,arenaReady,weaponContact,evaded,steel,haul,poseCast,socketHistory,throwWave,wavePhysics,gesture,moveBy,castGoal,beginCast,chainPhysics,follow,closestSteel,selectStrike,nearRing,advance,fracture,operate,callLantern,standing,startUse,cinema,U,separate,routeGoal,FEATURES,provoke,shieldMate,roundFont,approach,waveReaches,CALL_IMPACT,accept,startAction,takeBlow}'
   const defs=Function('rule',js+'\n'+expose)((name,fn)=>callbacks[name]=fn)
   return [defs,...Object.values(callbacks)]
 }
@@ -41,7 +41,10 @@ export class Driver {
     this.parts={}
     this.state=Object.create(null)
     this.pending=Object.create(null)
-    this.camera={id:1,position:v(0,0,0),target:v(0,0,0),fov:53,look(from,to){ this.next=[from,to] }}
+    this.camera={id:1,position:v(0,0,0),target:v(0,0,0),fov:53,look(from,to,angle=this.fov){
+      if(!(angle>0 && angle<180)) throw Error('bad field of view '+angle)
+      this.next=[from,to,angle]
+    }}
     for(const line of fs.readFileSync(path.join(base,'scene.world'),'utf8').split(/\r?\n/)) {
       const match=line.match(/^(value|\d+)\.([a-z0-9_]+)\s+([^#]+)/)
       if(!match) continue
@@ -116,7 +119,7 @@ export class Driver {
     this.pending=Object.create(null)
     for(const b of this.all) b.update()
     if(this.camera.next) {
-      ;[this.camera.position,this.camera.target]=this.camera.next
+      ;[this.camera.position,this.camera.target,this.camera.fov]=this.camera.next
       this.camera.next=undefined
     }
     this.tick++

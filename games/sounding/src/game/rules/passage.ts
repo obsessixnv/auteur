@@ -82,6 +82,7 @@ function areaCode(g:Tide) {
     case 'relic_steps': case 'reliquary': return 3
     case 'yard': case 'narthex': return 4
     case 'smithy': case 'forge_steps': case 'forge': return 5
+    case 'forge_hammer': case 'forge_centre': case 'forge_north': case 'forge_south': return 5
     case 'arcade': case 'cistern': case 'cloister_steps': case 'cloister': return 6
     case 'ward_steps': case 'leap': return 7
     case 'landing': case 'east_wall': case 'shortcut_steps': return 8
@@ -141,7 +142,10 @@ function location(g:Tide) {
   if(s.zone===2 && !s.light_hits) noteOnce(g,2,3,259)
   const foe=g.actors[nearestThreat(g)]
   if(foe.i) {
-    if(foe.info.role===2 && !s.hauls) noteOnce(g,4,7,255)
+    if(foe.info.kind==='smith') noteOnce(g,11,41,194)
+    else if(foe.info.kind==='cantor') noteOnce(g,12,42,194)
+    else if(foe.info.role===2 && foe.info.band===3 && shieldMate(g,foe)) noteOnce(g,13,43,207)
+    else if(foe.info.role===2 && !s.hauls) noteOnce(g,4,7,255)
     else if(foe.info.role===3) noteOnce(g,5,32,211)
     else if(!s.dodges && s.light_hits>0) noteOnce(g,3,4,195)
     else if(!s.heavy_hits && s.light_hits>1) noteOnce(g,6,6,240)
@@ -150,6 +154,7 @@ function location(g:Tide) {
   if(s.teach_time>0) g.hint=s.teach
   if(!s.dodges && foe.i && arming(foe) && s.light_hits>0) g.hint=4
   if(foe.info.role===2 && !s.hauls && foe.act!==Act.broken) g.hint=7
+  if(foe.act===Act.call && foe.t<CALL_IMPACT-16) g.hint=20
   if(s.phase>0 && s.phase<3) {
     if(g.ora.act===Act.call && g.ora.t<100) g.hint=20
     return
@@ -188,7 +193,7 @@ function location(g:Tide) {
     else { id=U.entry; place=pt.ora; hint=19 }
   } else if(!s.shortcut && near(p,point(10,4,37),3.7)) hint=37
   else if(s.bells<3 && near(p,point(0,4,12),4.6)) hint=15
-  else if(nearRing(p) || (g.sector==="leap" && p.x>=-3)) hint=16
+  else if(facingRing(g) || (!s.crossings && g.sector==="leap" && p.x>=-3)) hint=16
   if(hint) g.hint=hint
   if(crossing(g) || p.act===Act.use) g.hint=0
   if(usePressed(g) && !s.freeze) startUse(g,id,place)

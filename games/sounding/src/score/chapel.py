@@ -18,7 +18,8 @@ SEAT = {
     'horn':-.42, 'organ':-.16, 'flute':.24, 'reed':.16,
     'viol':-.38,'gamba':.35,'spiccato':.26,
     'hush':-.04, 'chant':.22, 'alto':-.33, 'soprano':-.19,
-    'pizz':.13, 'harp':-.49, 'glass':.47,'drum':.076,'anvil':.61,'swell':-.15,
+    'pizz':.13, 'harp':-.49, 'glass':.47, 'rim':.21,
+    'drum':.076,'anvil':.61,'swell':-.15,
 }
 
 
@@ -113,6 +114,7 @@ def coast(c):
     c.line('flute',72,[(74,3),(70,3),(69,4),(67,2),(70,2),(69,1),(67,1),(63,2),(61,4)],
            .164,sustain=1.044,pan=.54)
     c.play('glass',92.42,57,5.9,.26,-.5)
+    c.line('rim',2,call,.253,1,1.072,.28)
 
 
 def cloister(c):
@@ -190,23 +192,25 @@ def foundry(c):
 
 
 def keeper(c):
-    chords=[D,E,D,A, B,G,E,N, D,C,B,E, F,B,G,A, D,E,G,B, D,C,E,A]
+    chords=[D,E,D,E, B,G,E,N, D,C,B,E, F,B,G,A, D,E,G,B, D,C,E,A]
     for i,(low,tenor,inner,high) in enumerate(chords):
         b=4*i
         level=(1,.72,.92,.79,1.09,.93)[i//4]
         c.play('organ',b,low,4.19,.401*level,.042)
-        if i not in (5,6,7,14,15):
+        if i not in (2,3,5,6,7,14,15):
             c.play('drum',b,low,1.89,.79*level)
             c.play('drum',b+2.49,low+7,1.34,.414*level,-.24)
-        if i%4 in (0,2):
+        if i%4 in (0,2) and i!=2:
             c.play('chant',b+.16,tenor,4.31,.341*level,.32)
         if i in (1,4,8,11,15,16,19,22):
             c.play('glass',b+.08,low+12,5.67,.343*level)
-        if i%4==3:
+        if i%4==3 and i!=3:
             for j,k in enumerate([.21,.17,.27,.39]):
                 c.play('drum',b+3+j*.25,low+12,1.09,k,.31)
             c.play('swell',b-.31,62,5.83,.193)
-        if i<4 or 8<=i<12 or i>15:
+        if i in (2,3):
+            continue
+        if i<2 or 8<=i<12 or i>15:
             for off,h,v in [(0,tenor,.34),(.51,inner,.26),(1.5,high,.314),
                             (2.51,inner,.321),(3.02,tenor,.253),(3.48,inner,.29)]:
                 c.play('spiccato',b+off,h,.492,v*level,.48)
@@ -219,10 +223,15 @@ def keeper(c):
             c.play('alto',b+.13,inner+12,3.98,.202,-.27)
     answer=[(62,1.5),(69,.5),(63,2),(67,3),(65,1),(62,3),(57,1),
             (58,1.5),(57,.5),(61,2)]
-    c.line('horn',0,answer,.458,-1,1.078)
-    c.line('soprano',.25,answer,.291,sustain=1.156)
+    # Low brass behind the gates. The answer hangs in the space after they fall.
+    c.line('horn',0,answer[:5],.429,-1,1.078)
+    c.play('glass',8.09,50,5.4,.226)
+    call=[(62,1.25),(69,.75,.86),(63,1.38),(67,1.62,.92),(65,1.73,.79)]
+    c.line('rim',9.5,call,.473,1,1.126,.196)
+    c.line('soprano',9.56,call,.397,sustain=1.16)
+    c.play('drum',15.74,45,.95,.318,.31)
     c.line('viol',16,[(70,1),(69,.5),(67,.5),(65,2),(62,1.5),(58,.5),(55,2),
-                      (63,2),(67,1.5),(70,.5),(69,2),(64,1),(61,1)],.356,sustain=1.121)
+                      (63,2),(67,1.5),(70,.5),(69,2),(64,1),(61,1)],.396,sustain=1.121)
     c.line('horn',23.92,[(51,2),(55,2),(52,1),(49,3)],.348,sustain=1.09)
     c.line('alto',32,[(62,2.5),(57,1.5),(60,2),(63,2),(65,3.5),(62,.5),(63,4)],
            .361,sustain=1.112)
@@ -232,6 +241,7 @@ def keeper(c):
                          (61,1),(64,2),(69,1)],.374,sustain=1.137)
     c.line('chant',48,[(48,3),(53,1),(50,4),(46,4),(45,3)],.294,sustain=1.12)
     c.line('viol',64,answer,.413,1,1.052,-.437)
+    c.line('rim',64,answer[:5],.291,1,1.07,.23)
     c.line('horn',64,answer,.357,-1,1.075)
     c.line('soprano',72,[(67,3),(69,1),(70,3),(65,1),(69,2),(65,2),
                          (63,1.5),(62,.5),(60,2),(63,4),(64,2),(61,2)],.317,sustain=1.19)
@@ -242,16 +252,18 @@ def keeper(c):
 def breach(c):
     # Seven eighths answer nine. On the second half of a pair the accent comes
     # a half beat sooner than in the processional, then the swell catches up.
-    chords=[D,E,D,N,B,G,C,E, D,D,E,A,F,B,E,A, G,C,D,B,E,C,N,A, D,E,F,E,G,B,N,A]
+    chords=[D,E,D,E,B,G,C,E, D,D,E,A,F,B,E,A, G,C,D,B,E,C,N,A, D,E,F,E,G,B,N,A]
     for i,(low,tenor,inner,high) in enumerate(chords):
         odd=i%2==1
         b=i//2*8+(3.5 if odd else 0)
         beats=4.5 if odd else 3.5
         level=(1,.87,.91,1.08,.75,.91,1.1,1.1)[i//4]
-        c.play('drum',b,low,2.4,.91*level)
-        c.play('drum',b+1.5,low+12,1.12,.324*level,.34)
+        if i not in (17,18):
+            c.play('drum',b,low,2.4,.91*level)
+        if i not in (2,3,16,17,18):
+            c.play('drum',b+1.5,low+12,1.12,.324*level,.34)
         c.play('gamba',b,low,beats+.35,.358*level,.174)
-        if i not in (15,16,17,18,19):
+        if i not in (2,3,15,16,17,18,19):
             for j,h in enumerate((tenor,inner,high,inner,tenor,high,inner,tenor,inner)[:int(2*beats)]):
                 v=[.52,.279,.31,.43,.27,.39,.29,.26,.24][j]
                 c.play('spiccato',b+j*.5,h,.45,v*level,.49)
@@ -265,23 +277,28 @@ def breach(c):
             c.play('anvil',b+.011,high,1.68,.243,-.56)
         if i in (0,3,7,10,13,16,23,26,30):
             c.play('glass',b,high-12,7,.34,.65)
-        if i%4==3:
+        if i%4==3 and i!=15:
             for j in range(5):
                 c.play('drum',b+3.25+j*.25,low+12,1.21,.19+j*.073,.14)
-            c.play('swell',b-.64,65,6.99,.287)
+            c.play('swell',b-.64,65,6.99,.198)
         if 16<=i<20:
             c.play('harp',b+.06,high+12,3,.26)
             c.play('harp',b+1.52,inner+12,2.33,.23)
     theme=[(62,1.5),(69,1),(63,1),(67,2.5),(65,2),(62,1.5),(57,1),(58,1),
            (61,1.5),(64,1),(61,2)]
-    c.line('horn',0,theme,.425,-1,1.108)
-    c.line('viol',.05,theme,.381,1,1.107,-.59)
-    c.line('soprano',7.54,[(69,3.54),(70,2),(69,2.5),(65,4),(67,4),(63,3.5),(67,3),(70,1.5)],
-           .347,sustain=1.106)
+    # The first wave fills the lower register. The balance of seven and nine
+    # eighths becomes audible in the high strings when the water draws back.
+    c.line('horn',0,theme[:5],.425,-1,1.108)
+    call=[(62,2.25,.87),(69,1.8,.93),(63,1.7),(67,2.31,.96),(65,2.19,.84)]
+    c.line('viol',5.75,call,.442,1,1.107,-.48)
+    c.line('rim',5.75,call,.489,1,1.121,.29)
+    c.line('soprano',5.75,call,.358,sustain=1.17)
+    c.line('soprano',16,[(65,4),(67,4),(63,3.5),(67,3),(70,1.5)],.347,sustain=1.106)
     c.line('viol',16,[(62,1.5),(65,1),(70,1),(69,1.5),(67,1),(62,2),(60,1.5),(63,1),
                      (67,1),(70,1.5),(67,1),(63,2)],.344,sustain=1.1)
     c.line('horn',32,[(50,3.5),(45,2),(50,1),(53,1.5),(51,3.5),(52,2.5),(49,2)],.483,sustain=1.1)
-    c.line('alto',32,theme,.313,sustain=1.121)
+    c.line('alto',32,theme,.387,sustain=1.121)
+    c.line('rim',32,theme[:5],.283,1,1.126,.36)
     c.line('viol',48,[(72,1.5),(69,1),(65,1),(70,1.5),(65,1),(62,2),
                       (67,1.5),(70,1),(75,1),(73,2),(69,2.5)],.419,sustain=1.1)
     c.line('soprano',47.96,[(69,3.5),(70,4.5),(67,3.5),(64,1.5),(61,3),
@@ -291,6 +308,7 @@ def breach(c):
     c.line('horn',80,[(51,3.5),(48,1.5),(51,1.5),(55,1.5),(52,3.5),(49,2),(45,2.5)],.443,sustain=1.1)
     c.line('viol',93.5,[(64,1),(69,1.5)]+theme,.382,1,1.09)
     c.line('soprano',96,theme,.396,sustain=1.18)
+    c.line('rim',96,theme[:5],.318,1,1.097,.21)
     c.line('horn',96,theme,.415,-1,1.09)
     c.line('viol',112,[(74,3.5),(77,2),(74,1),(70,1.5),(69,1.5),(70,1),(69,1),
                       (64,1.5),(61,3)],.457,sustain=1.112)
@@ -301,8 +319,8 @@ def farewell(c):
     chords=[D,B,F,C, G,E,D,H, B,F,C,G, B,N,D,(38,45,54,62)]
     for i,(low,tenor,inner,high) in enumerate(chords):
         b=5*i
-        c.play('harp',b,low+12,3.71,.387,-.34)
-        if i not in (3,7,15):
+        c.play('harp',b,low+12,3.71,.244 if i<2 else .387,-.34)
+        if i not in (0,3,7,15):
             c.play('harp',b+1.48,inner+12,3,.214,-.45)
             c.play('harp',b+2,high+12,2.7,.154,-.49)
         if i in (0,3,5,6,9,10,11,14,15):
@@ -315,8 +333,10 @@ def farewell(c):
             c.play('viol',b,inner,5.02,.216,.49)
         if i>8:
             c.play('organ',b,tenor,5.28,.211,.136)
-    c.line('flute',.19,[(62,2.5),(69,1),(63,1.5),(67,2.5),(65,2.5),(60,3),
-                         (65,2),(63,3),(60,2)],.25,sustain=1.113,pan=.21)
+    # The diver answers once more, with the wet bronze still sounding.
+    call=[(62,1.53),(69,.92,.78),(63,1.34,.91),(67,2.16,.94),(65,3.32,.68)]
+    c.line('rim',.73,call,.249,1,1.163,-.146)
+    c.line('flute',.73,call+[(60,3),(65,2),(63,3),(60,2)],.226,sustain=1.113,pan=.21)
     c.line('gamba',5,[(50,3),(46,2),(48,3),(45,2),(43,3),(48,2)],.264,sustain=1.124)
     c.line('soprano',20,[(62,2),(58,3),(63,2.5),(67,2.5),(65,3),(62,4),(57,3)],.318,sustain=1.136)
     c.line('viol',33.42,[(57,1.58),(62,3),(69,1),(67,1),(65,3),(62,2),(60,2),(65,3),

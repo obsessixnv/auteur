@@ -8,14 +8,14 @@ from __future__ import annotations
 from math import ceil,cos,pi,sin,sqrt,tau
 from random import Random
 
-from castle.plan import BY_NAME,DECKS,H,W,WALLS,PILLARS
+from castle.plan import BY_NAME,DECKS,H,W,WALLS,PILLARS,FOUNDRY_BANKS
 from castle.stonework import O,Y,Z,add,sub,mul,offset,face_yaw
 from castle.gothic import gate_arch,pier,band,lancet
 
 
 GROUPS=[
     ("foreshore",("wreck","plank","beach","relic_steps","reliquary","salt_steps")),
-    ("trades",("yard","smithy","forge_steps","forge","narthex","ward_steps")),
+    ("trades",("yard","smithy","forge_steps","forge","narthex","ward_steps",*FOUNDRY_BANKS)),
     ("conduit",("arcade","cistern","cloister_steps","cloister","leap","landing")),
     ("ascent",("east_wall","shortcut_steps","watch_steps","lookout","procession","duel","heart_bridge")),
     ("sanctum",("chapel","arena")),
@@ -166,7 +166,9 @@ def construction(g):
         for xyz,yaw,span,h0,h1,depth,top,edge in (
             ((0,4,12),0,8,4.4,4.41,1.13,10.45,5.1),
             ((10,4,37),-pi*.5,6,4.32,3.8,1.16,9.43,4.2),
-            ((0,23,-39),0,8,5.2,5.59,1.58,13,10.1),
+            # Recess the winch panels on the chapel side without moving
+            # the leaf or exposing the gallery at the back of the jamb.
+            ((0,23,-39.247),0,8,5.2,5.59,1.086,13,10.1),
         ):
             with g.frame(xyz,turn=yaw):
                 gate_arch(g,span,h0,h1,width=.82,depth=depth,top=top,span=edge)

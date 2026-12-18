@@ -286,14 +286,25 @@ def controls(g):
                 g.box("iron",(0,1.047,0),(1.141,.088,.939))
                 for s in (-1,1):
                     g.box("bronze",(s*.47,.88,.41),(.069,.631,.126))
-                    g.pole("bronze",(s*.313,1.07,0),(s*.313,1.671,.26),.072,sides=7)
-                g.pole(light,(-.45,1.69,.27),(.45,1.69,.27),.096,sides=9)
+                name="blue_handle" if cool else "gold_handle"
+                # The glove grasps the slim bronze waist between the lit sleeves.
+                # All three pieces share the axle at the foot of the rods.
+                with g.joint(name,MOTION[name][0][0],g.point((0,1.07,0))):
+                    def bar(x):
+                        return x,1.69,.27
+                    for s in (-1,1):
+                        g.pole("grip_cold" if cool else "grip_hot",bar(s*.16),bar(s*.45),.096,sides=10)
+                    g.pole("bronze",bar(-.102),bar(.102),.0175,sides=10,cap=False)
+                    for s in (-1,1):
+                        g.pole("bronze",bar(s*.101),bar(s*.153),.0175,r2=.096,sides=10,cap=False)
+                        for u,v in ((.151,.18),(.248,.265),(.304,.333),(.422,.458)):
+                            g.pole("bronze",bar(s*u),bar(s*v),.103,sides=10)
+                        g.pole("bronze",(s*.313,1.07,0),(s*.313,1.671,.26),.072,sides=7)
                 wheel(g,(0,1.97,-.451),.55,m="bronze",core="iron",spokes=9,order=2,light=light)
                 g.ring(light,(0,1.97,-.391),.401,.037,.081,steps=20,start=-.28*pi,end=pi*1.28)
                 for s in (-1,1):
                     g.beam("iron",(s*.32,.88,-.42),(s*.46,1.891,-.45),.074)
-                g.lamp((0,1.76,.66),CYAN if cool else AMBER,23100,7.11,
-                       emission=(.27,3,5) if cool else (8,2,.34))
+                g.lamp((0,1.97,-.302),CYAN if cool else AMBER,23100,7.11)
     p=(0,23,-64.23)
     with g.section("sea_door",body=MOTION["break"][0][0],origin=p),g.frame(p):
         gate_leaf(g,11.11,8.18,solid=True)

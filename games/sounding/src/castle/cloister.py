@@ -11,6 +11,7 @@ from castle.glass import rose,project
 from castle.instruments import AMBER,CYAN,mark
 from castle.chapels import pennant,anchor
 from castle.weathering import stain
+from castle.ambulatory import walk,reflecting_pool
 
 
 def passage(g,rng):
@@ -158,28 +159,6 @@ def cascades(g,rng):
 
 def cloister(g,rng):
     with g.section("drowned_walk"):
-        # The open court is ringed by a covered ambulatory on each flank.
-        for side in (-1,1):
-            x=46+side*9.5
-            for z in (-23.5,-14.5):
-                with g.frame((x,16.04,z),turn=pi*.5):
-                    band(g,"stone",4.191,4.58,.611,-.416,.416,steps=10)
-                    band(g,"cold",4.07,4.45,.182,-.22,.22,steps=10)
-                    band(g,"bronze",4.489,4.889,.076,-.456,.456,steps=8)
-            for z in (-28,-19,-10):
-                g.box("stone",(x,18.242,z),(.61,4.419,.67))
-                g.beam("stone",(x,16.12,z),(x+side*3.48,18.81,z),.473,.51)
-                g.beam("bronze",(x,16.17,z),(x+side*3.38,17.92,z),.14,.144)
-                g.beam("iron",(x,15.012,z),(x,15.012,z-side*.791),.103)
-                lantern(g,(x,15.381,z-side*.71),scale=1.04,blue=True,light=7320,radius=6.3)
-            g.box("stone",(x,20.893,-19),(.82,.59,26.31))
-            g.box("bronze",(x,21.227,-19),(.729,.115,26.48))
-            g.beam("slate",(x,21.49,-19),(x+side*4.661,19.181,-19),.39,26.5)
-            for j in range(8):
-                z=-31.03+3.51*j
-                g.beam("stone",(x,21.656,z),(x+side*4.631,19.251,z),.29,.29)
-            for z in (-28,-10):
-                crown(g,(x,21.173,z),.74,3.11)
         # The dry gable above the ward bell shines toward the entry.
         g.box("wall",(46,22.731,-32.28),(20.22,6.54,1.45))
         with g.frame((46,25.91,-32.31)):
@@ -234,3 +213,5 @@ def build(g):
     cistern(g,rng)
     cascades(g,rng)
     cloister(g,rng)
+    walk(g,rng)
+    reflecting_pool(g,rng)

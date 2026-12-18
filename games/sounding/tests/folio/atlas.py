@@ -44,7 +44,7 @@ def audit(out):
             else:
                 assert top>=261 and top+h<=304
     counts={k:len(copy[k]) for k in ('zone','hint','quest','alert','end','caption')}
-    for k,n in (counts|{'enemy':3,'boon':2,'bottles':4}).items():
+    for k,n in (counts|{'enemy':5,'boon':2,'bottles':4}).items():
         found=sorted(c.condition[1] for c in cards if c.condition and c.condition[0]==k)
         assert found==list(range(0 if k=='bottles' else 1,n+1)),(k,found)
     fills=sorted(c.fill for c in cards if c.fill)

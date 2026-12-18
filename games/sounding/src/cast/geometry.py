@@ -62,10 +62,23 @@ def uv_patch(uv,mat):
     if type(mat)==tuple:
         mat, u0,v0,u1,v1 = mat
         uv = ARRAY([u0,v0])+uv*ARRAY([u1-u0,v1-v0])
-    if mat=='lens':
+    if mat=='tress':
+        uv=uv*ARRAY([1.,.303])+ARRAY([0.,.019])
+        mat='trim'
+    elif mat=='trim':
+        uv=uv*ARRAY([1.,.628])+ARRAY([0.,.366])
+    elif mat=='rim':
+        uv=uv*ARRAY([1.,.112])+ARRAY([0.,.019])
+        mat='frieze'
+    elif mat=='frieze':
+        uv=uv*ARRAY([1.,.821])+ARRAY([0.,.179])
+    elif mat=='lens':
         uv=uv*ARRAY([.476,1.])+ARRAY([.524,0.])
         mat='glass'
-    elif mat=='glass': uv=uv*ARRAY([.476,1.])
+    elif mat=='glass': uv=uv*ARRAY([.476,.647])
+    elif mat=='ember':
+        uv=uv*ARRAY([.443,.262])+ARRAY([.016,.724])
+        mat='glass'
     if mat=='portrait': return uv*.984+.008
     if mat=='porcelain': return uv*.07+ARRAY([.147,.125])
     if mat in ('shroud_l','shroud_r','fray'):
@@ -215,7 +228,7 @@ class Mesh:
         # Truncated poles keep cap UVs independent of the side seam.
         with self.at(c,scale=r):
             self.loft(mat,[(signed_pow(np.sin(a),p), cos(a)**p)
-                for a in np.linspace(-pi/2+pi/(3.5*m), pi/2-pi/(3.5*m), m)],n,p)
+                for a in np.linspace(-pi/2+pi/(3.5*m), pi/2-pi/(3.5*m), m)],n,p,phase=pi if mat=='glass' else 0)
 
     def shaft(self,mat,a,b,r,n=10,r2=None,lip=0,p=1,hint=X,capmat=None):
         a,b=ARRAY(a),ARRAY(b)

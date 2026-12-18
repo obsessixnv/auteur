@@ -72,6 +72,14 @@ def rasp(r, start, end, seconds, coarse=0, broad=.74):
     return norm(fade(out,seconds*.12,seconds*.45))
 
 
+def bubble(r,hz):
+    """Air pinches off below the surface. The shrinking cavity rises in pitch."""
+    t=clock(.104)
+    pitch=hz*(1+r.uniform(.14,.43)*(1-np.exp(-t/.013)))
+    bead=osc(pitch,t)+.18*osc(1.97*pitch,t)
+    return bead*envelope(t,.0011,.012*(440/hz)**.42)
+
+
 def spray(r, count, seconds, delay=.2, base=380):
     """A cloud of individual droplets with a brief rising cavity resonance."""
     t = clock(seconds)

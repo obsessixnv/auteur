@@ -48,7 +48,7 @@ def scuppers(g,rng):
             g.box("stone",l,(.54,4.76,.49))
             lantern(g,(s*4.31,5.336,54.91),scale=1.44,light=20700,radius=7.6)
             # Tall faded pennants hang from the outer parapet at the water gate.
-            pennant(g,rng,(s*6.372,13.69,58.693),1.79,8.25,m="sail",shred=.37)
+            pennant(g,rng,(s*6.372,13.69,58.693),1.79,8.25,m="sail",shred=.37,gust=(1,3,.164,1.31+s*1.71))
             g.beam("bronze",(s*6.372,13.89,57.56),(s*6.372,13.69,58.793),.107)
             chain(g,(s*6.31,14.31,57.81),(s*5.63,10.07,58.12),.076,sag=.043)
             for x in (4.39,4.91):

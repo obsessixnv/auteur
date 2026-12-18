@@ -4,6 +4,12 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [The Last Sounding, High Water](../../games/sounding/README.md#high-water-playtest) matched 96,542 states and 32 restarts on Linux, using engine revision `d34a857`. One three-worker run timed out during the rematch at tick 6,862. The isolated rematch on a second clean build and the complete two-worker run passed. We have no diagnosis for the timeout.
+
+- A first-time player missed two drinks for [different reasons](../../games/sounding/VISIT.md#separating-the-two-missed-drinks). The new [input report](../decisions/0223-input-responses.md) follows button presses through queueing, interruption and inventory changes. [Journey stills](../decisions/0220-journey-stills.md) can render up to 64 requested pictures from the same recording and check the state hashes along the way.
+
+- [Reusing immutable imports](../decisions/0221-profile-import.md) cut the median time for the headless profile from 39.308 to 4.354 seconds on the local campaign. Rules and mutable world state start fresh on each pass. [Scripted field of view](../decisions/0222-field-of-view.md) lets a game adjust framing without moving the lens through walls.
+
 - [Selective save checks](../decisions/0131-local-release.md#select-which-recordings-must-restart) let a release check short recordings alongside routes with restarts. A Linux fixture matched all 22 states over three campaigns. The two longer recordings resumed at pictures 2 and 4. The short recording reached its first checkpoint on its last picture and still failed when a test removed that save event from the package results. Explicitly requesting a restart on the short recording also failed.
 
 ## Handover · 17 December

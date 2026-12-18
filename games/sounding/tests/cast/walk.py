@@ -22,9 +22,10 @@ for i in range(0,len(rows),120):
     low=low_point(8,'diver_boot_l')
     other=low_point(5,'diver_boot_r')
     plant=np.abs(low)<.006
-    # Ignore heel roll and launch when checking the flat sole.
+    # Flat contact requires a fixed angle and height above the slope.
+    # A slow sideways shuffle levels the boot just before touchdown.
     incremental=np.abs(np.diff(bones[:,8,3:7],axis=0)).max(axis=-1)
-    flat=plant[1:]&plant[:-1]&(incremental<.00001)
+    flat=plant[1:]&plant[:-1]&(incremental<.00001)&(np.abs(np.diff(low))<.00001)
     slide=np.linalg.norm(np.diff(bones[:,8,:3],axis=0),axis=-1)[flat].sum()
     reach=low_point(11,'diver_tool').min()
     swing=np.corrcoef((bones[:,8,2]-bones[:,0,2]),(bones[:,11,2]-bones[:,0,2]))[0,1]

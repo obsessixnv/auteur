@@ -141,7 +141,7 @@ def guide():
     rows = (
         (("Move", "W A S D", "L"),("Look", "Mouse", "R"),("Sprint", "Shift", "L3"),
          ("Interact", "E", "A"),("Evade", "Space", "B"),("Lock on", "Q / MMB", "R3")),
-        (("Strike", "LMB", "RB"),("Heavy cut", "RMB", "RT"),("Chain", "F", "LT"),
+        (("Tap to cut", "LMB", "RB"),("Heavy cut", "RMB", "RT"),("Chain", "F", "LT"),
          ("Cordial", "R", "X"),("Skip", "Enter", "A"),("Guide", "Tab", "Start")),
     )
     for i,col in enumerate(rows):

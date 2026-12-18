@@ -224,3 +224,6 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0218](0218-journey-audio.md) | Let a player hear a full campaign and verify each clip against a continuous replay. |
 | [0219](0219-large-imports.md) | Scale up the mesh reader for large worlds while checking the original bytes at every reference. |
 | [0220](0220-journey-stills.md) | Extract lossless campaign pictures in one replay and compare every state with the original visit. |
+| [0221](0221-profile-import.md) | Separate load and run timings and read large mesh inventories with bounded parallelism. |
+| [0222](0222-field-of-view.md) | Let a rule change a camera's field of view with its position and aim. |
+| [0223](0223-input-responses.md) | Follow button presses through a verified replay using selected state values. |

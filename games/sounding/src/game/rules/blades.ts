@@ -115,7 +115,8 @@ function damageFoe(g:Tide,f:Fighter,mark:Vec3) {
     noteOnce(g,9,33,89)
   } else if(!broken && !torn && !boss(f)) {
     const weak=ready(f)||fraction(f)<.24
-    if((heavy && (f.info.role!==2||weak)) || (f.info.role===1 && weak)) {
+    const armoured=f.info.role===2 || f.info.kind==='smith'
+    if((heavy && (!armoured||weak)) || (f.info.kind==='thrall' && weak)) {
       gesture(f,Act.hurt)
       f.cd=23
     }
@@ -166,6 +167,7 @@ function takeBlow(g:Tide,f:Fighter,at:Vec3,amount:number,water:boolean=false) {
     cue(g,'die',chest(p))
     notify(g,10,224)
   } else {
+    if(p.act===Act.heal && p.t<DRINK_AT) notify(g,22,93)
     gesture(p,Act.hurt)
     if(p.hp<=85 && s.bottles>0) { s.teach=5; s.teach_time=142 }
   }
@@ -188,7 +190,7 @@ function steel(g:Tide,f:Fighter) {
   const {p,s}=g
   if(!f.hp || !f.frame || !arming(f) || f.posed!==f.act || s.mode!==Mode.explore) return
   if(f.act===Act.call) {
-    if(f.t===114) throwWave(g,f)
+    if(f.t===CALL_IMPACT) throwWave(g,f)
     return
   }
   const spec=ACTIONS[f.act]
@@ -221,24 +223,36 @@ function steel(g:Tide,f:Fighter) {
 
 function throwWave(g:Tide,f:Fighter) {
   const {s}=g
-  s.wave=1; s.wx=f.x; s.wz=f.z; s.wave_hit=0
-  s.waves++
+  s.wave=1; s.wx=f.x; s.wy=f.y+.18; s.wz=f.z; s.wave_hit=0
+  s.wave_source=f.i
+  if(boss(f)) s.waves++
+  else s.chants++
   s.shake=.155
   cue(g,'wave',f)
   emit(g,'spray',f,point(0,2,0))
   s.teach=21; s.teach_time=72
 }
 
+function waveLimit(g:Tide) {
+  return g.s.wave_source===g.ora.i?146:78
+}
+
+function waveReaches(g:Tide,origin:Vec3,end:Vec3) {
+  return Math.abs(origin.y-end.y)<.8 && blocked(g,origin,end,.035)>=1
+}
+
 function wavePhysics(g:Tide) {
   const {s,p}=g
   if(s.wave<=0) return
+  if(!live(g,s.wave_source)) { s.wave=0; return }
+  const caster=g.actors[s.wave_source]
   s.wave++
-  const radius=s.wave*.196
-  const origin=point(s.wx,23.18,s.wz)
-  if(!s.wave_hit && Math.abs(dist2(origin,p)-radius)<.45 && p.y<24 &&
-     blocked(g,origin,above(p,.36),.035)>=1) {
+  if(s.wave> waveLimit(g)) { s.wave=0; return }
+  const radius=s.wave*WAVE_SPEED
+  const origin=point(s.wx,s.wy,s.wz)
+  if(!s.wave_hit && Math.abs(dist2(origin,p)-radius)<.45 &&
+     waveReaches(g,origin,above(p,.18))) {
     s.wave_hit=1
-    takeBlow(g,g.ora,above(p,.42),s.phase===2?43:32,true)
+    takeBlow(g,caster,above(p,.42),boss(caster)?s.phase===2?43:32:28,true)
   }
-  if(s.wave>146) s.wave=0
 }

@@ -51,6 +51,8 @@ interface Tide {
 }
 
 const TAU_TIDE = 6.283185307179586
+const CALL_IMPACT = 114
+const WAVE_SPEED = .196
 const Mode = {film:0, explore:1, falling:2, guide:3, choose:4, retry:5, end:6}
 const Story = {none:0, wake:1, vow:2, names:3, lookout:4, ora:5, storm:6, kneel:7, seal:8, open:9, ward:10, passage:11}
 const U = {rest:1, high:2, relic:3, forge:4, cloister:5, shortcut:6, lookout:7,
@@ -75,6 +77,7 @@ function offset(a:Vec3,yaw:number,forward:number,right:number=0,up:number=0):Vec
   return point(a.x+x*forward+z*right,a.y+up,a.z-z*forward+x*right)
 }
 function chest(f:Fighter) { return above(f,f.info.height*.64) }
+function lateralMotion(f:Fighter) { return f.vx*Math.cos(f.yaw)+f.vz*Math.sin(f.yaw) }
 function near(a:Vec3,b:Vec3,r:number) { return Math.abs(a.y-b.y)<1.9 && dist2(a,b)<r }
 function quantize(x:number) { return Math.round(x*1e7)/1e7 }
 function has(flags:number,index:number) { return (flags & (1<<index))!==0 }

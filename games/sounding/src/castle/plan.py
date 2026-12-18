@@ -7,6 +7,7 @@ elevation as the end of the stairs, including the two layers above the yard.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import sqrt
 import json
 from pathlib import Path
 
@@ -45,7 +46,7 @@ DECKS = [
     Deck("yard", -13,26,10,52,4),
     Deck("smithy", -23,34,-13,42,4),
     Deck("forge_steps", -37,34,-23,42,9,4,"x"),
-    Deck("forge", -61,24,-37,52,9),
+    Deck("forge", -45,24,-37,52,9),
     Deck("narthex", -5,12,5,26,4),
     Deck("arcade", 5,15,32,23,4),
     Deck("cistern", 32,10,58,29,4),
@@ -63,13 +64,18 @@ DECKS = [
     Deck("heart_bridge", -5,-19,1,10,23,21),
     Deck("chapel", -10,-39,10,-19,23),
     Deck("arena", -13,-65,13,-39,23),
+    # Append the new western terraces so the earlier deck numbers are stable.
+    Deck("forge_hammer", -61,24,-50,52,11.1),
+    Deck("forge_north", -50,24,-45,30,11.1,9,"x"),
+    Deck("forge_centre", -50,35,-45,41,11.1,9,"x"),
+    Deck("forge_south", -50,46,-45,52,11.1,9,"x"),
 ]
 BY_NAME = {d.name:d for d in DECKS}
 PLACES = {
     "wreck":[0,2,104],
     "rest":[-8,4,46],
     "relic":[-30,1,69],
-    "forge":[-56,9,38],
+    "forge":[-56,11.1,38],
     "cloister":[46,10,-26],
     "ring_w":[3.2,14.2,-8],
     "ring_e":[11.8,14.2,-8],
@@ -83,6 +89,20 @@ PLACES = {
     "break":[4,23,-62],
 }
 
+FOUNDRY_BANKS=("forge_hammer","forge_north","forge_centre","forge_south")
+POOL=(46,10,-15.2,3.45)
+BAYS=[
+    (51.08,-7.81),(53.95,-14.53),(53.95,-22.93),(51.92,-27.17),
+    (40.08,-27.17),(38.05,-22.93),(38.05,-14.53),(40.92,-7.81),
+]
+FEATURES={
+    "pool":POOL,
+    "pourers":[(-47.5,9,z) for z in (32.5,43.5)],
+    "furnaces":[(-60.99,11.1,z) for z in (33,43)],
+    "cloisterBays":[(x,10,z) for x,z in BAYS],
+}
+
+
 GATES = {
     "ward": {"wall":[-4,11.8,4,12.2,4,9], "parts":[[10030,0,6,0]]},
     "shortcut": {"wall":[9.8,34,10.2,40,4,9], "parts":[[10031,0,6,0]]},
@@ -92,6 +112,9 @@ MOTION = {
     "flood":[[10041,0,0.5,0],[10051,0,4.58,0],[10052,0,4.58,0],[10053,0,.5,0]],
     "break":[[10042,0,8,0],[10054,0,.81,0]],
     "quench":[],
+    "surge":[[10055,31.2,15.2,-23.4],[10058,31.2,11.58,-23.4],[10059,31.2,18.16,-23.4]],
+    "blue_handle":[[10056,0,0,0]],
+    "gold_handle":[[10057,0,0,0]],
     "relic":[[10043,0,-12,0]],
     "forge":[[10044,0,1.15,0]],
     "cloister":[[10045,0,1.15,0]]
@@ -169,11 +192,15 @@ def edges(d):
 
 
 def boundaries():
-    for d in DECKS:
+    # Keep one exterior wall around the whole foundry. The two trench
+    # enclosures inside the hall have their own inclined rails and blockers.
+    shell=[(Deck("forge",-61,24,-37,52,9) if d.name=="forge" else d)
+           for d in DECKS if d.name not in FOUNDRY_BANKS]
+    for d in shell:
         for side,at,start,end in edges(d):
             opposite={"n":"s","s":"n","e":"w","w":"e"}[side]
             spans=[(start,end)]
-            for neighbor in DECKS:
+            for neighbor in shell:
                 if d == neighbor:
                     continue
                 for s,c,a,b in edges(neighbor):
@@ -208,9 +235,9 @@ OVERHEAD = [
 ]
 # Pillars give the blade, chain and eye a common blocking surface.
 PILLARS = [
-    *((x,9,z,.86,13) for x in (-57.5,-40.5) for z in (28,48)),
+    *((x,y,z,.86,22-y) for x,y in ((-57.5,11.1),(-40.5,9)) for z in (28,48)),
     *((x,4,z,.7,4.7) for x in (37,54) for z in (13,26)),
-    *((x,10,z,.61,9.5) for x in (36.5,55.5) for z in (-10,-19,-28)),
+    *((x,10,z,.51,10.8) for x,z in BAYS),
     *((x,23,z,.86,11) for x in (-8,8) for z in (-22,-36)),
     *((x,23,z,1.48,19) for x in (-11,11) for z in (-63,-41)),
     *((x,10,z,.62,5.75) for x in (3.2,11.8) for z in (-11.55,-4.45)),
@@ -262,11 +289,39 @@ FURNITURE = {
 }
 
 
+def district_walls():
+    # Follow the stair height to avoid an invisible high barrier at the lip.
+    for cx,y,cz in FEATURES["pourers"]:
+        for i in range(5):
+            x=-50+i
+            yield [x,cz-2.5,x+1,cz+2.5,8.35,12.12-i*.42]
+        yield [cx-1.42,cz-1.33,cx+1.42,cz+1.33,9,20.86]
+    # The low pool lip and tall fountain block different sightlines.
+    x,y,z,r=POOL
+    for i in range(12):
+        h=r*(i+1)/12
+        w=sqrt(max(0,r*r-(h-r/24)**2))
+        yield [x-w,z-h,x+w,z+h,9.96,10.72]
+    yield [x-1.09,z-1.09,x+1.09,z+1.09,10.52,12.51]
+    # Solid corner chapels retreat from the outer ambulatory.
+    rad=5.8
+    for sx in (-1,1):
+        for sz in (-1,1):
+            for i in range(7):
+                t=(i+1)*rad/7
+                d=rad-sqrt(rad*rad-(t-rad/14)**2)
+                x=46+sx*13
+                z=-19+sz*13
+                a,b=x-sx*d,z-sz*(rad-t+rad/7)
+                yield [min(a,x),min(b,z),max(a,x),max(b,z),9.9,19.5]
+
+
 def blockers():
     for wall in WALLS:
         yield wall.bounds()
     yield from OVERHEAD
     yield from HARD
+    yield from district_walls()
     for x,y,z,r,h in PILLARS:
         yield [x-r,z-r,x+r,z+r,y,y+h]
     for name,(w,d,h) in FURNITURE.items():
@@ -281,6 +336,7 @@ def route():
         "gates":GATES,
         "motion":MOTION,
         "places":PLACES,
+        "features":FEATURES,
         "names":[d.name for d in DECKS],
     }
 

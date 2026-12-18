@@ -11,6 +11,8 @@ from castle.glass import rose,project
 from castle.instruments import AMBER,CYAN,fire,mark
 from castle.chapels import pennant,anchor
 from castle.weathering import stain
+from castle.pourhouse import platforms
+from castle.plan import FEATURES
 
 
 def flywheel(g,c,r,*,m="iron",spokes=8,teeth=24):
@@ -150,7 +152,7 @@ def roof(g,rng):
         # Waiting loads and chains fall from the trusses, above weapon height.
         for x in (-55.14,-49.91,-44.67):
             for z in (30.4,45.71):
-                h=rng.uniform(14.98,17.33)
+                h=rng.uniform(15.91,17.33)
                 chain(g,(x,20.65,z),(x,h,z),.174,sag=.09,style=1)
                 g.ring("iron",(x,h-.287,z),.29,.089,.129,steps=12)
                 if z>40:
@@ -161,18 +163,18 @@ def roof(g,rng):
 
 def iron_hall(g,rng):
     with g.section("furnaces"):
-        for z in (33,43):
-            furnace(g,(-60.99,9,z),rng)
-            stain(g,"ember",(-60.98,13.39,z),(6.13,8.4),wall=True,turn=pi*.5,depth=.81,opacity=.82,gain=.39)
-            stain(g,"iron",(-58.42,8.986,z),(5.8,4.13),turn=-.51,gain=.51,opacity=.66)
-        with g.frame((-60.67,9,38),turn=pi*.5):
+        for x,y,z in FEATURES["furnaces"]:
+            furnace(g,(x,y,z),rng)
+            stain(g,"ember",(-60.98,15.49,z),(6.13,8.4),wall=True,turn=pi*.5,depth=.81,opacity=.82,gain=.39)
+            stain(g,"iron",(-58.42,11.086,z),(5.8,4.13),turn=-.51,gain=.51,opacity=.66)
+        with g.frame((-60.67,11.1,38),turn=pi*.5):
             lancet(g,(0,2.76,.04),2.21,7.94,frame=.48,depth=.36,order=2)
             rose(g,(0,8.06,.49),1.96,"amber",order=1)
             anchor(g,(0,3.01,.36),2.74,m="bronze")
             for x in (-8.73,8.73):
                 flywheel(g,(x,6.71,.41),1.69,spokes=8,teeth=24)
                 g.pole("iron",(x,6.71,-.24),(x,6.71,.913),.48,sides=10)
-        project(g,(-60.04,17.07,38),(1,-.583,-.024),(6.71,7.6),20.31,2.35,.028,"amber")
+        project(g,(-60.04,19.17,38),(1,-.583,-.024),(6.71,7.6),20.31,2.35,.028,"amber")
         project(g,(-47.49,23.12,27.28),(-.17,-1,.69),(5.84,5.92),19.33,2.21,.022,"opal")
         # Work bays under the hot iron galleries.
         for s in (-1,1):
@@ -188,8 +190,9 @@ def iron_hall(g,rng):
                     for dx in (-1.64,1.64):
                         g.box("iron",(x+dx,5.321,.14),(.163,10.47,.31))
                 for x in (-6.62,-2.16,2.16,6.62):
-                    lantern(g,(x,3.2,.39),scale=1.21,light=14980 if x>0 else 0,radius=6.6,bracket=0.51)
-                    chain(g,(x,3.88,.39),(x,6.61,.41),.067,sag=.23)
+                    lift=max(0,min(2.1,(4+s*x)*.42))
+                    lantern(g,(x,3.2+lift,.39),scale=1.21,light=14980 if x>0 else 0,radius=6.6,bracket=0.51)
+                    chain(g,(x,3.88+lift,.39),(x,6.61,.41),.067,sag=.23)
                 for h in (6.24,6.78,9.43,10.08):
                     g.box("iron",(0,h,.28),(23.981,.19,.5))
                 for x in (-8.86,-4.42,0,4.42,8.86):
@@ -199,25 +202,7 @@ def iron_hall(g,rng):
                         g.box("iron",(x+dx,7.087,2.24),(.081,1.182,.09))
                     g.box("iron",(x,7.68,2.24),(4.411,.103,.119))
                     pennant(g,rng,(x,11.56,.714),1.66,4.43,m="sail",shred=.48)
-    with g.section("anvil_floor"):
-        for sign in (-1,1):
-            channel(g,(-49,9,38+sign*7.681),19.13,.51,turn=pi*.5,slots=71,wet=False)
-            channel(g,(-49,9,38+sign*10.86),18.84,.33,turn=pi*.5,slots=44)
-            g.box("iron",(-48,9.018,38+sign*4.53),(16.43,.047,.067),omit="b")
-            g.box("bronze",(-48.1,9.021,38+sign*4.64),(16.62,.056,.031),omit="b")
-            for j in range(6):
-                x=-56+3*j
-                for z in (38+sign*7.06,38+sign*8.15):
-                    g.box("iron",(x,9.022,z),(.213,.055,.48),omit="b")
-        compass(g,(-56,9.01,38),2.66,points=16,order=1)
-        for i in range(135):
-            x=rng.uniform(-59.87,-38.16)
-            z=rng.choice((-1,1))*rng.uniform(11,13.8)+38
-            grit(g,rng,"basalt",(x,9.014,z),rng.uniform(.056,.196))
-        for z in (25.12,50.89):
-            for j in range(6):
-                x=rng.uniform(-56.36,-41.37)
-                g.beam("iron",(x,9.057,z),(x+rng.uniform(-.9,1.32),9.077,z+rng.uniform(-.47,.62)),.079,.088)
+    platforms(g,rng)
 
 
 def build(g):

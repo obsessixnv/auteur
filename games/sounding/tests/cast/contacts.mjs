@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {stripTypeScriptTypes} from 'node:module'
 
-const ts=readFileSync('src/cast/cast.ts','utf8')
+const ts=readFileSync(process.argv[2]||'src/cast/cast.ts','utf8')
 const api=Function(stripTypeScriptTypes(ts)+'\nreturn {castPose,castTurn,castScale,castSteel}')()
 const {castPose,castTurn,castScale,castSteel}=api
 const scores={
@@ -11,6 +11,8 @@ const scores={
   thrall:{cut:68,lunge:78},
   warden:{strike:103,bash:73,torn:133},
   pike:{sweep:100,thrust:92},
+  smith:{strike:103,bash:73,cut:68,lunge:78},
+  cantor:{sweep:100,thrust:92,call:150},
   ora:{sweep:109,strike:121,thrust:94,rise:150,rage:150,call:150,kneel:105}
 }
 const bounds={
@@ -18,6 +20,8 @@ const bounds={
   thrall:{cut:[1.81,1.9],lunge:[1.98,2.04]},
   warden:{strike:[2.12,2.25],bash:[1.52,1.65]},
   pike:{sweep:[2.61,2.76],thrust:[2.99,3.16]},
+  smith:{strike:[1.76,1.95],bash:[1.48,1.67],cut:[1.72,1.9],lunge:[1.85,2.1]},
+  cantor:{sweep:[2.31,2.46],thrust:[2.66,2.84]},
   ora:{sweep:[3.52,3.67],strike:[3.55,3.73],thrust:[3.78,3.93]}
 }
 const point=(x,y,z)=>({x,y,z})
@@ -73,10 +77,10 @@ function setup(kind){
     }
     const fast=t<.47?t*.6/.47:.6+(t-.47)*.4/.53
     const u=action==='light3'?fast:t
-    if(kind==='pike'&&action!=='dead'||(action==='heavy'||action==='light3')&&u>=.38&&u<=.74){
+    if((kind==='pike'||kind==='smith')&&action!=='dead'||(action==='heavy'||action==='light3')&&u>=.38&&u<=.74){
       const axis=add(origin,sub(frame.tip,frame.grip),1/(scale*castSteel[kind]))
       const along=dot(sub(frame.offhand,frame.grip),axis)
-      const place=kind==='pike'?along:-.127*scale
+      const place=kind==='pike'?along:(kind==='smith'?-.194:-.127)*scale
       const d=distance(frame.offhand,add(frame.grip,axis,place))
       max.shaft=Math.max(max.shaft,d)
       assert.ok(d<.003,label+' loose two-handed grip '+d)
@@ -92,7 +96,7 @@ for(const [kind,actions] of Object.entries(scores)){
     pose('idle',0)
     const attack=bounds[kind][action]
     const strong=action==='strike'||action==='heavy'
-    const left=strong?.52:.35,right=strong?.7:.6
+    const left=strong?.51:.34,right=strong?.72:kind==='diver'?.62:.61
     let peak=-Infinity,when=0
     for(let i=0;i<=duration;i++) {
       const t=i/duration

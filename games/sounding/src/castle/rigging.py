@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from math import cos,sin,pi,tau
 from random import Random
+from pathlib import Path
+import json
 
 from castle.stonework import O,Y,X,Z,add,sub,mul,offset,lerp,length,unit,cross
 
@@ -27,7 +29,7 @@ def spar(g,a,b,r,*,m="oak",r2=None,bindings=(),sides=9):
 
 
 def canvas(g,rng,m,top_l,top_r,bot_l,bot_r,*,across=12,down=9,
-           blow=.51,scallop=.35,shred=.31,holes=.05,uv=(1.,1.)):
+           blow=.51,scallop=.35,shred=.31,holes=.05,uv=(1.,1.),gust=None):
     """Torn double-faced sail. Woven grain follows the hanging length."""
     ref_n=unit(cross(sub(bot_l,top_l),sub(top_r,top_l)))
     ends=[]
@@ -35,11 +37,19 @@ def canvas(g,rng,m,top_l,top_r,bot_l,bot_r,*,across=12,down=9,
         a=rng.random()
         ends.append(1-shred*(a**2.5+.18*sin(i*1.41)))
     pts=[]
+    if gust:
+        strips,folds,theta,phase=gust
+        cuts=[round(i*across/strips) for i in range(strips+1)]
+        rows=[max(1,round(down*(.16+.42*j/(folds-1)))) for j in range(folds)]
+        tail=.792*rows[-1]/down
     for j in range(down+1):
         row=[]
         for i in range(across+1):
             u,v=i/across,j/down
-            v+=v**1.45*(ends[i]-1)
+            if gust:
+                v=.792*v if j<=rows[-1] else tail+(max(ends[i],tail+.084)-tail)*(j-rows[-1])/(down-rows[-1])
+            else:
+                v+=v**1.45*(ends[i]-1)
             p=lerp(lerp(top_l,top_r,u),lerp(bot_l,bot_r,u),v)
             p=offset(p,Y,-scallop*sin(pi*u)*(.32+.68*v))
             fold=.15*sin(tau*(u*5+v*.083))+.074*sin(tau*(u*3.14-v*.13))+.08*sin(tau*(u*8-.09*v))
@@ -47,16 +57,62 @@ def canvas(g,rng,m,top_l,top_r,bot_l,bot_r,*,across=12,down=9,
             p=offset(p,ref_n,blow*curl)
             row.append((p,(u*uv[0],v*uv[1])))
         pts.append(row)
-    for j in range(down):
-        for i in range(across):
-            if i>0 and i<across-1 and j>1 and rng.random()<holes*(j/down)**1.37:
-                continue
-            cell=(pts[j+1][i],pts[j+1][i+1],pts[j][i+1],pts[j][i])
-            for side in (-1,1):
-                q=[offset(p,ref_n,.006*side) for p,t in cell]
-                st=[(u*3.1,v*4.5) for p,(u,v) in cell]
-                g.tri(m,q[0],q[1],q[2],uv=st[:3],flip=side<0)
-                g.tri(m,q[0],q[2],q[3],uv=(st[0],st[2],st[3]),flip=side<0)
+    # Draw holes in row order before separating the moving pieces. Later
+    # decoration uses the same seeded random stream regardless of the rig.
+    torn={(i,j) for j in range(down) for i in range(across)
+          if i>0 and i<across-1 and j>1 and rng.random()<holes*(j/down)**1.37}
+
+    def cloth(x0,x1,y0,y1):
+        for j in range(y0,y1):
+            for i in range(x0,x1):
+                notch=(i,j) in torn
+                cell=(pts[j+1][i],pts[j+1][i+1],pts[j][i+1],pts[j][i])
+                for side in (-1,1):
+                    q=[offset(p,ref_n,.006*side) for p,t in cell]
+                    st=[(u*3.1,v*4.5) for p,(u,v) in cell]
+                    if notch:
+                        # Tears start at different corners and follow the weave.
+                        # Avoid straight-sided rectangular missing patches.
+                        k=(i+j*3)%4
+                        q=q[k:]+q[:k]
+                        st=st[k:]+st[:k]
+                    g.tri(m,q[0],q[1],q[2],uv=st[:3],flip=side<0)
+                    if not notch:
+                        g.tri(m,q[0],q[2],q[3],uv=(st[0],st[2],st[3]),flip=side<0)
+    if not gust:
+        cloth(0,across,0,down)
+        return
+    # Only the seam is straight. Each span between two seams keeps the
+    # measured belly, folds and varying torn lengths of the original canvas.
+    for j in range(down+1):
+        separation=min(abs(j-h) for h in rows)
+        tension=min(1.,.294*separation)
+        if j>rows[-1]:
+            tension=min(1.,.46*separation)
+        for a,b in zip(cuts,cuts[1:]):
+            p,q=pts[j][a][0],pts[j][b][0]
+            for i in range(a+1,b):
+                flat=lerp(p,q,(i-a)/(b-a))
+                pts[j][i]=(lerp(flat,pts[j][i][0],tension),pts[j][i][1])
+    cloth(0,across,0,rows[0])
+    for strip,(a,b) in enumerate(zip(cuts,cuts[1:])):
+        for k,(j,t) in enumerate(zip(rows,rows[1:]+[down])):
+            p,q=g.point(pts[j][a][0]),g.point(pts[j][b][0])
+            axis=unit(sub(q,p))
+            pivot=lerp(p,q)
+            number=10100+len(g.folds)
+            amplitude=theta*((k+1)/folds)**1.47
+            row=(number,k,*pivot,*axis,amplitude,phase+strip*.684,k*1.283)
+            g.folds.append(row)
+            with g.joint("sail_fold",number,pivot):
+                cloth(a,b,j,t)
+
+
+def wind_rule(dest,folds):
+    source=Path(__file__).with_name("wind.ts").read_text()
+    table=",\n".join("  "+json.dumps(row,separators=(",",":")) for row in folds)
+    header="// Generated cloth pivots in world metres.\nconst SALT_FOLDS:number[][] = [\n"+table+"\n]\n"
+    Path(dest,"saltwind.ts").write_text(header+source)
 
 
 def lantern(g,p,*,scale=1,blue=False,light=0,radius=5.9,shadow=None,bracket=0):
@@ -74,8 +130,8 @@ def lantern(g,p,*,scale=1,blue=False,light=0,radius=5.9,shadow=None,bracket=0):
             g.lathe("iron",(0,y*k,0),[(-.052*k,.174*k),(-.029*k,.202*k),(.014*k,.202*k),(.048*k,.172*k)],
                     sides=6,spin=pi/6,smooth=False)
         g.lathe("bronze",O,[(.27*k,.226*k),(.32*k,.226*k),(.417*k,.092*k),(.46*k,.099*k)],sides=6,spin=pi/6,smooth=False)
-        g.ring("iron",(0,.535*k,0),.084*k,.034*k,.034*k,steps=9)
-        g.lathe("blue" if blue else "wick",O,[(-.214*k,.142*k),(.214*k,.142*k)],sides=6,spin=pi/6,smooth=False)
+        g.ring("iron",(0,.535*k,0),.084*k,.034*k,.034*k,steps=7)
+        g.lathe("blue" if blue else "wick",O,[(-.214*k,.142*k),(.214*k,.142*k)],sides=6,spin=pi/6,smooth=False,cap=False)
         for i in range(6):
             a=(i+.5)*tau/6
             g.box("bronze",(.17*k*cos(a),0,.17*k*sin(a)),(.037*k,.51*k,.037*k),omit="bt")

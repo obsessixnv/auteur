@@ -126,7 +126,7 @@ function motor(g:Tide,f:Fighter,yaw:number,speed:number,acceleration:number) {
   if(Math.abs(dz)<.00001) f.vz=0
   const dist=Math.sqrt(dx*dx+dz*dz)
   const stride=1.16*[1,.96,1.12,1.095,1.465][f.info.role]
-  const step=dist/castStrideScale(f.info.kind,Math.sqrt(f.vx*f.vx+f.vz*f.vz))
+  const step=dist/castStrideScale(f.info.kind,Math.sqrt(f.vx*f.vx+f.vz*f.vz),lateralMotion(f))
   f.step=Number(Math.floor((f.gait+step)/stride)!==Math.floor(f.gait/stride))
   f.gait+=step
 }
@@ -159,7 +159,10 @@ function lift(g:Tide,name:string,t:number) {
   for(const part of PARTS[name]) {
     const body=g.w.body(part[0])!
     const x=part[4]+part[1]*t,y=part[5]+part[2]*t,z=part[6]+part[3]*t
-    if(Math.abs(body.position.x-x)+Math.abs(body.position.y-y)+Math.abs(body.position.z-z)>.00001)
+    // A skip steps straight to the end stop. The last visible frame must
+    // put every mechanism at the very same coordinates after a full cut.
+    if(g.s.mode===Mode.end ||
+       Math.abs(body.position.x-x)+Math.abs(body.position.y-y)+Math.abs(body.position.z-z)>.00001)
       body.place(x,y,z)
   }
 }
@@ -176,4 +179,19 @@ function machinery(g:Tide) {
   lift(g,'flood',glide(s.flood))
   lift(g,'break',glide(s.sluice))
   if(PARTS.quench) lift(g,'quench',Number(s.choice===1)*(1-s.flood))
+  if(s.choice) {
+    const handle=PARTS[s.choice===1?'blue_handle':'gold_handle'][0][0]
+    const angle=.5*castSluiceAngle(sluiceTime(s))
+    g.w.body(handle)!.turn(Math.sin(angle),0,0,Math.cos(angle))
+    // The sea reaches each row of windows at a different height. The
+    // steeple is the last light to go. A skip commits the final waterline.
+    const u=s.choice===1?0:s.mode===Mode.end?1:unit((s.age-1-SHORE-20)/138)
+    lift(g,'surge',u)
+    const rows=[.263,.345,.446,.534,.646,.819]
+    for(let i=0;i<rows.length;i++) {
+      const name='hearth_'+i
+      const glow=1-spanTime(u,rows[i],rows[i]+.024)
+      if(g.w.value(name)!==glow) g.w.set(name,glow)
+    }
+  }
 }

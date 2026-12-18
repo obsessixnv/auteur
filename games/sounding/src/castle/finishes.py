@@ -36,6 +36,8 @@ MATERIALS={
     "black":texture("cut",tint=(.23,.26,.29),rough=.91),
     "wick":Surface(tint=(.82,.52,.33),detail=("emission 6.7 2.45 .55",)),
     "flame":Surface(tint=(1,.89,.73),detail=("emission 13.4 4.3 .71",)),
+    "grip_cold":Surface(tint=(.53,.81,.94),detail=("emission .402 2.34 3.42",)),
+    "grip_hot":Surface(tint=(.95,.36,.15),detail=("emission 3.192 .648 .138",)),
     "blue":Surface(tint=(.53,.81,.94),detail=("emission .67 3.9 5.7",)),
     "ember":Surface(tint=(.95,.36,.15),detail=("emission 5.32 1.08 .23",)),
     "wine":Surface(tint=(.34,.054,.045),rough=.91),

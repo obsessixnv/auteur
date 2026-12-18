@@ -43,6 +43,8 @@ TYPES = [
     ('warden', 196, 128, .49, 2.04, 1.68),
     ('pike',   134,  84, .40, 2.02, 2.04),
     ('ora',   1200, 174, .64, 2.70, 2.47),
+    ('smith',  318, 156, .43, 1.75, 1.98),
+    ('cantor', 248, 107, .399, 2.18, 1.79),
 ]
 
 # Type, X, Y, Z, heading (degrees clockwise from north), band, sight, vitality.
@@ -53,16 +55,16 @@ SPAWNS = [
     (3, -25,  1,  69,  90,  2, 10, .94),   # optional chapel
     (2, 1.5,  4,  39, 186,  1, 10, .80),   # yard
     (1, -18,  4,  38,  90,  2,  9, 1.00),  # smithy
-    (3, -43,  9,  38, 100,  3, 10, 1.00),  # foundry
-    (1, -49,  9,  29, 136,  3, 10, .93),
-    (2, -52,  9,  41,  70,  3,  9, 1.07),
+    (2, -43, 9, 36.4, 102,  3, 9, .92),    # foundry shield pair
+    (2, -43, 9, 39.6,  78,  3, 9, .92),
+    (5, -52,11.1, 38,  90,  3, 8, 1.00),   # bellfounder
     (3, 2.2,  4,  19, 186,  4, 10, .90),   # gatehouse
     (1,  23,  4,  21, 264,  4, 11, 1.00),   # covered passage
     (1,  43,  4,  16, 252,  4, 11, .96),   # cistern
     (3,  49,  4,  22, 283,  4, 11, 1.00),
-    (2,  45, 10, -11, 180,  5, 10, 1.00),   # cloister
-    (3,  40, 10, -20, 141,  5, 11, 1.00),
-    (1,  51, 10, -23, 215,  5, 11, 1.13),
+    (1, 41, 10, -11.2, 139, 5, 11, 1.12),  # cloister flanks
+    (1, 51, 10, -11.2, 221, 5, 11, 1.12),
+    (6, 46, 10, -22.3, 180, 5, 14, 1.00),  # cantor
     (1,  24, 10,  -8, 262,  6, 11, 1.18),   # landing
     (3,  29, 10,   3, 325,  6, 10, 1.09),
     (2,  31, 10,  33, 347,  7, 11, 1.17),   # winch
@@ -94,8 +96,9 @@ STATE = {
     'entrance':0, 'sluice':0, 'flood':0,
     'hook':0, 'hook_x':0, 'hook_y':0, 'hook_z':0, 'attach':0,
     'ox':0, 'oy':0, 'oz':0, 'links':0,
-    'wave':0, 'wx':0, 'wz':0, 'wave_hit':0, 'ring':0,
-    'yaw':0, 'pitch':.13, 'cam':3.7, 'camera_y':3.25,
+    'wave':0, 'wx':0, 'wy':0, 'wz':0, 'wave_hit':0, 'wave_source':0, 'ring':0,
+    'chants':0, 'silenced':0, 'braces':0,
+    'yaw':0, 'pitch':.13, 'cam':3.7, 'camera_y':3.25, 'orbit':0,
     'side':.46, 'dof':0,'iris':0,'music':0,'volume':0,'room':0,'air':0,
     'blade':0,
     'trail':0, 'danger':0,  'target_lock':0,
@@ -114,13 +117,14 @@ HUD = ('zone hint quest caption alert end title play hp stamina boss bosshp lock
 AUDIO = ('shore keep forge ora deluge elegy sea hall storm step wetstep roll clean '
          'slash heavy thrust hit crush guard stagger hurt die tell warning chant chain '
          'latch haul hiss potion shrine gate chime bell rise wave win step2 wetstep2 '
-         'slash2 miss riposte blocked lever breath drip click').split()
+         'slash2 miss riposte blocked lever breath drip click lamps drowned').split()
 
 def manifest():
     actor = []
     for i, (archetype, x,y,z,yaw,band,sight,health) in enumerate(SPAWNS):
         kind,hp,posture,radius,height,pace = TYPES[archetype]
-        actor.append(dict(id=1000+200*i,role=archetype,kind=kind,
+        role={'smith':1,'cantor':3}.get(kind,archetype)
+        actor.append(dict(id=1000+200*i,role=role,kind=kind,
                           x=x,y=y,z=z,yaw=yaw*pi/180,band=band,sight=sight,
                           maxhp=round(hp*health),posture=posture,radius=radius,
                           height=height,pace=pace))

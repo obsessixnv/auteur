@@ -30,7 +30,7 @@ def candles(g,p,rng,n=5,spread=.46,s=1,m="white",*,light=0):
         g.lamp(add(p,(0,.38*s,0)),AMBER,light,4.1,bulb=.013,emission=(3,.91,.26))
 
 
-def pennant(g,rng,c,width,height,*,m="sail",turn=0,slant=0,shred=.32):
+def pennant(g,rng,c,width,height,*,m="sail",turn=0,slant=0,shred=.32,gust=None):
     with g.frame(c,turn=turn):
         w=width*.5
         a=(-w,0,0)
@@ -40,7 +40,7 @@ def pennant(g,rng,c,width,height,*,m="sail",turn=0,slant=0,shred=.32):
             k=.26*(x/w+1)
             g.pole("bronze",(x-.086,slant*k*1.92,0),(x+.086,slant*k*1.92,0),.089,sides=7)
         canvas(g,rng,m,a,b,(-w*.86,-height,.071),(w*.95,-height*.961,.14),
-               across=10,down=9,blow=.19*width,scallop=.215,shred=shred,holes=.019)
+               across=10,down=9,blow=.19*width,scallop=.215,shred=shred,holes=.019,gust=gust)
         for s in (-1,1):
             line(g,(s*w,slant if s==1 else 0,0),(s*w,.61,-.37),.023,sag=.036,segments=3)
 
@@ -66,9 +66,9 @@ def high(g,rng):
         for s in (-1,1):
             with g.frame((s*9.96,23,-29),turn=-s*pi*.5):
                 for x in (-6.77,-2.27,2.27,6.77):
-                    lancet(g,(x,.78,.024),1.711,5.28,frame=.27,depth=.194,order=2)
+                    lancet(g,(x,.78,.024),1.711,5.28,fill="votive",trim="shell",frame=.27,depth=.194,order=2)
                     rose(g,(x,4.01,.213),.873,"amber" if s<0 else "lumen",order=1,spokes=False)
-                    anchor(g,(x,1.08,.187),1.94,m="bronze")
+                    anchor(g,(x,1.08,.187),1.94,m="patina")
                 for x in (-4.51,0,4.51):
                     pier(g,(x,0,-.17),5.31,.422,order=1)
                     lantern(g,(x,3.54,.369),scale=1.09,blue=s>0,light=11690 if x==0 else 0,bracket=0.513)
@@ -88,13 +88,13 @@ def high(g,rng):
             rose(g,(2,15.648,.211),3.29,"opal",order=2)
             wheel(g,(2,15.648,.581),1.59,spokes=11,order=1)
             for x in (-6.95,6.87,10.1):
-                lancet(g,(x,2.51,.819),.8,5.78,frame=.253,depth=.27,order=2)
+                lancet(g,(x,2.51,.819),.8,5.78,fill="votive",trim="shell",frame=.253,depth=.27,order=2)
                 lantern(g,(x,4.31,1.13),scale=1.37,light=7890,radius=6.9,bracket=0.44)
-                anchor(g,(x,2.601,1.022),1.17,m="bronze")
+                anchor(g,(x,2.601,1.022),1.17,m="patina")
                 g.box("stone",(x,2.33,.928),(2.28,.19,.56))
             for s in (-1,1):
                 pier(g,(s*4.77,0,.68),10.57,.534,order=2)
-                pennant(g,rng,(s*4.77,9.43,1.68),1.63,6.81,m="sail",shred=.22)
+                pennant(g,rng,(s*4.77,9.43,1.68),1.63,6.81,m="sail",shred=.22,gust=(1,3,.177,2.1+s))
                 g.beam("bronze",(s*5.11,4.641,.653),(s*4.77,5.38,1.56),.117)
                 chain(g,(s*5.1,9.78,.76),(s*4.84,5.51,1.39),.057,sag=.093)
         for s in (-1,1):

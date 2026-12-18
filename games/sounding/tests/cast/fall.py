@@ -9,7 +9,7 @@ from shape import BUILD, vertices, surface
 cast.build(BUILD)
 src=Path('src/cast/cast.ts').read_text()+"""
 const groups=[]
-for(const kind of ['diver','thrall','warden','pike']){
+for(const kind of ['diver','thrall','warden','pike','smith','cantor']){
   const cases=kind==='warden'?[['idle',0],['torn',.65],['strike',.58],['bash',.47],['broken',.6]]:[['idle',0]]
   for(const [prior,moment] of cases){
     const bones={}

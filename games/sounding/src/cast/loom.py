@@ -109,7 +109,7 @@ def make_tile(name,n):
     elif name in ('red','wool','teal','pall','trim','frieze'):
         # Bias-woven yarn has broad scuffed fibres and a finer normal field.
         dye,fray={
-            'red':((128,15,28),(191,45,37)), 'wool':((37,44,51),(84,91,93)),
+            'red':((119,13,28),(186,47,37)), 'wool':((37,44,51),(84,91,93)),
             'teal':((40,72,76),(86,118,116)), 'pall':((183,178,151),(225,215,188)),
             'trim':((101,13,22),(182,41,34)), 'frieze':((53,47,43),(96,78,58))
         }[name]
@@ -124,13 +124,40 @@ def make_tile(name,n):
         h=.109*thread+.069*yarn+.31*vein+.18*grain+.06*fleck
         rough=.75+.085*fog+.07*thread-.12*rub
         metal=.01+.02*rub
+        if name=='red':
+            c=paint(dye,fray,rub*.53)
+            c=darken(c,1.+.139*fog+.065*vein+.065*yarn+.071*thread+.049*fleck)
+            rough=.629+.053*fog+.068*thread-.094*rub
         if name in ('trim','frieze'):
-            gold=jacquard(u,v)*clamp(.95+.22*grain+.19*vein+.16*fleck)
+            # A narrow printed band keeps the pauldrons' horizontal grain
+            # when the long circumference narrows to a few pixels on screen.
+            chart=(v-.179)/.821 if name=='frieze' else (v-.366)/.628
+            shape=jacquard(u,chart)
+            if name=='frieze':
+                y=(v-.075)/.112
+                x=(u*12+.5)%1-.5
+                outline=np.abs(np.abs(x)*.809+np.abs(y)-.318)
+                ray=1.-smoothstep(.043,.061,outline)
+                stud=1.-smoothstep(.044,.075,np.hypot(x,y))
+                rim=1.-smoothstep(.019,.046,np.abs(np.abs(y)-.412))
+                crest=clamp(ray+stud+rim)
+                shape=np.where(v<.16,crest,shape)
+            gold=shape*clamp(.95+.22*grain+.19*vein+.16*fleck)
             raised=(203,150,76) if name=='frieze' else (228,169,102)
             c=paint(c,darken(raised,1.+.22*fog+.08*thread+.06*fleck),gold)
             h+=gold*(1.15+.12*thread)
             rough-=.29*gold
             metal+=gold*(.72 if name=='frieze' else .51)
+            if name=='trim':
+                region=(v<.343).astype(np.float32)
+                long=noise(93,5)
+                mass=noise(13,4)
+                fibre=.63*long+.37*mass+.25*np.sin(TAU*(u*31+.21*mass))
+                ivory=paint((91,76,62),(244,229,199),clamp(.587+.516*fibre+.166*v-.182*patch))
+                c=paint(c,ivory,region)
+                h=h*(1-region)+(.36*fibre+.13*grain+.03*dust)*region
+                metal=metal*(1-region)+(.134+.133*mass)*region
+                rough=rough*(1-region)+(.455+.062*mass+.13*fibre)*region
     elif name=='mail':
         band=(u*39+.5)%1-.5
         row=(v*33+.5)%1-.5
@@ -175,14 +202,45 @@ def make_tile(name,n):
         rough=.17+.12*fog+.042*grain
         metal=.33+.24*band
         lume=clamp(.64+.37*band+.08*grain-.24*d)
-        # Recessed diving glass is much darker than the Keeper's irises.
+        # Painted below the varnish, cool reflected sky above a low point
+        # of fire. The domed surface carries the moving specular highlight.
         lens=smoothstep(.494,.506,u)
-        ring=clamp((1.-smoothstep(.069,.733,np.abs(v-.43)))*(.34+.23*band+.45*fog))
-        c=paint(c,paint((12,28,34),(68,119,120),ring),lens)
-        h*=1.-.67*lens
-        rough=rough*(1.-lens)+(.142+.037*vein)*lens
-        metal=metal*(1.-lens)+(.481+.069*fog)*lens
-        lume=lume*(1.-lens)+ring*lens
+        gx,gy=(u-.762)/.238,1.-2.*v
+        radius=np.hypot(gx,gy)
+        horizon=.058-.152*gx**2+.023*patch+.011*vein
+        wave=np.exp(-((gy-horizon)/.022)**2)
+        band=smoothstep(-.4,.51,gy+.1*wide-.23*gx)
+        deep=paint((10,26,34),(35,86,99),band)
+        shade=clamp(.17+.5*band+.28*fog+.14*patch)
+        deep=darken(deep,1.+.179*vein+.055*dust-.254*scratch)
+        surf=clamp(.53+.33*wide+.41*patch+.13*grain+.04*fleck)
+        arc=1.-smoothstep(.013,.054,np.abs(radius-.786))
+        bevel=(.63+.37*surf)*arc*smoothstep(-.38,.49,gy-.28*gx)
+        cloud=clamp(smoothstep(.24,.41,gy+.13*gx+.097*patch)*.36*surf)
+        shine=np.exp(-((gx+.475)/.176)**2-((gy-.576)/.074)**2)
+        arc2=1.-smoothstep(.005,.023,np.abs(np.hypot(gx+.113,gy-.117)-.523))
+        deep=paint(deep,(111,162,165),clamp(.49*bevel+.69*cloud+.5*shine+.12*arc2))
+        deep=darken(deep,1.-.63*smoothstep(.739,.97,radius))
+        glow=np.exp(-((gx+.008)/.125)**2-((gy-.013)/.107)**2)
+        core=np.exp(-(gx/.024)**2-((gy-.033)/.127)**2)
+        point=clamp(.62*glow+.79*core+.49*wave*(1.-smoothstep(.06,.68,abs(gx))))
+        deep=paint(deep,(249,178,78),point)
+        c=paint(c,deep,lens)
+        h=h*(1.-lens)+(.031*patch+.013*fog-.027*scratch)*lens
+        rough=rough*(1.-lens)+(.151+.024*vein+.099*scratch)*lens
+        metal=metal*(1.-lens)+(.41+.072*fog)*lens
+        lume=lume*(1.-lens)+clamp(point+.1*wave+.023*cloud)*lens
+        # The lower third of the cold glass block is red-hot forge slag.
+        # It shares the mask channel with the pilot lights and the censer.
+        zone=smoothstep(.668,.701,v)*(1.-lens)
+        core=clamp(.65+.16*wide+.29*patch+.23*vein+.17*grain+.04*fleck)
+        carbon=smoothstep(.41,.89,.69*crack+.29*wide-.18*patch)
+        hot=paint((124,21,5),(248,91,16),core)
+        c=paint(c,darken(hot,1.-.68*carbon),zone)
+        h+=zone*(.21*grain-.73*carbon+.26*core)
+        rough=rough*(1-zone)+(.39+.32*carbon)*zone
+        metal=metal*(1-zone)+(.09+.33*carbon)*zone
+        lume=lume*(1-zone)+zone*(.33+.67*core)*(1.-.77*carbon)
     # A tangent-space map. Texture V increases down the image.
     dv,du=np.gradient(h)
     normal=np.dstack((-du,-dv,np.ones_like(h)))

@@ -1,4 +1,4 @@
-"""Common fitted pieces and fastenings shared by the five Saltwake patterns."""
+"""Common fitted pieces and fastenings shared by the seven Saltwake patterns."""
 from dataclasses import dataclass
 from .geometry import *
 
@@ -20,6 +20,8 @@ PATTERNS = {
     'thrall':Pattern('thrall',.96,'bronze','silver','soot','teal','frieze','wool',.9),
     'warden':Pattern('warden',1.12,'iron','bronze','teal','pall','frieze','mail',1.14),
     'pike':Pattern('pike',1.095,'iron','silver','wool','teal','frieze','wool',.959),
+    'smith':Pattern('smith',.96,'iron','bronze','soot','leather','soot','soot',1.227),
+    'cantor':Pattern('cantor',1.095,'iron','brass','teal','pall','frieze','wool',.891),
     'ora':Pattern('ora',1.465,'iron','silver','soot','pall','frieze','wool',.967,True)
 }
 
@@ -86,18 +88,19 @@ def fasten(m,center,mat='brass',radius=.033,normal=-Z):
 def cable(m,mat,points,r,n=6):
     m.tube(mat,points,r,n=n)
 
-def chain(m,start,end,drop,links,wire=.003,mat='silver',detail=False):
+def chain(m,start,end,drop,links,wire=.003,mat='silver',detail=False,bow=0):
     start,end=ARRAY(start),ARRAY(end)
     # Redistribute the links by actual arc length, including at the steep
     # ends of a heavy hanging chain, before twisting alternate links.
     samples=np.linspace(0,1,128)
-    curve=start+(end-start)*samples[:,None]-Y*(4*drop*samples*(1.-samples))[:,None]
+    drape=Y*drop+Z*bow
+    curve=start+(end-start)*samples[:,None]-drape*(4*samples*(1.-samples))[:,None]
     length=np.r_[0,np.cumsum(np.linalg.norm(np.diff(curve,axis=0),axis=-1))]
     d=length[-1]/links
     for i in range(links):
         t=np.interp((i+.5)*d,length,samples)
-        a=start*(1-t)+end*t-Y*(4*drop*t*(1-t))
-        b=end-start-Y*(4*drop*(1-2*t))
+        a=start*(1-t)+end*t-drape*(4*t*(1-t))
+        b=end-start-drape*(4*(1-2*t))
         norm=frame(b,Z)[:,0 if i%2 else 2]
         with m.at(a,frame(b,norm)):
             m.hoop(mat,ORIGIN,(d*.339,1,d*.707),wire,10 if detail else 8,5 if detail else 4,X,p=.824)
@@ -130,14 +133,19 @@ def breeches(m,d,side):
         m.loft(d.leg,[(-.435,.056,.053),(-.388,.069,.077,0,-.008),(-.348,.073,.075),
                     (-.324,.08,.082),(-.292,.075,.08),(-.218,.09,.093,0,.005),(-.118,.093,.106),
                     (-.033,.101,.116),(0,.095,.095),(.048,.072,.077)],n,warp=drape(4,.0032,.009,.006,side))
-        if key in ('ora','pike'):
-            length=.683 if key=='ora' else .54
-            flare=.179 if key=='ora' else .147
+        if key in ('ora','pike','cantor'):
+            length=.683 if key=='ora' else .657 if key=='cantor' else .54
+            flare=.179 if key=='ora' else .184 if key=='cantor' else .147
             # Open skirts hang from the outside of each thigh. The
             # inner knee can come forward under the central scapular.
             def cut(ring,t,i):
                 ring[:,0]+=.019*side
                 ring[:,1]+=.082*np.cos(t)+.031*np.sin(3*t+side)
+                if key=='ora':
+                    # A split and shortened back hem clears the folded calf
+                    # in the opening vigil and the final kneeling pose.
+                    seam=np.maximum(0,-np.cos(t))**2.5
+                    ring[:,1]+=seam*(.124 if side>0 else .049)*np.clip((-ring[:,1]-.34)/.26,0,1)
                 return drape(6,.011,phase=.3*side)(ring,t,i)
             profile=[(-length,flare,.194,0),(-length+.076,flare-.01,.189,0),
                      (-.348,.14,.181,0),(-.226,.124,.163,0),(-.074,.12,.143,0),(.053,.081,.114,0)]
@@ -259,7 +267,7 @@ def arm(m,d,side):
                 (.001,.077,.074),(.048,.042,.044)],n,warp=drape(4,.002,.008,.003))
         cuff(m,'leather',-.226,.074,.075,.043,n,warp=drape(2,.001,.007,-.009*side))
         band(m,d.edge,-.218,.075,.076,.009,n,warp=drape(2,.001,.007,-.009*side))
-        if d.key in ('thrall','pike'):
+        if d.key in ('thrall','pike','cantor'):
             cuff(m,d.sash,-.164,.084,.085,.072,n,warp=drape(2,.003,.013,.008))
             band(m,d.trim,-.136,.084,.086,.029,n,warp=drape(2,.0015,.013,.009))
         else:
@@ -272,7 +280,7 @@ def arm(m,d,side):
             def lap(q,t,i):
                 q[:,1]-=.012*np.cos(2*t)+.014*side*np.sin(t)
                 return q
-            for j in range(2 if d.hero or d.key=='warden' else 1):
+            for j in range(2 if d.hero or d.key in ('warden','smith') else 1):
                 y=-.152+.057*j
                 r=.096+.008*j
                 rows=radial_lame(m,d.metal,[(y,r+.008,r+.01,0),(y+.02,r+.008,r+.01,0),
@@ -356,7 +364,7 @@ def shell(m,d,side):
             path=wave(column(.154*np.sin(a),-.084,-.157*np.cos(a)),a,0)
             m.tube(d.edge,path,.009,6,loop=True,hint=Y)
             if hero:
-                band(m,'frieze',-.053,.155,.16,.037,n,warp=wave)
+                band(m,'rim',-.053,.155,.16,.037,n,warp=wave)
                 band(m,'silver',-.031,.153,.16,.006,n,warp=wave)
                 for t in np.linspace(-1.26,1.26,7)+side*pi/2:
                     v=ARRAY([sin(t),0,-cos(t)])
@@ -367,6 +375,8 @@ def shell(m,d,side):
                 band(m,d.edge,.057,.131,.15,.008,n,warp=wave)
             with m.at((side*.151,.011,.0),ry(-side*pi/2)):
                 if hero:
+                    m.shaft('iron',(0,0,.033),(0,0,.004),.046,16,r2=.051,lip=.004)
+                    m.hoop('bronze',(0,0,.004),.048,.0036,18,5,Z)
                     sigil(m,ORIGIN,.048,d.edge,'bronze',7)
                 else:
                     snap(m,ORIGIN,.032,d.edge,-Z,7)
@@ -403,8 +413,34 @@ def grip(m,d,side=1):
             m.shaft(d.edge,(-.027,.023,-.042),(-.042,-.005,-.05),.021,7,p=.798)
             band(m,d.edge,.049,.03,.046,.009,10,x=.033,p=.684)
 
+def diver_glove(m):
+    # The thumb and four curled digits form an open C around the bronze rod.
+    m.loft('soot',[(-.059,.014,.032,-.021),(-.044,.022,.047,-.019),
+        (-.033,.025,.052,-.017),(-.021,.028,.052,-.016),(-.012,.03,.052,-.011),
+        (.003,.038,.053,-.006),(.031,.038,.053,-.005),(.058,.031,.042,-.005),
+        (.074,.017,.025,-.005)],14,.775)
+    m.dome('iron',(-.031,.02,0),(.023,.055,.051),10,5,.75)
+    for j in range(4):
+        z=-.034+.023*j
+        y=.005*abs(j-1)
+        path=[(-.014,-.018+y,z),(-.017,-.057+y,z*1.12),
+              (.011,-.087+y,z*1.09),(.046,-.074+y,z),(.0494,-.063+.2*y,z)]
+        m.tube('soot',path,[.015,.014,.013,.012,.009],7,hint=Z)
+        m.shaft('iron',path[0],path[1],.015,7,p=.742)
+        m.shaft('brass',path[2],path[3],.013,6,r2=.01)
+        m.dome('soot',path[4],(.0094,.0093,.0095),8,4)
+        snap(m,(.024,-.095+y,z),.004,'silver',-Y,5)
+    thumb=[(.0,.043,-.024),(.032,.024,-.054),(.056,.013,-.048),(.069,.005,-.031)]
+    m.tube('soot',thumb,[.028,.023,.017,.012],8,hint=Z)
+    m.shaft('bronze',thumb[1],thumb[2],.021,8,r2=.016,p=.772)
+    m.dome('soot',thumb[3],(.012,.012,.012),9,5)
+    snap(m,(.051,.023,-.067),.004,'brass',-Z)
+
 def hand(m,d):
     """Free hand. The keeper opens a bright hollow in her palm."""
+    if d.key=='diver':
+        diver_glove(m)
+        return
     ora=d.key=='ora'
     hero=d.hero
     with m.at(scale=1.054 if ora else 1):
@@ -436,7 +472,7 @@ def belt(m,d):
     with m.at(scale=(d.weight,1,d.weight)):
         m.loft(d.lining,[(-.092,.147,.101),(-.048,.17,.126),(.024,.174,.129),(.118,.151,.117),
                        (.172,.14,.108)],n,p=.815,warp=drape(4,.0031,.002,.003))
-        if key in ('diver','warden','thrall'):
+        if key in ('diver','warden','thrall','smith'):
             m.loft('mail' if key!='thrall' else 'teal',[(-.142,.214,.164),(-.098,.213,.162),(.004,.184,.131),(.083,.164,.125)],
                    n,p=.816,warp=drape(5,.005,.042,.017))
             band(m,d.edge,-.122,.218,.168,.017,n,p=.819,warp=drape(5,.005,.042,.017))

@@ -53,6 +53,7 @@ def specs(paths,units,geometry):
     rules+=array('FLOORS',paths['floors'])+array('WALLS',paths['walls'])
     rules+='const LANDMARKS = '+literal({k:dict(zip('xyz',v)) for k,v in paths['places'].items()})+'\n'
     rules+='const GATES = '+literal({k:v['wall'] for k,v in paths['gates'].items()})+'\n'
+    rules+='const FEATURES = '+literal(paths['features'])+'\n'
     rules+='const PARTS:{[name:string]:number[][]} = '+literal(motions)+'\n'
     rules+='const SECTORS = '+literal(paths['names'])+'\n'
     return rules
@@ -118,6 +119,7 @@ def write_game(dest,stand_ins):
     (dest/'scene.world').write_text('\n'.join(lines)+'\n')
     (dest/'game.levels').write_text('levels 1\nlevel saltwake scene.world\ncheckpoint saltwake save\nlevels.complete\n')
     (dest/'rules/course.ts').write_text('// Generated from systems.py and route.json.\n'+defs)
+    shutil.copy2(castle/'saltwind.ts',dest/'rules/saltwind.ts')
     for src in (HERE/'rules').glob('*.ts'):
         shutil.copy2(src,dest/'rules'/src.name)
     for src in (HERE/'takes').glob('*.log'):

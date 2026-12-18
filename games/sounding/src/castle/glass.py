@@ -132,17 +132,17 @@ def rose(g,c,r,glass,*,frame="stone",spokes=True,order=2):
         # Radial fan triangles avoid a long thin sliver at the rim.
         for j in range(n):
             g.tri(glass,O,shape[j-1],shape[j],uv=((.5,.5),tex[j-1],tex[j]),normal=Z)
-        g.ring(frame,O,r,.102*r,.173*r,steps=32)
-        g.ring("bronze",(0,0,.033*r),.926*r,.037*r,.069*r,steps=32)
+        g.ring(frame,O,r,.102*r,.173*r,steps=32,back=False)
+        g.ring("bronze",(0,0,.033*r),.926*r,.037*r,.069*r,steps=32,back=False)
         if order:
-            g.ring(frame,(0,0,.018*r),.574*r,.041*r,.087*r,steps=32)
-            g.ring(frame,(0,0,.024*r),.197*r,.039*r,.08*r,steps=24)
+            g.ring(frame,(0,0,.018*r),.574*r,.041*r,.087*r,steps=32,back=False)
+            g.ring(frame,(0,0,.024*r),.197*r,.039*r,.08*r,steps=24,back=False)
         if spokes:
             for i in range(12):
                 with g.frame(axes=((cos(i*pi/6),sin(i*pi/6),0),(-sin(i*pi/6),cos(i*pi/6),0),Z)):
                     g.beam(frame,(.18*r,0,.036*r),(.94*r,0,.035*r),.021*r,.055*r)
                     if order>=2:
-                        g.ring(frame,(.728*r,0,.023*r),.153*r,.024*r,.05*r,steps=12)
+                        g.ring(frame,(.728*r,0,.023*r),.153*r,.024*r,.05*r,steps=12,back=False)
 
 
 def quat_towards(direction):

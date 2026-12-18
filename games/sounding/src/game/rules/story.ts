@@ -1,7 +1,7 @@
 /** All shots use the play space, the combat rigs and current stage of the
  * machinery. A skip commits the same poses, gates and checkpoints as a cut.
  */
-const DURATION=[0,710,304,298,287,578,227,325,512,512,163,148]
+const DURATION=[0,710,304,298,287,578,227,325,528,528,163,148]
 
 function beginStory(g:Tide,story:number) {
   const {s,p,ora}=g
@@ -76,14 +76,15 @@ function standing(g:Tide) {
   if(story===Story.seal||story===Story.open) {
     s.sluice=Number(story===Story.open)
     s.flood=Number(story===Story.open)
+    lastPositions(g,story===Story.open)
     if(story===Story.seal) {
       gesture(ora,Act.dead); ora.t=ora.total
     } else {
       gesture(ora,Act.idle); ora.yaw=Math.PI
     }
+    if(s.age<=SHORE) g.w.sound('win')
     s.scene=0; s.mode=Mode.end; s.age=0
     g.w.report('won',s.choice)
-    g.w.sound('win')
     endPortrait(g)
     return
   }
@@ -137,8 +138,10 @@ function smallStories(g:Tide) {
     g.caption=s.age<139?9:10
     p.yaw=Math.PI
     if(s.age<137)
-      shot(g,midway(point(-3.74,22.17,49.46),point(-2.71,22.91,53.35),a),point(1,7,93))
-    else shot(g,midway(point(-.46,22.04,57.4),point(.74,23.09,58.74),a),LANDMARKS.wreck)
+      shot(g,midway(point(-2.69,24.38,56.35),point(.44,23.72,61.78),spanTime(s.age,0,137)),
+           point(-.28,1.9,100.51))
+    else shot(g,midway(point(2.02,16.29,73.41),point(-1.06,14.01,75.12),spanTime(s.age,137,285)),
+              point(-2.01,4.36,101.13))
   } else if(s.scene===Story.names) {
     g.caption=s.age<149?7:8
     clearShot(g,offset(p,p.yaw,-1.41,1.46,1.5+a*.48),above(LANDMARKS.relic,.93),15)
@@ -150,9 +153,15 @@ function smallStories(g:Tide) {
     clearShot(g,offset(p,p.yaw,-2.36,1.28+a,1.61+a*.49),above(bell,2.44+a*.6),14)
   } else {
     g.caption=s.age<151?5:6
-    const lamp=above(LANDMARKS.rest,1.43)
-    if(dist2(p,lamp)<6) clearShot(g,offset(p,p.yaw,-2.36,1.18+a,1.48+a*.58),lamp,14)
-    else clearShot(g,offset(p,p.yaw,-2,1.8,1.4+a*.45),offset(p,p.yaw,2.4,0,2.1),11)
+    const lamp=LANDMARKS.rest
+    // Both sides of the hearth are reachable. See the diver in profile
+    // across the brazier. Its collision volume encloses the flame, so
+    // tracing back from the flame itself can place the eye inside the iron.
+    const focus=above(midway(p,lamp,.57),1.31)
+    const angle=bearing(p,lamp)
+    const side=p.x>lamp.x?-1:1
+    const from=offset(focus,angle,-.48+.38*a,side*(3.74-.65*a),.21+.46*a)
+    shot(g,from,focus,10,44)
   }
 }
 
@@ -228,41 +237,81 @@ function turningPoint(g:Tide) {
   }
 }
 
+// cinema() advances age after staging a picture. At pose time the age
+// therefore points to the next picture. The hand pose and eye share a cut.
+const HANDS=95, SHORE=348
+function sluiceTime(s:Ledger) {
+  return s.mode===Mode.end?1:unit((s.age-1)/(HANDS-1))
+}
+function portrait(s:Ledger) {
+  return s.mode===Mode.film && s.choice && s.age>HANDS && s.age<=SHORE
+}
+function harbour(g:Tide,t:number) {
+  const a=spanTime(t,0,179)
+  shot(g,midway(point(9.778,11.67,140.254),point(11.3346,12.418,141.0528),a),
+       midway(point(36.59,6.284,124.62),point(37.0748,6.491,124.6314),a))
+}
+function leverPosition(g:Tide,open:boolean) {
+  const mark=open?LANDMARKS.break:LANDMARKS.quench
+  setPlace(g.p,offset(mark,0,-1.068,.275),0)
+  g.p.lean=0
+}
+function lastPositions(g:Tide,open:boolean) {
+  const {p,ora}=g
+  if(open) {
+    // The parted gates are the light behind the joining hands.
+    setPlace(p,point(.004,23,-58.1),Math.PI*.5)
+    setPlace(ora,point(1.654,23,-58.1),-Math.PI*.5)
+  } else {
+    leverPosition(g,false)
+    setPlace(ora,LANDMARKS.ora,Math.PI)
+  }
+  p.lean=0; ora.lean=0
+}
 function finalTide(g:Tide) {
   const {s,p,ora}=g
   const t=s.age,open=s.scene===Story.open
-  p.t=Math.min(64,t)
-  if(t>67) gesture(p,Act.idle)
+  if(t===0) leverPosition(g,open)
+  if(t===SHORE) g.w.sound(open?'drowned':'lamps')
+  if(t===HANDS) {
+    lastPositions(g,open)
+    gesture(p,Act.idle)
+    gesture(ora,Act.kneel)
+  }
   s.sluice=open?spanTime(t,48,259):0
   s.flood=open?1:1-spanTime(t,58,272)
-  if(t===43) cue(g,'gate',point(0,24,-64))
-  if(t===98) cue(g,open?'wave':'bell',ora)
-  if(t===119) gesture(ora,open?Act.rise:Act.dead)
-  if(t>=119) ora.t=limit(t-119,0,ora.total)
+  if(t===71) cue(g,'gate',point(0,24,-64))
+  if(t===HANDS+3) cue(g,open?'wave':'bell',ora)
+  if(t>=HANDS) ora.t=open?ora.total:limit(t-HANDS+23,0,ora.total)
   if(open && t%4===0 && t>=75) emit(g,'spray',point(Math.sin(t*.73)*2.8,23.18,-62.65),point(0,1.7,.62))
-  if(t<119) {
-    clearShot(g,offset(p,p.yaw,-1.52,1.68,1.35),above(open?LANDMARKS.break:LANDMARKS.quench,1.02),12)
-  } else if(t<328) {
-    const a=spanTime(t,119,328)
-    clearShot(g,offset(ora,ora.yaw,3.49-a*.82,1.38,2.46),above(ora,open?1.46+a*.65:1.11-a*.47),14)
-  } else if(open) {
-    shot(g,point(2.45,25.49,-54.8-.012*(t-328)),point(-.52,26.37,-65.1))
-  } else {
-    const a=spanTime(t,328,512)
-    shot(g,point(1.2-a*.84,4.52,98.31),point(0,21.85,-61))
-  }
-  g.caption=(open?22:19)+(t<169?0:t<335?1:2)
+  if(t<HANDS) {
+    p.t=Math.min(64,t)
+    const a=spanTime(t,0,HANDS)
+    const mark=open?LANDMARKS.break:LANDMARKS.quench
+    shot(g,offset(mark,0,-2.78+.29*a,-1.83+.24*a,2.38+.14*a),
+         offset(mark,0,-.56-.075*a,0,1.51-.16*a),12,31)
+  } else if(t<SHORE) {
+    const a=spanTime(t,HANDS,SHORE)
+    if(open) {
+      const gaze=offset(p,p.yaw,.736,0,1.36-.064*a)
+      const arc=(106-9*a)*Math.PI/180
+      shot(g,offset(gaze,p.yaw+arc,3.52-.47*a,0,.108-.123*a),gaze,12,35-1.6*a)
+    } else {
+      const rise=spanTime(t,HANDS,HANDS+72)-spanTime(t,HANDS+121,HANDS+216)
+      shot(g,offset(ora,ora.yaw,3.32-1.11*a,1.38-.81*a,1.49-.34*a),
+           offset(ora,ora.yaw,.59+.13*a,.04,1.46+.18*rise-.075*a),8,34-3*a)
+    }
+  } else harbour(g,t-SHORE)
+  g.caption=(open?22:19)+(t<169?0:t<SHORE?1:2)
 }
 
 function endPortrait(g:Tide) {
-  const {s}=g
   g.caption=0
   g.title=0
   g.shade=.29
   g.bars=1
   g.hint=0
-  if(s.choice===1) shot(g,point(.36,4.52,98.31),point(0,21.85,-61))
-  else shot(g,point(2.45,25.49,-57.02),point(-.52,26.37,-65.10))
+  harbour(g,179)
 }
 
 function cinema(g:Tide) {

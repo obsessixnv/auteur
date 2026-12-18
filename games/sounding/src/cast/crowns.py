@@ -1,6 +1,68 @@
 """Brass shell, sea-masks and the Keeper's porcelain effigy."""
 from .tailor import *
 
+def crystal(m):
+    """Project one continuous chart across the convex pressure window."""
+    n=48
+    a=TAU*np.arange(n)/n
+    rr=np.linspace(1.,.092,10)[:,None]
+    x,y=.872*rr*np.sin(a),.872*rr*np.cos(a)
+    z=-.121-.257*(1.-rr*rr)**.863
+    rings=column(x,y,z)
+    points=np.vstack([rings.reshape(-1,3),[0,0,-.378]])
+    centre=len(points)-1
+    j=np.arange(n)
+    i=np.arange(len(rr)-1)[:,None]*n
+    a=i+j
+    b=i+(j+1)%n
+    triangles=np.vstack([column(a,b,a+n).reshape(-1,3),
+                         column(a+n,b,b+n).reshape(-1,3),
+                         column(centre-n+j,centre-n+(j+1)%n,centre)])
+    uv=column(.5+points[:,0]/1.79,.5-points[:,1]/1.79)
+    m._face('lens',points,uv,triangles)
+    m._face('iron',np.vstack([rings[0],[0,0,-.063]]),np.vstack([uv[:n],[.5,.5]]),
+            column((j+1)%n,j,n))
+    m._seal()
+
+def meridian(m):
+    """Two tapered guards and a graduated depth scale around the visor."""
+    m.hoop('bronze',(0,0,-.178),.857,.036,40,6,Z)
+    m.hoop('brass',(0,0,-.211),.846,.016,40,5,Z)
+    # Scratched depth gauge. Alternate longer ticks round the flange.
+    for i in range(60):
+        if i%6==0: continue
+        a=i*TAU/60
+        axis=ARRAY([sin(a),cos(a),0])
+        b=axis*(1.106 if i%3==0 else 1.058)-.213*Z
+        m.shaft('iron',axis*.976-.206*Z,b,.014 if i%3 else .018,4)
+        if i%3==0:
+            m.shaft('silver',axis*.991-.219*Z,b-.012*Z,.0075,4)
+    for sign in (-1,1):
+        a=np.linspace(-.97,.97,15)
+        x=sign*(.546+.057*np.cos(a*2.9))
+        y=.954*np.sin(a)
+        z=-.449+.249*(x*x+y*y)
+        path=column(x,y,z)
+        m.tube('bronze',path,.051,7,hint=X)
+        m.tube('brass',path-.039*Z,.021,5,hint=X)
+        # Recessed pins on the crossbar.
+        path=ARRAY([[.528,.011,-.393],[.695,.011,-.353],[.814,.011,-.272],[.947,.011,-.19]])
+        with m.at(scale=(sign,1,1)):
+            m.tube('brass',path,[.054,.051,.056,.073],7,hint=Y)
+            snap(m,(.59,.01,-.41),.055,'silver',-Z)
+    # The meridian breaks just above the reflected line of light.
+    with m.at(r=rz(-.095)):
+        for sign in (-1,1):
+            t=np.linspace(.287 if sign>0 else .222,.966,9)
+            x=.008*np.sin(6.7*t)
+            z=-.458+.255*t**2
+            path=column(x,t*sign,z)
+            m.tube('brass',path,.023+.079*t,7,hint=X)
+            m.tube('bronze',path-(.021+.075*t[:,None])*Z,.018,5,hint=X)
+            snap(m,path[6]-.078*Z,.054,'silver',-Z)
+        m.hoop('brass',(0,.0,-.437),.294,.037,25,6,Z,start=-2.87,end=2.87)
+        m.hoop('iron',(0,.0,-.429),.319,.024,25,5,Z,start=-2.87,end=2.87)
+
 def port(m,r,front=False,slats=False):
     """Weather seal, cleats and domed green glass in one local plane."""
     with m.at(scale=r):
@@ -8,8 +70,11 @@ def port(m,r,front=False,slats=False):
         m.shaft('bronze',(0,0,.213),(0,0,-.109),1.116,22,lip=.062)
         m.hoop('brass',(0,0,-.104),1.044,.114,26,7,Z)
         m.hoop('soot',(0,0,-.131),.919,.089,24,6,Z)
-        with m.at(r=rx(-pi/2)):
-            m.loft('lens',[(.113,.864),(.147,.863),(.169,.716),(.182,.502),(.197,.203),(.198,.071)],24 if front else 14)
+        if front:
+            crystal(m)
+        else:
+            with m.at(r=rx(-pi/2)):
+                m.loft(('lens',.029,.184,.146,.792),[(.113,.864),(.147,.863),(.169,.716),(.182,.502),(.197,.203),(.198,.071)],14)
         for t in np.arange(10 if front else 6)*(TAU/(10 if front else 6)):
             snap(m,(1.049*sin(t),1.049*cos(t),-.197),.076,'silver' if front else 'brass',-Z)
         if slats:
@@ -18,13 +83,7 @@ def port(m,r,front=False,slats=False):
                 x=math.sqrt(.938**2-y*y)
                 m.shaft('iron',(-x,y,-.177),(x,y,-.177),.114,7)
         else:
-            for x in (-.412,0,.412):
-                y=math.sqrt(.932*.932-x*x)
-                m.tube('bronze',[(x,-y,-.144),(x,-.412,-.224),(x,.412,-.227),(x,y,-.132)],
-                       .067 if x else .088,6,hint=X)
-            for y in (-.284,.284):
-                x=math.sqrt(.938**2-y*y)
-                m.tube('brass',[(-x,y,-.15),(-.49,y,-.258),(.49,y,-.258),(x,y,-.15)],.058,6,hint=Y)
+            meridian(m)
 
 def bell(m):
     # The crown is taller than it is deep, with flanged cheek plates and
@@ -44,6 +103,22 @@ def bell(m):
         if i%2:
             for j in [3,5,7]:
                 snap(m,path[j],.008,'silver',units([sin(a),.237,-cos(a)]),6)
+    # The split above the left ear has been filled and held with four
+    # small hammered stitches. Their brass has been freshly abraded.
+    pts=[]
+    for i in range(10):
+        y=.079+.01*i
+        slope=np.interp(y,[p[0] for p in profile],[p[1] for p in profile])
+        dep=np.interp(y,[p[0] for p in profile],[p[2] for p in profile])
+        theta=1.032+.136*np.sin(.39*i)+.055*cos(2.77*i)
+        pts.append([sin(theta)*(slope+.003),y,-cos(theta)*(dep+.003)])
+    m.tube('bronze',pts,.0021,5,hint=X)
+    for i in (3,5,7,8):
+        p=ARRAY(pts[i])
+        side=units([.43,.133,.873])
+        norm=units([.72,.414,-.395])
+        m.tube('brass',[p-side*.01-.003*norm,p-side*.008+.0024*norm,
+                        p+side*.008+.0024*norm,p+side*.01-.003*norm],.0012,5,hint=Y)
     m.shaft('bronze',(0,.193,0),(0,.207,0),.044,16,lip=.004)
     m.hoop('brass',(0,.209,0),.033,.005,16,6)
     m.shaft('iron',(0,.204,0),(0,.214,0),.018,8)
@@ -212,8 +287,8 @@ def ora(m):
                     (.14,.085,.094,.016)],pi,2.273,32,.012,'silver',warp=cut)
     for edge in [0,-1]:m.tube('silver',[r[edge] for r in rows],.0042,6,hint=X)
     m.dome('wool',(0,.095,.037),(.108,.113,.119),24,12)
-    # Swept temple locks. The smaller filaments drift across each other,
-    # leaving negative space and a silhouette around the pearl earrings.
+    # Ivory locks swept out of the face and held by the two combs.
+    # A finer line follows the twist of each lock down to its split end.
     for sign in (-1,1):
         with m.at(scale=(sign,1,1)):
             for j in range(7):
@@ -221,22 +296,53 @@ def ora(m):
                       (.064+.005*j,.114,-.079+.009*j),(.08+.006*j,.077,-.063+.008*j),
                       (.084+.006*j,.041,-.052+.005*j),(.082+.009*j,.006,-.049+.008*j),
                       (.081+.01*j,-.021,-.054+.01*j),(.089+.008*j,-.053,-.067+.012*j),
-                      (.104+.007*j,-.094,-.074+.014*j),(.121+.005*j,-.141,-.073+.016*j),
-                      (.114+.011*j,-.195-.003*j,-.038+.014*j)])
-                radii=ARRAY([.012,.013,.012,.011,.012,.013,.011,.014,.011,.003])
-                m.tube('pall' if j%3!=1 else 'silver',path,radii,9,hint=Z)
+                      (.104+.007*j,-.079,-.074+.014*j),(.117+.005*j,-.104,-.073+.016*j),
+                      (.132+.008*j,-.139-.005*j,-.024+.014*j)])
+                # Insert Catmull-Rom midpoints and curl the ends apart.
+                curve=np.empty((19,3))
+                curve[::2]=path
+                pts=np.vstack([path[0],path,path[-1]])
+                curve[1::2]=(9*path[1:]+9*path[:-1]-pts[:-3]-pts[3:])/16.
+                t=np.linspace(0,1,len(curve))
+                scale=(.917+.084*sin(j+sign))*(1.-np.maximum(0,(t-.67)/.33)**1.43)
+                curve[:,0]+=t*(.0038*np.cos(t*12.6+j)+.0063*np.sin(t*7.96+1.48*sign))
+                curve[:,2]+=t*(.0062*np.cos(t*11.6+sign)+.0036*np.sin(t*17.53+j))
+                curve[:,1]+=t**3*(.013*cos(j*1.72)+.0065*sign)
+                curve[1:-1]=curve[:-2]*.225+curve[1:-1]*.55+curve[2:]*.225
+                rad=.0118*scale+.00087
+                m.tube('tress',curve,rad,8,hint=Z)
                 for q in (-1,1):
-                    a=np.arange(len(path))*.8+1.8*j
-                    offset=column(.007*np.sin(a*q),.006*np.cos(a),-.008-.003*np.cos(a))
-                    m.tube('salt' if q>0 else 'silver',path+offset,.0023,5,hint=X)
-            m.tube('silver',[(.106,.02,-.066),(.111,.015,-.09),(.114,-.002,-.092)],.0044,6,hint=X)
+                    a=t*(3.74+.44*j)+1.08*j
+                    lift=.87*np.sin(a)*q
+                    offset=column(lift,.123*np.cos(a),-.86-.179*np.cos(a))
+                    fibre=curve+offset*rad[:,None]
+                    fibre+=column(.0017*np.sin(t*19.2+j),.002*np.cos(t*23+q),-.0013*np.sin(t*18.6+q))
+                    m.tube('salt' if q>0 else 'silver',fibre,.00031+.00113*scale,5,hint=X)
+            # Pinned forelocks, dissimilar on the two sides.
+            for j in range(4):
+                t=np.linspace(0,1,15)
+                v=j*.00157
+                curl=(.016-.004*j)*np.sin(5.41*t+sign*.38)
+                strand=column(.049+v+.033*t+.006*np.sin(t*7.7+sign)+t*curl,
+                              .13-t*(.209-.016*j+.009*sign),-.105+v+.035*t-.009*np.sin(t*6.3+sign)+.019*(1.-t)**4)
+                rad=.0003+(.0027-j*.00052)*(1.-t**2)
+                m.tube('tress' if j%2==0 else 'salt',strand,rad,5,hint=X)
+            hanger=ARRAY([(.095,.132,-.068),(.104,.11,-.066),(.115,.087,-.052),
+                          (.115,.054,-.057),(.114,.023,-.082),(.114,-.004,-.092)])
+            m.tube('silver',hanger,[.0047,.0049,.004,.0035,.0044,.0034],7,hint=X)
+            m.tube('brass',hanger+X*.003-Z*.003,.00167,5,hint=X)
+            with m.at((.114,.022,-.086),ry(-.32)):
+                sigil(m,ORIGIN,.017,'brass','iron',6)
+                m.dome('glass',(0,0,-.006),(.0051,.0051,.0036),8,5)
             m.hoop('brass',(.114,-.024,-.092),(.015,.021,.021),.0032,16,6,Z)
             m.dome('salt',(.114,-.044,-.092),(.009,.017,.009),10,6)
             m.dome('silver',(.114,-.032,-.092),(.008,.006,.008),8,4)
-            m.shaft('silver',(.103,.116,-.052),(.118,.026,-.074),.005,6)
+            m.hoop('silver',(.114,-.038,-.092),.0087,.00137,12,5,Y)
+            m.hoop('brass',(.114,-.054,-.092),.0062,.00138,11,5,Y)
+            m.dome('silver',(.114,-.061,-.092),(.0038,.0048,.0038),8,4)
     # Openwork headdress of pointed arches and hand-pierced fish scales.
-    cuff(m,'iron',.138,.118,.128,.037,28,warp=drape(3,.002,-.011,.003))
-    band(m,'frieze',.144,.122,.129,.026,28)
+    cuff(m,'iron',.137,.116,.122,.043,28,warp=drape(3,.0013,-.004,.003))
+    band(m,'rim',.144,.122,.129,.026,28)
     for h in (.129,.159):
         m.hoop('silver',(0,h,0),(.121,.126,.131),.004,28,5)
     for j in range(12):
@@ -249,10 +355,12 @@ def ora(m):
             snap(m,(0,.021,-.012),.009,'brass')
         with m.at((.122*sin(t),.143,-.131*cos(t)),ry(-t)):
             snap(m,ORIGIN,.0066,'silver')
-            m.shaft('silver',(-.027,.023,0),(0,h*.68,.022),.0049,5,r2=.002)
-            m.shaft('silver',(.027,.023,0),(0,h*.68,.022),.0049,5,r2=.002)
+            m.shaft('silver',(-.027,.011,.007),(0,h*.68,.009),.0049,5,r2=.002)
+            m.shaft('silver',(.027,.011,.007),(0,h*.68,.009),.0049,5,r2=.002)
     m.plate('silver',[(-.021,.132),(0,.171),(.021,.132),(0,.093)],-.128,.013,'bronze',.003)
-    m.dome('glass',(0,.137,-.138),(.009,.015,.007),10,6)
+    m.hoop('bronze',(0,.136,-.139),(.010,.01,.016),.0025,16,5,Z)
+    m.dome('glass',(0,.137,-.138),(.009,.015,.007),12,8)
+    m.dome('silver',(0,.11,-.138),(.0038,.0051,.0033),8,5)
 
 def wing(m,part,side):
     # A cast socket, long curved hook and open halo sector. Each hook hinge

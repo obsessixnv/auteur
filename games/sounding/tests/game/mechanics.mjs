@@ -166,7 +166,8 @@ for(const [index,name,reach] of [
   [0,'light1',2.07],[0,'light2',2.07],[0,'light3',2.09],[0,'heavy',2.09],
   [1,'cut',1.85],[1,'lunge',2.01],[3,'strike',2.2],[3,'bash',1.58],
   [2,'sweep',2.69],[2,'thrust',3.04],[22,'sweep',3.57],
-  [22,'strike',3.62],[22,'thrust',3.85]
+  [22,'strike',3.62],[22,'thrust',3.85],
+  [7,'strike',1.88],[7,'bash',1.62],[14,'thrust',2.76],[14,'sweep',2.40]
 ]) {
   const spec=query.ACTIONS[A[name]]
   const key=query.ROSTER[index].kind+'.'+name
@@ -286,5 +287,122 @@ for(const t of [.18,.47,.58,.72,.95]) {
   const full=g.p.info.radius+b.info.radius+.065
   check(t<.49 ? gap>=full-.0001 : t<.72 ? gap>.36 && gap<full : Math.abs(gap-.36)<.0001,'falling guard clears the player at '+t)
   check(Math.abs(g.p.z-74)<.0001,'fallen guard cannot push the player')
+}
+for (const missing of ['none','dead','distant','high']) {
+  const g=reset(),[one,two]=g.actors.filter(f=>f.info.role===2 && f.info.band===3)
+  pose(g.p,at(-40,9,38))
+  if(missing==='dead') two.hp=0
+  if(missing==='distant') two.z+=8
+  if(missing==='high') two.y+=3
+  query.provoke(g,one)
+  query.provoke(g,one)
+  check(one.alert===1,'first shield alerts')
+  check((two.alert===1)===(missing==='none'),'nearby living shield responds '+missing)
+  check(g.s.braces===(missing==='none'?1:0),'one response per pair '+missing)
+}
+for(const committed of [false,true]) {
+  const g=reset(),f=g.actors.find(f=>f.info.kind==='smith')
+  pose(g.p,at(f.x+2,f.y,f.z),-Math.PI/2)
+  query.gesture(f,A.strike)
+  f.t=Math.round(f.total*(committed?.39:.18))
+  g.s.hook=f.i
+  query.haul(g,f)
+  check(committed?f.act===A.strike:f.act===A.hurt,'smith commits to overhead swing')
+  check(committed?g.p.slide>0:g.s.yanks===1,'hammer weight resists late pull')
+}
+for(const age of [12,50,113,114,115]) {
+  const g=reset(),f=g.actors.find(f=>f.info.kind==='cantor')
+  pose(g.p,at(f.x+4,f.y,f.z),-Math.PI/2)
+  query.gesture(f,A.call)
+  f.t=age
+  g.s.hook=f.i
+  if(age>=114) query.throwWave(g,f)
+  query.haul(g,f)
+  check(query.CALL_IMPACT===114,'release tick')
+  check((g.s.silenced===1)===(age<114),'cantor interrupt at '+age)
+  check((g.s.wave>0)===(age>=114),'released wave survives a late interruption at '+age)
+  check(g.s.interrupts===0 && g.s.waves===0,'boss counters stay separate')
+}
+for(const mode of ['clear','covered','stairs','dead','evade']) {
+  const g=reset(),f=g.actors.find(f=>f.info.kind==='cantor')
+  const [x,y,z]=query.FEATURES.pool
+  const offset=mode==='covered'?0:5.1
+  pose(f,at(x+offset,y,z-4.8))
+  pose(g.p,at(x+offset,y+(mode==='stairs'?-.81:0),z+4.8))
+  query.throwWave(g,f)
+  if(mode==='dead') f.hp=0
+  for(let i=1;i<=86;i++) {
+    if(mode==='evade' && i===40) query.gesture(g.p,A.dodge)
+    query.advance(g,g.p)
+    query.wavePhysics(g)
+    if(i<45) check(g.p.hp===150,'no damage ahead of moving crest '+mode)
+  }
+  check(g.p.hp===(mode==='clear'?122:150),'cantor wave '+mode)
+  check(g.s.chants===1 && g.s.waves===0 && g.s.wave===0,'wave completes '+mode)
+}
+for(const sign of [-1,1]) for(const side of [-1,1]) {
+  // Repeat with diver and cantor on opposite sides, including the case
+  // where she has crossed the middle before the diver doubles back.
+  const g=reset(),f=g.actors.find(f=>f.info.kind==='cantor')
+  const [x,y,z,w]=query.FEATURES.pool
+  pose(g.p,at(x+side*.36,y,z+sign*7.9))
+  pose(f,at(x-side*3.27,y,z-sign*2.17))
+  f.cd=1000
+  const origin=q=>({...q,y:q.y+.18})
+  const clear=()=>query.waveReaches(g,origin(f),origin(g.p))
+  check(!clear(),'font starts between both actors')
+  let minimum=10
+  for(let t=0;t<510 && !clear();t++) {
+    const angle=Math.atan2(g.p.x-f.x,f.z-g.p.z)
+    query.approach(g,f,Math.hypot(g.p.x-f.x,g.p.z-f.z),angle,true)
+    minimum=Math.min(minimum,Math.hypot(x-f.x,z-f.z))
+  }
+  check(clear(),'cantor has a clear cast after changing sides')
+  check(minimum>w+f.info.radius-.03,'cantor follows the dry rim')
+}
+// A press on any held picture of a hit must survive until the first
+// actionable picture. The hit itself can never spend a buffered cordial.
+const fresh=(patch={})=>{
+  const game=new Driver(process.argv[2]||'project')
+  Object.assign(game.state,{mode:M.explore,scene:0,freeze:0,f0_hp:41,stamina:100,
+    f0_act:A.idle,f0_t:0,bottles:2,heals:0,grace:0,...patch})
+  return game
+}
+for(const [button,act] of [['heal',A.heal],['chain',A.chain]]) {
+  for(const [frozen,age] of [[4,0],[1,0],[0,0],[0,3],[0,19]]) {
+    const game=fresh({f0_act:A.hurt,f0_total:20,f0_t:age,freeze:frozen})
+    for(let i=1;i<=frozen+20-age;i++) {
+      game.step(i===1?{[button]:1}:{})
+      check(game.state.f0_act===(i<frozen+20-age?A.hurt:act),button+' after stagger '+i)
+    }
+    check(!game.state.queue && !game.state.buffer && game.state.bottles===2,'spent queue once')
+  }
+}
+{
+  const game=fresh({f0_act:A.hurt,f0_total:20,freeze:3})
+  game.step({heal:1})
+  game.step({chain:1})
+  game.hold({},21)
+  check(game.state.f0_act===A.chain && game.state.bottles===2,'newer press replaces the queued drink')
+}
+for(const [age,power,notice] of [[54,1,22],[55,1,0],[56,1,0],[54,99,10]]) {
+  const game=fresh()
+  game.step({heal:1})
+  game.hold({},age)
+  const g=game.status
+  check(g.p.act===A.heal && g.p.t===age,'healing at '+age)
+  query.takeBlow(g,g.actors[1],at(g.p.x,g.p.y+1,g.p.z),power)
+  check(g.s.notice===notice,'drink interruption notice at '+age)
+  check(g.s.heals===Number(age>=55) && g.s.bottles===2-g.s.heals,'only spend a completed drink')
+  check(g.p.hp===Math.max(0,41+79*g.s.heals-power),'apply damage once')
+}
+for (const [prior,alert] of [[{cool:36},23],[{f0_act:A.heal,f0_total:87,f0_t:68},24]]) {
+  const game=fresh(prior)
+  game.step({chain:1})
+  game.hold({},13)
+  check(game.state.ui_alert===alert && !game.state.casts,'explain unavailable throw '+alert)
+  game.hold({},24)
+  game.step({chain:1})
+  check(!game.state.ui_alert && game.state.casts===1,'accepted throw clears old message')
 }
 console.log(JSON.stringify({passed:true,assertions:total,kind:'isolated rule tests',measurements}))

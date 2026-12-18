@@ -150,6 +150,38 @@ def bake(folder,n=896):
     c=paint(c,paint((128,78,43),(233,190,115),glint),gilt)
     metal+=.66*gilt
     h+=.51*gilt
+    # Gilded cracks step from the brow and temple to the cheek. The wider
+    # dark channel catches the light on either side of the fine metal inlay.
+    cuts=np.zeros_like(x)
+    joints=np.zeros_like(x)
+    def line(points,width):
+        sy,sx=np.asarray(points).T
+        a=np.interp(y,sy,sx)+.00063*vein+.00042*clay+.00028*spot
+        span=np.minimum(y-sy[0],sy[-1]-y)
+        pressure=clamp(.52+.53*smoothstep(.0,.004,span)+.18*vein+.078*spot)
+        body=smoothstep(-.00037,.00031,span)
+        return streak(a,width*pressure)*body,streak(a,width*pressure+.00088)*body
+    for points,width in [
+        ([(-.037,-.023),(-.029,-.033),(-.026,-.036),(-.023,-.035),(-.011,-.049),
+          (-.003,-.047),(.005,-.054),(.016,-.058),(.022,-.053),(.03,-.061),(.035,-.059),(.046,-.057),
+          (.052,-.049),(.058,-.051),(.062,-.049),(.075,-.059),(.079,-.055),(.091,-.064),
+          (.102,-.062),(.115,-.069)],.00093),
+        ([(.019,-.054),(.023,-.046),(.029,-.043),(.038,-.029)],.00059),
+        ([(.066,-.053),(.074,-.039),(.077,-.032)],.00048),
+        ([(-.026,-.036),(-.018,-.029),(-.015,-.019)],.00039),
+        ([(.032,.065),(.044,.056),(.056,.05),(.062,.041)],.00049),
+        ([(.08,.034),(.089,.024),(.102,.019),(.109,.015),(.121,.022)],.00051)
+    ]:
+        trace,gap=line(points,width)
+        cuts=np.maximum(cuts,trace)
+        joints=np.maximum(joints,gap)
+    cuts*=face
+    joints*=face
+    c=paint(c,(57,42,37),.72*joints)
+    c=paint(c,paint((128,74,37),(241,196,129),clamp(.34+glint)),cuts)
+    metal+=.779*cuts
+    rough=rough*(1.-cuts)+.222*cuts
+    h+=.89*cuts-.224*joints
     # Eyeliner, a narrow light left under the eyelid and a metallic brow.
     fade=1.-smoothstep(.936,1.067,np.abs(s))
     eye=clamp(band(lo-.00091,up+.00084)*fade*face)
@@ -160,8 +192,29 @@ def bake(folder,n=896):
     c=paint(c,(47,31,29),.43*lash)
     c=paint(c,(64,44,33),giltbrow)
     c=paint(c,(20,26,28),clamp(eye+line))
-    c=paint(c,(103,172,174),sclera)
-    light=clamp(sclera*1.3)*(1.-smoothstep(.24,1.07,abs(s))*.378)
+    # A stained glass iris. A raised eyelid darkens the upper arc. In
+    # floodlight the tiny flecks and the gilding under the kohl shine out.
+    orb=band(lo+.0003,up-.00046)*clamp(k*2.83)*face
+    irisx=(np.abs(x)-.033)/.0075
+    irisy=(y-.05938)/.0074
+    radius=np.hypot(irisx,irisy)
+    frame=1.-smoothstep(.97,1.126,radius)
+    iris=1.-smoothstep(.792,.937,radius)
+    pupil=1.-smoothstep(.269,.407,radius)
+    a=np.arctan2(irisy,irisx)
+    thread=.26*np.sin(21*a+vein+.39*clay)+.17*np.sin(9*a+clay)
+    mineral=clamp(.52+.197*vein+.179*spot+.1*clay+thread-.39*irisy)
+    eye=paint((29,77,79),(108,172,174),clamp(.52+.14*spot+.21*vein))
+    eye=paint(eye,(13,22,32),frame)
+    eye=paint(eye,paint((34,97,103),(168,228,203),mineral),iris)
+    eye=paint(eye,(23,32,34),pupil)
+    catch=np.exp(-((np.abs(x+.002)-.033)/.00113)**2-((y-.061)/.00129)**2)
+    rimlight=(1.-smoothstep(.023,.16,np.abs(radius-.473)))*smoothstep(-.21,.68,-irisy)
+    eye=paint(eye,(239,247,233),clamp(1.38*catch+.33*rimlight))
+    lid=smoothstep(0,.0027,up-y)
+    c=paint(c,darken(eye,.571+.429*lid),orb)
+    light=orb*clamp(.23*(1.-frame)+(.61+.23*mineral)*iris*(1.-pupil)+2.*catch+.78*rimlight)
+    light=clamp(light*clamp(.49+.61*lid)+.149*cuts+.067*gilt)
     h+=giltbrow*.31+line*.11
     rough-=sclera*.262
     metal+=.35*giltbrow+.21*line

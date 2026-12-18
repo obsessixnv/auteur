@@ -53,6 +53,14 @@ def coarse():
         box([x-.2,-52.8,x+.2,-51.2,23,27],(.16,.29,.32),i)
     box([-10,-54,10,-53,22.64,22.67],(.19,.28,.35),10053)
     box([-4,-64.4,4,-63.1,22.53,22.58],(.19,.28,.35),10054)
+    for part in plan.MOTION["surge"]:
+        y=-9.04 if part[0]==10059 else -4.5
+        box([20.4,136.4,20.6,136.6,y-.1,y+.1],(.22,.38,.54),part[0])
+    blocks.extend(f"value.hearth_{j} 1" for j in range(6))
+    for key,lever in (("quench","blue_handle"),("break","gold_handle")):
+        x,y,z=plan.PLACES[key]
+        y+=1.07
+        box([x-.402,z-.074,x+.402,z+.074,y-.071,y+.071],(.96,.75,.49),plan.MOTION[lever][0][0])
     for name in ("relic","forge","cloister"):
         x,y,z=plan.PLACES[name]
         r=.35 if name=="relic" else 1.07
@@ -75,7 +83,9 @@ def build(dest,proxy=False,draft=False):
     (dest/"models"/"stone").mkdir(parents=True,exist_ok=True)
     plan.save(dest/"route.json")
     if proxy:
+        from castle.rigging import wind_rule
         rows=coarse()
+        wind_rule(dest,[])
         (dest/"castle.world").write_text("\n".join(rows)+"\n")
     else:
         from castle.compose import compose

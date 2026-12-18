@@ -29,7 +29,7 @@ def stormcloth(m,d,side,lower):
         rag+=.046*out**2+.039*out
         if ora: rag*=.44
     else:
-        span=.297+.047*side if d.hero else .596 if d.key=='pike' else .322
+        span=.297+.047*side if d.hero else .674 if d.key=='cantor' else .596 if d.key=='pike' else .322
         material=d.sash if not ora else 'wool'
         rag=.044*x*x+.057*out+.009*chips+.025*np.sin(5.52*x+side)
     def row(t):
@@ -86,6 +86,122 @@ def stormcloth(m,d,side,lower):
                     p=border[i]
                     m.shaft('silver',p,p-Y*.049,.006,5,r2=.002)
 
+def binding(m,gather):
+    """Raised wave stitch on the lower fold between the two clasps."""
+    n=56
+    t=np.linspace(-pi/2,pi/2,n//2+1)
+    def tuck(row,t,i):
+        row=gather(row,t,i)
+        a=np.clip((np.abs(np.sin(t))-.531)/.246,0,1)
+        row[:,0]*=1-.138*a
+        row[:,2]*=1-.183*a-.442*np.clip(-np.cos(t),0,1)**2
+        row[:,1]+=.029*a
+        return row
+    def hem(y,i):
+        return tuck(column(.295*np.sin(t),y,-.225*np.cos(t)),t,i)
+    lo=hem(.36,0)
+    hi=hem(.393,1)
+    band(m,'red',.3765,.295,.225,.033,n,warp=tuck)
+    def seam(a,u,rise=.0031):
+        p=column(*(np.interp(a,t,v) for v in lo.T))
+        q=column(*(np.interp(a,t,v) for v in hi.T))
+        return p+(q-p)*ARRAY(u)[...,None]+column(np.sin(a),0,-np.cos(a))*rise
+    for u in [.056,.944]:
+        a=np.linspace(-.98,.98,28)
+        m.tube('bronze',seam(a,u),.0022,4,hint=Y)
+    a=np.linspace(-.679,.679,77)
+    p=TAU*5.5*(a-a[0])/(a[-1]-a[0])
+    for sign in (-1,1):
+        path=seam(a,.5+sign*.262*np.sin(p),.0035)
+        path[:,2]+=sign*.00157*np.cos(p)
+        m.tube('brass',path,.00136,4,hint=Y)
+    for i,angle in enumerate(np.linspace(-.616,.616,11)):
+        p=seam(angle,.5,.005)
+        v=ARRAY([sin(angle),0,-cos(angle)])
+        snap(m,p,.0037 if i!=5 else .0057,'brass' if i%2 else 'salt',v,5)
+    for i,angle in enumerate(np.linspace(-.571,.568,25)):
+        if i not in (2,18):m.shaft('pall',seam(angle-.008,.814),seam(angle+.008,.779),.00079,4)
+
+def throat_wrap(m,gather):
+    """Bias folds roll into the throat seal, behind the helmet flange."""
+    theta=TAU*np.arange(40)/40+pi
+    st,ct=np.sin(theta),np.cos(theta)
+    rear=np.clip(-ct,0,1)**2
+    layers=[]
+    for t in np.linspace(0,1,21):
+        tuck=np.clip((np.abs(st)-.567)/.248,0,1)
+        fold=.018*st-.037*ct+.012*np.sin(3*theta-.46)
+        y=.371+.093*t+fold*(1.-t**1.5)+.011*np.sin(theta*3.+.3)*sin(pi*t)
+        y+=.021*tuck*(1.-t)-.0037*np.sin(5*theta+3*t)
+        waves=t*TAU*3.+1.433*np.sin(theta-.7)-.56*np.sin(theta*2+5*t)
+        bias=.0075*np.sin(waves)+.0012*np.sin(2*waves+.55)
+        bias+=.0031*np.sin(theta*8+.4*t)+.0028*np.sin(11*theta-2.67*t)
+        seal=max(0.,(t-.83)/.17)**2
+        bias*=1.-seal
+        r=.268-.104*t+bias-.034*tuck*(1-t)-.029*seal
+        z=.207-.052*t+bias+.006*np.sin(theta*4+2.3*t)-.021*seal
+        y-=rear*.032*(1-t)
+        z+=rear*.029*(1.-t)**.53
+        layers.append(column(st*r,y,-ct*z))
+    m.rings('red',layers)
+    patch=ARRAY(layers)[:4,[-5,-4,-3,-2,-1,0,1,2,3,4,5]].copy()
+    patch[:,:,2]+=.004
+    panel(m,patch,'rim',.004,'bronze')
+    for edge in (0,-1):
+        m.tube('brass',patch[edge]+Z*.002,.0028,5,hint=Y)
+    cuff(m,'soot',.471,.153,.149,.029,32)
+    cuff(m,'bronze',.48,.151,.146,.016,32)
+    binding(m,gather)
+
+
+def vigil(m):
+    """The Keeper's high collar. Pleated silk gathers below the chain catches."""
+    count=48
+    theta=TAU*np.arange(count)/count+pi
+    st,ct=np.sin(theta),np.cos(theta)
+    layers=[]
+    for t in np.linspace(0,1,25):
+        rear=np.clip(-ct,0,1)
+        front=np.clip(ct,0,1)
+        y=.382+.085*t-(.056*front**4+.008*rear+.004*np.cos(theta*4))*(1.-t)
+        y+=.004*np.sin(3*theta+3*t)+.004*st
+        waves=t*TAU*3.1+1.93*np.sin(2*theta+.49)+1.2*np.sin(3*theta+2*t)
+        pleat=-.0089*np.cos(waves)+.0023*np.sin(2*waves)+.0032*np.sin(9*theta-t)
+        fold=.0041*np.sin(theta*5+.42)*sin(pi*t)
+        seal=max(0.,(t-.857)/.143)**2
+        x=.26-.108*t+pleat+fold-.036*seal
+        z=.207-.048*t+pleat+.005*np.sin(theta*5-t)-.049*seal
+        layers.append(column(x*st,y+fold,-z*ct))
+    m.rings('wool',layers)
+    # A thin raised braid tracks the second fold and turns under each clasp.
+    band=ARRAY(layers)[:5,18:31].copy()
+    band[:,:,2]-=.009
+    panel(m,band,('rim',0.,0.,.66667,1.),.005,'silver')
+    for row in [band[0],band[-1]]:
+        m.tube('silver',row-Z*.002,.00263,6,hint=Y)
+    band=ARRAY(layers)[-5,16:33].copy()
+    m.tube('brass',band-Z*.0025,.00177,6,hint=Y)
+    # Uneven pearl settings on the two clasps. The chains pass over the
+    # raised ribs, clearing the crystal on the chest.
+    for sign in (-1,1):
+        with m.at((.158*sign,.365+.002*sign,-.183),ry(-sign*.483)):
+            m.plate('bronze',[(-.045,0),(-.019,.029),(.0,.053),(.018,.029),(.045,0),(.016,-.023),(0,-.056),(-.016,-.023)],
+                    .001,.019,'silver',.0036)
+            sigil(m,(0,0,-.0087),.033,'silver','iron',8,False)
+            m.hoop('brass',(0,0,-.015),.014,.0029,16,5,Z)
+            m.dome('salt',(0,0,-.015),(.012,.012,.008),10,6)
+            for x,y in [(0,.037),(-.037,0),(.037,0)]:
+                snap(m,(x,y,-.008),.0042,'brass')
+            m.hoop('brass',(0,-.039,-.013),(.016,.017,.017),.0035,16,5,Z)
+    for j in range(2):
+        a=.157+j*.009
+        chain(m,(-a,.321,-.2),(a,.325,-.2),.185+j*.067,21+j*4,
+              .0043,'silver' if j==0 else 'bronze',bow=.025-.017*j)
+    with m.at((0,.067,-.213)):
+        m.hoop('silver',ORIGIN,.011,.0027,12,5,Z)
+        m.dome('salt',(0,-.026,0),(.008,.015,.008),8,5)
+        m.hoop('brass',(0,-.017,0),.0064,.00195,9,5,Y)
+
 def mantle(m,d):
     hero=d.hero
     key=d.key
@@ -102,6 +218,7 @@ def mantle(m,d):
         dep-=.064*abs(x)**2
         if key=='diver': dep-=.041*abs(x)**3*max(0.,1-t/.354)
         y=-.034+.492*t-.057*t*x*x+.016*np.sin(7.21*x+.83*t)
+        if key=='diver': y-=.039*t**4
         return column(r,y,dep)
     grid=ARRAY([row(t) for t in np.linspace(0,1,12 if hero else 6)])
     mat=d.sash if not ora else 'wool'
@@ -123,24 +240,18 @@ def mantle(m,d):
         r[:,1]+=.024*np.sin(t)-.049*np.cos(t)+.018*np.sin(3*t-.49)
         r[:,2]+=.012*np.cos(4*t+.64*i)
         return drape(8,.0048,.012,0)(r,t,i)
-    m.loft(mat,[(.374,.28,.212),(.387,.286,.213),(.412,.27,.198),(.43,.244,.181),
-                (.438,.219,.172),(.459,.194,.165),(.466,.163,.152)],32 if hero else 18,warp=gather)
-    band(m,d.trim,.379,.29,.219,.022,32 if hero else 18,warp=gather)
-    if hero:
-        for i in range(2 if ora else 3):
-            y=.384+i*.019 if ora else .413+i*.023
-            def thread(r,t,j):
-                r[:,1]-=.028*np.cos(t+.44*i)+.014*np.cos(t*3-.4*i)
-                return drape(4,.0036,.013,.024)(r,t,j)
-            with m.at(r=rz(.057 if i%2 else -.057)):
-                cuff(m,mat,y,.259-i*.027,.199-.015*i,.044,28,warp=thread)
+    if key=='diver':
+        throat_wrap(m,gather)
+        return
     if ora:
-        cuff(m,'wool',.423,.168,.141,.04,24,warp=drape(5,.005,.012,-.018))
-        band(m,'silver',.44,.162,.144,.009,24,warp=drape(3,.003,.013,-.012))
-    else:
-        cuff(m,mat,.466,.172,.158,.073,24 if hero else 16,warp=drape(4,.006,.003,-.014))
-        cuff(m,d.metal,.484,.154,.148,.037,20 if hero else 14)
-        band(m,d.edge,.497,.151,.146,.009,20 if hero else 14)
+        vigil(m)
+        return
+    m.loft(mat,[(.374,.28,.212),(.387,.286,.213),(.412,.27,.198),(.43,.244,.181),
+                (.438,.219,.172),(.459,.194,.165),(.466,.163,.152)],18,warp=gather)
+    band(m,d.trim,.379,.29,.219,.022,18,warp=gather)
+    cuff(m,mat,.466,.172,.158,.073,16,warp=drape(4,.006,.003,-.014))
+    cuff(m,d.metal,.484,.154,.148,.037,14)
+    band(m,d.edge,.497,.151,.146,.009,14)
 
 def backspool(m):
     # A bronze ratchet and coiled cable sit between the shoulder blades.
@@ -238,7 +349,7 @@ def harness(m,d):
         if key in ('diver','warden'):
             # Leather sash passes over the cuirass, underneath the shoulder wrap.
             path=[(.143,-.019,-.099),(.107,.081,-.131),(.028,.171,-.196),
-                  (-.061,.278,-.199),(-.133,.347,-.152),(-.164,.415,-.071)]
+                  (-.061,.278,-.199),(-.133,.347,-.116 if key=='diver' else -.152),(-.164,.415,-.071)]
             strap(m,'leather',path,.059,.013,'bronze')
             with m.at((.036,.163,-.213),rz(.713)):
                 fasten(m,ORIGIN,'brass',.039)
@@ -274,15 +385,13 @@ def harness(m,d):
     if key=='diver':
         backspool(m)
         for side in (-1,1):
-            with m.at((side*.174,.362+.017*side,-.173),ry(-side*.699)):
+            with m.at((side*.171,.355+.028*side,-.209),ry(-side*.625)):
                 sigil(m,ORIGIN,.048,'brass','iron',7)
-        chain(m,(-.132,.359,-.192),(.137,.372,-.197),.092,13,.003,'brass')
+        chain(m,(-.147,.319,-.239),(.146,.372,-.241),.071,13,.0031,'brass')
     elif key=='ora':
         m.shaft('iron',(0,.283,.108),(0,.283,.363),.177,16,lip=.019)
         with m.at((0,.285,.368),ry(pi)):
             sigil(m,ORIGIN,.211,'silver','bronze',10,True,True)
-        for j in range(2):
-            chain(m,(-.198,.38,-.189),(.204,.374,-.174),.192+.085*j,16+j*4,.0051,'silver')
     elif key=='warden':
         sigil(m,(.065,.287,-.193),.084,'bronze','iron',8)
 

@@ -17,7 +17,7 @@ use `./game play` with the supplied Auteur runtime. Escape closes the window.
 | Turn or look up and down | Mouse or arrow keys | Right stick |
 | Sprint | Hold either Shift | Click left stick while moving. Stop to cancel |
 | Lock on or release | Q or middle button | Click right stick or LB |
-| Quick cuts | Left button, up to three presses | RB |
+| Quick cuts | Tap the left button for each cut | Tap RB |
 | Heavy blow | Right button | RT |
 | Cast the harpoon | F | LT |
 | Evade | Space and a direction | B and a direction |
@@ -33,6 +33,10 @@ heavy blow takes longer to land. Cuts can flow into a second and third strike.
 Evading just as a weapon reaches you restores stamina and strengthens your
 next blow. A gold line under an enemy's life shows posture. Break it and attack
 while the guard reels.
+
+**Cordials.** Drinking takes just under a second. If a blow interrupts the
+drink before you heal, you keep the cordial. A press while reeling from a
+hit waits for you to regain your footing. A second command replaces it.
 
 **The chain.** Face a brass anchor or lock on to a foe before casting. Clear the
 line between your left arm and the target. Drag lighter enemies within reach,

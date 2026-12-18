@@ -12,8 +12,8 @@ import fcntl
 
 HERE=Path(__file__).resolve().parent
 WORK=HERE.parent.parent/'scratch'/'cast'
-KINDS=('diver','thrall','warden','pike','ora')
-SIZES={'diver':1,'thrall':.96,'warden':1.12,'pike':1.095,'ora':1.465}
+KINDS=('diver','thrall','warden','pike','ora','smith','cantor')
+SIZES={'diver':1,'thrall':.96,'warden':1.12,'pike':1.095,'ora':1.465,'smith':.96,'cantor':1.095}
 PIECES={0:'belt',1:'harness',2:'crown',3:'thigh_r',4:'shin_r',5:'boot_r',6:'thigh_l',7:'shin_l',8:'boot_l',
         9:'upper_r',10:'lower_r',11:'tool',12:'upper_l',13:'lower_l',14:'offhand',15:'shell_r',16:'shell_l',
         17:'skirt_r',18:'train_r',19:'skirt_l',20:'train_l',21:'bottle'}
@@ -24,6 +24,8 @@ def parts(kind):
         if i==21 and kind!='diver': continue
         if i in (18,20) and kind not in ('ora','diver'): continue
         yield i,kind+'_'+name
+    if kind=='smith': yield 21,'smith_apron'
+    if kind=='cantor': yield 21,'cantor_scapular'
     if kind=='ora':
         for j in range(6): yield 21+j,'ora_spoke_'+str(j)
         yield 27,'ora_porcelain'
@@ -35,12 +37,15 @@ def _make(folder):
     from .coat import harness, stormcloth, scapular
     from .effigy import porcelain
     from .steel import tool, offhand
+    from . import foundry,choir
     result=[]
     for kind,d in PATTERNS.items():
         assert d.scale==SIZES[kind]
         for i,name in parts(kind):
             mesh=Mesh(name,d.scale)
-            if i in (0,1,2,11,14):
+            if kind=='smith' and foundry.piece(mesh,d,i): pass
+            elif kind=='cantor' and choir.piece(mesh,d,i): pass
+            elif i in (0,1,2,11,14):
                 {0:belt,1:harness,2:crown,11:tool,14:offhand}[i](mesh,d)
             elif i<17:
                 side=1 if i in (3,4,5,9,10,15) else -1
@@ -132,6 +137,8 @@ def figure(id:int,kind:str,x:float=0,y:float=0,z:float=0,yaw:float=0)->list[str]
             for axis in ['p','pv','b','bv']:
                 lines.append(f'value.{prefix}{side}{axis} 0')
     if kind=='ora': lines.extend([f'value.cast_{id}_wrath .091',f'value.cast_{id}_palm .08'])
+    if kind=='smith': lines.append(f'value.cast_{id}_lume .28')
+    if kind=='cantor': lines.append(f'value.cast_{id}_lume .184')
     for index,name in parts(kind):
         k=id+index
         px,py,pz,qx,qy,qz,qw=bones[str(index)]
@@ -143,8 +150,14 @@ def figure(id:int,kind:str,x:float=0,y:float=0,z:float=0,yaw:float=0)->list[str]
             f'{k}.model models/cast/{name}.gltf',f'{k}.position {pos}',f'{k}.rotation {rot}'])
         if index in (5,8):
             lines.append(f'{k}.capsule_shadow {scale*.079:g} .925 0 {-scale*.029:g} {scale*.023:g} 0 {-scale*.032:g} {-scale*.125:g}')
-        if index==2:
-            emission={'diver':'.019 .083 .09','thrall':'2.09 4.15 3.74','pike':'1.4 3.65 3.32',
+        if kind in ('smith','cantor') and (index in (2,11) or kind=='cantor' and index in (1,14)):
+            if kind=='smith': power='28.2 4.12 .61' if index==2 else '17.35 2.66 .14'
+            elif index in (11,14): power='2.61 15.18 21.3'
+            else: power='1.34 6.72 8.98'
+            lines.append(f'{k}.emission {power} mask')
+            lines.append(f'{k}.fade cast_{id}_lume')
+        elif index==2:
+            emission={'diver':'2.104 .82 .224','thrall':'2.09 4.15 3.74','pike':'1.4 3.65 3.32',
                       'ora':'1.27 2.45 2.34','warden':'.95 3.55 3.79'}[kind]
             lines.append(f'{k}.emission {emission} mask')
         elif kind=='ora' and (index in (1,14) or 21<=index<=26):
@@ -153,7 +166,7 @@ def figure(id:int,kind:str,x:float=0,y:float=0,z:float=0,yaw:float=0)->list[str]
             lines.append(f'{k}.emission {power} mask')
             lines.append(f'{k}.fade cast_{id}_{value}')
         elif kind=='ora' and index==27:
-            lines.append(f'{k}.emission .77 1.33 1.51 mask')
+            lines.extend([f'{k}.emission 1.48 5.27 6.181 mask',f'{k}.fade cast_{id}_wrath'])
         elif index==21 and kind=='diver':
             lines.append(f'{k}.emission .31 .74 .44 mask')
     return lines

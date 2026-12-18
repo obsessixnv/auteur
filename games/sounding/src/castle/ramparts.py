@@ -207,8 +207,8 @@ def wall_walk(g,rng):
             bollard(g,(end,y,z),r=.154,h=.58)
             line(g,(x,21.491,z),(end,21.331,z),.076,sag=.24)
         with g.frame((-1.5,20.016,54.13),axes=UP):
-            g.ring("bronze",O,2.477,.11,.041,steps=32)
-            g.ring("iron",O,2.681,.149,.034,steps=32)
+            g.ring("bronze",O,2.477,.11,.041,steps=32,flush=True)
+            g.ring("iron",O,2.681,.149,.034,steps=32,flush=True)
             for j in range(16):
                 u=cos(tau*j/16)
                 v=sin(tau*j/16)
@@ -242,7 +242,7 @@ def high_bridge(g,rng):
                 band(g,"bronze",4.391,4.887,.077,-.29,.29,steps=8)
                 chain(g,(-4.46,-.623,.12),(4.46,-.613,.12),.096,sag=.871,style=1)
                 for k in (-2.963,2.963):
-                    pennant(g,rng,(k,-1.192,.134),1.003,2.273,m="sail",shred=.27)
+                    pennant(g,rng,(k,-1.192,.134),1.003,2.273,m="sail",shred=.27,gust=(1,2,.291,k*.32+s))
         # A broad copper cruciform in the wind-worn stone.
         with g.frame((-2,21.016,19),axes=UP):
             for i in range(4):
@@ -253,9 +253,9 @@ def high_bridge(g,rng):
                     g.prism("bronze",[(.941,0),(4.45,-.293),(6.909,0),(4.45,.293)],.004,.016)
                     g.box("bronze",(7.763,0,.009),(.081,14.441,.029),omit="n")
                     g.box("iron",(8.173,0,.003),(.16,14.669,.029),omit="n")
-            g.ring("bronze",O,2.01,.161,.037,steps=32)
-            g.ring("bronze",O,5.894,.113,.034,steps=42)
-            g.ring("cold",O,5.696,.232,.033,steps=42)
+            g.ring("bronze",O,2.01,.161,.037,steps=32,flush=True)
+            g.ring("bronze",O,5.894,.113,.034,steps=42,flush=True)
+            g.ring("cold",O,5.696,.232,.033,steps=42,flush=True)
         for i in range(71):
             x=rng.choice((-10.393,6.37))+rng.uniform(-.234,.29)
             z=rng.uniform(11.78,26.26)
@@ -275,7 +275,7 @@ def high_bridge(g,rng):
                     else:
                         g.pole("bronze",(x,y+1.91,z),(x,y+2.586,z),.124,r2=.011,sides=6)
                     if j:
-                        chain(g,(x,d.height(x,zz[j-1])+1.63,zz[j-1]),(x,y+1.63,z),.068,sag=.427)
+                        chain(g,(x,d.height(x,zz[j-1])+1.719,zz[j-1]),(x,y+1.719,z),.068,sag=.325)
                 for dx in (2.35,2.49):
                     u=-2+dx*s
                     g.beam("bronze",(u,d.y0+.014,d.z0),(u,d.y1+.014,d.z1),.061,.043,front=Y)

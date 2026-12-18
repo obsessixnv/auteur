@@ -16,7 +16,7 @@
   "hint": [
     "WASD / L   Move      Mouse / R   Look      Tab / Start   Guide",
     "Shift / L3   Sprint      E / A   Use",
-    "Q / R3   Lock on      LMB / RB   Chain three cuts",
+    "Q / R3   Lock on      LMB / RB   Tap for each cut",
     "Space / B   Evade as steel meets you",
     "R / X   Drink a cordial",
     "RMB / RT   Heavy blows break posture",
@@ -53,7 +53,10 @@
     "Winch on the far side",
     "Clear the way to the lantern",
     "Enter / A   Skip",
-    "The keeper awaits inside"
+    "The keeper awaits inside",
+    "Evade the hammer      Strike as it lands",
+    "Take cover behind the pool or hook the raised hand",
+    "Separate the shields      Try the side stairs"
   ],
   "quest": [
     "Cross the strand",
@@ -130,7 +133,10 @@
     "Too far for the hook",
     "Chain caught on stone",
     "Cordials full",
-    "The gate is sealed"
+    "The gate is sealed",
+    "Drink interrupted     Cordial kept",
+    "Chain recovering     Watch the blue bar",
+    "Finish the move first"
   ],
   "end": [
     "The Watch\nOra holds the sea. The villages survive.",

@@ -4,11 +4,18 @@ A cut bell rope washes up on the wreck of the *Linnet*. Follow it through
 Saltwake. Your sister Ora holds the chain of the last sluice. When you beat
 her, you still have to decide which side of the floodgates to save.
 
-![The diver on the wreck at low tide. Native 1280 × 720 frame from the opening.](../../docs/showcase/sounding.png)
+[![The diver on the wreck at low tide. Native 1280 × 720 frame from the opening.](../../docs/showcase/sounding.png)](../../docs/showcase/sounding.mp4)
+
+[Watch 29 seconds of gameplay](../../docs/showcase/sounding.mp4) · [Read the first visit report](VISIT.md) · [Build the game](#play-a-local-build)
 
 You have one harpoon. Haul a shield out of line, swing across a collapsed
 walkway or stop the wave Ora is winding up. The same action takes time to
 recover. Spending it to open a guard can leave you without a defence.
+
+The two bells change the order of the fights. In the blue cloister, the
+cantor can send a crest across the floor. Break her cast or put the font
+between you and the water. In the foundry, two wardens cover one another.
+Wait for the bellfounder to commit to the downward blow before you move in.
 
 ## Play a local build
 
@@ -61,41 +68,48 @@ and native engine to an isolated directory and started with
 `auteur new --template empty`. The workspace excluded the previous game,
 its assets, helpers, controls and recordings. This tests how a new game
 exercises the engine. The author knew the brief and earlier results.
-There is no matched run without Auteur yet.
+The [first visit](VISIT.md) explains what a player discovered that the
+automated routes missed.
 
-### Bronze playtest
+### High Water playtest
 
-The native Linux package matched **93,466 state hashes** across eight
-recordings, including the initial state for each. Restarting at all 32
-recorded checkpoints in the four cases below reproduced each continuation.
+The Linux package matched **96,542 states** across eight recordings. The
+two-worker check also restarted the game at **32 save points** and matched
+the rest of each route. The table contains spoilers.
 
 | Recording | Ticks | Save points | Outcome |
 | --- | ---: | ---: | --- |
-| `open` | 29,959 | 10 | The Open Sea |
-| `seal` | 31,954 | 10 | The Watch |
-| `defeat` | 2,328 | 1 | Defeat |
-| `rematch` | 27,387 | 11 | Defeat, then victory |
+| `open` | 30,824 | 10 | The Open Sea |
+| `seal` | 33,301 | 10 | The Watch |
+| `defeat` | 2,328 | 1 | Defeat and a return to the strand |
+| `rematch` | 28,251 | 11 | Defeat, then victory |
 | `helm`, `rail`, `wake`, `smoke` | 1,830 total | — | Camera, wall and opening checks |
 
-The controller reads game state to issue ordinary input. It took **8:19**
-and **8:53** of simulation to reach the two endings including **59.25 seconds**
-of scenes each. A separate mirror counted 325 contacts and checked the
-camera against 46,840 artificial views. Those checks missed an uncomfortable
-overhead angle on stairs. A first-time agent playing an earlier build from
-pictures also found that reading a bell twice claimed it had saved progress.
-A bell now retells its own story and leaves the checkpoint and supplies alone.
+The controller reads game state to issue ordinary input. Its two routes
+lasted **8:34** and **9:15** of simulation. Each includes 59.52 seconds of
+scenes and 1.5 seconds after the final result. A separate rule simulation
+checked 353 weapon contacts and the camera's view from 1,365 locations
+at 40 angles. Those tests use collision shapes and projection. They cannot
+tell whether camera movement feels natural or a rendered column hides a face.
 
-One four-worker run hit the engine's 250 ms rule watchdog at tick 1,284 in
-`defeat`. Three isolated reruns matched every hash. The full three-worker run
-passed with the same files and limit. The timeout remains unexplained.
+The final choice moves the handle under the diver's glove. Watch the two
+sisters, then the windows of the village. Each row of lights responds to
+the water reaching it. The two endings share the opening note of the same
+bell. The [sound test](tests/score/harbour.py) checks when they diverge.
+
+The Linux player and editable game were byte-identical across two clean
+builds on the same machine. One three-worker package check under load hit
+the 250 ms script limit at tick 6,862 of `rematch`. A separate run on the
+second build matched all 28,252 states and 11 restarts. The timeout remains
+unexplained.
 
 To repeat the package comparison, run from the generated `project/` directory
 
 ```sh
-./game verify-build ../exports/local/linux/game --jobs 3 --resume-all --resume-cases seal,open,defeat,rematch
+./game verify-build ../exports/local/linux/game --jobs 2 --resume-all --resume-cases seal,open,defeat,rematch
 ```
 
-The original package used engine revision `83a984b`. Asset hashes can vary
+High Water used engine revision `d34a857`. Asset hashes can vary
 with fonts and generator versions. The target is a 15–30 minute first visit
 by a human. Enjoyment, combat feel and the intended visual quality still
 need human judgement.

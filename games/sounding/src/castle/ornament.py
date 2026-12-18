@@ -15,7 +15,7 @@ def compass(g,c,r,*,metal="bronze",dark="cold",broken=True,points=24,order=2):
         end=pi*1.31 if broken else tau
         for rr,width,mat,z in ((1.02,.148,dark,.001),(.93,.026,metal,.006),(1.095,.019,metal,.007),
                                 (.712,.139,dark,.001),(.649,.025,metal,.005),(.799,.019,metal,.007)):
-            g.ring(mat,(0,0,z),rr*r,width*r,.021,steps=points*2)
+            g.ring(mat,(0,0,z),rr*r,width*r,.021,steps=points*2,flush=True)
         for i in range(points):
             a=i*tau/points
             u,v=cos(a),sin(a)
@@ -27,9 +27,9 @@ def compass(g,c,r,*,metal="bronze",dark="cold",broken=True,points=24,order=2):
                 if i%2==0:
                     g.box(metal,(.73*r,0,.012),(.073*r,.009*r,.018),omit="n")
         if order:
-            g.ring(metal,(0,0,.003),.497*r,.039*r,.024,steps=points*2,start=start,end=end)
-            g.ring(dark,(0,0,-.002),.441*r,.069*r,.022,steps=points*2,start=start,end=end)
-            g.ring(metal,(0,0,.004),.16*r,.023*r,.022,steps=points*2)
+            g.ring(metal,(0,0,.003),.497*r,.039*r,.024,steps=points*2,start=start,end=end,flush=True)
+            g.ring(dark,(0,0,-.002),.441*r,.069*r,.022,steps=points*2,start=start,end=end,flush=True)
+            g.ring(metal,(0,0,.004),.16*r,.023*r,.022,steps=points*2,flush=True)
         if order>=2:
             for j in range(12):
                 a=j*pi/6

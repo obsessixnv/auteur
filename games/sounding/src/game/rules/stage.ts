@@ -14,12 +14,20 @@ function poseCast(g:Tide,force:boolean=false) {
     let t=fraction(f)
     if(keeper && !s.phase) { action='rise'; t=0 }
     if(f.act===Act.chain) t=unit(chainTime(g)/56)
+    if(f.i===0 && s.choice && s.mode===Mode.film && s.age>0 && s.age<=HANDS) {
+      action='sluice'
+      t=sluiceTime(s)
+    }
+    if((keeper || (f.i===0 && s.choice===2)) && portrait(s)) {
+      action=s.choice===2?'accord':'farewell'
+      t=unit((s.age-1-HANDS)/(SHORE-HANDS-1))
+    }
     f.posed=f.act
     const target=f.act===Act.chain?castGoal(g):undefined
     const speed=Math.sqrt(f.vx*f.vx+f.vz*f.vz)
     const frame=castPose(w,{id:f.info.id,kind:role,x:f.x,y:f.y,z:f.z,yaw:f.yaw,
            vx:f.vx,vz:f.vz,gait:f.gait,action,t,phase:s.phase>=2?2:1,lean:f.lean,
-           speed,gaitScale:castStrideScale(role,speed),target,
+           speed,gaitScale:castStrideScale(role,speed,lateralMotion(f)),target,
            ground:(x:number,z:number)=>groundAt(f,x,z)})
     f.frame=frame
   }
@@ -59,16 +67,18 @@ function ribbon(g:Tide,f:Fighter|undefined,base:number,previous:number) {
 function drawBreaker(g:Tide) {
   const {w,s}=g
   if(!s.wave && !s.ring) return
-  const origin=point(s.wx,23.18,s.wz)
-  const radius=s.wave*.196
+  const origin=point(s.wx,s.wy,s.wz)
+  const radius=s.wave*WAVE_SPEED
   for(let i=0;i<40;i++) {
     const theta=i*TAU_TIDE/40
     const world=offset(origin,theta,radius+.046*Math.sin(i*1.7+s.wave*.078),0,.054*Math.cos(i*2.7+s.wave*.13))
-    atPoint(w.body(200+i)!,s.wave?world:undefined)
-    if(s.wave && (i+s.wave*6)%20===0 && world.x>-12.85&&world.x<12.85&&world.z>-64&&world.z< -39.5)
+    const show=s.wave && waveReaches(g,origin,world)
+    atPoint(w.body(200+i)!,show?world:undefined)
+    if(show && (i+s.wave*6)%20===0)
       emit(g,'spray',world,offset(point(0,.68,0),theta,.43))
   }
-  s.ring=s.wave?.664*(1-spanTime(s.wave,118,147)):0
+  const end=waveLimit(g)+1
+  s.ring=s.wave?.664*(1-spanTime(s.wave,end-29,end)):0
 }
 
 function particles(g:Tide) {
@@ -84,12 +94,13 @@ function particles(g:Tide) {
   const lock=w.body(60)!,handle=w.body(61)!
   atPoint(lock,mark)
   if(mark) orientAlong(lock,mark,eye)
-  const ring=nearRing(p)
+  const ring=facingRing(g)
   if(playing && ring && p.act!==Act.chain)
     halo=ring===-1?LANDMARKS.ring_e:LANDMARKS.ring_w
-  if(playing && ora.act===Act.call && ora.t<114 && ora.frame) {
-    halo=ora.frame.offhand
-    if(ora.t%11===0) emit(g,'sparks',halo)
+  if(playing) for(const f of g.actors) {
+    if(f.act!==Act.call || f.t>=CALL_IMPACT || !f.frame || !f.hp) continue
+    halo=f.frame.offhand
+    if(f.t%11===0) emit(g,'sparks',halo)
   }
   atPoint(handle,halo)
   if(halo) orientAlong(handle,halo,eye)
@@ -121,6 +132,7 @@ function particles(g:Tide) {
   const key=w.body(65)!
   const lit=gap(p,eye)<9 || (s.mode===Mode.film && s.scene===Story.wake)
   atPoint(key,lit?offset(eye,bearing(eye,g.lookAt),-1.08,-.29,1.82):undefined)
+  atPoint(w.body(66)!,portrait(s) && s.choice===2?offset(p,p.yaw,.714,.84,2.29):undefined)
   weather(g)
 }
 
@@ -135,8 +147,14 @@ function weather(g:Tide) {
   }
   if(s.zone===2 && w.tick%35===3)
     emit(g,'spray',point(side*7.92,.46,63.05),point(-side*.35,.7,.21))
-  if(s.zone===5 && w.tick%27===4)
-    emit(g,'sparks',point(-60.3,10.4,38+side*5),point(.29,.83,.09))
+  if(s.zone===5 && w.tick%27===4) {
+    const [x,y,z]=FEATURES.furnaces[side>0?1:0]
+    emit(g,'sparks',point(x+.69,y+.3,z),point(.29,.83,.09))
+  }
+  if(s.zone===5 && w.tick%11===4) {
+    const [x,y,z]=FEATURES.pourers[side>0?1:0]
+    emit(g,'sparks',point(x+2.32,y-.29,z),point(.38,1.08,-side*.29))
+  }
   if(g.sector==='cloister' && w.tick%11===5)
     emit(g,'spray',point(side>0?34.05:57.95,10.3,r<0?-14.5:-23.5),point(side*.47,.93,r*.24))
   if((s.zone===7||s.zone===8) && dist2(p,LANDMARKS.land_e)<18 && w.tick%9===1)
@@ -221,7 +239,8 @@ function overlay(g:Tide) {
   ui(g,'boss',Number(fight))
   ui(g,'bosshp',ora.hp/ora.info.maxhp)
   ui(g,'lock',Number(band))
-  ui(g,'enemy',fight||band?subject.info.role:0)
+  const enemyName=subject.info.kind==='smith'?4:subject.info.kind==='cantor'?5:subject.info.role
+  ui(g,'enemy',fight||band?enemyName:0)
   ui(g,'enemyhp',subject.hp/subject.info.maxhp)
   ui(g,'posture',subject.info.posture?subject.poise/subject.info.posture:0)
   ui(g,'hurt',play?unit(s.pain/25):0)

@@ -108,6 +108,22 @@ def singer(r,kind,pitch,duration):
     return fade(norm(a),min(.343,duration*.24),min(.49,duration*.37))
 
 
+def rim(r,pitch,duration):
+    """A bow keeps two close modes of the bronze lip singing after the strike."""
+    t=clock(duration)
+    hz=note(pitch)
+    touch=spectrum(r,t,hz,[.501,1,1.004,1.195,1.5,2.012,2.67,3.95,6.17],
+                   [.31,.78,.26,.099,.149,.38,.15,.137,.083],
+                   [.58,.47,.39,.33,.31,.26,.19,.09,.053],.019,.0009)
+    shake=osc(r.uniform(4.58,5.61),t,r.random()*TAU)
+    pressure=1-r.uniform(.007,.017)*np.exp(-t/.053)+.0032*shake*np.minimum(t/.369,1)
+    singing=osc(hz*pressure,t)+.42*osc((hz+r.uniform(1.43,2.61))*pressure,t,.61)
+    singing+=.244*osc(2.005*hz*pressure,t,1.3)+.112*osc(3.018*hz*pressure,t)
+    singing+=.109*band(r,t,1320,6100)
+    swell=window(t/duration,[(0,0),(.21,.79),(.34,.72),(.67,1),(.89,.82),(1,.68)])
+    return fade(norm(.67*touch+.69*singing*swell),.024,min(duration*.31,.367))
+
+
 def struck(r,kind,pitch,duration):
     hz=note(pitch)
     t=clock(duration)
@@ -146,6 +162,8 @@ def sample(kind,pitch,frames,variant):
     """Cache short rhythmic cells. Long, exposed notes get different players."""
     r=rng((kind,pitch,frames,variant))
     duration=frames/RATE
+    if kind=='rim':
+        return rim(r,pitch,duration)
     if kind in ('chant','soprano','alto','hush'):
         return singer(r,kind,pitch,duration)
     if kind in ('flute','reed','organ','horn','viol','gamba','spiccato'):

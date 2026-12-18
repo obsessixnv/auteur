@@ -76,6 +76,7 @@ rule('saltwake',w=>{
       socketHistory(g)
     }
     machinery(g)
+    saltwind(w)
   }
   overlay(g)
   soundscape(g)

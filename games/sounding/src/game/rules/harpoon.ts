@@ -28,13 +28,18 @@ function castGoal(g:Tide) {
   return point(s.hook_x,s.hook_y,s.hook_z)
 }
 
-function beginCast(g:Tide) {
+function facingRing(g:Tide) {
   const {s,p}=g
   const ring=nearRing(p)
   const target=ring===-1?LANDMARKS.ring_e:LANDMARKS.ring_w
   const facing=ring && (Math.abs(radians(bearing(p,target)-s.yaw))<1.46 ||
                         Math.abs(radians(bearing(p,target)-p.yaw))<1.00)
-  s.hook=facing?ring:s.aim||seek(g,s.yaw,10.4,.74,true)||seek(g,p.yaw,8,.64,true)
+  return facing?ring:0
+}
+
+function beginCast(g:Tide) {
+  const {s,p}=g
+  s.hook=facingRing(g)||s.aim||seek(g,s.yaw,10.4,.74,true)||seek(g,p.yaw,8,.64,true)
   s.attach=0; s.casts++
   s.cool=s.hook<0?111:93
   s.ox=p.x; s.oy=p.y; s.oz=p.z
@@ -82,17 +87,16 @@ function haul(g:Tide,mark:Vec3) {
   const f=g.actors[s.hook]
   focusFoe(g,f)
   provoke(g,f)
-  if(boss(f)) {
-    if(f.act===Act.call && f.t<114 && f.t>=12) {
-      fracture(g,f,119)
-      s.interrupts++
-      s.freeze=4; s.shake=.112
-      notify(g,12,109)
-      cue(g,'haul',chest(p))
-    } else {
-      cue(g,'guard',mark)
-      nudge(p,p.yaw,4.7)
-    }
+  if(f.act===Act.call && f.t<CALL_IMPACT && f.t>=12) {
+    fracture(g,f,boss(f)?119:96)
+    if(boss(f)) s.interrupts++
+    else s.silenced++
+    s.freeze=4; s.shake=.112
+    notify(g,12,109)
+    cue(g,'haul',chest(p))
+  } else if(boss(f) || (f.info.kind==='smith' && f.act===Act.strike && fraction(f)>.27)) {
+    cue(g,'guard',mark)
+    nudge(p,p.yaw,4.7)
   } else if(f.info.role===2 && f.act!==Act.broken) {
     gesture(f,Act.torn,133+Math.round(10*Math.max(0,dist2(f,p)-5)))
     f.cd=f.total+7; f.quiet=f.total+3
@@ -154,7 +158,7 @@ function chainPhysics(g:Tide) {
   }
   if(s.attach===1 && live(g,s.hook) && age>=29 && age<43) {
     const f=g.actors[s.hook]
-    if(!boss(f) && f.info.role!==2 && dist2(f,p)>1.24 && visible(g,p,f)) {
+    if(!boss(f) && f.info.role!==2 && f.act===Act.hurt && dist2(f,p)>1.24 && visible(g,p,f)) {
       const yaw=bearing(f,p)
       moveBy(g,f,Math.sin(yaw)*.34,-Math.cos(yaw)*.34)
     }
@@ -178,7 +182,8 @@ function drawChain(g:Tide) {
   const {w,s,p}=g
   let links=0
   const head=w.body(58)!
-  if(p.frame && p.frame.seated && (p.act!==Act.chain || chainTime(g)<18 || chainTime(g)>52)) {
+  if(!s.choice && p.frame && p.frame.seated &&
+     (p.act!==Act.chain || chainTime(g)<18 || chainTime(g)>52)) {
     const seat=p.frame.seated
     head.place(seat.x,seat.y,seat.z)
     orientAlong(head,p.frame.chain,seat)

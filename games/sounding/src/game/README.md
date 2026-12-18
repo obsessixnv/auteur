@@ -33,7 +33,8 @@ TypeScript reader. Full asset regeneration can differ with font or library
 versions. Keep the assembled project for exact replay.
 
 Run the following from the root of the game sources. Supply absolute paths to
-the matching CLI, native engine and TypeScript compiler.
+the matching CLI, native engine and TypeScript compiler. In the experiment
+workspace `source env` supplies these variables.
 
 ```sh
 export AUTEUR=/absolute/path/to/auteur
@@ -67,6 +68,7 @@ Run these commands after assembly. Adjust the release tag if needed.
 (cd project && ./game batch --jobs 3)
 (cd project && ./game verify-build ../exports/local/linux/game --jobs 2 --resume --resume-cases defeat,open)
 node tests/game/mechanics.mjs project
+node tests/game/epilogue.mjs project
 node tests/game/camera.mjs project scratch/game/camera.json
 node tests/game/audit.mjs project open scratch/game/open.json
 node tests/game/audit.mjs project seal scratch/game/seal.json
@@ -80,7 +82,7 @@ triggers, through the input log. Physical device behavior needs separate
 testing. `rail` checks the guide and a solid obstacle. `wake` and `smoke`
 exercise the opening.
 
-The two Node audits and mechanics tests run on a local rule mirror.
+The Node audits and mechanics tests run on a local rule mirror.
 Camera checks cover projected positions and the authored collision shapes,
 not all rendered triangles. Isolated tests set up contrived poses. Only
 the native engine and independent package verification establish replay.
@@ -113,10 +115,10 @@ A route controller may need updating if geometry, timings or inputs change.
 
 For a separate native process restart test, find the yard `rest` event
 whose value is 1 in the open route's events TSV. Use the picture number from
-that row. For the second assembly it was 3998.
+that row. In the High Water build it is 3816.
 
 ```sh
-python3 -B tests/game/lantern.py exports/local/linux/game project scratch/game/lantern.json --at 3998
+python3 -B tests/game/lantern.py exports/local/linux/game project scratch/game/lantern.json --at 3816
 ```
 
 The check earns a save, exits, relaunches the package and compares the new

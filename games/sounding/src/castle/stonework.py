@@ -133,6 +133,17 @@ class Piece:
     def export(self,folder,name,surface,origin=None):
         rows=np.frombuffer(self.v,dtype=np.float32).reshape(-1,8)
         f=np.frombuffer(self.f,dtype=np.uint32).reshape(-1,3)
+        # Reuse only full vertex records. Coincident positions at a stone
+        # edge retain their separate normals and texture coordinates.
+        if len(rows)>20:
+            keys=rows.view("V32").reshape(-1)
+            _,first,mapping=np.unique(keys,return_index=True,return_inverse=True)
+            if len(first)<len(rows):
+                order=np.argsort(first)
+                ids=np.empty(len(order),dtype=np.uint32)
+                ids[order]=np.arange(len(order),dtype=np.uint32)
+                rows=rows[first[order]]
+                f=ids[mapping.reshape(-1)[f]]
         p=rows[:,:3]
         lo,hi=p.min(axis=0),p.max(axis=0)
         if origin is None:
@@ -194,6 +205,7 @@ class Yard:
         self.surfaces=surfaces
         self.world=[]
         self.ids=set()
+        self.folds=[]
         self.next_id=11000
         self.counts=Counter()
         self.files=set()
@@ -253,6 +265,17 @@ class Yard:
         yield
         self.flush()
         self.section_name=None
+
+    @contextmanager
+    def joint(self,name,number,pivot):
+        """One articulated strip within a larger, otherwise rigid assembly."""
+        old=self.section_name,self.work,self.owner,self.pin
+        self.section_name=None
+        try:
+            with self.section(name,body=number,origin=pivot):
+                yield
+        finally:
+            self.section_name,self.work,self.owner,self.pin=old
 
     def flush(self):
         for finish,pieces in self.work.items():
@@ -463,8 +486,8 @@ class Yard:
         with self.frame(a,axes=(dx,dy,dz)):
             self.lathe(m,O,[(0,r),(length(delta),r2 or r)],sides=sides,smooth=smooth,cap=cap)
 
-    def ring(self,m,c,r,w,d,*,steps=36,start=0,end=tau):
-        """Fabricate a solid annular strip in the local XY plane."""
+    def ring(self,m,c,r,w,d,*,steps=36,start=0,end=tau,flush=False,back=True):
+        """A raised annular strip, or a flush metal inlay seen from +Z."""
         inn=r-w*.5
         out=r+w*.5
         assert inn>0
@@ -474,9 +497,12 @@ class Yard:
             def pos(ang,rad,z):
                 return add(c,(cos(ang)*rad,sin(ang)*rad,z))
             p,q,t,u=pos(a,inn,d*.5),pos(a,out,d*.5),pos(b,out,d*.5),pos(b,inn,d*.5)
-            v,h,j,k=[offset(pt,Z,-d) for pt in (p,q,t,u)]
             self.quad(m,p,q,t,u,normal=Z)
-            self.quad(m,h,v,k,j,normal=(0,0,-1))
+            if flush:
+                continue
+            v,h,j,k=[offset(pt,Z,-d) for pt in (p,q,t,u)]
+            if back:
+                self.quad(m,h,v,k,j,normal=(0,0,-1))
             self.quad(m,q,h,j,t)
             self.quad(m,v,p,u,k)
             if end-start<tau-.00001:

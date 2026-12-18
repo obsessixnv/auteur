@@ -91,7 +91,3 @@ def build(g):
         sheet(g,(31.45,9,56.59),29,18,.13,rng)
     with g.section("forge_gust"):
         sheet(g,(-34.21,8.36,37.83),24,21,a+.14,rng)
-        sheet(g,(-59.22,8.36,37.83),26,14,a-.03,rng,far=True)
-    with g.section("cloister_gust"):
-        sheet(g,(35.41,9.71,-18.04),23,15,a+.03,rng)
-        sheet(g,(56.67,9.65,-19.94),24,18,a-.068,rng,far=True)

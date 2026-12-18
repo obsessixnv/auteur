@@ -40,7 +40,7 @@ def validate():
     print(f'{len(names)} models, {total:,} triangles, {len(atlases)} distinct PBR images')
     # A sharpened tip is a short bevel running across the weapon thickness.
     # Average the vertices along that edge in the model's rest frame.
-    for kind,length in [('diver',1.165),('thrall',1.022),('warden',1.038),('pike',2.145),('ora',1.555)]:
+    for kind,length in [('diver',1.165),('thrall',1.022),('warden',1.038),('pike',2.145),('ora',1.555),('smith',1.025),('cantor',1.88)]:
         pts=vertices(kind+'_tool')
         ends=pts[np.abs(pts[:,2]-pts[:,2].min())<1.e-6]
         tip=np.unique(ends,axis=0).astype(float).mean(0)

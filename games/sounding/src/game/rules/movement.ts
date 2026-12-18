@@ -1,4 +1,5 @@
 /** Camera-relative movement, aim assist, lock and the input queue. */
+const DRINK_AT=55
 function controls(g:Tide) {
   const {s,pad}=g
   let dx=pad.value('right')-pad.value('left')+pad.value('stick_x')*.001
@@ -70,7 +71,8 @@ function accept(g:Tide) {
     pad.pressed('heavy')?Act.heavy:pad.pressed('light')?Act.light1:0
   if(command) {
     s.buffer=command
-    s.queue=command===Act.light1?20:14
+    // Preserve a fresh recovery input through the remaining stagger.
+    s.queue=g.p.act===Act.hurt?Math.max(14,g.p.total-g.p.t+1):command===Act.light1?20:14
   }
 }
 function spend(g:Tide,cost:number) {
@@ -90,13 +92,19 @@ function startAction(g:Tide) {
     const t=fraction(p)
     const evade=act===Act.dodge && ((lightSwing(p)&&t>.68)||(p.act===Act.hurt&&t>.68))
     const follow=(act===Act.light1||act===Act.heavy) && lightSwing(p) && t>.79
-    if(!evade && !follow) return
+    if(!evade && !follow) {
+      if(s.queue===1 && (act===Act.chain || act===Act.heal)) notify(g,24,64)
+      return
+    }
   }
   if(act===Act.light1 && s.chain_time>0) {
     if(s.combo===1) act=Act.light2
     else if(s.combo===2) act=Act.light3
   }
-  if(act===Act.chain && s.cool>0) return
+  if(act===Act.chain && s.cool>0) {
+    if(s.queue===1) notify(g,23,68)
+    return
+  }
   const cost=ACTIONS[act].energy
   if(cost>s.stamina || s.breath>0) {
     if(s.queue===1) notify(g,13,64)
@@ -107,6 +115,8 @@ function startAction(g:Tide) {
     if(!s.bottles) { s.teach=35; s.teach_time=130; return }
     if(p.hp===p.info.maxhp) { notify(g,20,60); return }
   }
+  if(s.notice===24 || (act===Act.chain && s.notice===23) ||
+     (act===Act.heal && s.notice===22)) s.notice_time=0
   spend(g,cost)
   gesture(p,act)
   p.vx*=.20; p.vz*=.20
@@ -146,7 +156,8 @@ function advance(g:Tide,f:Fighter) {
   if(f.act===Act.torn) f.poise*=.55
   if(f.i>0 && arming(f)) {
     f.cd=boss(f)?(g.s.phase===2?12:25):f.info.role===1?34:f.info.role===3?55:48
-    if(boss(f) && f.act===Act.call) f.cd=60
+    if(f.act===Act.call) f.cd=boss(f)?60:98
+    if(f.info.kind==='smith' && f.act===Act.strike) f.cd=52
   }
   gesture(f,Act.idle)
 }
@@ -185,7 +196,7 @@ function movement(g:Tide) {
     if(p.t<19 && mark) p.yaw=steer(p.yaw,bearing(p,mark),.26)
     yaw=p.yaw
     velocity=t>.22&&t<.39?.64:0
-  } else if(p.act===Act.heal && p.t===55) {
+  } else if(p.act===Act.heal && p.t===DRINK_AT) {
     p.hp=Math.min(p.info.maxhp,p.hp+79)
     s.bottles--
     s.heals++

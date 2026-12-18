@@ -13,10 +13,10 @@ const film=argue.has('film')
 const stroll=argue.has('walk')
 const quiet=argue.has('quiet')
 const saveFrames=argue.has('trace')
-const later=route==='open'||route==='rematch'
+const later=route==='open'||route==='rematch'||route==='rain'
 const watch=['area','scene','mode','deaths','returns','zone','choice','rest','relic','bells',
              'boon','visits','shortcut','passages','crossings','phase','attempts','kills','interrupts','escapes',
-             'hauls','yanks','waves','struck','heals','breaks','save','whiffs']
+             'hauls','yanks','waves','struck','heals','breaks','save','whiffs','silenced','braces','chants']
 const history=[['picture','event','value','x','y','z','hp','bottles','stamina','phase','lock','enemy_hp','hint']]
 const rows=[]
 const now=()=>d.state
@@ -69,7 +69,9 @@ function peek(g) {
     if(!f.i || !f.hp || !f.alert || f.info.role===4 && !g.s.phase) continue
     const len=dist(g.p,f)
     if(len>13.5 || Math.abs(g.p.y-f.y)>4 || !visible(g,g.p,f)) continue
-    const candidate=len+(f.i===g.s.aim?-1.31:0)
+    if(f.info.kind==='cantor' && d.lib.blocked(g,{...g.p,y:g.p.y+.22},{...f,y:f.y+.22},.4)<1) continue
+    const finish=f.info.band===5 && f.hp<49 && len<4.2
+    const candidate=len+(f.i===g.s.aim?-1.31:0)-(finish?1.66:0)
     if(score>candidate) { nearest=f; score=candidate }
   }
   return nearest
@@ -92,6 +94,23 @@ function encounter(g,f) {
   const facing=wrap(dir(p,f)-s.yaw)
   const attack=actions[f.act]
   const lead=attack.open?Math.ceil(attack.open*f.total)-f.t:999
+  const pair=(f.info.band===3||f.info.band===5) && g.actors.some(b=>b!==f && b.hp && b.info.band===f.info.band && b.alert===1 &&
+      visible(g,p,b) && dist(p,b)<5.4)
+  let threat=999
+  if(pair && !s.queue && !s.freeze) {
+    // Keep an eye on the other shield. A clean dodge leaves enough
+    // stamina for a counter, even when the first target is staggered.
+    for(const b of g.actors) {
+      if(!b.hp || b.info.band!==f.info.band || b.act<=A.move || !visible(g,p,b) || dist(p,b)>3.65) continue
+      const swing=actions[b.act]
+      if(!swing.open) continue
+      const remaining=Math.ceil(swing.open*b.total)-b.t
+      if(remaining>=-2) threat=Math.min(threat,remaining)
+    }
+    if(threat<11 && s.stamina>=21 && !s.breath &&
+       (p.act<=A.move || (p.act>=A.light1 && p.act<=A.light3 && p.t/p.total>.7)))
+      return {dodge:1,[guard?(f.info.z<38?'left':'right'):(f.x<46?'right':'left')]:1}
+  }
   if(s.aim!==f.i) {
     if(s.aim && !d.pad.focus) return {focus:1}
     if(!s.aim && !d.pad.focus && Math.abs(facing)<.5) return {focus:1}
@@ -109,9 +128,18 @@ function encounter(g,f) {
   if(s.freeze || s.queue) return {}
   const stamina=s.stamina
   const dodge=stamina>=21 && !s.breath
+  if(pair) {
+    if(s.counter && lane<2.22 && stamina>=35) return {light:1}
+    if(stamina<38 || threat<=29) return lane<1.37?{back:1}:{}
+    if(threat<59 && lane<2.1 && broken) return {light:1}
+  }
   if(s.wave&&!s.wave_hit) {
     const eta=dist(p,{x:s.wx,z:s.wz})/.196-s.wave
     if(eta>2 && eta<13 && dodge) return {dodge:1,forward:1}
+  }
+  if(f.act===A.call && route==='rain' && !boss && !s.chants) {
+    // Let the first chant resolve, then evade the moving edge on approach.
+    return lane>8?{forward:1}:lane<5?{back:1}:{}
   }
   if(f.act===A.call && f.t<85) {
     if(!s.cool && stamina>21 && lane<9.5) return {chain:1}
@@ -123,7 +151,7 @@ function encounter(g,f) {
     return {heal:1}
   }
   const preparing=lead<90 && lead>0
-  if(guard && !broken && lane<4.92 && !s.cool && stamina>=31 &&
+  if(guard && !broken && lane<(pair?2.66:4.92) && !s.cool && stamina>=31 &&
         (lead>29||lead< -2)) return {chain:1}
   if(!boss && !broken && !guard && lane>2.8 && lane<8.15 && !s.cool && stamina>=51 &&
       (pike || s.yanks<1)) return {chain:1}
@@ -212,8 +240,12 @@ function yard() {
 function foundry() {
   go(-8,38)
   go(-24,38)
+  // Keep the paired shields on one side of the diver on the stair.
+  go(-32,40)
+  until('shield_pair',g=>!g.actors.some(f=>f.info.band===3 && f.info.role===2 && f.hp>0),
+        g=>({...steer(g,pos(-43,40)),forward:1}))
   go(-39,38)
-  go(-47,32)
+  go(-47,38)
   go(-51,39)
   interact('forge',g=>!!(g.s.bells&1),'ring_fire')
   go(-46,38)
@@ -229,11 +261,14 @@ function rain() {
   go(33.8,19)
   go(46,19)
   go(46,7)
-  go(46,-8.7)
-  go(41,-18)
-  go(49,-21)
+  go(48,-8.7)
+  go(40,-12)
+  go(40,-20)
+  go(46,-22.3)
   interact('cloister',g=>!!(g.s.bells&2),'ring_rain')
-  go(46,-13)
+  go(52,-20)
+  go(52,-12)
+  go(46,-8.7)
   go(46,2)
   go(46,19)
   go(35,19)
@@ -336,14 +371,16 @@ try {
         go(0,36)
         go(0,19)
         rain()
-        go(0,38)
-        yard()
-        foundry()
+        if(route!=='rain') {
+          go(0,38)
+          yard()
+          foundry()
+        }
       } else {
         foundry()
         rain()
       }
-      if(route!=='bells') climb()
+      if(route!=='bells' && route!=='rain') climb()
     }
   }
 } catch(error) {

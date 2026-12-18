@@ -70,7 +70,7 @@ def draw(copy):
         place(field+" base",target(boss),320,304,vis,anchor="ct")
         place(field,gauge(wid,h,"#bc3735"),320,324,vis,fill=field,anchor="ct")
         place(vis+" guard",gauge(wid,2,"#e0b664"),320,328+h,vis,fill="posture",anchor="ct")
-    for i,name in enumerate(("Thrall","Warden","Pike"),1):
+    for i,name in enumerate(("Thrall","Warden","Pike","Bellfounder","Rain cantor"),1):
         place(name,text(name.upper(),10,"roman",PAPER,.94),320,314.3,"lock",show=("enemy",i))
     place("title",title(),320,13,"title",anchor="ct")
     for field,draw_label,x,y,anchor in [
