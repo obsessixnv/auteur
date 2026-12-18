@@ -85,6 +85,127 @@ fn crop_fill_digits_and_transparency_come_from_only_the_current_values() {
 }
 
 #[test]
+fn offsets_clip_selected_tiles_digits_and_fills_in_logical_pixels() {
+    let flag = fixture("moving_panels");
+    let original = store::load(&flag.file()).unwrap();
+    let src = format!(
+        "value.dx 0\nvalue.dy 0\n4.offset dx dy\n5.offset dx dy\n6.offset dx dy\n7.offset dx dy\n{HUD}"
+    );
+    let mut w = store::parse_in(&flag.dir, &src, "").unwrap();
+    let canonical = store::to_text(&w);
+    assert_eq!(canonical.matches(".offset dx dy").count(), 4);
+    assert_eq!(store::parse_in(&flag.dir, &canonical, "").unwrap(), w);
+    for id in 4..=7 {
+        assert_eq!(draw(&w, id), draw(&original, id));
+    }
+
+    let mut resolve = |id, dx, dy| {
+        w.scene.values.insert("dx".into(), dx);
+        w.scene.values.insert("dy".into(), dy);
+        let mut out = vec![];
+        w.lighting.panels[&id].draw_tiles(&w.scene.values, |q, tile| {
+            out.push((q.rect, q.crop, tile, q.opacity))
+        });
+        out
+    };
+    assert_eq!(
+        resolve(4, -121., 21.5),
+        [
+            (
+                [0., 351.5, 7., 8.5],
+                [3., 0., 1., 2.],
+                [2., 0., 2., 4.],
+                0.75
+            ),
+            (
+                [7., 351.5, 14., 8.5],
+                [16., 0., 2., 2.],
+                [16., 0., 2., 4.],
+                0.75
+            )
+        ]
+    );
+    assert_eq!(
+        resolve(5, 605., -41.),
+        [(
+            [625., 0., 15., 3.],
+            [0., 2.625, 11.25, 0.375],
+            [0., 0., 12., 3.],
+            1.
+        )]
+    );
+    assert_eq!(
+        resolve(6, -238., -40.),
+        [(
+            [0., 0., 24., 20.],
+            [7.25, 2., 3.75, 1.],
+            [6., 1., 5., 2.],
+            1.
+        )]
+    );
+    assert_eq!(
+        resolve(7, -158., 238.),
+        [(
+            [0., 358., 8., 2.],
+            [2.5, 0., 2.5, 1.],
+            [0., 0., 20., 2.],
+            1.
+        )]
+    );
+    assert_eq!(resolve(6, 0.125, -0.75)[0].0, [230.125, 19.25, 32., 40.]);
+    for (dx, dy) in [
+        (-262., 0.),
+        (410., 0.),
+        (0., -60.),
+        (0., 340.),
+        (f64::MAX, 0.),
+        (0., f64::MIN),
+        (f64::NAN, 0.),
+        (0., f64::INFINITY),
+    ] {
+        assert!(resolve(6, dx, dy).is_empty());
+    }
+    assert_eq!(resolve(6, 0., 0.)[0].0, [230., 20., 32., 40.]);
+    w.scene.values.remove("dx");
+    assert!(draw(&w, 6).is_empty());
+    w.scene.values.insert("dx".into(), 1.);
+    w.scene.values.remove("dy");
+    assert!(draw(&w, 6).is_empty());
+    w.scene.values.insert("dy".into(), 2.);
+    w.scene.values.insert("visible".into(), 0.);
+    assert!(draw(&w, 6).is_empty());
+}
+
+#[test]
+fn offset_bindings_are_director_fields_and_cannot_relax_authored_bounds() {
+    let flag = fixture("panel_offsets");
+    let src = format!("6.offset gear heat\n{HUD}");
+    for bad in [
+        "6.offset gear",
+        "6.offset gear heat rpm",
+        "6.offset 1 2",
+        "6.offset gear missing",
+        "6.offset missing gear",
+        "6.offset gear heat\n6.offset rpm heat",
+        "8.offset gear heat\n8.body static\n8.shape ball 1",
+    ] {
+        assert!(
+            store::parse_in(&flag.dir, &format!("{bad}\n{HUD}"), "").is_err(),
+            "{bad}"
+        );
+    }
+    for replacement in ["-1 20", "609 20", "230 -1", "230 321"] {
+        assert!(store::parse_in(&flag.dir, &src.replace("230 20", replacement), "").is_err());
+    }
+    fs::write(flag.file(), &src).unwrap();
+    fs::write(flag.dir.join("flag.director"), "75.fixed 6.offset\n").unwrap();
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut kernel = Kernel::new(&store::load(&flag.file()).unwrap().scene);
+    fs::write(flag.file(), src.replace("gear heat", "heat gear")).unwrap();
+    refused_sync(&mut store, &mut kernel, &["6.offset", "fixed by 75"]);
+}
+
+#[test]
 fn shared_panels_still_check_files_and_release_their_last_owner() {
     let flag = fixture("campaign_panel");
     let later = flag.dir.join("later.world");

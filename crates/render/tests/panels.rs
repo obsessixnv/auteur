@@ -1,4 +1,4 @@
-use render::{Looks, Renderer, Size};
+use render::{Looks, PbrSettings, RenderMode, Renderer, Size};
 use std::sync::Arc;
 
 const HUD: &str = "world.atlas models/inks.png
@@ -124,6 +124,129 @@ world.complete";
             }
         }
     }
+}
+
+#[test]
+fn translated_artwork_preserves_gutters_across_clipped_corners_and_cold_seeks() {
+    let mode = RenderMode::Pbr(PbrSettings {
+        bloom: false,
+        ..Default::default()
+    });
+    let size = Size {
+        width: 1280,
+        height: 720,
+    };
+    let Some(mut renderer) = Renderer::with_mode(size, mode).unwrap() else {
+        println!("SKIPPED: no graphics adapter for translated panels");
+        return;
+    };
+    let source = "world.atlas models/inks.png
+value.dx 0
+value.dy 0
+value.index 1
+value.number 246
+value.charge .625
+1.panel 178 112 72 56
+1.crop 16 16 4 3
+1.frame index 3
+2.panel 258 112 64 56
+2.crop 20 16 4 3
+2.fill charge x
+3.panel 330 112 64 56
+3.crop 20 16 4 3
+3.fill charge y
+4.panel 402 112 96 56
+4.crop 16 24 4 3
+4.digits number 3
+5.panel 280 182 88 16
+5.crop 4 4 1 1
+90.view 45
+90.position 0 0 5
+90.target 0 0 0
+world.complete";
+    let folder = "../../scenes/body/post".as_ref();
+    let plain = store::parse_in(folder, source, "").unwrap();
+    let mut bindings = String::new();
+    for id in 1..=5 {
+        bindings.push_str(&format!("{id}.offset dx dy\n"));
+    }
+    let mut scene = store::parse_in(folder, &(bindings + source), "").unwrap();
+    let atlas = Arc::make_mut(scene.lighting.atlas.as_mut().unwrap());
+    // Magenta surrounds every active tile. Gradients reveal stretching
+    // and a one-texel swatch checks the degenerate filtering interval.
+    for (i, p) in Arc::make_mut(&mut atlas.texture.rgba)
+        .chunks_mut(4)
+        .enumerate()
+    {
+        let (x, y) = (i % 128, i / 128);
+        let ink = if (x, y) == (4, 4) {
+            [113, 207, 0, 255]
+        } else if (20..24).contains(&x) && (16..19).contains(&y)
+            || (24..44).contains(&x) && (24..27).contains(&y) && x % 8 < 4
+        {
+            [52 + (x % 4 * 59) as u8, 30 + (y % 3 * 90) as u8, 0, 255]
+        } else {
+            [255, 0, 255, 255]
+        };
+        p.copy_from_slice(&ink);
+    }
+    let mut draw = |w: &mut store::World, tick, dx, dy| {
+        w.scene.values.insert("dx".into(), dx);
+        w.scene.values.insert("dy".into(), dy);
+        renderer
+            .frame(
+                &w.scene,
+                &[],
+                &w.scene.views[0],
+                &[],
+                Looks::from(&*w).at_tick(tick),
+            )
+            .unwrap()
+    };
+    let cold = draw(&mut scene, 80, -203., -130.);
+    let bare = draw(&mut scene, 0, f64::MAX, 0.);
+    let base = draw(&mut scene, 1, 0., 0.);
+    let mut original = scene.clone();
+    original.lighting.panels = plain.lighting.panels;
+    assert!(
+        draw(&mut original, 1, 0., 0.) == base,
+        "zero offset changed an original panel"
+    );
+    for (tick, dx, dy) in [
+        (10, 0.5, -0.5),
+        (30, 190., 207.),
+        (50, -279., 186.),
+        (70, 300., -153.),
+        (80, -203., -130.),
+    ] {
+        let shifted = draw(&mut scene, tick, dx, dy);
+        let (sx, sy) = ((2. * dx) as i32, (2. * dy) as i32);
+        let mut visible = 0;
+        let mut worst = 0;
+        for y in 0..size.height {
+            for x in 0..size.width {
+                let expected = bare.pixel(x, y);
+                let (u, v) = ((x as i32 - sx) as u32, (y as i32 - sy) as u32);
+                let actual = shifted.pixel(x, y);
+                if u >= size.width || v >= size.height || base.pixel(u, v) == bare.pixel(u, v) {
+                    assert_eq!(actual, expected, "stray ink at {tick} ({x},{y})");
+                    continue;
+                }
+                visible += 1;
+                assert_eq!(actual[2], 0, "tile bleed at {tick} ({x},{y})");
+                for (a, b) in actual.into_iter().zip(base.pixel(u, v)) {
+                    worst = worst.max(a.abs_diff(b));
+                }
+            }
+        }
+        println!("picture {tick}, {visible} visible pixels, largest channel delta {worst}");
+        assert!(visible > 1000 && worst <= 1);
+        if tick == 80 {
+            assert!(shifted == cold, "cold cut differed from moving artwork");
+        }
+    }
+    assert!(draw(&mut scene, 1, 0., 0.) == base);
+    assert!(draw(&mut scene, 0, 0., -360.) == bare);
 }
 
 #[test]

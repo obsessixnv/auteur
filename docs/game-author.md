@@ -536,6 +536,8 @@ Without a modifier, a panel draws one crop. Choose at most one of the following 
 
 Use `810.show driving` for nonzero or `810.show gear 2` for an exact match, plus `810.opacity fade` for opacity from zero through one. Declare every named value. `./game dependencies panel:coast:810` traces artwork and inputs. `./game moment --case rescue --at 500 --query 810` reports the visible rectangles. In a recorded 3D view, follow the camera and use **HUD** to inspect what was under the graphics.
 
+Use [`810.offset dx dy`](decisions/0258-panel-offset.md) to move a gauge or mark by two world values measured in logical pixels, right and down. Its original rectangle stays inside 640 × 360. The new one can move past the edges and gets clipped along with its source. For a centred marker on a projected opponent, set the two values to `640 * p.u - 320` and `360 * p.v - 180` using [the current camera](../authoring/followcam/README.md). Hide it when the sightline is blocked.
+
 To line up a world object with a button, start with a view at
 `0 0 24` looking at `0 0 0` with a vertical field of view of
 `21.239311` degrees. At world coordinate `z < 24` one screen pixel

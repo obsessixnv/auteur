@@ -196,6 +196,9 @@ class Index:
                     self.link(f"{owner}:{stage}:{key}",attr,"value:"+first,file,line)
                 elif key in panels and attr in ("opacity","frame","fill","digits","show"):
                     self.link(f"panel:{stage}:{key}",attr,"value:"+first,file,line)
+                elif key in panels and attr == "offset":
+                    for value in (first,*rest):
+                        self.link(f"panel:{stage}:{key}",attr,"value:"+value,file,line)
                 elif key in mounts and attr == "span":
                     self.link(f"mount:{stage}:{key}",attr,f"body:{stage}:{first}",file,line)
                 elif key in mounts and attr in ("show","slide","end_slide","rotate","sag"):

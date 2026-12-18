@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Panel offsets](../decisions/0258-panel-offset.md) let a lock mark follow a fighter through camera turns. Four clipped corners and a half-unit move matched the expected in-bounds pixels. The projected waist stayed within 0.000021 logical pixels per axis of the independent check.
+
 - [District geometry](../decisions/0247-district.md) connects three routes with 113 physical treads. The 3,600-step native walk checked all ten sightlines. Of 4,149 floor comparisons on the detailed version, the largest difference was 8 mm.
 
 - [Combat instances](../decisions/0259-combat-instances.md) fixed a missing per-opponent strike record at tick 274 when a third actor joined a duel. The three-actor loadout then ran 620 steps.

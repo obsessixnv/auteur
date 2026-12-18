@@ -11,7 +11,7 @@ use kernel::{
 use std::{collections::BTreeMap, path::Path};
 
 pub(crate) const FIELDS: &[&str] = &[
-    "panel", "crop", "show", "opacity", "frame", "digits", "fill",
+    "panel", "crop", "offset", "show", "opacity", "frame", "digits", "fill",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -51,6 +51,7 @@ type Values = BTreeMap<String, f64>;
 pub struct Panel {
     rect: [f32; 4],
     crop: [u32; 4],
+    offset: Option<[String; 2]>,
     show: Option<(String, Option<f64>)>,
     opacity: Option<String>,
     source: Source,
@@ -62,6 +63,41 @@ pub struct Quad {
     pub rect: [f32; 4],
     pub crop: [f32; 4],
     pub opacity: f32,
+}
+
+impl Quad {
+    /// Translate the resolved visible portion of a tile. Keep the same
+    /// source-pixel slope through both screen edges, including when a
+    /// fractional fill or one digit already occupies just part of a panel.
+    fn translated(mut self, offset: [f64; 2]) -> Option<Self> {
+        for (i, limit) in [WIDTH, HEIGHT].into_iter().enumerate() {
+            if offset[i] == 0. {
+                continue;
+            }
+            // A legal world value may exceed f32. Clip before narrowing
+            // and keep subpixel positions all the way to the renderer.
+            let start = f64::from(self.rect[i]) + offset[i];
+            let width = f64::from(self.rect[i + 2]);
+            let end = start + width;
+            let limit = f64::from(limit);
+            if !start.is_finite() || end <= 0. || start >= limit {
+                return None;
+            }
+            let low = start.max(0.);
+            self.rect[i] = low as f32;
+            if start < 0. || end > limit {
+                let span = end.min(limit) - low;
+                let source = f64::from(self.crop[i + 2]);
+                self.crop[i] = (f64::from(self.crop[i]) + source * ((low - start) / width)) as f32;
+                self.crop[i + 2] = (source * (span / width)) as f32;
+                self.rect[i + 2] = (span as f32).min(limit as f32 - self.rect[i]);
+                if self.rect[i + 2] <= 0. || self.crop[i + 2] <= 0. {
+                    return None;
+                }
+            }
+        }
+        Some(self)
+    }
 }
 
 fn four<T: std::str::FromStr>(field: &str) -> Option<[T; 4]> {
@@ -103,6 +139,17 @@ impl Panel {
                 return Err(format!("line {n}: panel {id} needs value.{s}").into());
             }
             Ok(s.into())
+        };
+        let offset = if let Some((text, n)) = fields.remove("offset") {
+            let mut args = text.split_whitespace();
+            let (Some(dx), Some(dy), None) = (args.next(), args.next(), args.next()) else {
+                return Err(
+                    format!("line {n}: {id}.offset needs two value names for x and y").into(),
+                );
+            };
+            Some([name(dx, n)?, name(dy, n)?])
+        } else {
+            None
         };
         let show = if let Some((text, n)) = fields.remove("show") {
             let mut args = text.split_whitespace();
@@ -200,6 +247,7 @@ impl Panel {
         Ok(Self {
             rect,
             crop,
+            offset,
             show,
             opacity,
             source,
@@ -210,6 +258,9 @@ impl Panel {
         put(id, "panel", nums(&self.rect));
         let [x, y, w, h] = self.crop;
         put(id, "crop", format!("{x} {y} {w} {h}"));
+        if let Some([dx, dy]) = &self.offset {
+            put(id, "offset", format!("{dx} {dy}"));
+        }
         if let Some((key, expected)) = &self.show {
             put(
                 id,
@@ -233,8 +284,8 @@ impl Panel {
         self.draw_tiles(values, |quad, _| push(quad));
     }
 
-    /// Also supply the full source tile for filtering. A fill clips the
-    /// visible quad but leaves the texels on both sides of the cut available.
+    /// Also supply the full source tile for filtering. A fill or a screen
+    /// edge clips the quad but leaves both sides of the cut available.
     pub fn draw_tiles(&self, values: &Values, mut push: impl FnMut(Quad, [f32; 4])) {
         if let Some((key, expected)) = &self.show {
             let Some(&v) = values.get(key) else { return };
@@ -249,6 +300,19 @@ impl Panel {
         if opacity <= 0. {
             return;
         }
+        let offset = if let Some([x, y]) = &self.offset {
+            let (Some(&dx), Some(&dy)) = (values.get(x), values.get(y)) else {
+                return;
+            };
+            [dx, dy]
+        } else {
+            [0., 0.]
+        };
+        let mut emit = |q: Quad, tile| {
+            if let Some(visible) = q.translated(offset) {
+                push(visible, tile);
+            }
+        };
         let mut q = Quad {
             rect: self.rect,
             crop: self.crop.map(|n| n as f32),
@@ -269,7 +333,7 @@ impl Panel {
                     let digit = (number / 10_u32.pow(count - 1 - i)) % 10;
                     q.rect[0] = self.rect[0] + i as f32 * q.rect[2];
                     q.crop[0] = self.crop[0] as f32 + digit as f32 * q.crop[2];
-                    push(q, q.crop);
+                    emit(q, q.crop);
                 }
                 return;
             }
@@ -286,10 +350,10 @@ impl Panel {
                     }
                     rect[axis + 2] *= fill;
                 }
-                push(q, tile);
+                emit(q, tile);
                 return;
             }
         }
-        push(q, q.crop)
+        emit(q, q.crop)
     }
 }

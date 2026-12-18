@@ -1075,6 +1075,51 @@ value.bright .5
         self.assertEqual(report["panels"][0]["quads"],[dict(rect=[14,27,67.5,12],crop=[0,0,1.5,2],opacity=.5)])
         self.assertEqual(report["hash"],frames[2]["hash"])
 
+    def test_offset_panel_clips_the_recording_without_taking_pointer_hover(self):
+        manifest = self.game/"auteur.json"
+        data = read(manifest)
+        case = data["cases"]["win"]
+        case["ticks"] = 6
+        write_json(manifest, data)
+        (self.game/case["inputs"]).write_text("0 1 +pointer_inside +pointer_x=8 +pointer_y=31\n")
+        level = self.game/"pines.world"
+        source = level.read_text()
+        values = "value.dx 0\nvalue.dy 0\nvalue.fuel .5\n"
+        level.write_text(values + """world.atlas models/matte.png
+790.panel 14 27 64 16
+790.crop 0 0 2 2
+790.fill fuel x
+790.offset dx dy
+""" + source)
+        (self.game/"rules/example.ts").write_text("""
+        rule("example", w => {
+            w.button("go","GO",{x:0,y:20,width:50,height:25});
+            w.set("dx", [-30,604,626,0][w.tick] || 0);
+            w.set("dy", w.tick===1 ? 325 : 0);
+        });""")
+        links = json.loads(self.run_cli("dependencies","panel:pines:790"))["links"]
+        refs = {e["to"] for e in links if e["from"]=="panel:pines:790"}
+        self.assertEqual(refs, {"asset:models/matte.png","value:fuel","value:dx","value:dy"})
+        clip = self.game.parent/"offset.html"
+        self.run_cli("studio",clip,"--case","win","--at","2","--radius","2")
+        frames = json.loads(clip.read_text().split('id="data">',1)[1].split('</script>',1)[0])["replay"]["frames"]
+        self.assertEqual(frames[1]["panels"], [["790",0,27,16,16,.5,0,.5,2,1]])
+        self.assertEqual(frames[2]["panels"], [["790",618,352,22,8,0,0,.6875,1,1]])
+        self.assertFalse(frames[3].get("panels"))
+        self.assertEqual(frames[4]["panels"], frames[0]["panels"])
+        report = json.loads(self.run_cli("moment","--case","win","--query","790","--at","2"))
+        self.assertEqual(report["panels"][0]["quads"], [
+            dict(rect=[618,352,22,8],crop=[0,0,.6875,1],opacity=1)])
+        def layout():
+            return json.loads(self.run_cli("layout","--case","win","--at","1"))
+        over = layout()
+        self.assertTrue(over["intervals"][0]["hovered"])
+        self.assertEqual(over["hash"], frames[1]["hash"])
+        level.write_text(values + source)
+        bare = layout()
+        self.assertEqual(bare["intervals"], over["intervals"])
+        self.assertEqual(bare["hash"], over["hash"])
+
     def test_editor_geometry(self):
         import base64
         import zlib
