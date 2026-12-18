@@ -44,8 +44,8 @@ fn replay(
         rules: Some(program.instantiate()?),
         sounds: None,
     };
-    let (mut game, mut sounds) =
-        Journey::start(&trace_options(args, folder)?, map, session, |_| {})?;
+    let options = trace_options(args, folder)?;
+    let (mut game, mut sounds) = Journey::start(&options, map, session, |_| {}, |_, _| {})?;
     let end = game.end(args.num("ticks")?)?;
     let mut events = String::new();
     let mut hashes = std::io::BufWriter::new(fs::File::create(folder.join("states"))?);

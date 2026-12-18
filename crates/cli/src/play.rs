@@ -14,6 +14,7 @@ mod controller;
 mod evidence;
 mod notes;
 mod pacing;
+mod resume;
 mod together;
 
 pub(crate) use campaign::handoff;

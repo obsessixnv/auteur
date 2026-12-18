@@ -42,6 +42,14 @@ This assumes a local filesystem supporting hard links and replacement.
 There is no cloud sync, rollback history or migration between revisions.
 
 Loading from the start costs time proportional to the elapsed ticks.
+A windowed game with a terminal on standard error reports a long save
+check there. After one second, show at most ten updates at verified
+points in the replay. The percentage counts saved ticks, so the time
+between updates can vary. Report success only after the final record
+matches. Short checks, redirected diagnostics and headless runs keep
+their existing output. A desktop launch without a terminal has no
+progress display before the window opens.
+
 A later version could store a validated snapshot to bound that cost.
 The current format lets a human inspect the entire play history. A
 [corruption test](../milestones/night-5/round-5/levels/tamper.py)

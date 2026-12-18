@@ -109,14 +109,20 @@ fn enter(level: &Level, carried: &[Edit]) -> Result<Kernel> {
 
 impl Journey {
     pub fn open(args: &Args) -> Result<(Self, Vec<Sound>)> {
-        Self::open_observed(args, |_| {})
+        Self::open_observed(args, |_| {}, |_, _| {})
     }
 
-    pub fn open_observed(args: &Args, picture: impl FnMut(u64)) -> Result<(Self, Vec<Sound>)> {
+    /// Only a saved replay reports progress. Reserve its last tick for the
+    /// exact checkpoint comparison, even if a proof also falls on that tick.
+    pub fn open_observed(
+        args: &Args,
+        picture: impl FnMut(u64),
+        checked: impl FnMut(u64, u64),
+    ) -> Result<(Self, Vec<Sound>)> {
         args.unique()?;
         let map = Manifest::load(&args.file()?, Path::new(args.req("levels")?))?;
         let session = Session::new(enter(&map.levels[0], &[])?, args, None)?;
-        Self::start(args, Arc::new(map), session, picture)
+        Self::start(args, Arc::new(map), session, picture, checked)
     }
 
     fn start(
@@ -124,6 +130,7 @@ impl Journey {
         map: Arc<Manifest>,
         mut session: Session,
         mut picture: impl FnMut(u64),
+        mut checked: impl FnMut(u64, u64),
     ) -> Result<(Self, Vec<Sound>)> {
         let sounds = map.sounds.clone();
         let rules = session
@@ -164,6 +171,9 @@ impl Journey {
         picture(j.hash);
         let mut cues = Vec::new();
         j.onsets(&mut cues);
+        if resume.is_some() {
+            checked(0, first);
+        }
         // Re-run the raw inputs in a fresh kernel. They must reproduce all
         // previous level changes as well as an actual save point.
         for tick in 0..first {
@@ -172,13 +182,19 @@ impl Journey {
             picture(j.hash);
             if let Some(data) = &resume
                 && j.now.is_multiple_of(u64::from(kernel::TICKS_PER_SECOND))
-                && data.proof[(j.now / u64::from(kernel::TICKS_PER_SECOND) - 1) as usize] != j.hash
             {
-                return Err(format!("progress replay differs at tick {}", j.now).into());
+                let proof = (j.now / u64::from(kernel::TICKS_PER_SECOND) - 1) as usize;
+                if data.proof[proof] != j.hash {
+                    return Err(format!("progress replay differs at tick {}", j.now).into());
+                }
+                if j.now < first {
+                    checked(j.now, first);
+                }
             }
         }
         if resume.is_some() {
             progress.as_ref().unwrap().verify(j.checkpoint())?;
+            checked(j.now, first);
             println!(
                 "resumed {} tick {} local {}",
                 j.level().name,

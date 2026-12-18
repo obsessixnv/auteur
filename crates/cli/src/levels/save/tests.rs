@@ -235,3 +235,90 @@ fn a_progress_argument_with_directory_syntax_never_opens_a_save() {
     fs::remove_file(path).unwrap();
     println!("20/20 malformed progress arguments refused before creation or resume");
 }
+
+#[test]
+fn resume_progress_reports_only_proven_ticks_and_the_exact_checkpoint() {
+    use crate::levels::Journey;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target")
+        .join(format!("resume-notice-{}", std::process::id()));
+    fs::create_dir_all(root.join("rules")).unwrap();
+    fs::write(
+        root.join("game.world"),
+        "1.view 40\n1.position 3 2 0\n1.target 0 0 0\nvalue.stamp 0\nworld.complete\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("game.levels"),
+        "levels 1\nlevel dock game.world\ncheckpoint dock stamp\nlevels.complete\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("rules/game.ts"),
+        r#"rule("trip", w => { if (w.tick === 119) w.set("stamp", 1); });"#,
+    )
+    .unwrap();
+    let file = |name| root.join(name).display().to_string();
+    let args = Args::parse(&[
+        file("game.world"),
+        "--levels".into(),
+        file("game.levels"),
+        "--rules".into(),
+        file("rules"),
+        "--progress".into(),
+        file("game.save"),
+    ])
+    .unwrap();
+    let open = |hashes: &mut Vec<_>, checks: &mut Vec<_>| {
+        Journey::open_observed(&args, |h| hashes.push(h), |t, end| checks.push((t, end)))
+    };
+    let mut expected = Vec::new();
+    let mut checks = Vec::new();
+    let (mut game, _) = open(&mut expected, &mut checks).unwrap();
+    assert!(checks.is_empty());
+    for _ in 0..120 {
+        game.advance(kernel::Input::default()).unwrap();
+        expected.push(game.hash);
+    }
+    let path = root.join("game.save");
+    let earned = fs::read_to_string(&path).unwrap();
+    let slot = game.progress.idle.as_ref().unwrap();
+    // Both altered records have a valid checksum.
+    let bad_proof = slot.encode(Record {
+        evidence: &format!(" {:016x} {:016x}", expected[60] ^ 1, expected[120]),
+        ..game.checkpoint()
+    });
+    let bad_event = slot.encode(Record {
+        event: "checkpoint other",
+        ..game.checkpoint()
+    });
+    drop(game);
+
+    for (record, stop, message) in [
+        (bad_proof, 60, "progress replay differs at tick 60"),
+        (
+            bad_event,
+            120,
+            "progress does not replay to the recorded checkpoint",
+        ),
+    ] {
+        fs::write(&path, &record).unwrap();
+        checks.clear();
+        let mut hashes = Vec::new();
+        let error = open(&mut hashes, &mut checks).err().unwrap();
+        assert_eq!(error.to_string(), message);
+        assert_eq!(hashes, expected[..=stop]);
+        assert_eq!(checks, [(0, 120), (60, 120)][..stop / 60]);
+        assert_eq!(fs::read_to_string(&path).unwrap(), record);
+    }
+
+    fs::write(&path, &earned).unwrap();
+    checks.clear();
+    let mut hashes = Vec::new();
+    open(&mut hashes, &mut checks).unwrap();
+    assert_eq!(hashes, expected);
+    assert_eq!(checks, [(0, 120), (60, 120), (120, 120)]);
+    assert_eq!(fs::read_to_string(path).unwrap(), earned);
+    fs::remove_dir_all(root).unwrap();
+}
