@@ -22,10 +22,13 @@ fn validate(args: &Args, has_rules: bool) -> Result<runner::Features> {
     };
     if let Some(levels) = args.opt("levels") {
         // Check the actual delivery, including the files for later levels.
-        Manifest::load(&args.file()?, Path::new(levels))?;
+        for level in Manifest::load(&args.file()?, Path::new(levels))?.levels {
+            crate::bounce::check(&level.world).map_err(|e| format!("level {}: {e}", level.name))?;
+        }
         return Ok(features);
     }
     let world = store::load(&args.file()?)?;
+    crate::bounce::check(&world)?;
     crate::view_of(&world, args)?;
     if let Some(file) = args.opt("timeline") {
         let track = store::timeline::Timeline::for_world(Path::new(file), &world)?;

@@ -220,6 +220,19 @@ value.column 1
 
 * [Decals](decisions/0195-decals.md) paint visible stone, steps or walls. Give a body the width, length and thickness of its printing volume in metres, then the colour intensity and opacity. An optional pixel crop selects a patch on the sheet. The body’s local +Y faces out and the top of the mark points towards local −Z. Drive opacity with `fade` for footprints or combat warnings.
 
+#### Baked light on moving subjects
+
+A roof can keep the sky off a helmet while a sunlit wall puts colour back onto the coat below it. Choose stationary bodies and mounts by ID. Include visible models, lamps and blockers. Omit animated props and people. In the directory containing the world, give XYZ bounds in metres and the number of cells along each axis.
+
+```sh
+eng bounce court.world --include 10000:19999 --min -18,-0.5,-32 --max 18,17,14 \
+  --grid 39,19,52 --samples 192 --jobs 8 --out court.irr
+```
+
+Add `world.irradiance court.irr 1` before `world.complete`. The gain is greater than zero and at most eight. Run `eng bounce court.world` after edits to check the link. A stale selection needs a new output file and an updated link before packaging. The [lighting notes](decisions/0243-irradiance.md) describe the checks.
+
+The box replaces diffuse sky light in PBR and balanced. Put the outer faces beyond visible receivers. Outside, only the other light sources and sky reflections remain. Try cells narrower than a wall near a dark room. Inspect both sides in motion. Look for large numbers of embedded samples, especially if the mesh has inward-facing triangles. A grid with 1–192 cells per axis can have up to 196,608 cells. Choose 32–4,096 samples per cell with at most 134,217,728 in total. CPU workers range from 1 to 32. Judge and hardware rays use their own lighting.
+
 #### Distant landscape and reflected light
 
 For long surfaces like lanes and roofs, PBR uses [anisotropic filtering](decisions/0176-sampling.md) on textures with mip levels. The balanced profile keeps ordinary linear sampling. A material that explicitly requests only the base level keeps that setting.

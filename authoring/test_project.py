@@ -878,6 +878,26 @@ value.screen 1
         report = json.loads(self.run_cli("assets","--query","dawn.png",status=1))
         self.assertEqual(report["issues"][0]["file"], "models/dawn.png")
 
+    def test_irradiance_dependencies(self):
+        from .project import ENGINE
+        grid = self.game/"models/light.irr"
+        world = self.game/"pines.world"
+        world.write_text("640.body static\n640.position 0 -1 0\n640.shape box 6 1 5\n" + world.read_text())
+        subprocess.run([ENGINE,"bounce",world,"--include","640","--min","-2,0,-1",
+                        "--max","2,3,1","--grid","4,3,2","--samples","32","--out",grid],
+                       check=True, capture_output=True, timeout=30)
+        world.write_text("world.irradiance models/light.irr 1\n" + world.read_text())
+        report = json.loads(self.run_cli("assets","--query","light.irr"))
+        self.assertTrue(report["passed"])
+        asset, = report["assets"]
+        self.assertEqual(asset["usage"]["users"], ["level:pines"])
+        self.assertEqual(asset["usage"]["levels"], ["pines"])
+        self.assertEqual(asset["current"]["bytes"],grid.stat().st_size)
+        self.assertEqual(report["types"][".irr"],1)
+        grid.unlink()
+        report = json.loads(self.run_cli("assets","--query","light.irr",status=1))
+        self.assertEqual(report["issues"][0]["file"], "models/light.irr")
+
     def test_projection_dependencies(self):
         slide = self.game/"models/window.png"
         slide.write_bytes((self.game/"models/matte.png").read_bytes())

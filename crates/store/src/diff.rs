@@ -62,6 +62,16 @@ pub fn changes(old: &World, new: &World) -> Vec<Change> {
         }
     }
     // A changed file at the same path still changes this specific look.
+    if let (Some(was), Some(now)) = (&old.lighting.irradiance, &new.lighting.irradiance)
+        && was.revision != now.revision
+        && was.record() == now.record()
+    {
+        out.push(Change {
+            key: "world.irradiance".into(),
+            old: Some(format!("{} @{:016x}", was.file, was.revision)),
+            new: Some(format!("{} @{:016x}", now.file, now.revision)),
+        });
+    }
     if let (Some(was), Some(now)) = (&old.lighting.horizon, &new.lighting.horizon)
         && was.revision != now.revision
         && was.record() == now.record()

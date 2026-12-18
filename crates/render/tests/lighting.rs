@@ -1,4 +1,6 @@
 //! Exercise the real GPU through an edit, cut and seek.
+#[path = "lighting/irradiance.rs"]
+mod irradiance;
 use kernel::Kernel;
 use render::{Looks, RenderMode, Renderer, Size, View};
 

@@ -16,19 +16,35 @@ use std::{f32::consts::TAU, sync::OnceLock};
 const DIFFUSE: u32 = 16;
 const SPECULAR: u32 = 128;
 
-pub(super) fn environment(world: &mut World) -> EnvironmentMapLight {
+pub(super) fn environment(world: &mut World, baked: bool) -> EnvironmentMapLight {
     // Cache only pixels and descriptors. Handles belong to an individual app.
     static MAPS: OnceLock<(Image, Image)> = OnceLock::new();
     let (diffuse, specular) = MAPS.get_or_init(|| filter_sky(&sky::paint));
-    maps(world, diffuse.clone(), specular.clone())
+    maps(world, diffuse.clone(), specular.clone(), baked)
 }
 
-pub(super) fn panorama(world: &mut World, sky: &sky::Panorama<'_>) -> EnvironmentMapLight {
+pub(super) fn panorama(
+    world: &mut World,
+    sky: &sky::Panorama<'_>,
+    baked: bool,
+) -> EnvironmentMapLight {
     let (diffuse, specular) = filter_sky(&|ray| sky.sample(ray));
-    maps(world, diffuse, specular)
+    maps(world, diffuse, specular, baked)
 }
 
-fn maps(world: &mut World, diffuse: Image, specular: Image) -> EnvironmentMapLight {
+fn maps(
+    world: &mut World,
+    mut diffuse: Image,
+    specular: Image,
+    baked: bool,
+) -> EnvironmentMapLight {
+    // The pinned PBR pipeline replaces diffuse sky for the entire view
+    // when an irradiance volume is visible. Keep that replacement stable
+    // outside the grid too, even when the volume leaves the frustum.
+    // The independent ambient and specular terms remain active.
+    if baked {
+        diffuse.data.as_mut().unwrap().fill(0);
+    }
     let mut images = world.resource_mut::<Assets<Image>>();
     EnvironmentMapLight {
         diffuse_map: images.add(diffuse),

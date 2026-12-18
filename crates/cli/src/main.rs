@@ -1,5 +1,6 @@
 //! `eng`: command-line front end of the kernel.
 
+mod bounce;
 mod build;
 mod framing;
 mod geometry;
@@ -42,6 +43,8 @@ usage:
   eng look <film> --out <dir> [--against <folder>] [--review <assessment>]
   eng rebuild <file.recipe>
   eng geometry <game.world> --out <new-file> [--meshes on|off]
+  eng bounce <game.world> [--include 10:99,120 --min X,Y,Z --max X,Y,Z --grid X,Y,Z
+      [--samples 256] [--jobs 4] --out <new-file.irr>]
   eng survey <game.world> --pictures T,... --out <new-dir> [--subjects 10:19,40/50]
       [--step 3] [--size WxH] [--render geometry|pbr|balanced|judge|rays]
       [--levels <file> | --view ID] [--rules <dir>] [--inputs <log>]
@@ -542,6 +545,7 @@ fn main_inner() -> Result<()> {
     match cmd.as_str() {
         "build" => build::game(&args),
         "geometry" => geometry::export(&args),
+        "bounce" => bounce::run(&args),
         "survey" => survey::run(&args),
         "raycast" => raycast::run(&args),
         "framing" => framing::run(&args),

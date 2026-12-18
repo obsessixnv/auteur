@@ -354,3 +354,90 @@ fn survey_pairs_the_camera_and_projected_owner_table_with_every_replay_state() {
         f.execute("survey", &["--pictures", list, "--out", "bad"], false);
     }
 }
+
+#[test]
+fn the_irradiance_bake_follows_static_art_and_refuses_a_stale_link() {
+    let f = Fixture::new("irradiance");
+    f.execute("bounce", &[], false);
+    let common = [
+        "--include",
+        "2",
+        "--min",
+        "-3,0,-2",
+        "--max",
+        "2,2,2",
+        "--grid",
+        "5,2,3",
+        "--samples",
+        "64",
+    ];
+    let command = |out: &str, jobs: &str, ok| {
+        f.execute(
+            "bounce",
+            &[&common[..], &["--out", out, "--jobs", jobs]].concat(),
+            ok,
+        )
+    };
+    command("art/a.irr", "1", true);
+    command("art/b.irr", "3", true);
+    command("art/a.irr", "1", false);
+    command("art/invalid.bin", "1", false);
+    command("art/invalid.irr", "0", false);
+    let a = fs::read(f.0.join("art/a.irr")).unwrap();
+    assert_eq!(a, fs::read(f.0.join("art/b.irr")).unwrap());
+    assert_eq!(&a[..8], b"AUTIRR01");
+    assert_eq!(a.len(), 68 + 16 + 72 * 30);
+    let path = f.0.join("start.world");
+    let base = fs::read_to_string(&path).unwrap();
+    let linked = format!("world.irradiance art/a.irr 1\n{base}");
+    f.execute("run", &["--ticks", "3", "--hashes", "plain.txt"], true);
+    fs::write(&path, &linked).unwrap();
+    f.execute("bounce", &[], true);
+    if cfg!(any(target_os = "linux", target_os = "windows")) {
+        f.execute("build", &["--out", "delivered", "--target", "native"], true);
+        let os = std::env::consts::OS;
+        assert_eq!(
+            fs::read(f.0.join(format!("delivered/{os}/data/world/art/a.irr"))).unwrap(),
+            a
+        );
+    }
+    f.execute("run", &["--ticks", "3", "--hashes", "baked.txt"], true);
+    assert_eq!(
+        fs::read(f.0.join("plain.txt")).unwrap(),
+        fs::read(f.0.join("baked.txt")).unwrap()
+    );
+    fs::write(&path, linked.replace("20.view 47", "20.view 49")).unwrap();
+    f.execute("bounce", &[], true);
+    fs::write(&path, linked.replace("1.position 2", "1.position 4")).unwrap();
+    f.execute("bounce", &[], true);
+    fs::write(&path, linked.replace("2.position 0", "2.position 1")).unwrap();
+    f.execute("bounce", &[], false);
+    if cfg!(any(target_os = "linux", target_os = "windows")) {
+        f.execute("build", &["--out", "stale", "--target", "native"], false);
+        assert!(!f.0.join("stale").exists());
+    }
+    fs::write(&path, &linked).unwrap();
+    fs::write(f.0.join("art/a.irr"), &a[..a.len() - 1]).unwrap();
+    f.execute("bounce", &[], false);
+    fs::write(&path, &base).unwrap();
+    for (index, value) in [
+        (1, "3"),
+        (1, "2/3"),
+        (1, "2,1"),
+        (1, "2:3,2"),
+        (3, "bad"),
+        (5, "NaN,1,1"),
+        (7, "1,1"),
+        (7, "999,1,4"),
+        (9, "7"),
+    ] {
+        let mut bad = common;
+        bad[index] = value;
+        f.execute(
+            "bounce",
+            &[&bad[..], &["--out", "art/bad.irr"]].concat(),
+            false,
+        );
+        assert!(!f.0.join("art/bad.irr").exists());
+    }
+}

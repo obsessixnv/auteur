@@ -47,7 +47,7 @@ fn read_mips(image: &Image) -> Vec<Image> {
 fn maps() -> (Image, Vec<Image>) {
     let mut world = World::new();
     world.init_resource::<Assets<Image>>();
-    let light = environment(&mut world);
+    let light = environment(&mut world, false);
     let assets = world.resource::<Assets<Image>>();
     assert_eq!(light.rotation, Quat::IDENTITY);
     assert!(light.intensity > 0.);

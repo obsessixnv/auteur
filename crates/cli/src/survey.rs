@@ -12,7 +12,7 @@ use std::{
     path::Path,
 };
 
-fn subjects(text: &str) -> Result<Vec<Subject>> {
+pub(super) fn subjects(text: &str) -> Result<Vec<Subject>> {
     fn number(s: &str) -> Result<u64> {
         if s.is_empty() || !s.bytes().all(|c| c.is_ascii_digit()) {
             return Err("use decimal body IDs in --subjects".into());

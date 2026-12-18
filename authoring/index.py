@@ -151,8 +151,8 @@ class Index:
         decals = next((" ".join(args) for _, (field,*args) in rows if field=="world.decals"), None)
         for line, (field, first, *rest) in rows:
             key, _, attr = field.partition(".")
-            if field == "world.horizon":
-                self.link(level, "horizon", asset_name(file,first), file, line)
+            if field in ("world.horizon","world.irradiance"):
+                self.link(level, attr, asset_name(file,first), file, line)
                 continue
             if field == "world.atlas":
                 self.link(level, "atlas", asset_name(file,atlas), file, line)

@@ -184,7 +184,7 @@ pub use film::Film;
 pub use play::{Game, PreparedPlay, Shown, key_name, local_window, play};
 pub use sound::stream::{Feed, Speaker, sound_pipe};
 use std::{collections::BTreeMap, path::Path, time::Duration};
-pub use style::{PbrSettings, RenderMode};
+pub use style::{PbrSettings, RenderMode, bounce};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 

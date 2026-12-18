@@ -109,7 +109,7 @@ struct Painter<'a> {
     scratch: Vec<Vertex>,
 }
 
-fn draw_transform(p: PartPose) -> Transform {
+pub(crate) fn draw_transform(p: PartPose) -> Transform {
     Transform {
         translation: Vec3::from_array(p.position),
         rotation: Quat::from_array(p.rotation),
@@ -122,6 +122,20 @@ fn mesh_positions(mesh: &Mesh) -> &[[f32; 3]] {
         unreachable!("renderer geometry supplies float positions")
     };
     p
+}
+
+pub(crate) fn primitive_model(shape: kernel::Shape) -> Model {
+    let mesh = surfaces::primitive(shape);
+    let positions = mesh_positions(&mesh).to_vec();
+    let indices = mesh.indices().map_or_else(
+        || (0..positions.len() as u32).collect(),
+        |list| list.iter().map(|i| i as u32).collect(),
+    );
+    Model {
+        positions,
+        indices,
+        ..Default::default()
+    }
 }
 
 fn dimensions(t: &Texture) -> [u32; 2] {
@@ -402,19 +416,9 @@ pub fn measure(
                     ("capsule", [radius.to_bits(), length.to_bits(), 0])
                 }
             };
-            let mesh = primitives.entry((kind, key)).or_insert_with(|| {
-                let mesh = surfaces::primitive(body.shape);
-                let positions = mesh_positions(&mesh).to_vec();
-                let indices = mesh.indices().map_or_else(
-                    || (0..positions.len() as u32).collect(),
-                    |list| list.iter().map(|i| i as u32).collect(),
-                );
-                Model {
-                    positions,
-                    indices,
-                    ..Default::default()
-                }
-            });
+            let mesh = primitives
+                .entry((kind, key))
+                .or_insert_with(|| primitive_model(body.shape));
             p.rigid(id, kind, coverage, mesh, pose)?;
         }
     }

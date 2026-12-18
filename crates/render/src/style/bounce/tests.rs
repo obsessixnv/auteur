@@ -1,0 +1,155 @@
+use super::*;
+use bevy::math::Vec2;
+use tree::{Face, Tree};
+
+const FLOOR: &str = "world.skylight 0
+world.sun 0 1 .01 1 1 1 2400
+world.ambient 0 0 0 0
+1.body static
+1.shape box 2000 .2 2000
+1.position 0 -.1 0
+1.colour 1 .5 0
+";
+fn scene(extra: &str) -> World {
+    store::parse(&format!("{FLOOR}{extra}world.complete")).unwrap()
+}
+
+fn plan() -> Plan {
+    Plan {
+        min: [-1., 0.2, -1.],
+        max: [1., 1.8, 1.],
+        size: [1; 3],
+        samples: 1024,
+        include: vec![[1, 99]],
+    }
+}
+
+#[test]
+fn the_sunlit_plane_matches_the_lambertian_integral_and_an_overhang_blocks_it() {
+    let world = scene("");
+    let out = bake(&world, plan(), 1).unwrap();
+    let expected = 2400. / (PI * (1.0001_f32).sqrt());
+    let cube = out.field.cubes[0];
+    println!("red floor {cube:?} normal {expected}");
+    assert!((cube[3][0] - expected).abs() < 0.1);
+    assert!((cube[3][1] - expected * 0.21404114).abs() < 0.1);
+    assert_eq!(cube[3][2], 0.);
+    assert_eq!(cube[2], [0.; 3]);
+    for i in [0, 1, 4, 5] {
+        assert!((cube[i][0] - expected * 0.5).abs() < expected * 0.012);
+    }
+    let roof = scene("2.body static\n2.shape box 3000 .2 3000\n2.position 0 2.2 0\n");
+    let dark = bake(&roof, plan(), 2).unwrap();
+    assert_eq!(dark.field.cubes[0], [[0.; 3]; 6]);
+    assert_ne!(dark.field.source, out.field.source);
+    assert_eq!(signature(&roof, &plan()).unwrap(), dark.field.source);
+}
+
+#[test]
+fn face_scheduling_is_irrelevant_and_a_camera_does_not_invalidate_lighting() {
+    let w = scene("2.body static\n2.shape ball .2\n2.position .3 1 0\n2.light 0 .4 1 500 2\n");
+    let p = Plan {
+        size: [9, 5, 7],
+        samples: 96,
+        ..plan()
+    };
+    let a = bake(&w, p.clone(), 1).unwrap();
+    let b = bake(&w, p.clone(), 6).unwrap();
+    assert!(a.field.encode().unwrap() == b.field.encode().unwrap());
+    assert_eq!(a.lights, 1);
+    assert_eq!(a.embedded, a.filled);
+    assert!(a.embedded > 0);
+    let mut other = w.clone();
+    other.scene.views.push(crate::View {
+        id: 4,
+        position: [0., 0., 5.],
+        target: [0.; 3],
+        fov: 36.,
+    });
+    assert_eq!(signature(&other, &p).unwrap(), a.field.source);
+    other.colours.insert(1, [0., 1., 0.]);
+    assert_ne!(signature(&other, &p).unwrap(), a.field.source);
+    let mut moved = w.clone();
+    moved.scene.bodies[0].position[0] = 1.;
+    assert_ne!(signature(&moved, &p).unwrap(), a.field.source);
+    let mut dusk = w.clone();
+    dusk.lighting.environment.sun.as_mut().unwrap()[6] = 1.;
+    assert_ne!(signature(&dusk, &p).unwrap(), a.field.source);
+}
+
+#[test]
+fn the_grid_is_local_and_rejects_empty_embedded_or_moving_sources() {
+    let world = scene("10.body dynamic\n10.shape box 2 2 2\n10.position 1 0 0\n");
+    assert!(bake(&world, plan(), 1).is_err());
+    let p = Plan {
+        include: vec![[1, 1]],
+        ..plan()
+    };
+    let f = bake(&world, p.clone(), 2).unwrap();
+    assert_eq!(
+        f.field.cubes,
+        bake(&scene(""), p.clone(), 1).unwrap().field.cubes
+    );
+    for jobs in [0, 33] {
+        assert!(bake(&world, p.clone(), jobs).is_err())
+    }
+    let embedded = Plan {
+        min: [-1., -0.15, -1.],
+        max: [1., -0.05, 1.],
+        ..p.clone()
+    };
+    assert!(bake(&world, embedded, 4).is_err());
+    let empty = Plan {
+        include: vec![[1, 1], [9, 9]],
+        ..p
+    };
+    assert!(signature(&world, &empty).is_err());
+}
+
+#[test]
+fn a_visible_point_lamp_changes_the_bounce_but_direct_light_is_never_baked() {
+    let mut w =
+        scene("2.body static\n2.shape ball .02\n2.position 0 1.8 0\n2.light 1 1 1 15000 8\n");
+    w.lighting.environment.sun.as_mut().unwrap()[6] = 0.;
+    let bright = bake(&w, plan(), 1).unwrap();
+    let cube = bright.field.cubes[0];
+    assert!(cube[3][0] > 10.);
+    assert_eq!(cube[3][2], 0.);
+    assert_eq!(cube[2], [0.; 3]);
+    w.lighting.bodies.get_mut(&2).unwrap().light = None;
+    assert_eq!(bake(&w, plan(), 1).unwrap().field.cubes[0], [[0.; 3]; 6]);
+}
+
+#[test]
+fn equal_planes_parallel_rays_and_seams_pick_the_closest_surface() {
+    let mut faces = Vec::new();
+    for k in 0..300u32 {
+        let d = -(1. + (k / 2) as f32);
+        for (i, p) in [
+            [[-1., -1., d], [1., -1., d], [1., 1., d]],
+            [[-1., -1., d], [1., 1., d], [-1., 1., d]],
+        ]
+        .iter()
+        .enumerate()
+        {
+            faces.push(
+                Face::new(
+                    p.map(Vec3::from_array),
+                    [Vec2::ZERO, Vec2::X, Vec2::ONE],
+                    k,
+                    2 * k + i as u32,
+                )
+                .unwrap(),
+            );
+        }
+    }
+    let tree = Tree::new(faces);
+    let hit = tree.first(Vec3::ZERO, Vec3::NEG_Z).unwrap();
+    assert_eq!(hit.face.material, 0);
+    assert_eq!(hit.distance, 1.);
+    assert_eq!(hit.face.coord(hit.uv), Vec2::splat(0.5));
+    assert!(tree.first(Vec3::ZERO, Vec3::Y).is_none());
+    assert!(!tree.blocked(Vec3::ZERO, Vec3::NEG_Z, 0.99, u32::MAX));
+    assert!(tree.blocked(Vec3::ZERO, Vec3::NEG_Z, 1.01, 0));
+    assert!(tree.first(Vec3::new(1.01, 0., 0.), Vec3::NEG_Z).is_none());
+}

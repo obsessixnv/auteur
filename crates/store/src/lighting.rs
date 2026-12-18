@@ -98,6 +98,8 @@ impl CapsuleShadow {
 pub struct Lighting {
     pub environment: Environment,
     pub horizon: Option<Horizon>,
+    /// Precomputed diffuse lighting over a fixed region in world space.
+    pub irradiance: Option<crate::irradiance::Irradiance>,
     /// Named focal distance (metres) and entrance pupil diameter (mm).
     pub focus: Option<[String; 2]>,
     /// Named exposure offset (stops) and post-tonemap saturation.

@@ -150,6 +150,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     if let Some(h) = &world.lighting.horizon {
         out.push(("world.horizon".into(), h.record()));
     }
+    if let Some(field) = &world.lighting.irradiance {
+        out.push(("world.irradiance".into(), field.record()));
+    }
     if let Some(atlas) = &world.lighting.atlas {
         out.push(("world.atlas".into(), atlas.file.clone()));
     }
@@ -592,6 +595,16 @@ fn read(
                 *slot = Some([a.to_owned(), b.to_owned()]);
                 continue;
             }
+            if field == "irradiance" {
+                if lighting.irradiance.is_some() {
+                    return Err(twice().into());
+                }
+                lighting.irradiance = Some(
+                    crate::irradiance::Irradiance::load(dir, value)
+                        .map_err(|e| format!("line {n}: world.irradiance {value}: {e}"))?,
+                );
+                continue;
+            }
             if field == "horizon" {
                 if lighting.horizon.is_some() {
                     return Err(twice().into());
@@ -966,6 +979,7 @@ fn read(
                         | "ripples"
                         | "skylight"
                         | "horizon"
+                        | "irradiance"
                         | "focus"
                         | "grade"
                         | "atlas"

@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Indirect lighting](../decisions/0243-irradiance.md) carries colour from a sunlit wall onto actors as they move. The combined court took 5.72 seconds to bake on eight CPU workers. A relocated Linux package carried the exact baked grid and reproduced all 621 states. Check for light leaking through walls that are thinner than a cell.
+
 - [Posed combat](../decisions/0238-motion-and-combat.md) follows the actual weapon during the swing. Six contacts in the [native study](../../scenes/combat/README.md) landed within 0.0655 mm of the measured edge. A fresh package matched 621 states and the restore at the parry recovered 441. Automated exchanges test motion and timing. A player's judgement on handling is still open.
 
 - [Material impacts](../decisions/0239-material-impacts.md) follow the first static receiver, leave wet marks and decay on recorded time. The 720p PBR gate profile reached 11.19 ms at p95 with 16 launches and 20.97 ms with 64. The heavier case exceeds the frame budget. The [authoring helper](../../authoring/impact/README.md) includes optional generated audio and material overrides.

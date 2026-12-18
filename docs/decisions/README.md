@@ -244,3 +244,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0239](0239-material-impacts.md) | Turn confirmed contacts into directional liquid, chips, metal sparks, drying deposits and optional spatial cues. |
 | [0240](0240-camera-survey.md) | Sample posed surfaces, occlusion and UV scale at the player's camera during a native replay. |
 | [0241](0241-art-direction.md) | Check the design brief against actual player images and trace findings to the asset and source line. |
+| [0243](0243-irradiance.md) | Bake sky visibility and one diffuse reflection into a reusable directional field for moving subjects. |

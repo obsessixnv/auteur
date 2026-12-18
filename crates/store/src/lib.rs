@@ -15,6 +15,7 @@ pub mod dialogue;
 mod diff;
 mod drive;
 mod format;
+pub mod irradiance;
 pub mod lighting;
 pub mod model;
 pub mod mount;

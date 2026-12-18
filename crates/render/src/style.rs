@@ -1,4 +1,5 @@
 //! Shared, deterministic lighting and materials for all views.
+pub mod bounce;
 pub(super) mod focus;
 mod fullscreen;
 mod ibl;
@@ -8,6 +9,7 @@ pub(super) mod order;
 pub(super) mod rays;
 pub(super) mod ripples;
 mod sky;
+mod volume;
 pub(super) mod weather;
 use bevy::{
     camera::Hdr,
@@ -239,6 +241,7 @@ pub(super) fn light(world: &mut World) -> Rig {
     Rig {
         lamp,
         sky: None,
+        volume: None,
         environment: default(),
         reflections: false,
     }
@@ -315,7 +318,8 @@ enum Sky {
 
 pub(super) struct Rig {
     lamp: Entity,
-    sky: Option<Sky>,
+    sky: Option<(Sky, bool)>,
+    volume: Option<volume::Active>,
     environment: store::lighting::Environment,
     pub(super) reflections: bool,
 }
@@ -339,6 +343,12 @@ impl Rig {
             blend: h.blend,
         });
         let env = look.map(|l| l.environment).unwrap_or_default();
+        let grid = look.and_then(|l| l.irradiance.as_ref()).filter(|_| {
+            settings.sky_light && world.get_resource::<RenderMode>() != Some(&RenderMode::Rays)
+        });
+        volume::set(world, &mut self.volume, grid);
+        let baked = grid.is_some();
+        let key = (key, baked);
         if self.sky.as_ref() != Some(&key) {
             let panorama = source.map(sky::Panorama::new);
             let backdrop = match &panorama {
@@ -348,8 +358,8 @@ impl Rig {
             world.entity_mut(camera).insert(backdrop);
             if settings.sky_light {
                 let mut map = match &panorama {
-                    Some(p) => ibl::panorama(world, p),
-                    None => ibl::environment(world),
+                    Some(p) => ibl::panorama(world, p, baked),
+                    None => ibl::environment(world, baked),
                 };
                 map.intensity *= env.skylight.unwrap_or(1.);
                 world.entity_mut(camera).insert(map);
