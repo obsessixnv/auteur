@@ -135,8 +135,15 @@ def prepare_trials(game,key,work,takes,jobs):
     return prepared
 
 
+def report_fields(spec):
+    """Return a native column selection or fall back to the full trace."""
+    names = dict.fromkeys([*spec.get("outcomes", []), *spec.get("measure", [])])
+    if len(names) <= 24 and all(re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", k) for k in names):
+        return ",".join(names) or "-"
+
+
 def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None,
-           motion_trace=False, mounted=False, report_time=False, prepared=None):
+           motion_trace=False, mounted=False, report_time=False, prepared=None, for_delivery=False):
     spec = game.cases[key]
     ticks = spec["ticks"]
     details = details or key in game.required
@@ -159,10 +166,27 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
         mode="layout"
     if mounted:
         mode="mounted"
+    fields = None
+    if (for_delivery and not any((budgets, motion_trace, details, layout, mounted, report_time))
+            and history is None and mix is None and prepared is None):
+        fields = report_fields(spec)
     try:
         if prepared is not None:
             log,seconds=prepared
             started-=seconds
+        elif fields is not None:
+            try:
+                log = run(["--watch", fields, "--details", "events"])
+            except subprocess.CalledProcessError as e:
+                # The first watch implementation had no event columns.
+                # Fall back only for known rejections before a trace opens.
+                if (e.stderr or "").strip() not in (
+                    "eng: unknown option --watch",
+                    "eng: --watch cannot be combined with --details or --physics",
+                    "eng: unknown option --details",
+                ):
+                    raise
+                log = run([])
         else:
             log = run(["--details",mode] if details or layout or mounted else [])
     except subprocess.CalledProcessError as e:

@@ -206,7 +206,7 @@ impl Journey {
         j.trace = args
             .opt("trace")
             .map(|path| match args.opt("watch") {
-                Some(selection) => Trace::watched(path, selection),
+                Some(selection) => Trace::watched(path, selection, args.opt("details")),
                 None => Trace::levels(path, args.opt("details"), args.opt("physics").is_some()),
             })
             .transpose()?;

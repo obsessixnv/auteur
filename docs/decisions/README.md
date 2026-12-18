@@ -227,3 +227,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0221](0221-profile-import.md) | Separate load and run timings and read large mesh inventories with bounded parallelism. |
 | [0222](0222-field-of-view.md) | Let a rule change a camera's field of view with its position and aim. |
 | [0223](0223-input-responses.md) | Follow button presses through a verified replay using selected state values. |
+| [0224](0224-delivery-traces.md) | Verify a package with its outcome fields, inputs, events and audio while retaining every state hash. |

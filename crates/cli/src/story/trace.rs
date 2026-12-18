@@ -41,7 +41,7 @@ impl Trace {
 
     /// Select only raw controller changes and named values. A value may
     /// exist on one side of a level transition and be absent on the other.
-    pub fn watched(path: &str, selection: &str) -> Result<Self> {
+    pub fn watched(path: &str, selection: &str, mode: Option<&str>) -> Result<Self> {
         let mut keys = Vec::new();
         if selection != "-" {
             for name in selection.split(',') {
@@ -55,7 +55,7 @@ impl Trace {
                 keys.push(name.to_owned());
             }
         }
-        Self::open(path, true, true, None, false, Some(keys))
+        Self::open(path, true, true, mode, false, Some(keys))
     }
 
     fn open(
@@ -106,7 +106,8 @@ impl Trace {
         };
         let metrics = if physics { "\tphysics" } else { "" };
         if watch.is_some() {
-            writeln!(file, "tick\thash\tlevel\tlocal\traw\tvalues")?;
+            let events = if details { "\tevent\tsounds" } else { "" };
+            writeln!(file, "tick\thash\tlevel\tlocal\traw\tvalues{events}")?;
         } else {
             writeln!(
                 file,
@@ -149,6 +150,15 @@ impl Trace {
     ) -> Result<()> {
         let local = kernel.tick();
         let tick = level.as_ref().map_or(local, |f| f.tick);
+        let names = || {
+            cues.iter()
+                .map(|n| match n.output {
+                    script::Output::Once => n.name.clone(),
+                    _ => format!("[{n}]"),
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
         if let Some(keys) = &self.watch {
             // The journey already hashed this exact picture. Avoid retrieving
             // every pose or generating a second hash for the local world.
@@ -167,6 +177,9 @@ impl Trace {
                     space = " ";
                 }
             }
+            if self.details {
+                write!(line, "\t{}\t{}", info.event, names())?;
+            }
             writeln!(self.file, "{line}")?;
             return Ok(());
         }
@@ -176,14 +189,7 @@ impl Trace {
         let hash = level.as_ref().map_or(state, |f| f.hash);
         let [x, y, z] = view.position;
         let [a, b, c] = view.target;
-        let names = cues
-            .iter()
-            .map(|n| match n.output {
-                script::Output::Once => n.name.clone(),
-                _ => format!("[{n}]"),
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
+        let names = names();
         let mut line = format!(
             "{tick}\t{hash:016x}\t{} {x} {y} {z} {a} {b} {c} {}\t{subtitle}\t{names}\t{}\t",
             view.id,

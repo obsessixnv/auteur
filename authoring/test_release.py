@@ -175,7 +175,8 @@ class Release(unittest.TestCase):
         game = Project(self.root)
         folders = []
 
-        def replay(project,case,work):
+        def replay(project,case,work,*,for_delivery=False):
+            self.assertTrue(for_delivery)
             folders.append(work)
             (work/"trace").write_text("tick\tlevel\tlocal\tevent\traw\tvalues\tsounds\n"
                 "0\tscene\t0\t\t0 0 0\t\t\n1\tscene\t1\tcheckpoint save\t0 0 0\t\t\n"

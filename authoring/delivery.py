@@ -131,7 +131,7 @@ def test_case(game, binary, case, work, resume):
             raise
 
     with phase("source"):
-        report, hashes, _ = evidence.replay(game,case,work)
+        report, hashes, _ = evidence.replay(game,case,work,for_delivery=True)
     source = dict(case=case,input_sha256=digest(inputs),result=report["result"],score=report["score"],
                  states=len(hashes),states_sha256=digest(work/"states"),source_passed=report["passed"],
                  required=report.get("required",[]))

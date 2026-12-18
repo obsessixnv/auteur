@@ -44,6 +44,58 @@ class ParallelDelivery(unittest.TestCase):
         output=subprocess.check_output([ROOT/"auteur",action,project,*args],text=True,timeout=180)
         return json.loads(output)
 
+    def test_delivery_projection_matches_all_columns_and_reasserts_held_input(self):
+        test = self.game.cases["early"]
+        test.update(outcomes=["first"],measure=["first","count","second"],expect="first")
+        self.assertEqual(delivery.evidence.report_fields(test),"first,count,second")
+        actual = []
+        for key,short in [("full",False),("selected",True)]:
+            path = self.root/key
+            path.mkdir()
+            report,states,cues = delivery.evidence.replay(self.game,"early",path,for_delivery=short)
+            report.pop("seconds")
+            with (path/"trace").open() as stream:
+                self.assertEqual("bodies" in stream.readline().split("\t"),not short)
+                stops = list(delivery.continuations(stream,8,True,path,delivery.save_events(report["events"])))
+            actual.append((report,states,cues,[(a,b,c,p.read_bytes()) for a,b,c,p in stops]))
+        self.assertEqual(*actual)
+        report,_,_,stops = actual[0]
+        self.assertTrue(report["passed"],report)
+        self.assertEqual(report["peaks"]["count"],6)
+        self.assertEqual([start for start,*_ in stops],[2,4])
+        self.assertTrue(all(log.startswith(b"0 1 +grab") for *_,log in stops))
+
+    def test_only_simple_replays_project_fields(self):
+        self.assertEqual(delivery.evidence.report_fields({}),"-")
+        self.assertIsNone(delivery.evidence.report_fields({"measure":["x"+str(i) for i in range(25)]}))
+        self.assertIsNone(delivery.evidence.report_fields({"outcomes":["bad,name"]}))
+        path=self.root/"motion"
+        path.mkdir()
+        delivery.evidence.replay(self.game,"early",path,for_delivery=True,motion_trace=True)
+        with (path/"trace").open() as stream:
+            self.assertIn("physics",stream.readline().strip().split("\t"))
+
+    def test_projections_fall_back_only_on_a_known_unsupported_option(self):
+        for i,message in enumerate(("eng: unknown option --watch",
+                                    "eng: --watch cannot be combined with --details or --physics",
+                                    "eng: wrong input")):
+            path = self.root/f"pinned{i}"
+            path.mkdir()
+            native = self.game.run
+            def reject(action,args,*rest,**kw):
+                if "--watch" in args:
+                    raise subprocess.CalledProcessError(1, args, stderr=message+"\n")
+                return native(action,args,*rest,**kw)
+            with patch.object(self.game,"run",side_effect=reject) as run:
+                if i==2:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        delivery.evidence.replay(self.game,"early",path,for_delivery=True)
+                    self.assertEqual(run.call_count,1)
+                else:
+                    report,_,_=delivery.evidence.replay(self.game,"early",path,for_delivery=True)
+                    self.assertTrue(report["passed"])
+                    self.assertEqual(run.call_count,2)
+
     def test_archives_and_replays_match_serial_in_selection_order(self):
         before=inventory(self.game.root)
         serial,parallel=self.root/"serial",self.root/"parallel"

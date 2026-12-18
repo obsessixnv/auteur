@@ -1,5 +1,6 @@
 //! A focused campaign trace is a projection of the native trace. Preserve
 //! the journey hash, raw held input and local clock across a level change.
+use mcp::mix::wav;
 use std::{fs, path::PathBuf, process::Command};
 
 struct Game(PathBuf);
@@ -11,12 +12,15 @@ impl Game {
         fs::create_dir(&path).unwrap();
         let game = Self(path);
         fs::create_dir(game.0.join("rules")).unwrap();
+        let mut bytes = wav::header(1).unwrap();
+        wav::samples(&mut bytes, &[1000, -1000]).unwrap();
+        fs::write(game.0.join("bell.wav"), bytes).unwrap();
         let camera = "1.view 50\n1.position 0 2 4\n1.target 0 0 0\n";
         for (stage, extra) in [("east", "value.a 9.5"), ("west", "value.b 43")] {
             fs::write(
                 game.0.join(format!("{stage}.world")),
                 format!(
-                    "{camera}value.go 0\nvalue.counter 0\nvalue.other 12\n{extra}\nworld.complete\n"
+                    "{camera}value.go 0\nvalue.counter 0\nvalue.other 12\n{extra}\nsound.bell bell.wav\nworld.complete\n"
                 ),
             )
             .unwrap();
@@ -27,6 +31,8 @@ impl Game {
             "
 rule('press', w => {
     w.set('counter', w.tick + 1)
+    if (!w.tick) w.sound('bell')
+    if (w.tick === 1) w.soundAt('bell', {x: 1, y: 1, z: 2})
     if (w.player(1).pressed('exit')) w.set('go', 1)
 })
 ",
@@ -126,10 +132,65 @@ fn select_values_from_the_resulting_stage_in_request_order() {
 }
 
 #[test]
+fn selected_events_and_cues_follow_the_full_trace_through_an_exit() {
+    let game = Game::new("events");
+    game.run(&["--trace", "all"], true);
+    game.run(
+        &[
+            "--trace",
+            "short",
+            "--watch",
+            "counter",
+            "--details",
+            "events",
+        ],
+        true,
+    );
+    let full = game.text("all");
+    let selected = game.text("short");
+    let mut rows = selected.lines();
+    assert_eq!(
+        rows.next(),
+        Some("tick\thash\tlevel\tlocal\traw\tvalues\tevent\tsounds")
+    );
+    let mut seen = false;
+    let mut heard = 0;
+    for row in full.lines().skip(1) {
+        let native: Vec<_> = row.split('\t').collect();
+        let watch: Vec<_> = rows.next().unwrap().split('\t').collect();
+        assert_eq!(
+            &watch[..5],
+            [native[0], native[1], native[10], native[11], native[14]]
+        );
+        assert_eq!(watch[5], format!("counter={}", native[11]));
+        assert_eq!(&watch[6..], [native[13], native[4]]);
+        seen |= watch[6].starts_with("exit ");
+        heard += usize::from(watch[7].contains("bell"));
+    }
+    assert!(seen);
+    assert_eq!(heard, 4);
+    assert_eq!(rows.next(), None);
+}
+
+#[test]
 fn invalid_selections_do_not_overwrite_the_output() {
     let game = Game::new("reject");
     game.run(&["--watch", "counter"], false);
     fs::write(game.0.join("kept"), "original").unwrap();
+    game.run(&["--trace", "kept", "--details", "events"], false);
+    game.run(
+        &[
+            "--trace",
+            "kept",
+            "--watch",
+            "-",
+            "--details",
+            "events",
+            "--physics",
+            "peaks",
+        ],
+        false,
+    );
     let long = "a".repeat(64);
     let many = (0..25)
         .map(|i| format!("k{i}"))
