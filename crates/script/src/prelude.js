@@ -6,9 +6,10 @@
 // `state` holds 19 numbers per body, in ID order: id, position, rotation,
 // velocity, angular velocity, kind (0 static, 1 dynamic), shape (0 box, 1
 // ball) and three sizes (a box's full size; a ball's radius, then 0 0).
+// The tail holds all named numbers in the most recent column order.
 //
 // `extras` is text, one item per line:
-//   value <name> <number>
+//   columns [names in order]   only when the ordered names change
 //   touch <id> <id>
 //   view <id> <fov> <position x y z> <target x y z>
 //   outcome <result> <score>
@@ -33,7 +34,15 @@
   let tick = 0;
   let input = null;
   let out = [];
-  let values = new Map();
+  // Dense animation uses two channels. Each single-letter row in out
+  // consumes its fields from these doubles at the same spot in the
+  // transaction. The usual text form remains available for observations
+  // or if the reusable buffer fills up.
+  let scratch = new Float64Array(0);
+  let used = 0;
+  let limit = 0;
+  let columns = new Map();
+  let numbers = new Float64Array(0);
   let touches = new Map();
   let views = new Map();
   let outcome = undefined;
@@ -101,13 +110,23 @@
     }
     place(x, y, z) {
       finite(`place on body ${this.id}`, x, y, z);
-      out.push(`place ${this.id} ${x} ${y} ${z}`);
+      if (used + 4 <= limit && Number.isSafeInteger(this.id)) {
+        out.push("p");
+        scratch[used++] = this.id; scratch[used++] = x; scratch[used++] = y; scratch[used++] = z;
+      } else {
+        out.push(`place ${this.id} ${x} ${y} ${z}`);
+      }
     }
     turn(x, y, z, w) {
       finite(`turn on body ${this.id}`, x, y, z, w);
       const length = Math.sqrt(x * x + y * y + z * z + w * w);
       if (!(length > 1e-6)) throw new TypeError(`turn on body ${this.id}: the rotation has no length`);
-      out.push(`turn ${this.id} ${x / length} ${y / length} ${z / length} ${w / length}`);
+      if (used + 5 <= limit && Number.isSafeInteger(this.id)) {
+        out.push("t");
+        scratch[used++] = this.id; scratch[used++] = x / length; scratch[used++] = y / length; scratch[used++] = z / length; scratch[used++] = w / length;
+      } else {
+        out.push(`turn ${this.id} ${x / length} ${y / length} ${z / length} ${w / length}`);
+      }
     }
     stop() {
       out.push(`stop ${this.id}`);
@@ -272,14 +291,19 @@
       return all;
     },
     value(name) {
-      const v = values.get(name);
+      const v = columns.get(name);
       if (v === undefined) throw new Error(`the world has no value "${name}": add \`value.${name} 0\` to the world file`);
-      return v;
+      return numbers[v];
     },
     set(name, number) {
-      if (!values.has(name)) throw new Error(`the world has no value "${name}": add \`value.${name} 0\` to the world file`);
+      if (!columns.has(name)) throw new Error(`the world has no value "${name}": add \`value.${name} 0\` to the world file`);
       finite(`set("${name}")`, number);
-      out.push(`set ${name} ${number}`);
+      if (used + 2 <= limit) {
+        out.push("s");
+        scratch[used++] = columns.get(name); scratch[used++] = number;
+      } else {
+        out.push(`set ${name} ${number}`);
+      }
     },
     touching(a, b) {
       return (touches.get(a) ?? NONE).includes(b);
@@ -393,7 +417,6 @@
   };
 
   const read = (extras) => {
-    values = new Map();
     touches = new Map();
     views = new Map();
     outcome = undefined;
@@ -411,8 +434,9 @@
         case "field":
           fields.set(w[1], { player: Number(w[2]), focused: w[3] === "1", text: decode(w[4]) });
           break;
-        case "value":
-          values.set(w[1], Number(w[2]));
+        case "columns":
+          columns = new Map();
+          for (let i = 1; i < w.length; ++i) columns.set(w[i], i - 1);
           break;
         case "touch": {
           const [a, b] = [Number(w[1]), Number(w[2])];
@@ -446,11 +470,17 @@
   };
 
   globalThis.__tick = (newState, newTick, x, y, z, extras, observe) => {
-    state = newState;
     tick = newTick;
     input = Object.freeze({ x, y, z });
     read(extras);
+    const end = newState.length - columns.size;
+    if (end < 0 || end % STRIDE) throw new Error("invalid world data");
+    state = newState.subarray(0, end);
+    numbers = newState.subarray(end);
     out = [];
+    used = 0;
+    limit = observe ? 0 : Math.min(65536, 9 * (end / STRIDE) + columns.size * 2);
+    if (limit > scratch.length) scratch = new Float64Array(limit);
     // Only the host can request boundaries. Capture command counts in rule
     // order, including empty rules, without inserting any game commands.
     const ends = observe ? [] : null;
@@ -463,7 +493,8 @@
         throw new Error(`rule "${name}": ${e instanceof Error ? e.message : e}`);
       }
     }
-    return (ends ? ends.join(" ") + "\n" : "") + out.join("\n");
+    const text = (ends ? ends.join(" ") + "\n" : "") + out.join("\n");
+    return used === 0 ? text : [text, scratch.subarray(0, used)];
   };
 
   // A rule must give the same bits on every machine. The engine's own math

@@ -39,6 +39,29 @@ pub fn probe(js: &str) -> Result<String> {
     runtime.eval("probe.js", js)
 }
 
+// Keep only the ordered names in the transport. Every tick still sends
+// every value, including signed zero and subnormals, as an f64.
+fn write_values(
+    state: &mut Vec<f64>,
+    extras: &mut String,
+    columns: &mut Option<Vec<String>>,
+    values: &BTreeMap<String, f64>,
+) {
+    if columns
+        .as_ref()
+        .is_none_or(|names| values.len() != names.len() || !values.keys().eq(names))
+    {
+        extras.push_str("columns");
+        for name in values.keys() {
+            extras.push(' ');
+            extras.push_str(name);
+        }
+        extras.push('\n');
+        *columns = Some(values.keys().cloned().collect());
+    }
+    state.extend(values.values().copied());
+}
+
 /// A set of rules, loaded and ready to run.
 pub struct Rules {
     runtime: v8_runtime::V8,
@@ -46,6 +69,9 @@ pub struct Rules {
     revision: u64,
     observe: bool,
     last: Option<Vec<RuleRequests>>,
+    state: Vec<f64>,
+    extras: String,
+    columns: Option<Vec<String>>,
 }
 
 impl Rules {
@@ -79,6 +105,9 @@ impl Rules {
             revision: revision.finish(),
             observe: false,
             last: None,
+            state: Vec::new(),
+            extras: String::new(),
+            columns: None,
             names: names.lines().map(str::to_string).collect(),
         })
     }
@@ -124,7 +153,9 @@ impl Rules {
         let bodies = surfaces.bodies();
         let touching = kernel.touching();
         let scene = kernel.structure();
-        let mut state = Vec::with_capacity(bodies.len() * STATE_STRIDE);
+        let state = &mut self.state;
+        state.clear();
+        state.reserve(bodies.len() * STATE_STRIDE + scene.values.len());
         for (b, made) in bodies.iter().zip(&scene.bodies) {
             debug_assert_eq!(b.id, made.id);
             state.push(b.id as f64);
@@ -148,19 +179,20 @@ impl Rules {
                 }
             }
         }
-        // Everything else the rules can read, as lines of text. Numbers are
-        // written in the shortest form that reads back to the same bits.
-        let mut extras = String::new();
-        for (name, value) in &scene.values {
-            writeln!(extras, "value {name} {value}")?;
-        }
+        // The numerical tail follows the body rows. Sparse records like
+        // touches, views and controller changes use the text channel.
+        let extras = &mut self.extras;
+        extras.clear();
+        write_values(state, extras, &mut self.columns, &scene.values);
         for (a, b) in &touching {
             writeln!(extras, "touch {a} {b}")?;
         }
         for v in &scene.views {
-            let numbers = v.position.iter().chain(&v.target);
-            let words: Vec<String> = numbers.map(|n| (*n as f64).to_string()).collect();
-            writeln!(extras, "view {} {} {}", v.id, v.fov as f64, words.join(" "))?;
+            write!(extras, "view {} {}", v.id, v.fov as f64)?;
+            for &n in v.position.iter().chain(&v.target) {
+                write!(extras, " {}", n as f64)?;
+            }
+            extras.push('\n');
         }
         if let Some(o) = &scene.outcome {
             writeln!(extras, "outcome {} {}", o.result, o.score)?;
@@ -188,14 +220,20 @@ impl Rules {
             }
         }
         let legacy = input.axes(1).map(|v| v as f64);
-        let result = self.runtime.tick(
-            &state,
-            kernel.tick(),
-            legacy,
-            &extras,
-            observe,
-            surfaces.clone(),
-        )?;
+        let (result, packed) = self
+            .runtime
+            .tick(
+                state,
+                kernel.tick(),
+                legacy,
+                extras,
+                observe,
+                surfaces.clone(),
+            )
+            .inspect_err(|_| {
+                // A timeout or exception may have stopped a column change halfway.
+                self.columns = None;
+            })?;
         let (commands, requests) = if observe {
             let (counts, commands) = result.split_once('\n').ok_or("missing rule boundaries")?;
             (
@@ -206,7 +244,14 @@ impl Rules {
             (result.as_str(), None)
         };
         let mut sounds = Vec::new();
-        let edits = edits_of(commands, kernel, bodies, &mut sounds)?;
+        let edits = edits_of(
+            commands,
+            &packed,
+            self.columns.as_deref().unwrap_or_default(),
+            kernel,
+            bodies,
+            &mut sounds,
+        )?;
         for cue in &sounds {
             if !cue.name.is_empty() && !known(&cue.name) {
                 return Err(format!(
@@ -224,10 +269,22 @@ impl Rules {
     }
 }
 
+// Pose and velocity commands have fixed arity. Parse in the script's f64
+// width before conversion to the kernel's f32, including at a rounding tie.
+fn coordinates<'a, const N: usize>(mut words: impl Iterator<Item = &'a str>) -> Option<[f32; N]> {
+    let mut result = [0.0; N];
+    for n in &mut result {
+        *n = words.next()?.parse::<f64>().ok()? as f32;
+    }
+    Some(result)
+}
+
 /// The edits that the command lines of one tick stand for, in the fixed
 /// order of kinds.
 fn edits_of(
     commands: &str,
+    packed: &[u8],
+    columns: &[String],
     kernel: &Kernel,
     bodies: &[kernel::BodyState],
     sounds: &mut Vec<Sound>,
@@ -247,19 +304,49 @@ fn edits_of(
     }
     let mut changes: BTreeMap<u64, Change> = BTreeMap::new();
 
+    // Number interpolation in the text channel canonicalizes -0 as "0".
+    // Preserve that behavior before narrowing to the kernel float width.
+    let (fields, remainder) = packed.as_chunks::<8>();
+    let mut fields = fields.iter().map(|bytes| {
+        let v = f64::from_ne_bytes(*bytes);
+        if v == 0. { 0. } else { v }
+    });
     for line in commands.lines() {
+        if line.len() == 1 {
+            let mut field = || fields.next().ok_or("incomplete numerical command");
+            let id = field()?;
+            if !id.is_finite() || id < 0. || id.fract() != 0. || id > 9_007_199_254_740_991. {
+                return Err("invalid numerical command index".into());
+            }
+            match line {
+                "p" => {
+                    changes.entry(id as u64).or_default().patch.position =
+                        Some([field()? as f32, field()? as f32, field()? as f32])
+                }
+                "t" => {
+                    changes.entry(id as u64).or_default().patch.rotation = Some([
+                        field()? as f32,
+                        field()? as f32,
+                        field()? as f32,
+                        field()? as f32,
+                    ])
+                }
+                "s" => values.push(Edit::Value(
+                    columns
+                        .get(id as usize)
+                        .ok_or("missing value column")?
+                        .clone(),
+                    field()?,
+                )),
+                _ => return Err("invalid numerical command".into()),
+            }
+            continue;
+        }
         let bad = || format!("the rules gave a command that cannot be read: `{line}`");
         let (kind, rest) = line.split_once(' ').ok_or_else(bad)?;
-        let words: Vec<&str> = rest.split(' ').collect();
-        let id = || words[0].parse::<u64>().map_err(|_| bad());
-        // A number goes from the script's 64 bits to the kernel's 32 here.
-        let numbers = |from: usize, count: usize| -> Result<Vec<f32>> {
-            let words = words.get(from..from + count).ok_or_else(bad)?;
-            let parsed = words.iter().map(|w| w.parse::<f64>().map(|v| v as f32));
-            Ok(parsed
-                .collect::<std::result::Result<_, _>>()
-                .map_err(|_| bad())?)
-        };
+        let mut words = rest.split(' ');
+        let first = words.next().unwrap();
+        let id = || first.parse::<u64>().map_err(|_| bad());
         match kind {
             "motor" | "ball_motor" => {
                 let edit = Edit::parse(line, 0)?;
@@ -286,18 +373,18 @@ fn edits_of(
                 Err(e) => return Err(format!("a rule added a body that is not valid: {e}").into()),
             },
             "place" => {
-                let v = numbers(1, 3)?;
-                changes.entry(id()?).or_default().patch.position = Some([v[0], v[1], v[2]]);
+                let v = coordinates(words).ok_or_else(bad)?;
+                changes.entry(id()?).or_default().patch.position = Some(v);
             }
             "turn" => {
-                let v = numbers(1, 4)?;
-                changes.entry(id()?).or_default().patch.rotation = Some([v[0], v[1], v[2], v[3]]);
+                let v = coordinates(words).ok_or_else(bad)?;
+                changes.entry(id()?).or_default().patch.rotation = Some(v);
             }
             "stop" => {
                 changes.entry(id()?).or_default().stopped = true;
             }
             "push" | "spin" => {
-                let v = numbers(1, 3)?;
+                let v = coordinates::<3>(words).ok_or_else(bad)?;
                 let change = changes.entry(id()?).or_default();
                 let delta = if kind == "spin" {
                     &mut change.spin
@@ -310,12 +397,12 @@ fn edits_of(
                 }
             }
             "set" => {
-                let value = words.get(1).and_then(|w| w.parse::<f64>().ok());
-                values.push(Edit::Value(words[0].to_string(), value.ok_or_else(bad)?));
+                let value = words.next().and_then(|w| w.parse::<f64>().ok());
+                values.push(Edit::Value(first.to_string(), value.ok_or_else(bad)?));
             }
             "look" => {
                 let id = id()?;
-                let v = numbers(1, 6)?;
+                let v = coordinates::<6>(words).ok_or_else(bad)?;
                 let old = (scene.views.iter().find(|view| view.id == id))
                     .ok_or_else(|| format!("a rule moved view {id}, which does not exist"))?;
                 views.push(Edit::View(View {
@@ -325,11 +412,14 @@ fn edits_of(
                     target: [v[3], v[4], v[5]],
                 }));
             }
-            "sound" => sounds.push(Sound::from_words(kernel.tick(), &words)?),
+            "sound" => {
+                let words: Vec<_> = std::iter::once(first).chain(words).collect();
+                sounds.push(Sound::from_words(kernel.tick(), &words)?);
+            }
             "report" => {
-                let score = words.get(1).and_then(|w| w.parse::<f64>().ok());
+                let score = words.next().and_then(|w| w.parse::<f64>().ok());
                 outcome = Some(Edit::Outcome(Outcome {
-                    result: words[0].to_string(),
+                    result: first.to_string(),
                     score: score.ok_or_else(bad)?,
                 }));
             }
@@ -337,6 +427,9 @@ fn edits_of(
         }
     }
 
+    if !remainder.is_empty() || fields.next().is_some() {
+        return Err("unclaimed numerical command data".into());
+    }
     let mut edits = removes.clone();
     let added: Vec<u64> = adds
         .iter()
@@ -410,4 +503,51 @@ fn edits_of(
     }
     edits.extend(outcome);
     Ok(edits)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn value_columns_change_only_with_names_and_preserve_every_bit() {
+        let mut columns = None;
+        let mut values = BTreeMap::new();
+        for (name, value, header) in [
+            ("z", 0.0, "columns z\n"),
+            ("z", -0.0, ""),
+            ("z", f64::from_bits(1), ""),
+            ("a", f64::MIN_POSITIVE, "columns a z\n"),
+            ("z", -f64::MAX, ""),
+            ("m", 1.0 + f64::EPSILON, "columns a m z\n"),
+        ] {
+            values.insert(name.to_string(), value);
+            let mut numbers = vec![42.0];
+            let mut text = String::new();
+            write_values(&mut numbers, &mut text, &mut columns, &values);
+            assert_eq!(text, header);
+            assert_eq!(numbers[0], 42.0);
+            assert!(
+                numbers[1..]
+                    .iter()
+                    .map(|n| n.to_bits())
+                    .eq(values.values().map(|n| n.to_bits()))
+            );
+        }
+    }
+
+    #[test]
+    fn coordinates_keep_double_rounding_and_reject_missing_or_invalid_numbers() {
+        // Slightly above the midpoint of 1.0 and the next f32. It rounds
+        // to the midpoint in f64 and to 1.0 on conversion from f64.
+        let word = "1.0000000596046447753906250001";
+        let [x, y, z] = coordinates([word, "-0", "1e-45"].into_iter()).unwrap();
+        assert_eq!(x.to_bits(), 1.0f32.to_bits());
+        assert_ne!(x.to_bits(), word.parse::<f32>().unwrap().to_bits());
+        assert_eq!(y.to_bits(), (-0.0f32).to_bits());
+        assert_eq!(z.to_bits(), 1);
+        for bad in ["1 2", "1 x 3", "1  3"] {
+            assert!(coordinates::<3>(bad.split(' ')).is_none());
+        }
+    }
 }

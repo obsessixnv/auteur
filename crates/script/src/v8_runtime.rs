@@ -103,7 +103,7 @@ impl V8 {
     }
 
     /// Calls `__tick` of the prelude and returns the commands of the rules,
-    /// one per line.
+    /// one per line, with optional packed numerical fields.
     pub fn tick(
         &mut self,
         state: &[f64],
@@ -112,7 +112,7 @@ impl V8 {
         extras: &str,
         observe: bool,
         surfaces: Rc<kernel::Surfaces>,
-    ) -> Result<String> {
+    ) -> Result<(String, Vec<u8>)> {
         self.watchdog.run("script host", || {
             // Contexts on this thread share one isolate. Limit access to
             // this immutable collision frame to the active tick, including
@@ -157,7 +157,7 @@ impl V8 {
         input: [f64; 3],
         extras: &str,
         observe: bool,
-    ) -> Result<String> {
+    ) -> Result<(String, Vec<u8>)> {
         v8::scope_with_context!(let scope, isolate, &self.context);
         v8::tc_scope!(let tc, scope);
         let global = tc.get_current_context().global(tc);
@@ -193,7 +193,27 @@ impl V8 {
         let Some(result) = function.call(tc, global.into(), &args) else {
             return Err(exception(tc));
         };
-        Ok(result.to_rust_string_lossy(tc))
+        if result.is_string() {
+            return Ok((result.to_rust_string_lossy(tc), Vec::new()));
+        }
+        let pair =
+            v8::Local::<v8::Array>::try_from(result).map_err(|_| "invalid command buffer")?;
+        let text = pair
+            .get_index(tc, 0)
+            .filter(|v| v.is_string())
+            .ok_or("missing commands")?;
+        let fields = pair
+            .get_index(tc, 1)
+            .and_then(|v| v8::Local::<v8::Float64Array>::try_from(v).ok())
+            .ok_or("missing command data")?;
+        if observe || fields.byte_length() > 65536 * 8 {
+            return Err("invalid command buffer".into());
+        }
+        let mut bytes = vec![0; fields.byte_length()];
+        if fields.copy_contents(&mut bytes) != bytes.len() {
+            return Err("incomplete command data".into());
+        }
+        Ok((text.to_rust_string_lossy(tc), bytes))
     }
 }
 

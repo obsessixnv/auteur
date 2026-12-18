@@ -245,7 +245,7 @@ fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() 
         expected.push(format!("report ok {i}"));
     }
     runtime.eval("seal", "__seal([])").unwrap();
-    let expected = expected.join("\n");
+    let expected = (expected.join("\n"), Vec::<u8>::new());
     // Shuffle without replacement so the failing callback occupies every
     // position exactly once, with a reproducible sequence of prior failures.
     let mut ticks: Vec<u64> = (1..=20).collect();

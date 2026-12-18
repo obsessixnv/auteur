@@ -283,6 +283,48 @@ fn rules_read_and_set_named_values() {
 }
 
 #[test]
+fn one_vm_reads_each_world_afresh_including_the_sign_of_zero() {
+    let files = js(
+        "values.js",
+        "
+        rule('check', w => {
+            const full = w.bodies.length === 4;
+            if (w.bodies.length !== (full ? 4 : 0)) throw new Error('body count');
+            if (w.value(full ? 'a' : 'b') !== Number.MIN_VALUE) throw new Error('name');
+            if (w.value('large') !== Number.MAX_VALUE) throw new Error('large');
+            if (!Object.is(w.value('zero'), full ? -0 : 0)) throw new Error('zero');
+            if (full && w.value('zz') !== 1 + Number.EPSILON) throw new Error('ulp');
+            w.report('read', full ? 4 : 0);
+        });",
+    );
+    let mut rules = Rules::load(&files).unwrap();
+    let mut full = Scene::parse(YARD).unwrap();
+    full.values.clear();
+    full.values.insert("a".into(), f64::from_bits(1));
+    full.values.insert("large".into(), f64::MAX);
+    full.values.insert("zero".into(), -0.0);
+    full.values.insert("zz".into(), 1.0 + f64::EPSILON);
+    let mut a = Kernel::new(&full);
+    let mut b = Kernel::new(
+        &Scene::parse("value b 5e-324\nvalue large 1.7976931348623157e308\nvalue zero 0\n")
+            .unwrap(),
+    );
+    for k in [&mut a, &mut b] {
+        rules.run(k, &Input::default()).unwrap();
+        k.step(Input::default());
+    }
+    let snapshot = Snapshot::parse(&a.snapshot().to_text()).unwrap();
+    let mut restored = Kernel::restore(&snapshot).unwrap();
+    for k in [&mut restored, &mut b, &mut a] {
+        rules.run(k, &Input::default()).unwrap();
+        k.step(Input::default());
+    }
+    assert_eq!(a.snapshot().to_text(), restored.snapshot().to_text());
+    assert_eq!(a.structure().outcome.as_ref().unwrap().score, 4.0);
+    assert_eq!(b.structure().outcome.as_ref().unwrap().score, 0.0);
+}
+
+#[test]
 fn rules_place_turn_stop_add_and_remove_bodies() {
     let mut kernel = yard();
     let text = "
@@ -1140,5 +1182,125 @@ fn invalid_cues_discard_every_rule_and_do_not_leak_into_a_retry() {
             "sound 0 - music 0",
             "sound 0 bell ambience 0"
         ]
+    );
+}
+
+#[test]
+fn packed_poses_and_text_observations_commit_the_same_mixed_edits() {
+    // At low body counts the numeric budget fills after the first few
+    // calls. A later text call must still win, in the same rule or later.
+    let script = r#"
+        rule("arm", w => {
+            const b=w.body(7);
+            b.place(-0, 1.0000000596046448, -1.0000000596046448);
+            b.turn(0, -0, 0, 1);
+            w.set("n", -0);
+            w.sound("bell");
+            if (w.tick%2===0) {
+                for (let i=0;i<5;i++){
+                    b.place(i, i/3, i/11);
+                    w.set("n",i+0.125);
+                }
+            }
+        });
+        rule("hand", w => {
+            const b=w.body(7);
+            if (w.tick%2===0) b.turn(0.13,0.2,-0.5,0.478);
+            w.set("tiny",5e-324);
+            w.sound("end");
+        });
+    "#;
+    let files = js("poses.js", script);
+    let mut fast = Rules::load(&files).unwrap();
+    let mut text = Rules::load(&files).unwrap();
+    let scene =
+        Scene::parse("body 7 static ball 1 collision off\nvalue n 1\nvalue tiny 1\n").unwrap();
+    let mut a = Kernel::new(&scene);
+    let mut b = Kernel::new(&scene);
+    let pad = Input::default();
+    for tick in 0..24 {
+        let hash = a.state_hash();
+        if tick == 0 {
+            assert!(
+                fast.run_with_sounds(&mut a, &pad, |name| name == "bell")
+                    .is_err()
+            );
+            assert_eq!(a.state_hash(), hash);
+        }
+        text.observe_next();
+        let sounds = fast.run_with_sounds(&mut a, &pad, |_| true).unwrap();
+        let other = text.run_with_sounds(&mut b, &pad, |_| true).unwrap();
+        assert_eq!(sounds, other);
+        assert!(fast.take_requests().is_none());
+        let requests = text.take_requests().unwrap();
+        assert_eq!(
+            requests[0].commands[0],
+            "place 7 0 1.0000000596046448 -1.0000000596046448"
+        );
+        assert_eq!(requests[0].commands[1], "turn 7 0 0 0 1");
+        assert_eq!(requests[0].commands[2], "set n 0");
+        assert_eq!(requests[1].commands.last().unwrap(), "sound end");
+        assert_eq!(a.snapshot(), b.snapshot());
+        assert_eq!(a.state_hash(), b.state_hash());
+        assert_eq!(a.structure().values["tiny"].to_bits(), 1);
+        assert_eq!(
+            a.structure().values["n"].to_bits(),
+            if tick % 2 == 0 { 4.125f64.to_bits() } else { 0 }
+        );
+        a.step(pad.clone());
+        b.step(pad.clone());
+    }
+}
+
+#[test]
+fn repeated_column_counts_survive_a_failed_tick_and_a_mixed_command_tail() {
+    // All three worlds have the same number of columns. A changed key
+    // must reach this same VM even if the previous tick threw.
+    let files = js(
+        "column_order.js",
+        r#"
+        rule("hinge", w => {
+            const name = w.bodies.length === 0 ? "west" : "east";
+            const n = w.value(name);
+            if (n < 0) throw new Error("blocked");
+            if (w.bodies.length) {
+                const b = w.body(1);
+                // One body and one value allow eleven numerical fields.
+                // Two placements leave three. The turn needs five so
+                // goes through text. A set still fits after it.
+                b.place(0, 0, 0);
+                b.place(1, 2, 3);
+                b.turn(0, 0, 1, 0);
+            }
+            w.set(name, n+1);
+            w.set(name, n+2);
+        });"#,
+    );
+    let mut vm = Rules::load(&files).unwrap();
+    let mut a = Kernel::new(&Scene::parse("value west 7").unwrap());
+    let mut bad =
+        Kernel::new(&Scene::parse("body 1 static ball 1 collision off\nvalue east -1").unwrap());
+    let mut b =
+        Kernel::new(&Scene::parse("body 1 static ball 1 collision off\nvalue east 40").unwrap());
+    let input = Input::default();
+    vm.run(&mut a, &input).unwrap();
+    assert_eq!(a.structure().values["west"], 9.0);
+    vm.observe_next();
+    let before = bad.snapshot();
+    let err = vm.run(&mut bad, &input).unwrap_err();
+    assert!(err.to_string().contains("blocked"), "{err}");
+    assert!(vm.take_requests().is_none());
+    assert_eq!(bad.snapshot(), before);
+    vm.run(&mut b, &input).unwrap();
+    assert_eq!(b.structure().values["east"], 42.0);
+    assert_eq!(b.structure().bodies[0].position, [1., 2., 3.]);
+    assert_eq!(b.structure().bodies[0].rotation, [0., 0., 1., 0.]);
+    assert!(vm.take_requests().is_none());
+    vm.observe_next();
+    vm.run(&mut a, &input).unwrap();
+    assert_eq!(a.structure().values["west"], 11.0);
+    assert_eq!(
+        vm.take_requests().unwrap()[0].commands,
+        ["set west 10", "set west 11"]
     );
 }
