@@ -264,7 +264,12 @@ pub(super) fn play(args: &Args) -> Result<()> {
             frame.subtitle = Some(hint);
         }
         frame.pcm = pcm;
-        intervals.frame(game.now, frozen || starting, window_input.preparing());
+        intervals.campaign_frame(
+            game.now,
+            game.local(),
+            frozen || starting,
+            window_input.preparing(),
+        );
         Ok(Some(frame))
     };
     let run = prepared.play(size, &name, Box::new(play), audio);

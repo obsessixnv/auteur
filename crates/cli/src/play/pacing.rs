@@ -10,6 +10,7 @@ use std::{
 };
 
 const WINDOW: usize = 3600;
+const RECENT_ENTRIES: usize = 32;
 const BUDGET_MS: f64 = 1000. / kernel::TICKS_PER_SECOND as f64;
 
 #[derive(Clone, Default)]
@@ -18,12 +19,38 @@ pub(super) struct Pacing(Option<Rc<RefCell<Samples>>>);
 #[derive(Default)]
 struct Samples {
     last: Option<(Instant, u64, bool)>,
+    visit: u64,
+    entries: VecDeque<Entry>,
+    changes: u64,
+    pending: bool,
     gaps: VecDeque<(Duration, u64, u64)>,
     total: u64,
     opening: Duration,
     opening_intervals: u64,
     play_submissions: u64,
     play: Intervals,
+}
+
+// A change of level can spend time on either side of the first new
+// submission. Measure both intervals without doing I/O while playing.
+struct Entry {
+    start: u64,
+    submitted: u64,
+    before: Duration,
+    after: Option<Duration>,
+}
+
+impl Entry {
+    fn line(&self) -> String {
+        let ms = |time: Duration| format!("{:.3}", time.as_secs_f64() * 1000.);
+        format!(
+            "pacing entry_tick {} submitted_tick {} before_ms {} after_ms {}",
+            self.start,
+            self.submitted,
+            ms(self.before),
+            self.after.map(ms).unwrap_or_else(|| "unobserved".into())
+        )
+    }
 }
 
 // Use the same definitions for the rolling window and the entire game.
@@ -68,20 +95,43 @@ impl Pacing {
         }
     }
 
+    pub fn campaign_frame(&self, tick: u64, local: u64, paused: bool, preparing: bool) {
+        if let Some(samples) = &self.0 {
+            samples
+                .borrow_mut()
+                .submit(Instant::now(), tick, paused, preparing, tick - local);
+        }
+    }
+
     pub fn report(&self) {
         if let Some(samples) = &self.0 {
             let samples = samples.borrow();
             println!("{}", samples.summary());
             println!("{}", samples.phases());
             println!("{}", samples.play_totals());
+            if samples.changes != 0 {
+                println!(
+                    "pacing level_changes {} reported {}",
+                    samples.changes,
+                    samples.entries.len()
+                );
+                for entry in &samples.entries {
+                    println!("{}", entry.line());
+                }
+            }
         }
     }
 }
 
 impl Samples {
     fn observe(&mut self, time: Instant, tick: u64, paused: bool, preparing: bool) {
+        self.submit(time, tick, paused, preparing, 0);
+    }
+
+    fn submit(&mut self, time: Instant, tick: u64, paused: bool, preparing: bool, visit: u64) {
         if paused {
             self.last = None;
+            self.pending = false;
             return;
         }
         // A first or resumed pose is a submission even without a preceding interval.
@@ -95,6 +145,23 @@ impl Samples {
                 self.opening_intervals += 1;
             } else {
                 self.play.add(gap, prior, tick);
+                if self.pending {
+                    self.entries.back_mut().unwrap().after = Some(gap);
+                    self.pending = false;
+                }
+                if visit != self.visit {
+                    self.changes += 1;
+                    if self.entries.len() == RECENT_ENTRIES {
+                        self.entries.pop_front();
+                    }
+                    self.entries.push_back(Entry {
+                        start: visit,
+                        submitted: tick,
+                        before: gap,
+                        after: None,
+                    });
+                    self.pending = true;
+                }
             }
             if self.gaps.len() == WINDOW {
                 self.gaps.pop_front();
@@ -102,6 +169,7 @@ impl Samples {
             self.total += 1;
             self.gaps.push_back((gap, prior, tick));
         }
+        self.visit = visit;
     }
 
     fn phases(&self) -> String {
@@ -162,6 +230,59 @@ impl Samples {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn campaign_entries_cover_both_sides_of_the_first_shown_pose() {
+        let mut s = Samples::default();
+        let start = Instant::now();
+        // Start from an existing save. The first new pose is already
+        // two ticks into the next level. Its second submission repeats.
+        for (ms, tick, entry, paused, preparing) in [
+            (0, 100, 91, false, true),
+            (200, 100, 91, false, false),
+            (207, 101, 91, false, false),
+            (239, 104, 102, false, false),
+            (324, 104, 102, false, false),
+            (332, 105, 105, false, false),
+            (334, 105, 105, true, false),
+            (900, 105, 105, false, false),
+            (910, 106, 105, false, false),
+        ] {
+            s.submit(
+                start + Duration::from_millis(ms),
+                tick,
+                paused,
+                preparing,
+                entry,
+            );
+        }
+        assert_eq!(s.changes, 2);
+        assert_eq!(
+            s.entries[0].line(),
+            "pacing entry_tick 102 submitted_tick 104 before_ms 32.000 after_ms 85.000"
+        );
+        assert_eq!(
+            s.entries[1].line(),
+            "pacing entry_tick 105 submitted_tick 105 before_ms 8.000 after_ms unobserved"
+        );
+        assert_eq!(s.play.worst, Some((Duration::from_millis(85), 104, 104)));
+    }
+
+    #[test]
+    fn consecutive_entries_share_an_interval_and_reports_remain_bounded() {
+        let start = Instant::now();
+        let mut s = Samples::default();
+        for i in 0..=100 {
+            s.submit(start + Duration::from_millis(i * i), i, false, false, i);
+        }
+        assert_eq!(s.changes, 100);
+        assert_eq!(s.entries.len(), RECENT_ENTRIES);
+        assert_eq!(s.entries[0].start, 101 - RECENT_ENTRIES as u64);
+        for i in 1..RECENT_ENTRIES {
+            assert_eq!(s.entries[i - 1].after, Some(s.entries[i].before));
+        }
+        assert_eq!(s.entries.back().unwrap().after, None);
+    }
 
     #[test]
     fn play_totals_and_biggest_skip_survive_multiple_windows() {

@@ -213,3 +213,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0207](0207-player-mouse.md) | Turn the camera while moving and holding mouse buttons in a recorded playtest. |
 | [0208](0208-software-capture.md) | Complete one picture at a time on the Windows software renderer. |
 | [0209](0209-window-shaders.md) | Prepare opaque, depth and shadow variants before the player sees a hidden mesh. |
+| [0210](0210-level-entry.md) | Release old history, prepare the next sheet and report both sides of a level change. |

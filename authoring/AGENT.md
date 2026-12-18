@@ -69,6 +69,8 @@ The second line covers the entire run. `opening_ms` sums measured intervals whil
 
 The third line counts gameplay across the entire run. `play_submissions` includes the first pose after setup and each pause. `play_over_budget`, `play_repeated` and `play_skipped_poses` count only intervals within uninterrupted play. If any poses were skipped, `worst_skip_poses` gives the largest number missed in one update. `skip_from_tick` and `skip_to_tick` identify the first such gap. For example, an update from tick 40 to 45 missed poses 41 through 44. The slowest update may fall elsewhere.
 
+When a campaign changes levels during play, `level_changes` counts changes visible between consecutive active submissions. The last 32 have individual lines. `entry_tick` is the global tick at which the visit began. `submitted_tick` is the first pose the window saw. `before_ms` measures the interval ending on that submission and `after_ms` the interval starting there. A pause or closing the window can leave `after_ms` unobserved. Two consecutive changes share an interval, so do not sum these lines to get total time. Use the [entry measurements](../docs/decisions/0210-level-entry.md) to distinguish a slow transition from a hitch later in the fight.
+
 ## Find code and content
 
 Use `./game find grab` to discover exact keys. Follow a key with `./game dependencies action:grab`. Inspect the file and line, then follow a function or sound name. Increase `--depth` to 2 or 3 for nearby links. Check `truncated` and use a narrower key if needed. Numeric IDs can recur in other levels. A rule refers to `body:4`, while `body:freight:4` identifies the freight instance.
