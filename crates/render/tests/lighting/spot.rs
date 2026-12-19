@@ -101,6 +101,60 @@ fn the_beam_lands_on_the_authored_side_and_the_post_intercepts_it() {
 }
 
 #[test]
+fn all_sixty_four_cones_reach_the_wall_after_a_cut() {
+    use std::fmt::Write;
+    let mut scene = String::new();
+    let mut centres = Vec::new();
+    let scale = 144. / (6. * 25_f32.to_radians().tan());
+    // Non-overlapping pools occupy one shared camera frustum. Nearby
+    // lights must not push the last row off the renderer's light list.
+    for row in 0..8 {
+        for col in 0..8 {
+            let id = 100 + 8 * row + col;
+            let x = (col as f32 - 3.5) * 0.62;
+            let y = (row as f32 - 3.5) * 0.62;
+            writeln!(
+                scene,
+                "{id}.spot 1 .18 .035 61000 4 3 6 .04\n{id}.position {x} {y} 2\n{id}.target {x} {y} 0"
+            )
+            .unwrap();
+            centres.push(((144. + x * scale) as u32, (144. - y * scale) as u32));
+        }
+    }
+    let dark = read("");
+    let all = read(&scene);
+    assert_eq!(all.scene, dark.scene);
+    let mut partial = all.clone();
+    partial.lighting.spots.retain(|id, _| *id < 132);
+    for mode in [RenderMode::Pbr(Default::default()), RenderMode::Balanced] {
+        let Some(mut r) = Renderer::with_mode(
+            Size {
+                width: 288,
+                height: 288,
+            },
+            mode,
+        )
+        .unwrap() else {
+            println!("SKIPPED: no graphics adapter for the spotlight grid");
+            return;
+        };
+        let lit = |p: &Picture| {
+            centres
+                .iter()
+                .map(|&(x, y)| p.pixel(x, y)[0] > 100)
+                .collect::<Vec<_>>()
+        };
+        let first = draw(&mut r, &all, true);
+        assert_eq!(lit(&first), [true; 64]);
+        let half = draw(&mut r, &partial, false);
+        assert_eq!(lit(&half), (0..64).map(|i| i < 32).collect::<Vec<_>>());
+        assert_eq!(lit(&draw(&mut r, &dark, false)), [false; 64]);
+        assert!(first == draw(&mut r, &all, false));
+        println!("{mode:?} 64/64, 32/64, 0/64, restored");
+    }
+}
+
+#[test]
 fn point_and_spot_sums_have_independent_stable_order() {
     use std::fmt::Write as _;
     let mut scene = String::new();

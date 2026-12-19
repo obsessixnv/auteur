@@ -230,7 +230,7 @@ Give a [spotlight](decisions/0250-aimed-light.md) a free ID, a position and a po
 740.target 0 1 -.5
 ```
 
-Give colours in sRGB. Use 0–200,000 candela, range 0.01–1,000 m, outer angle 1–89 degrees and an inner angle from zero to strictly below the outer angle. Radius must be nonnegative and below range. Omit `shadow .12` to skip the shadow map. A shadow near plane must be at least 0.01 m and below range. A world can have 32 spotlights, including two with shadows, in addition to the point lights. Keep a light away from the back of the window frame that would block it. Check the result from both sides in PBR or Balanced.
+Give colours in sRGB. Use 0–200,000 candela, range 0.01–1,000 m, outer angle 1–89 degrees and an inner angle from zero to strictly below the outer angle. Radius must be nonnegative and below range. Omit `shadow .12` to skip the shadow map. A shadow near plane must be at least 0.01 m and below range. A world can have [64 spotlights](decisions/0289-spotlight-budget.md), including two with shadows, in addition to the point lights. Keep the sum of spots and point sources selected for one indirect bake at or below 64. Keep a light away from the back of the window frame that would block it. Check the result from both sides in PBR or Balanced.
 
 #### Baked light on moving subjects
 

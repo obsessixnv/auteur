@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [0289](../decisions/0289-spotlight-budget.md) raises the world limit to 64 stationary cones. The two shadow caps and indirect bake budget stay fixed. All 64 pools survived the GPU test in both PBR and Balanced. The 90 store, 10 bounce and nine native lighting tests passed.
+
 - [Architectural group scale](../decisions/0288-group-scale.md) keeps the anchor and repeat stations fixed. The native mesh checks compare every exported vertex of a nested carving. The architecture, paving, glazing, cache and navigation suites passed 42 cases.
 
 - [0287](../decisions/0287-material-queue.md) keeps common image sets together in the large mesh queue. The east route kept 910 MiB of model pixels, down from 4,342–4,390 MiB. Compare imports with matching model revisions, then replay the same inputs to check play. Cache limits and the public asset format are unchanged.

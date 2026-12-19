@@ -2,7 +2,9 @@
 //! has no mesh and never creates a physics body or a collision query hit.
 use super::{Fields, POWER, RGB, Result, nums, read};
 
-pub const MAX_SPOTS: usize = 32;
+/// Stationary cones occupy clustered light slots. Only shadowed cones
+/// allocate a separate depth map.
+pub const MAX_SPOTS: usize = 64;
 pub const MAX_SHADOW_SPOTS: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
