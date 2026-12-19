@@ -174,12 +174,26 @@ interface CombatHazard {
     /** Optional guard expenditure, applied even if the damage is zero. */
     stamina?: number
 }
+/** First surface along a requested path. Zero target identifies scenery. */
+interface CombatIntercept extends MotionContact {
+    target: number
+    zone: number
+    zoneName: string
+    kind: CombatContact["kind"]
+    material: string
+    multiplier: number
+}
+/** Sample the same moving surfaces as the weapon exchange. Pass actor IDs
+ * to omit, for example the caster or the recipients of an earlier hit. */
+type CombatCast = (path: MotionSweep, ignore?: readonly number[]) => CombatIntercept | undefined
+
 interface CombatOptions {
     /** Solid colliders. Exclude the walkable floor from this list. */
     obstacles?: readonly CombatObstacle[]
     /** Evaluate traps and other external impacts after weapon exchanges.
      * The project chooses damage, guard policy and any repeat delay. */
-    environment?: (frames: readonly CombatFrame[], pushes: readonly CombatPush[]) => readonly CombatHazard[]
+    environment?: (frames: readonly CombatFrame[], pushes: readonly CombatPush[],
+                   cast: CombatCast) => readonly CombatHazard[]
     /** The same surface sampler can place the root and the feet. */
     ground?: MotionGround
     /** Maximum allowed upward or downward step. */
@@ -441,10 +455,7 @@ function combatPlace(all: CombatStep[], solids: CombatSolid[], options: CombatOp
     return pushes
 }
 
-interface CombatTrace {
-    source: CombatStep
-    victim?: CombatStep
-    edge: CombatVolume
+interface CombatSurface {
     zone: number
     zoneName: string
     material: string
@@ -452,6 +463,13 @@ interface CombatTrace {
     touch: MotionContact
     kind: CombatContact["kind"]
 }
+interface CombatTrace extends CombatSurface {
+    source: CombatStep
+    victim?: CombatStep
+    edge: CombatVolume
+}
+const combatPriority = {wall: 0, parry: 1, block: 2, evade: 3, hit: 4}
+
 function combatPath(w: World, fighter: CombatStep, part: CombatVolume): MotionSweep {
     const before = w.body(part.body)
     if (!before) throw Error("Missing combat body " + part.body)
@@ -460,17 +478,62 @@ function combatPath(w: World, fighter: CombatStep, part: CombatVolume): MotionSw
     const end = posed ?? before
     return motionSweep(part, fighter.fresh ? end : before, end)
 }
-function combatResolveGuard(s: CombatStep, v: CombatStep, time: number): CombatContact["kind"] {
+function combatResolveGuard(s: CombatStep | undefined, v: CombatStep, touch: MotionContact): CombatContact["kind"] {
     const defender = v.frame
     if (defender.active && defender.move?.kind === "evade") return "evade"
     const guard = v.actor.guard
     const parry = defender.active && defender.move?.kind === "parry"
     if (!parry && !defender.guard) return "hit"
-    const p = motionSub(motionBlend(s.start, s.end, time), motionBlend(v.start, v.end, time))
+    // A held edge uses its owner's side. A free projectile arrives from
+    // the opposite of the relative velocity at the touched surface.
+    const time = touch.time
+    const p = s ? motionSub(motionBlend(s.start, s.end, time), motionBlend(v.start, v.end, time)) :
+        motionMul(touch.direction,-1)
     const forward = motionVec(Math.sin(defender.yaw), 0, -Math.cos(defender.yaw))
     if (motionDot(forward, motionUnit(motionVec(p.x, 0, p.z))) <
         Math.cos(.5 * (guard?.angle ?? Math.PI))) return "hit"
     return parry ? "parry" : "block"
+}
+function combatSurfaces(w: World, path: MotionSweep, v: CombatStep, f?: CombatStep) {
+    const hits: CombatSurface[] = []
+    const guard = v.actor.guard
+    const guardZones = guard?.surfaces
+    const guarding = v.frame.guard || v.frame.active && v.frame.move?.kind === "parry"
+    const volumes = guarding && guardZones?.length ?
+        [...guardZones, ...v.actor.hurt] : v.actor.hurt
+    for (const zone of volumes) {
+        const touch = motionImpact(path, combatPath(w, v, zone))
+        if (!touch) continue
+        let kind = combatResolveGuard(f, v, touch)
+        if (guardZones?.length) {
+            if (guardZones.includes(zone)) {
+                if (kind === "hit" || kind === "evade") continue
+            } else if (kind !== "evade") kind = "hit"
+        }
+        const metal = kind === "parry" || kind === "block"
+        const material = metal && guard && !guardZones?.length ? guard.material : zone.material
+        hits.push({zone: zone.body, zoneName: zone.name ?? "",
+            material, multiplier: zone.damageScale ?? 1, touch, kind})
+    }
+    return hits
+}
+function combatIntercept(w: World, path: MotionSweep, all: CombatStep[], solids: CombatSolid[],
+                         ignore: readonly number[] = []): CombatIntercept | undefined {
+    const result: CombatIntercept[] = []
+    for (const wall of solids) {
+        const hit = motionImpact(path,wall.geometry)
+        if (hit) result.push({...hit,kind:"wall",target:0,zone:wall.body,zoneName:"",
+                            material:wall.material,multiplier:0})
+    }
+    for (const v of all) {
+        if (!v.state.health || ignore.includes(v.actor.id)) continue
+        for (const hit of combatSurfaces(w,path,v)) {
+            const {touch,zone,zoneName,kind,material,multiplier} = hit
+            result.push({...touch,zone,zoneName,kind,material,multiplier,target:v.actor.id})
+        }
+    }
+    return result.sort((a,b) => a.time-b.time || combatPriority[a.kind]-combatPriority[b.kind] ||
+                       a.target-b.target || a.zone-b.zone)[0]
 }
 function combatTraces(w: World, all: CombatStep[], solids: CombatSolid[]): CombatTrace[] {
     const traces: CombatTrace[] = []
@@ -489,31 +552,13 @@ function combatTraces(w: World, all: CombatStep[], solids: CombatSolid[]): Comba
                     f.actor.team !== undefined && f.actor.team === v.actor.team) continue
                 const key = combatPrefix(f.actor.id) + "hit" + v.actor.id
                 if (!v.fresh && w.value(key) === f.state.started) continue
-                const guard = v.actor.guard
-                const guardZones = guard?.surfaces
-                const guarding = v.frame.guard || v.frame.active && v.frame.move?.kind === "parry"
-                const volumes = guarding && guardZones?.length ?
-                    [...guardZones, ...v.actor.hurt] : v.actor.hurt
-                for (const zone of volumes) {
-                    const touch = motionImpact(path, combatPath(w, v, zone))
-                    if (!touch) continue
-                    let kind = combatResolveGuard(f, v, touch.time)
-                    if (guardZones?.length) {
-                        if (guardZones.includes(zone)) {
-                            if (kind === "hit" || kind === "evade") continue
-                        } else if (kind !== "evade") kind = "hit"
-                    }
-                    const metal = kind === "parry" || kind === "block"
-                    const material = metal && guard && !guardZones?.length ? guard.material : zone.material
-                    traces.push({source: f, victim: v, edge, zone: zone.body, zoneName: zone.name ?? "",
-                        material, multiplier: zone.damageScale ?? 1, touch, kind})
-                }
+                for (const hit of combatSurfaces(w,path,v,f))
+                    traces.push({source:f,victim:v,edge,...hit})
             }
         }
     }
-    const priority = {"wall": 0, "parry": 1, "block": 2, "evade": 3, "hit": 4}
     return traces.sort((a, b) => a.touch.time - b.touch.time ||
-        priority[a.kind] - priority[b.kind] || a.source.actor.id - b.source.actor.id ||
+        combatPriority[a.kind] - combatPriority[b.kind] || a.source.actor.id - b.source.actor.id ||
         (a.victim?.actor.id ?? 0) - (b.victim?.actor.id ?? 0) ||
         a.edge.body - b.edge.body || a.zone - b.zone)
 }
@@ -701,7 +746,8 @@ function combatStep(w: World, roster: readonly CombatActor[], control: CombatCon
     }
     const contacts = combatContacts(w, steps, solids)
     if (options.environment) {
-        const hits = options.environment(steps.map(combatResultFrame),pushes)
+        const cast: CombatCast = (path,ignore) => combatIntercept(w,path,steps,solids,ignore)
+        const hits = options.environment(steps.map(combatResultFrame),pushes,cast)
         for (const hit of hits) combatHazard(steps,hit)
     }
     const frames = steps.map(step => {

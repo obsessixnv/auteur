@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- The [combat callback](../decisions/0282-combat-interception.md) now offers a capsule cast against moving fighters, guards and the supplied obstacles. A native test includes a between-picture interception, parry, exposed ribs beside a shield and a wound. All 14 combat tests passed locally.
+
 - [Moving barriers](../decisions/0281-moving-barriers.md) exposed the missing motion of a press beam. The contact query and pose now share one goal. Thirteen combat and motion tests passed, including 1,200 moving crossings and reversed-order replay.
 
 - [Timed actions](../decisions/0280-timed-actions.md) use the combat clock for a vulnerable hold, including a real attack and interruption during the active window. All ten combat, humanoid, roster and motion tests passed locally.

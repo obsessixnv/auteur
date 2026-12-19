@@ -155,6 +155,38 @@ Use the sliding response for lateral pushes. A moving floor or ceiling
 needs separate support logic. Check corners where two solids could trap a
 fighter. The response has a bounded number of passes.
 
+### Cast a projectile against this tick's poses
+
+The third argument of `environment(actors,pushes,cast)` tests a capsule
+over the same tick interval as the melee solver. The following example
+uses the centres of a ball at two successive pictures.
+
+```ts
+const ball = {a:motionVec(), b:motionVec(), radius:.032}
+const travel = motionSweep(ball,motionFrame(start),motionFrame(end))
+const hit = cast(travel,[shooterId])
+if (hit?.kind==="hit") return [{
+    target:hit.target, point:hit.point, damage:12*hit.multiplier, poise:9,
+    impulse:motionMul(hit.direction,37), stagger:13
+}]
+return []
+```
+
+The optional second argument lists actor IDs to skip. Include allies to
+let a shot pass through them. A hit returns the earliest surface, actor
+ID (zero for a wall), material, zone, damage scale, time, point, normal,
+relative speed and direction. An uncovered arm can take a hit beside a
+shield. The relative arrival direction decides whether a guard faces the
+shot. Handle `parry`, `block`, `evade` and `wall` in the project. An evade
+is a reported contact. To continue the flight, repeat the query with the
+evading actor added to the exclusions.
+
+Use the callback's `cast` only during that callback. It sees live actors
+and supplied obstacles. Include scenery near the flight path even if
+the camera or shooter has moved on. A ground sampler supplies no volume.
+The project advances the projectile, applies its hit policy and presents
+the result. This query alone has no side effects.
+
 ### Read a contact
 
 Define `edges` only over the working length of a weapon. A haft has no effect
@@ -248,7 +280,7 @@ reaches and crowded corners against your own art. Frame endpoints can sit
 past the exact contact. Use the reported point for surface responses.
 
 ```sh
-python3 -B -m unittest -v authoring.combat.test_motion authoring.combat.test_combat authoring.combat.test_humanoid authoring.combat.test_mechanism
+python3 -B -m unittest -v authoring.combat.test_motion authoring.combat.test_combat authoring.combat.test_humanoid authoring.combat.test_mechanism authoring.combat.test_cast
 python3 -B scenes/combat/check.py --package target/duel-evidence
 ```
 
