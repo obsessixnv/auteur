@@ -254,6 +254,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     }
     for (&id, mount) in &world.lighting.mounts {
         mount.records(id, &mut put);
+        if let Some(colour) = world.colours.get(&id) {
+            put(id, "colour", nums(colour));
+        }
     }
     for (&id, spot) in &world.lighting.spots {
         spot.records(id, &mut put);
@@ -472,6 +475,17 @@ pub(crate) fn parse_import(
     campaign: Option<&mut crate::package::Campaign>,
 ) -> Result<World> {
     crate::model::sharing_textures(|| read(dir, text, director, campaign))
+}
+
+/// `N.colour r g b` in sRGB on a body or a mount.
+fn tint(id: u64, (value, n): (&str, usize)) -> Result<[f32; 3]> {
+    let colour = vec3(value, n)?;
+    if colour.iter().any(|part| !(0.0..=1.0).contains(part)) {
+        return Err(
+            format!("line {n}: `{id}.colour` is red, green and blue, each from 0 to 1").into(),
+        );
+    }
+    Ok(colour)
 }
 
 fn read(
@@ -788,6 +802,10 @@ fn read(
                 .remove("model")
                 .ok_or_else(|| format!("line {}: {id}.mount needs {id}.model", parent.1))?;
             let model = model_for(id, file, n, false)?;
+            // The same tint as on a body. A part without one stays white.
+            if let Some(colour) = fields.remove("colour") {
+                colours.insert(id, tint(id, colour)?);
+            }
             let mount = crate::mount::Mount::parse(id, parent, fields, model, &scene.values)?;
             lighting.mounts.insert(id, mount.into());
             continue;
@@ -867,15 +885,8 @@ fn read(
                 shape
             };
             // A colour is how the body is drawn; the kernel does not know it.
-            if let Some((value, n)) = fields.remove("colour") {
-                let colour = vec3(value, n)?;
-                if colour.iter().any(|part| !(0.0..=1.0).contains(part)) {
-                    return Err(format!(
-                        "line {n}: `{id}.colour` is red, green and blue, each from 0 to 1"
-                    )
-                    .into());
-                }
-                colours.insert(id, colour);
+            if let Some(colour) = fields.remove("colour") {
+                colours.insert(id, tint(id, colour)?);
             }
             if let Some((value, n)) = fields.remove("roughness") {
                 let v = number(value, n)

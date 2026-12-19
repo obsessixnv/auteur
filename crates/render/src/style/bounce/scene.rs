@@ -285,7 +285,8 @@ fn collect(w: &store::World, ids: &[[u64; 2]], pass: Pass) -> Result<Collected> 
         target.hash.write(&[4]);
         let pose = crate::part_pose(m, &states, &w.scene.values)
             .ok_or_else(|| format!("no static pose for mount {id}"))?;
-        target.add(id, pose, &m.model, [1.; 3], m.appearance, pass)?;
+        let tint = w.colours.get(&id).copied().unwrap_or([1.; 3]);
+        target.add(id, pose, &m.model, tint, m.appearance, pass)?;
     }
     for (&id, s) in &w.lighting.spots {
         if pass == Pass::Clearance || !selected(ids, id) {

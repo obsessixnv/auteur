@@ -137,8 +137,8 @@ pub struct Fixed {
     pub keys: Vec<String>,
 }
 
-/// The colours the world file gives to bodies, by stable ID: red, green and
-/// blue, each from 0 to 1.
+/// The colours the world file gives to bodies and mounts, by stable ID: red,
+/// green and blue, each from 0 to 1.
 pub type Colours = std::collections::BTreeMap<u64, [f32; 3]>;
 /// Perceptual roughness from glossy (0) to matte (1), by stable ID.
 pub type Roughness = std::collections::BTreeMap<u64, f32>;

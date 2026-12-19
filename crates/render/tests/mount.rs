@@ -162,3 +162,49 @@ fn removing_and_restoring_the_parent_or_switch_restores_the_picture() {
     assert!(draw(&no_parent, &[]) == empty);
     assert!(draw(&stage(), &bodies) == original);
 }
+
+#[test]
+fn a_coloured_part_is_tinted_and_an_uncoloured_one_is_unchanged() {
+    let Some(mut renderer) = Renderer::new(Size {
+        width: 320,
+        height: 180,
+    })
+    .unwrap() else {
+        println!("SKIPPED: no graphics adapter for coloured parts");
+        return;
+    };
+    let plain = stage();
+    let tinted = store::parse_in(
+        "../../scenes".as_ref(),
+        &format!("2.colour 1 0 0\n{STAGE}"),
+        "",
+    )
+    .unwrap();
+    assert_eq!(plain.scene, tinted.scene);
+    let bodies = Kernel::new(&plain.scene).bodies();
+    let mut draw = |w: &store::World| {
+        renderer
+            .frame(&w.scene, &bodies, &w.scene.views[0], &[], w)
+            .unwrap()
+            .rgba
+    };
+    let white = draw(&plain);
+    let red = draw(&tinted);
+    // Only the part's own pixels change. They lose green and blue, not red.
+    let changed: Vec<_> = white
+        .chunks_exact(4)
+        .zip(red.chunks_exact(4))
+        .filter(|(p, q)| p != q)
+        .collect();
+    let kept = changed
+        .iter()
+        .filter(|(p, q)| q[0].abs_diff(p[0]) <= 2 && q[1] < p[1] / 2 && q[2] < p[2] / 2)
+        .count();
+    println!(
+        "{} pixels changed, {kept} kept red and lost green and blue",
+        changed.len()
+    );
+    assert!(changed.len() > 1000);
+    assert!(kept * 100 >= changed.len() * 95);
+    assert!(draw(&plain) == white);
+}

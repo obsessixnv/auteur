@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Mounted parts can take colour](../decisions/0271-mount-colour.md) independently of a parent. The release render check changed 3,146 pixels, all with the expected tint, and recovered the original image with the colour removed.
+
 - [Right-aligned digits](../decisions/0270-trimmed-digits.md) let a gauge drop its leading zeros while keeping units in the same position. The local release run passed 44 texture checks and three rendered panel checks, including the original padded format.
 
 ## Handover · 18 December

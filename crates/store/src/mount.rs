@@ -14,6 +14,7 @@ pub(crate) const FIELDS: &[&str] = &[
     "rotate",
     "show",
     "model",
+    "colour",
     "light",
     "emission",
     "unlit",

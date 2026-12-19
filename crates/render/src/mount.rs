@@ -146,7 +146,7 @@ impl Stage {
             let desired = Drawn {
                 // A mesh is mandatory. The primitive fallback is never drawn.
                 shape: Shape::Box([1.; 3]),
-                colour: [1.; 3],
+                colour: looks.colours.get(&id).copied().unwrap_or([1.; 3]),
                 roughness: 1.,
                 model: Some(part.model.revision),
                 appearance: part.appearance,

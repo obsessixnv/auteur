@@ -124,3 +124,54 @@ fn opacity_requires_one_existing_value_and_an_opaque_rigid_owner() {
         );
     }
 }
+
+#[test]
+fn a_mount_takes_the_same_colour_field_as_a_body() {
+    let flag = Flag::new("mount_colour");
+    let plain = format!("{BINDINGS}{WORLD}");
+    let source = format!("2.colour .9 .25 .125\n{plain}");
+    fs::write(flag.file(), &source).unwrap();
+    let a = store::load(&flag.file()).unwrap();
+    assert_eq!(a.colours[&2], [0.9, 0.25, 0.125]);
+    assert!(!a.colours.contains_key(&1));
+    let canonical = store::to_text(&a);
+    assert!(canonical.contains("2.colour 0.9 0.25 0.125\n"));
+    assert_eq!(store::parse_in(&flag.dir, &canonical, "").unwrap(), a);
+    store::parse_in(&flag.dir, &source, "7.fixed 2.colour\n").unwrap();
+
+    // The tint is drawn, never simulated, and absent unless written.
+    let b = store::parse_in(&flag.dir, &plain, "").unwrap();
+    assert!(b.colours.is_empty() && !store::to_text(&b).contains("colour"));
+    assert_eq!(a.scene, b.scene);
+    let (mut ka, mut kb) = (Kernel::new(&a.scene), Kernel::new(&b.scene));
+    ka.step(Input::default());
+    kb.step(Input::default());
+    assert_eq!(ka.state_hash(), kb.state_hash());
+
+    for (bad, needle) in [
+        (
+            "2.colour 2 0 0",
+            "`2.colour` is red, green and blue, each from 0 to 1",
+        ),
+        ("2.colour .9 .25", "line 1"),
+        ("2.colour red", "line 1"),
+        ("2.roughness .5", "2.roughness is not a value of a mount"),
+    ] {
+        let error = store::parse_in(&flag.dir, &format!("{bad}\n{plain}"), "")
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(needle), "{bad}: {error}");
+    }
+
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut kernel = Kernel::new(&a.scene);
+    kernel.step(Input::default());
+    let hash = kernel.state_hash();
+    fs::write(flag.file(), source.replace(".9 .25 .125", ".1 .25 .125")).unwrap();
+    let diff = store.sync(&mut kernel).unwrap();
+    println!("mount colour edit: {diff:?}");
+    assert_eq!(diff.len(), 1);
+    assert_eq!(diff[0].key, "2.colour");
+    assert_eq!(kernel.state_hash(), hash);
+    assert_eq!(store.world().colours[&2], [0.1, 0.25, 0.125]);
+}
