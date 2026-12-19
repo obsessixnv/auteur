@@ -2,7 +2,7 @@ function orchardImpacts(w: World, result: CombatResult) {
     const quiet = w.player(1).pressed("blood") ? 1-w.value("clean") : w.value("clean")
     if (w.value("clean")!==quiet) w.set("clean",quiet)
     const audio = impactSounds()
-    emitImpacts(w,result.contacts,quiet ? {...audio,materials:{leather:"chips",flesh:"chips"}} : audio)
+    briarFeedback(w,result,quiet!==0,audio)
     for (const f of result.actors) {
         if (f.health<=0 || f.fresh || f.freeze) continue
         const base = humanoidPrefix(f.actor.id)

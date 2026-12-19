@@ -37,12 +37,13 @@ function orchardAction(p: Player, f: CombatView): number {
     return 0
 }
 
-function orchardFight(p: Player, f: CombatView, all: readonly CombatView[], plan: FollowPlan): CombatIntent {
+function orchardFight(w: World, p: Player, f: CombatView, all: readonly CombatView[], plan: FollowPlan): CombatIntent {
     const x = p.value("right")-p.value("left")+p.value("move_x")*.001
     const z = p.value("forward")-p.value("reverse")-p.value("move_y")*.001
     const stick = followMove(plan,x,z)
     const foe = all.find(a => a.actor.id===plan.target)
-    const action = orchardAction(p,f)
+    const drink = p.pressed("mend") && w.value("charges")>0 && f.health<f.actor.health && f.move?.id!==7
+    const action = drink ? 7 : orchardAction(p,f)
     const guard = p.held("guard")
     const aim = foe?.position ?? (guard || action && action!==5 ?
         motionAdd(f.position,plan.forward) : undefined)

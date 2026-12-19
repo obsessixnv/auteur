@@ -44,7 +44,7 @@ function orchardCamera(w: World, plan: FollowPlan, result: CombatResult, reset: 
     const keys = w.player(1)
     const active = motionLength(hero.velocity)>.01 || plan.target || hero.move ||
         keys.actions.some(a=>a!=="blood" && a!=="accept")
-    const tick = reset ? 0 : taking ? old : active || old ? Math.min(42,old+1) : 0
+    const tick = reset ? (w.value("rested") ? 42 : 0) : taking ? old : active || old ? Math.min(42,old+1) : 0
     if (tick!==w.value("leave")) w.set("leave",tick)
     const blend = motionSmooth(tick,0,42)
     const start = motionAdd(hero.position,motionVec(...eye))
@@ -56,19 +56,22 @@ function orchardCamera(w: World, plan: FollowPlan, result: CombatResult, reset: 
     const arm = Math.max(1.45,motionLength(motionSub(shot.eye,hero.position)))
     const aim = motionUnit(motionAdd(delta,motionVec(0,-lift/arm)))
     const direction = motionAlong(axis,motionSub(aim,axis),blend)
-    w.view(1)!.look(point,motionAlong(point,direction,6),lens+(shot.fov-lens)*blend)
+    const kick = briarImpulse(w,direction,reset)
+    w.view(1)!.look(point,motionAlong(point,motionAdd(direction,kick),6),lens+(shot.fov-lens)*blend)
     return shot
 }
 
-function orchardVitals(w: World, result: CombatResult, shot: FollowShot) {
+function orchardVitals(w: World, result: CombatResult, shot: FollowShot, take: OrchardTake) {
     const hero = result.actors[0]
     const foe = result.actors.find(f => f.actor.id===shot.lock && f.health>0)
     const life = hero.health/hero.actor.health
+    const name = foe && orchardCast.find(c=>c.base===foe.actor.id)?.kind
     const display = foe || hero.move || hero.guard || life<1 || hero.stamina<hero.actor.stamina
     w.set("life",life)
     w.set("breath",hero.stamina/hero.actor.stamina)
     w.set("watch",Number(hero.guard))
-    w.set("locked",foe ? foe.actor.id : 0)
+    w.set("locked",name==="warden" ? 1 : name==="cutter" ? 2 : name==="regent" ? 3 : 0)
     w.set("threat",foe ? foe.health/foe.actor.health : 0)
-    w.set("display",motionClamp(w.value("display")+(display ? .109 : -.018),0,1))
+    w.set("display",take.act || hero.health<=0 ? 0 :
+        motionClamp(w.value("display")+(display || w.value("choose") ? .109 : -.018),0,1))
 }

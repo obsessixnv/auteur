@@ -1,0 +1,84 @@
+// The camera reacts to the same contact as the steel. Queue the pulse
+// for the next picture so the exact contact itself stays readable.
+function briarPulse(w: World, player: CombatFrame, contacts: readonly CombatContact[]): void {
+    let force = 0, push = motionVec()
+    const id = player.actor.id
+    for (const hit of contacts) {
+        if (hit.kind==="evade" || hit.attacker!==id && hit.target!==id) continue
+        const base = hit.kind==="parry" ? .85 : hit.kind==="block" ? .46 :
+                     hit.kind==="wall" ? .41 : hit.target===id ? .98 : .64
+        const strength = base*(.48+.52*motionSmooth(hit.energy,5,183))
+        if (strength<=force) continue
+        force = strength
+        const weight = hit.target===id ? 1 : -.74
+        push = motionUnit(motionAlong(motionMul(hit.direction,weight),hit.normal,-.27))
+    }
+    if (force>0) {
+        w.set("forge_stamp",w.tick+1)
+        w.set("forge_force",force)
+        w.set("forge_x",push.x)
+        w.set("forge_y",push.y)
+        w.set("forge_z",push.z)
+    }
+}
+
+function briarImpulse(w: World,direction: Vec3,reset: boolean): Vec3 {
+    const stamp = w.value("forge_stamp")
+    const age = w.tick-stamp
+    if (reset || !stamp || age<0 || age>=12) return motionVec()
+    const push = motionVec(w.value("forge_x"),w.value("forge_y"),w.value("forge_z"))
+    const right = motionUnit(motionCross(direction,motionVec(0,1)))
+    const up = motionUnit(motionCross(right,direction))
+    const local = motionAlong(motionMul(right,motionDot(right,push)),up,.55+.48*motionDot(up,push))
+    const pulse = Math.cos((age-1)*.753)*Math.exp(-age*.194)*motionSmooth(age,12,7)
+    return motionMul(motionUnit(local),.00638*pulse*w.value("forge_force"))
+}
+
+function briarFeedback(w: World,result: CombatResult,quiet: boolean,audio: ImpactOptions): void {
+    const hero = result.actors[0]
+    if (hero.fresh) {
+        // A new attempt starts with unmarked steel. Never carry even
+        // one picture of an old reflection across a respawn.
+        for (let i=0;i<30;++i) {
+            briarShine(w,i,0)
+            const stamp = "gleam"+(briarFxBase+i)+"_at"
+            if (i>=25 && w.value(stamp)) w.set(stamp,0)
+        }
+        if (w.value("forge_stamp")) w.set("forge_stamp",0)
+        if (w.value("forge_scar")) w.set("forge_scar",0)
+        return
+    }
+    const foe = result.actors.find(f => f.actor.team!==hero.actor.team &&
+        f.move?.kind==="strike" && f.age>=f.move.windup-6 && f.age<=f.move.windup+f.move.active+1)
+    briarSteel(w,0,hero)
+    briarSteel(w,11,foe)
+    briarScars(w,result)
+    briarPulse(w,hero,result.contacts)
+    // Keep an ordinary response and its positional sound for every
+    // impact before spending any of the eight shared launch slots.
+    const limit = Math.min(8,Math.floor(audio.limit ?? 8))
+    let used = emitImpacts(w,result.contacts,quiet ?
+        {...audio,materials:{...audio.materials,leather:"chips",flesh:"chips"}} : audio)
+    let flash: CombatContact | undefined
+    for (const hit of result.contacts) {
+        if (hit.kind==="evade" || hit.speed<.5) continue
+        const metal = hit.material==="metal" || hit.kind==="block" || hit.kind==="parry"
+        if (metal && (!flash || hit.kind==="parry" || flash.kind!=="parry" && hit.energy>flash.energy))
+            flash = hit
+        if (used>=limit || (audio.intensity ?? 1)<=0) continue
+        const point = motionAlong(hit.point,hit.normal,.012)
+        if (hit.kind==="parry") {
+            const reflection = motionAlong(hit.direction,hit.normal,-2*motionDot(hit.direction,hit.normal))
+            w.effect("sparks",point,motionUnit(motionAlong(reflection,hit.normal,.45)))
+            ++used
+        } else if (hit.kind==="hit" && metal && hit.damage>0 && !quiet &&
+                   hit.edgeName.startsWith("edge") && hit.speed>3) {
+            // A cutting wound through the seams. A pommel or a shield
+            // against plate still makes just a dry metal impact.
+            const path = motionUnit(motionAlong(hit.direction,hit.normal,.25))
+            w.effect("pigment",point,motionMul(path,motionClamp(hit.speed*.256,1.08,4.6)))
+            ++used
+        }
+    }
+    briarClash(w,flash)
+}

@@ -16,16 +16,21 @@ import actors
 import atelier
 import compose
 import music
+import feedback
+import front
+import inscriptions
 from castle import path, site
-from authoring import combat, followcam, gauges, impact, templates
+from authoring import combat, followcam, impact, templates
 from authoring.project import Project, destination
 
 TITLE = "The Sable Orchard"
 WARDEN = dict(kind="warden",base=200,at=(1.03,site.LANDING,1.81),yaw=math.pi)
 CAST = (actors.GRAFTER, WARDEN)
-INITIAL = dict(life=1,breath=1,watch=0,display=1,locked=0,threat=0,
+INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,
                dead=0,leave=0,clean=0,boom=0,fallen=0,returns=0,
-               scene=1,cue=0,chapter=0,entered=0,bloom=0,charges=3,reach=0,ink=0,arrived=0)
+               scene=1,cue=0,chapter=0,entered=0,bloom=0,charges=3,reach=0,ink=0,arrived=0,
+               caption=0,said=0,process=0,choose=0,order=0,rested=0,pad=0,
+               bind=0,fruit_used=0,east_bud=0,west_bud=0,garden=0)
 KEYS = HERE/"play.keys"
 
 
@@ -91,9 +96,9 @@ def assemble(root, stage, *, attire=None, draft=True):
     scene += "world.particles soft impacts\n"
     scene += impact.sounds(root)
     scene += music.bake(root,draft=draft)
-    scene += gauges.gauges(root,guard="watch",first=7000,opacity="display",
-                           names={WARDEN["base"]:"THE GATE WARDEN"},
-                           colours=("b69967","9f2443","7c9580","b66a4d"))
+    scene += feedback.build(root)
+    scene += front.build(root,draft=draft,lines=inscriptions.LINES,
+                         titles=inscriptions.TITLES,prompts=inscriptions.PROMPTS)
     (root/"scene.world").write_text(scene+"world.complete\n",encoding="utf-8")
     rules(root/"rules",terrain,CAST)
     combat.install(root,[c["base"] for c in CAST])
@@ -105,10 +110,17 @@ def assemble(root, stage, *, attire=None, draft=True):
             ("gate",734,"fallen",["block","blood","parry","hotmetal"]),
             ("court",1055,"arrived",["block","blood","parry","hotmetal"]),
             ("return",1010,"returns",["hotmetal"]),
+            ("rest",1260,"rested",["parry","blood"]),
+            ("mend",450,"fruit_used",["hotmetal"]),
             ("stone",160,"unfinished",["chips"])):
         take = templates.case(name,ticks,outcome)
         shutil.copy2(HERE/take["inputs"],root/take["inputs"])
-        take.update(outcomes=["arrived","fallen","returns"], require=[f"impact_{cue}_" for cue in sounds],
+        required = [f"impact_{cue}_" for cue in sounds]
+        if name=="mend":
+            required.append("ilex_heal")
+        if name=="rest":
+            required.append("ilex_bind")
+        take.update(outcomes=["rested","arrived","fallen","returns","fruit_used"],require=required,
                     measure=["cb100_stun","cb200_stun","boom"])
         project.cases[name] = take
     templates.write_json(root/"auteur.json",project.data)

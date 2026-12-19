@@ -228,7 +228,8 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     const grip = kind === "regent" ? -.38 : 0
     const move = f.move
     const turn = kind === "regent" && move?.id === 4
-    let driver = f, pose = briarStance(w,f,kind)
+    const rest = briarStance(w,f,kind)
+    let driver = f, pose = rest
     let plants: HumanoidPlant[] | undefined
     if (f.stagger) briarRecoil(f,kind,pose)
     else if (move?.kind === "evade") plants = briarEvade(w,f,kind,pose)
@@ -247,11 +248,14 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     let stair = false
     const soles = briarTread(ground,f.actor.height/humanoidBlock.height,driver.position.y,()=>{stair=true})
     const layer = f.fallen ? briarFallen(f,kind) : briarLayer(driver,pose,look)
+    const healing = kind === "grafter" && move?.kind === "action" && !f.stagger && !f.fallen
+    if (healing) layer.head = briarEyes(f.age+1,briarHealing.end,briarDrinkGaze,rest)
     const style: HumanoidStyle = {ground:soles,layer,plants,secondGrip: grip,tip: briarEdge(kind),
                                   stroke: move?.id === 2 ? "return" : "cut"}
     const stride = briarStand(w,driver,style)
     const parts = humanoidPose(w,stride,style)
     if (stair && stride === driver) briarFinishStep(w,driver,style)
+    if (healing) briarSip(w,driver,parts,layer.lift ?? 0)
     briarBoot(w,driver,parts,12,ground)
     briarBoot(w,driver,parts,15,ground)
     if (!grip && f.fallen < 18) {

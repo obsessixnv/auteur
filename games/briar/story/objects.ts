@@ -1,0 +1,147 @@
+// The same marks that positioned the props drive alignment, cameras,
+// input prompts and collision. No wall disables contact for a scene.
+function orchardPlace(w: World, id: number, x: number, y: number, z: number) {
+    const body = w.body(id)!
+    const at = body.position
+    if (Math.abs(x-at.x)+Math.abs(y-at.y)+Math.abs(z-at.z)>.00001) body.place(x,y,z)
+}
+
+function orchardNear(p: Vec3, at: number[], radius: number) {
+    return Math.hypot(p.x-at[0],p.y-at[1],p.z-at[2])<radius
+}
+
+function orchardOffer(w: World, battle: CombatResult): number {
+    const [hero,warden] = battle.actors
+    const p = hero.position, marks = orchardMarks
+    if (hero.health<=0 || hero.move || hero.freeze || hero.stagger || hero.guard) return 0
+    const danger = battle.actors.slice(1).some(f=> f.health>0 &&
+        motionLength(motionSub(f.position,p))<7.68)
+    if (danger) return 0
+    if (orchardNear(p,marks.bench.at,1.323)) return orchardCount(w.value("bloom"))>w.value("ink") ? 7 : 4
+    if (orchardNear(p,[3.64,0,16.75],1.727)) return 1
+    if (orchardNear(p,[-2.296,0,23.338],2.377)) return 2
+    if (warden && warden.health<=0 && warden.fallen>80 &&
+        motionLength(motionSub(p,warden.position))<1.835) return 3
+    if (orchardNear(p,[-4.37,0,16.444],1.90)) return 5
+    const gate = marks.garden_gate.at
+    if (orchardNear(p,[gate[0],marks.bench.at[1],gate[2]],2.764) && w.value("bloom")!==3) return 6
+    if (orchardNear(p,[0,marks.bench.at[1],-20.264],2.827)) return 8
+    return 0
+}
+
+function orchardMark(order: number) {
+    return {at:motionVec(...orchardMarks.bench.at),yaw:0}
+}
+
+function orchardWalkTo(f: CombatView, order: number): CombatIntent {
+    const {at,yaw} = orchardMark(order)
+    const v = motionSub(at,f.position)
+    const d = Math.hypot(v.x,v.z)
+    const rate = Math.min(d*15,Math.sqrt(Math.max(0,d-.003)*31),2.147)
+    const move = motionMul(motionUnit(motionVec(v.x,0,v.z)),rate/f.actor.speed)
+    return {move,aim:motionAdd(f.position,motionVec(Math.sin(yaw),0,-Math.cos(yaw)))}
+}
+
+function orchardReached(f: CombatView, order: number) {
+    const {at,yaw} = orchardMark(order)
+    return motionLength(motionSub(f.position,at))<.021 &&
+        motionLength(f.velocity)<.123 && Math.cos(f.yaw-yaw)>.9997 &&
+        !f.stagger && !f.freeze && !f.move
+}
+
+function orchardInteract(w: World, battle: CombatResult, take: OrchardTake, reset: boolean) {
+    const p = w.player(1)
+    const order = w.value("order")
+    const selecting = !!w.value("choose")
+    const hero = battle.actors[0]
+    if (reset || hero.health<=0 || hero.stagger) {
+        if (order) w.set("order",0)
+        if (selecting) w.set("choose",0)
+        return 0
+    }
+    if (take.id) return 0
+    if (selecting) {
+        const reach = p.pressed("orbit_left") || p.pressed("previous") || p.pressed("left")
+        const heal = p.pressed("orbit_right") || p.pressed("next") || p.pressed("right")
+        if (reach || heal || p.pressed("evade") || p.pressed("use")) {
+            w.set("choose",0)
+            if (reach!==heal) {
+                w.set("order",2)
+                w.set("bind",reach ? 1 : 2)
+                w.set("process",0)
+            }
+        }
+        return 0
+    }
+    if (order) {
+        const age = w.value("process")
+        if (p.pressed("evade") || age>=97) w.set("order",0)
+        else if (orchardReached(hero,order)) {
+            w.set("order",0)
+            w.set("scene",order)
+            w.set("cue",0)
+        } else w.set("process",age+1)
+        return 0
+    }
+    const offer = orchardOffer(w,battle)
+    if (!offer || !p.pressed("use"))
+        return w.value("caption") && w.tick-w.value("said")<196 ? 0 : offer
+    if (offer===4) {
+        w.set("order",2)
+        w.set("bind",0)
+        w.set("process",0)
+    } else if (offer===7) w.set("choose",1)
+    else {
+        const voice = [0,2,3,4,0,7,5,0,6][offer]
+        orchardCaption(w,voice)
+        orchardCue(w,offer===1 ? "shrine" : offer===5 ? "creak" : "branch",hero.position,.86)
+    }
+    return 0
+}
+
+function orchardRestore(w: World, battle: CombatResult, take: OrchardTake, reset: boolean) {
+    const f = battle.actors[0]
+    if (reset) {
+        w.set("charges",3+w.value("ink")-w.value("reach"))
+        w.set("caption",0)
+    }
+    if (take.id!==2 || !(take.skip ? take.age<=briarStage.bench.bind : take.age===briarStage.bench.bind))
+        return
+    const count = orchardCount(w.value("bloom"))
+    const kind = w.value("bind")
+    const bud = kind && count>w.value("ink")
+    const ink = w.value("ink")+Number(!!bud)
+    const reach = w.value("reach")+Number(!!bud && kind===1)
+    w.set("ink",ink)
+    w.set("reach",reach)
+    w.set("rested",1)
+    w.set("charges",3+ink-reach)
+    w.set(combatPrefix(f.actor.id)+"health",f.actor.health)
+    w.set(combatPrefix(f.actor.id)+"stamina",f.actor.stamina)
+    orchardCue(w,"bind",f.position)
+}
+
+function orchardScales(w: World) {
+    const m = orchardMarks
+    const mask = w.value("bloom")
+    for (const [gem,light,bit,name] of [
+        [m.press_scale,m.press_light,1,"east_bud"],
+        [m.wax_scale,m.wax_light,2,"west_bud"]
+    ] as const) {
+        if (!(mask&bit)) continue
+        const rise = w.value(name)
+        if (rise>=117) continue
+        const [x,y,z] = gem.at
+        const at = y + .458*motionSmooth(rise,117,0)
+        orchardPlace(w,gem.body,x,at,z)
+        orchardPlace(w,light.body,x,at+.213,z+.048)
+        w.set(name,rise+1)
+    }
+    const opening = w.value("garden")
+    if (mask!==3 || opening>=171) return
+    const gate = m.garden_gate
+    if (!opening) orchardCue(w,"unlock",motionVec(...gate.at))
+    const [x,y,z] = gate.at
+    orchardPlace(w,gate.body,x,y+gate.travel*motionSmooth(opening+1,19,171),z)
+    w.set("garden",opening+1)
+}

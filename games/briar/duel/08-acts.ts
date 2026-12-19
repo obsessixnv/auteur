@@ -13,8 +13,9 @@ type BriarAct = keyof typeof briarStage
 function briarActLength(act: BriarAct): number { return briarStage[act].end }
 
 // Centre of a 55 mm graft cradled between the thumb and first two fingers.
+const briarPalmSeat = {x:-.013,y:-.011,z:.054}
 function briarGrasp(parts: readonly MotionPart[]): Vec3 {
-    return motionLocal(parts[6],motionVec(-.013,-.011,.054))
+    return motionLocal(parts[6],briarPalmSeat)
 }
 
 type BriarGaze = [picture: number, yaw: number, down: number, bank: number]

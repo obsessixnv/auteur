@@ -2,6 +2,9 @@
 // The four suits share the 18 humanoid sockets. They do not share reach.
 type BriarKind = "grafter" | "warden" | "cutter" | "regent"
 
+// Zero-based action ages, for the visible fruit and the health update.
+const briarHealing = {draw:14, consume:46, end:76}
+
 interface BriarStrike {
     // At 60 Hz. The first active interval begins at the release pose.
     id: number
@@ -15,6 +18,7 @@ interface BriarStrike {
            stagger: number, hold: number, mass: number]
     cancel?: {after: number, into: number[]}
     parry?: number
+    action?: boolean
     ram?: boolean
     pommel?: boolean
 }
@@ -56,7 +60,9 @@ const briarCast: Record<BriarKind,BriarRole> = {
             {id: 5, timing: [3,13,16], cost: 19, track: 0, travel: 1.62, reach: 0,
              cancel: {after: 5, into: [1,3,4,6]}},
             {id: 6, timing: [3,11,18], cost: 10, track: .84, travel: .07, reach: 0,
-             parry: 52, cancel: {after: 1, into: [1,3,4,5]}}
+             parry: 52, cancel: {after: 1, into: [1,3,4,5]}},
+            {id: 7, timing: [40,12,24], cost: 0, track: 0, travel: 0, reach: 0,
+             action: true}
         ]
     },
     warden: {
@@ -157,6 +163,7 @@ function briarMove(kind: BriarKind, base: number, take: BriarStrike): CombatMove
     const timing: CombatTiming = {id: take.id, windup, active, recovery, cost: take.cost,
         tracking: take.track, cancel: take.cancel, ...briarTravel(take,windup+active+recovery)}
     if (take.parry) return {...timing, kind: "parry", stagger: take.parry}
+    if (take.action) return {...timing, kind: "action"}
     if (!take.hit) return {...timing, kind: "evade"}
     const [damage,poise,guardCost,impulse,stagger,stop,effectiveMass] = take.hit
     const {blade,steel} = briarCast[kind]

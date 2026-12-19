@@ -68,3 +68,19 @@ workshop. They have not yet entered the player's route. Checking falls
 on the stairs exposed the head intersecting the next tread. The pose
 now uses the surface under the head and shoulders as well as the feet.
 Some boot tips, pouches and cuff spurs still intersect stone at rest.
+
+## 19 December 2026 · A place to return to
+
+A funeral cart and the winch now close the southern landing. The title,
+gauge inlays, combat feedback, location strips and inscriptions use
+original drawings. Walk to the candle shrine, coffin, fallen Warden,
+west door, bench and inner gate for the first interactions.
+
+The `mend` case takes a real hit on the stair. At tick 360 the Grafter
+had 73.55 health and three fruit. At tick 442 the Grafter had 100 and
+two. The visible hand and steel still run through the combat solver.
+The `rest` case runs all the way to the bench, aligns the player and
+sets a checkpoint. Test skipping the bench on either side of tick 1,126.
+On an unskipped take and skips at inputs 1,061 and 1,140, the checkpoint
+activated once per run and the bench sounded once. All three returned
+control with the same caption and the same three fruit.

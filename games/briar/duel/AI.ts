@@ -18,7 +18,7 @@ function briarEnemyDeclarations(ids: readonly number[]): string {
 }
 
 function briarObserve(p: CombatView,kind: BriarKind,m: BriarMind) {
-    const sign = p.stagger ? 2 : p.guard ? 3 : !p.move ? 0 :
+    const sign = p.stagger || p.move?.kind === "action" ? 2 : p.guard ? 3 : !p.move ? 0 :
                  p.move.kind === "strike" ? (p.phase > 2 ? 2 : 1) :
                  p.move.kind === "parry" ? 4 : 5
     if (m.punish) --m.punish

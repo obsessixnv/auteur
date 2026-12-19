@@ -4,16 +4,21 @@ rule("orchard",w=>{
     const player = w.player(1)
     const down = w.value("dead")
     const reset = down>29 && (player.pressed("accept") || player.pressed("use")) || down>221
+    const rest = w.value("rested")
+    if (reset && rest) roster[0].spawn = motionAdd(motionVec(...orchardMarks.bench.at),motionVec(0,0,.881))
     const take = orchardTake(w)
-    const input = reset ? {reset:true} : take.act ? {} : orchardInput(player)
+    const order = w.value("order")
+    const wait = take.act || order || w.value("choose")
+    const input = reset ? {reset:true} : wait ? {} : orchardInput(player)
     let plan!: FollowPlan
     const battle = combatStep(w, roster, (f,all)=>{
         if (f.actor.id===roster[0].id) {
             plan = orchardPlan(w,f,all,input)
-            if (take.act) return {}
-            return reset ? {reset:true} : orchardFight(player,f,all,plan)
+            if (wait && !reset) return order ? orchardWalkTo(f,order) : {}
+            return reset ? {reset:true} : orchardFight(w,player,f,all,plan)
         }
         if (take.act) return {}
+        if (reset && rest && f.actor.id===200 && !f.health) return {}
         return reset ? {reset:true} : orchardDefend(w,f,all)
     }, f=>{
         const kind = orchardCast.find(c => c.base===f.actor.id)!.kind
@@ -23,10 +28,15 @@ rule("orchard",w=>{
         return parts
     }, {ground:orchardFloor,step:.257,buffer:12,obstacles:orchardSolids(w,roster)})
     orchardImpacts(w,battle)
+    orchardShears(w,battle.actors[0],take)
     const lens = orchardCamera(w,plan,battle,reset,!!take.act)
     orchardLens(w,take,battle.actors[0])
     orchardListen(w,battle,take,reset)
-    orchardVitals(w,battle,lens)
+    orchardVitals(w,battle,lens,take)
+    const prompt = orchardInteract(w,battle,take,reset)
+    orchardLabels(w,battle,take,prompt,reset)
+    orchardRestore(w,battle,take,reset)
+    orchardScales(w)
     orchardAdvance(w,take)
     w.set("dead",battle.actors[0].health>0 ? 0 : down+1)
     w.set("fallen",Number(battle.actors[1].health<=0))

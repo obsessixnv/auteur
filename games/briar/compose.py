@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from authoring import architecture, scenery
 from authoring.architecture.materials import png
-from castle import site, mason, precinct, joinery, figures, crown, court, path
+from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft
 
 OPENING_EYE = (1.22, 1.375, 23.127)
 ELEVATION = 5
@@ -36,6 +36,8 @@ CAMERAS = {
     "crown": ((-2.67, 5.113, -22.72), (.37, 6.857, -26.014), 65),
     "rootward": ((.16, 5.491, -24.81), (3.611, 5.423, -13.542), 62),
     "south": ((-.51, 1.46, 18.711), (-.114, 2.611, 26.134), 58),
+    "bier": ((-.38,1.916,21.007), (-2.326,1.066,22.826), 53),
+    "gear": ((1.771,1.301,25.119), (.149,3.881,27.56), 57),
     "stone": ((-.279, .674, 12.06), (-.3, .219, 10.539), 51),
 }
 
@@ -167,6 +169,8 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
     started = time.monotonic()
     plan = path.entrance()
     court.build(plan)
+    descent.build(plan)
+    graft.install(plan)
     report = architecture.build(drawing(plan), dest, resolution=resolution, jobs=jobs, blockout=flat,
                                 cache=cache)
     print(f"{report['items']:,} parts, {len(report['models'])} batches, {report['triangles']:,} "

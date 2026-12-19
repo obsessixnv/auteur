@@ -22,12 +22,26 @@ function orchardTake(w: World): OrchardTake {
 function orchardAdvance(w: World, take: OrchardTake) {
     if (!take.id) return
     if (take.skip || take.age+1>=take.length) {
+        if (take.id===2) {
+            const bind = w.value("bind")
+            orchardCaption(w,bind===1 ? 12 : bind===2 ? 13 : w.value("bloom") ? 9 : 5)
+        }
         w.set("scene",0)
         if (take.age) w.set("cue",0)
     } else w.set("cue",take.age+1)
 }
 
 function orchardLens(w: World, take: OrchardTake, hero: CombatFrame) {
+    if (take.act==="bench") {
+        const age = take.age
+        const at = motionVec(...orchardMarks.bench.at)
+        const shift = motionSmooth(age,1,132)
+        const eye = motionAdd(at, motionVec(1.586-.376*shift,1.468+.105*shift,.161-.24*shift))
+        const hand = motionAdd(at, motionVec(-.068,1.402-.448*motionSmooth(age,14,47)*
+                              motionSmooth(age,112,74),-.395))
+        w.view(1)!.look(eye,hand,51)
+        return
+    }
     if (take.act!=="arrival") return
     const i = take.age
     const {eye,rise,lens} = orchardFrame

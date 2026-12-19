@@ -17,6 +17,8 @@ music when assembling a new game. The player runs without the compiler.
 | Evade in the direction of travel | Space | South |
 | Hold guard | Right click or I | Left shoulder |
 | Parry | V | Left trigger |
+| Eat a healing fruit | H | East |
+| Inspect, rest or operate a device | E | West |
 | Reduce blood | B | D-pad up |
 | Skip the opening | Enter | Start |
 | Return after a fall | Enter | Start |
@@ -24,3 +26,9 @@ music when assembling a new game. The player runs without the compiler.
 Watch the shield. Try a thrust while the sword arm recovers, turn aside
 the edge at the last instant, or circle around the pavise. Give yourself
 enough space to recover after a cut.
+
+Starting with three pears, you can heal up to 43 points with each one.
+Get clear of the blade first. The hand needs time to reach the visor.
+The three-leaf mark in the next courtyard identifies the grafting bench.
+Walk up to its tabletop. Resting there replaces your fruit and gives
+you a place to return to if you fall.
