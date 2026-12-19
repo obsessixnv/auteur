@@ -277,3 +277,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0272](0272-glazing.md) | Cut and paint stained glass from one drawing and check its visibility from the quay to the chapel. |
 | [0273](0273-warp-textures.md) | Use direct sky and material bindings on software DX12 and give camera tests their own Windows job. |
 | [0274](0274-runtime-identity.md) | Compare the selected engine with native source inputs before starting a project. |
+| [0277](0277-screen-review.md) | Label the pictured revision and render a selection at the requested resolution. |

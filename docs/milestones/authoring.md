@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Screen review](../decisions/0277-screen-review.md) records which revision was drawn, sorts distinct picture numbers in a single replay and accepts an explicit still size through the CLI and MCP. The default pictures and edge thresholds remain unchanged.
+
 - [Cloth pivots](../decisions/0268-wardrobe-sway.md) kept all six contacts through 621 samples. Place actors before fitting. This fixed a 13.12 m stretch on the opening frame of the crossing and preserved the following 3,600 hashes. A failed fit and an attempted removal after a local edit both leave the input intact.
 
 - [Wardrobe](../decisions/0255-wardrobe.md) fits two original suits to the moving fighters. The full drill rebuilt 109 identical files. Both suits closed 15 joints over 130 poses each. Relocating the native package preserved all states, values and sounds.

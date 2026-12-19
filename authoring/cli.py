@@ -104,11 +104,13 @@ TOOLS = {
     "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
                (), ("query","baseline","limit")),
     "find": ("Search symbols, assets, dialogue and TypeScript strings. Try a fixed phrase from a screen without counters. Literal sites indicate possible sources.", ("query",), ("limit",)),
-    "screens": ("Render 1–6 native game pictures in one replay. Use increasing picture numbers like 0,326,645. "
-                "Returns metadata and 960×540 PNGs in order. Picture N follows input N−1. "
+    "screens": ("Render 1–6 native game pictures in one replay. Use distinct picture numbers like 0,326,645. "
+                "Returns metadata and PNGs in increasing order, 960×540 unless size names another WIDTHxHEIGHT. "
+                "Picture N follows input N−1. "
                 "Check next_input_edits for commands after the picture. For text only use trace. "
-                "Optional edge left, right or both measures narrow vertical strips for review.",
-                ("case","pictures"), ("baseline","edge")),
+                "Optional edge left, right or both measures narrow vertical strips for review. "
+                "With baseline the saved revision is drawn instead of the working files. Read drawn in the reply.",
+                ("case","pictures"), ("baseline","edge","size")),
     "soundcheck": ("Measure the film mix over 1–600 pictures inclusive. Name a sound to compare with it "
                    "muted. Optionally request a WAV audio block with track full or without (1–300 pictures).",
                    ("case","start","end"), ("sound","baseline","track")),
@@ -202,6 +204,13 @@ TOOLS = {
 NUMBERS = {"before","after","through_duration","min_score","then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget","occurrence"}
 NUMBERS.update(("reach_mm","margin_mm","max_blocked","max_outside","max_step_mm","max_pitch_deg","max_turn_deg"))
 NUMBERS.update(("lens_height","max_blur_px"))
+HELP = {
+    ("screens","pictures"): "1–6 distinct picture numbers separated by commas, drawn in increasing order",
+    ("screens","baseline"): "Draw the revision saved under this label instead of the working files. "
+                            "The reply states which was drawn.",
+    ("screens","edge"): "Measure narrow strips at the left, right or both edges of 960x540 pictures",
+    ("screens","size"): "Picture size as WIDTHxHEIGHT, at most 3840x2160 pixels (default 960x540)",
+}
 
 
 def schema(action):
@@ -213,6 +222,9 @@ def schema(action):
         props["player"].update(enum=["all","1","2","3","4"])
     if action in ("rehearse","sweep","art"):
         props["view"].update(enum=["brief","full"])
+    for key in props:
+        if (action,key) in HELP:
+            props[key].update(description=HELP[action,key])
     if action=="source":
         props["key"].update(description="Indexed symbol, enabled TypeScript path or path:line (one-based).",
                             examples=["function:survey","rules/main.ts","rules/main.ts:12"])
@@ -416,7 +428,8 @@ def parser():
                                     "sweep":("start",), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
-                             type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
+                             type=int if key in NUMBERS else str,help=HELP.get((action,key)),
+                             **({"required":True} if required_flag else {}))
         if action=="art":
             sub.add_argument("--out",type=Path,help="Export an offline camera inspection outside the project")
         if action=="framing":

@@ -1799,7 +1799,17 @@ eng run games/topple/game.world --rules games/topple/rules --inputs games/topple
 cmp target/source.hashes target/shipped.hashes
 ```
 
-Expect 401 matching states including tick zero and `outcome won 3`
+Topple is a single world. For a game with a level list, pass it to the
+source run as well, as the launcher and the build do.
+
+```sh
+eng run scene.world --levels game.levels --rules rules --inputs take.log --ticks 485 --hashes target/source.hashes
+```
+
+Without `--levels game.levels` the engine runs the bare world and its
+state hashes differ from the package from tick zero.
+
+For Topple, expect 401 matching states including tick zero and `outcome won 3`
 in the game. A game window also accepts `--inputs`, `--for`,
 `--record`, `--pad`, `--audio`, `--render` and `--size`.
 With a story, `--from` and `--trace` work as in the original.

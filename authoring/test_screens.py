@@ -65,7 +65,9 @@ class Pictures(unittest.TestCase):
 
     def test_selection(self):
         self.assertEqual(selection("0,5,21,88,301,36000"),[0,5,21,88,301,36000])
-        for bad in ["","1,0","7,7","1,02,2","12,","1,2,3,4,5,6,7","-2","2..5","2 5","100000","1\n2"]:
+        self.assertEqual(selection("300,10,150"),[10,150,300])
+        self.assertEqual(selection("1,0"),[0,1])
+        for bad in ["","7,7","300,10,300","1,02,2","12,","1,2,3,4,5,6,7","-2","2..5","2 5","100000","1\n2"]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 selection(bad)
 
@@ -84,12 +86,32 @@ class Pictures(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"exceeds"):
                 screens(project,"win","1801",out=out)
             self.assertFalse(out.exists())
+            for bad in ["960","960x","0x540","960X540","960x540x2","4000x4000"," 960x540"]:
+                with self.subTest(size=bad), self.assertRaisesRegex(ValueError,"960x540|3840×2160"):
+                    screens(project,"win","0",size=bad,out=out)
+            with self.assertRaisesRegex(ValueError,"default size 960x540"):
+                screens(project,"win","0",size="480x270",edge="left",out=out)
+            self.assertFalse(out.exists())
             reply = subprocess.check_output([ROOT/"auteur","screens",game,"0,208,508",
                 "--case","win","--out",out],text=True,timeout=140)
             report = read(out/"report.json")
             self.assertEqual(json.loads(reply),report)
             pictures = report["pictures"]
             self.assertEqual(report["verified_states"],509)
+            self.assertEqual((report["width"],report["height"],report["baseline"]),(960,540,None))
+            self.assertEqual(report["drawn"],"working files")
+            small = folder/"small"
+            reply = subprocess.check_output([ROOT/"auteur","screens",game,"508,0","--case","win",
+                "--size","480x270","--out",small],text=True,timeout=140)
+            sized = json.loads(reply)
+            self.assertEqual((sized["width"],sized["height"],sized["drawn"]),(480,270,"working files"))
+            self.assertEqual([x["picture"] for x in sized["pictures"]],[0,508])
+            self.assertEqual([x["hash"] for x in sized["pictures"]],[pictures[0]["hash"],pictures[2]["hash"]])
+            for frame in sized["pictures"]:
+                png = (small/frame["file"]).read_bytes()
+                self.assertEqual((int.from_bytes(png[16:20],"big"),int.from_bytes(png[20:24],"big")),(480,270))
+            explicit = screens(project,"win","208",size="960x540")
+            self.assertEqual(explicit["pictures"],pictures[1:2])
             self.assertEqual([x["picture"] for x in pictures],[0,208,508])
             self.assertIsNone(pictures[0]["input_tick"])
             self.assertEqual(pictures[0]["raw_state"]["held_since_tick"],{})
@@ -118,6 +140,7 @@ class Pictures(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"new folder"):
                 screens(project,"win","0",out=out)
             before = screens(project,"win","208",baseline="old")
+            self.assertEqual((before["baseline"],before["drawn"]),("old","saved revision old"))
             self.assertNotEqual(before["stamp"]["source"],report["stamp"]["source"])
             self.assertEqual(before["pictures"],pictures[1:2])
             self.assertEqual(before["images"],images[1:2])
