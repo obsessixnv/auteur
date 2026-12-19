@@ -14,6 +14,12 @@ def dress(b):
         seams.hanging_mail(b)
         for design in (portrait, torso, arms, belts, legs, steel, mantle):
             design.grafter(b)
+    elif b.kind == "miller":
+        from . import miller
+        miller.ensemble(b)
+    elif b.kind == "cantor":
+        from . import cantor
+        cantor.ensemble(b)
     elif b.warden:
         vigil.ensemble(b)
     elif b.cutter:

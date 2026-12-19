@@ -1,21 +1,20 @@
 """Porcelain funerary portrait and branch crown of the Orchard Regent."""
 from math import asin, cos, sin, exp, pi, tau, sqrt
 from .cut import X, Y, Z, O, along, frame, band, hoop, smooth, arc, lin, locus, compose, ry, rz
-from .palette import OLD, BRASS, GILT, WHEAT, VOID, GARNET, filets, dash, stroke, nail, chase
-from .crescent import CREAM, BONE, GOLD, ANTIQUE, ENAMEL, TARNISH
+from .palette import OLD, BRASS, GILT, WHEAT, VOID, filets, dash, stroke, nail, chase
+from .crescent import CREAM, BONE, GOLD, ANTIQUE, ENAMEL, JET, TARNISH
 from .portrait import bud
 
-VEIL = dict(name="cloth", colour=(34, 27, 42), weft=(30, 26, 34), weave="twill",
+VEIL = dict(name="cloth", colour=(28, 27, 27), weft=(23, 21, 21), weave="twill",
             pitch=.0016, relief=.41, wrinkle=.81, fade=.063, fuzz=.18, grime=.48, rough=.7)
-DAMASK = dict(VEIL, colour=(85, 41, 57), weft=(57, 31, 42), weave="herringbone", fade=.154,
+DAMASK = dict(VEIL, colour=(46, 41, 36), weft=(39, 37, 34), weave="herringbone", fade=.154,
               mud=dict(level=.64, depth=.46, amount=.67, colour=(45, 27, 24)))
-PALL = dict(VEIL, colour=(77, 66, 79), weft=(69, 56, 68), rough=.77, fade=.15)
+PALL = dict(VEIL, colour=(65, 60, 53), weft=(53, 49, 45), rough=.77, fade=.15)
 SILK = dict(name="plain", colour=(76, 56, 43), rough=.51, metal=.39, vary=.47)
 PORCELAIN = dict(CREAM, colour=(237, 223, 196), rough=.38, metal=.072, bump=.000011, vary=.067)
 EARTH = dict(BONE, colour=(171, 118, 92), rough=.49, metal=.095, bump=.000016, vary=.137)
 GRIEF = dict(BRASS, tint=(123, 79, 44), film=.87, rough=.48, wear=.31)
 PUPIL = dict(VOID, colour=(11, 6, 8), rough=.52)
-SANGUINE = dict(GARNET, colour=(188, 47, 19), rough=.27, metal=.31)
 LID = dict(BONE, colour=(191, 162, 126), rough=.46, metal=.11, vary=.057)
 
 
@@ -160,6 +159,13 @@ def _mask(h):
         [(5, 71), (11, 67), (9, 53), (14, 43)]):
         stroke(face, [uv(x, y) for x, y in path], 1.13, TARNISH, rough=.51, depth=-.00043)
     for sign in (-1, 1):
+        # A trace of soot fired into the crease of the eye socket.
+        for x, y, width, opacity in ((19, 13, .0089, .27), (32, 19, .0131, .34),
+                                      (46, 16, .0105, .41), (49, 13, .0071, .28),
+                                      (35, 7, .0093, .22), (19, 8, .0053, .18)):
+            a, b = face.xy(*uv(x*sign, y))
+            face.mark("blot", x=a, y=b, r=width, run=.92, colour=(72, 53, 49),
+                      opacity=opacity, rough=.56, detail=59.)
         _eye(h, sign)
         path = [(56, 44), (59, 27), (65, 10), (63, -8), (55, -29), (52, -45), (39, -62), (33, -72)]
         stroke(face, [uv(sign*x, y) for x, y in path], 1.48, WHEAT, metal=.74, rough=.36, depth=.00022)
@@ -219,13 +225,13 @@ def face(b):
 
 
 def _pear(h, x, y, z, size):
-    """Amber drops, each projecting downward from a gilt twig."""
+    """Ivory drops, each projecting downward from a gilt twig."""
     def fruit(p):
         a, b, c = p
         return x+a*size, y+b*size, z+c*size
     stem = [(0, 0, 0, 2.4), (-2, -9, 1, 1.91), (1, -18, 1, 1.81)]
     h.pipe(GOLD, [(*fruit(q[:3]), q[3]*size) for q in stem], n=7, steps=6)
-    pear = h.loft(SANGUINE, [(-56, 0, 0), (-54, 8, 7), (-50, 13, 12), (-44, 15, 14),
+    pear = h.loft(CREAM, [(-56, 0, 0), (-54, 8, 7), (-50, 13, 12), (-44, 15, 14),
                      (-37, 14, 13), (-29, 10, 9), (-21, 7, 6), (-16, 4, 4), (-15, 0, 0)],
                 11, warp=lambda p, a, t:fruit(p))
     for sign in (-1, 1):
@@ -237,11 +243,17 @@ def _pear(h, x, y, z, size):
                basis=rz(-.49 if k else .49))
 
 
+def _height(y):
+    """Lengthen only the new growth, preserving the shoulder sockets."""
+    return y+.242*max(0., y-136.)
+
+
 def _limb(h, side):
     """The main scions are a pair. The smaller growth has a separate
     habit on each side so the silhouette is asymmetric even from behind."""
     def cast(points, material=BONE, k=12, n=8):
-        return bud(h, [(side*x, y, z, r) for x, y, z, r in points], sides=n, steps=k, mat=material)
+        return bud(h, [(side*x, _height(y), z, r*(1.+.21*smooth(y, 128., 198.)))
+                       for x, y, z, r in points], sides=n, steps=k, mat=material)
     tall = side>0
     lift = 34 if tall else -9
     root = [(87, 93, -35, 17), (107, 113, -32, 23), (126, 154, -29, 18),
@@ -256,6 +268,17 @@ def _limb(h, side):
         band(sleeve, GRIEF, 0, r, r, 14, n=13)
         for t in (-5, 5):
             band(sleeve, GOLD, t, r+1.6, r+1.6, 4.2, n=13, lip=.9)
+    # The trunk is bound in three places. A tapered wire catches the
+    # raised grain of the bone and winds into the first branching point.
+    for t, r in ((.196, 2.71), (.217, 1.87), (.527, 3.28)):
+        h.trim(trunk, GOLD if t!=.196 else OLD, v=t, n=6, r=r, lift=.62)
+    for k in (0, 1):
+        knots = []
+        for t in lin(28):
+            u = (.317+.5*k+side*1.14*t)%1.
+            p, _ = h.place(trunk, u, .207+.348*t, 1.1)
+            knots.append((*p, 1.61+.84*sin(t*pi)))
+        h.pipe(GOLD, knots, n=6, guide=Z)
     for u in (.433, .57):
         stroke(trunk, [(u, .04), (u+.037, .389), (u-.029, .61), (u+.016, .872)],
                2., TARNISH, depth=-.00043, smooth=11)
@@ -275,15 +298,15 @@ def _limb(h, side):
         cast([(261, 253, -38, 6), (260, 280, -18, 4), (242, 309, 6, 0)], GOLD, k=8)
         cast([(214, 281, -32, 8), (241, 317, -31, 6), (269, 326, -52, 0)], BRASS, k=8)
         cast([(202, 361, -3, 6), (179, 373, -23, 3), (167, 396, -34, 0)], GOLD, k=7)
-        _pear(h, side*251, 246, -44, .87)
+        _pear(h, side*251, _height(246), -44, 1.21)
     else:
         cast([(184, 240, -35, 11), (212, 222, -47, 9), (237, 226, -44, 7),
               (259, 244, -24, 5), (271, 271, -9, 0)], BONE)
         cast([(236, 224, -44, 5), (259, 218, -32, 3), (283, 233, -29, 0)], GOLD, k=7)
         cast([(214, 292, -17, 9), (228, 314, -33, 6), (255, 334, -38, 4),
               (277, 368, -48, 0)], GOLD, k=10)
-        _pear(h, side*236, 225, -44, .67)
-        _pear(h, side*254, 332, -38, .93)
+        _pear(h, side*236, _height(225), -44, .82)
+        _pear(h, side*254, _height(332), -38, 1.19)
     # Back branch. It rises away from the crown and opens toward the collar.
     cast([(93, 99, 36, 14), (101, 124, 75, 14), (117, 161, 96, 10),
           (141, 193, 111, 8), (143, 228, 124, 4), (162, 254, 131, 0)], ANTIQUE, k=14)
@@ -318,19 +341,20 @@ def _diadem(h):
                    1.59, (166, 131, 80), metal=.71, depth=-.00074, smooth=8)
     for u in (.125, .25, .375, .625, .75, .875):
         h.pin(banding, GOLD, u, .541, 12.41, n=12)
-        h.pin(banding, GARNET, u, .54, 8.4, n=12, lift=6.)
-    # A pear-shaped central ruby sits just above the brow.
+        h.pin(banding, JET, u, .54, 8.4, n=12, lift=6.)
+    # A pear cut from jet sits just above the brow.
     h.loft(OLD, [(31, 0, 0, 0, -124), (46, 12, 8, 0, -129), (61, 20, 13, 0, -133),
                 (78, 19, 14, 0, -132), (99, 12, 10, 0, -129), (126, 0, 0, 0, -127)],
            12)
-    h.loft(SANGUINE, [(43, 0, 0, 0, -141), (57, 11, 7, 0, -143), (66, 14, 9, 0, -145),
+    h.loft(JET, [(43, 0, 0, 0, -141), (57, 11, 7, 0, -143), (66, 14, 9, 0, -145),
                      (76, 13, 8, 0, -144), (91, 7, 6, 0, -141), (109, 0, 0, 0, -137)], 10)
     for sign in (-1, 1):
         pts = [(0, 40, -129, 2.), (13, 54, -140, 3.), (16, 71, -143, 2.6), (10, 95, -139, 1.9), (0, 117, -131, 1.7)]
         h.pipe(GOLD, [(sign*x, y, z, d) for x, y, z, d in pts], n=7, steps=17, guide=Z)
-        bud(h, [(0, 109, -131, 8), (sign*30, 116, -128, 7),
-               (sign*59, 142, -108, 4), (sign*61, 193, -99, 0)], steps=13, mat=BONE)
-        bud(h, [(sign*36, 119, -127, 6), (sign*47, 115, -136, 4),
+        bud(h, [(sign*13, 69, -131, 6), (sign*21, 97, -132, 7),
+               (sign*42, 123, -129, 6), (sign*59, 151, -108, 4),
+               (sign*61, 193, -99, 0)], steps=15, mat=BONE)
+        bud(h, [(sign*36, 117, -127, 6), (sign*47, 114, -136, 4),
                (sign*76, 132, -116, 0)], steps=9, mat=GOLD)
         # A long earring swings just above the leading edge of the veil.
         ear = h.turn((sign*93, 36, -66), ry(-sign*.75))
@@ -341,7 +365,7 @@ def _diadem(h):
                  normal=(.91 if i%2 else .03, 0., 1.), n=9, k=5)
         ear.loft(ENAMEL, [(-113, 0, 0), (-89, 8, 8), (-69, 10, 10),
                           (-56, 7, 7), (-52, 3, 3)], 9, caps="h")
-    bud(h, [(0, 109, -118, 15), (0, 156, -127, 13), (8, 189, -112, 11),
+    bud(h, [(0, 94, -119, 12), (0, 156, -127, 13), (8, 189, -112, 11),
            (0, 227, -106, 6), (11, 273, -84, 0)], steps=16, mat=GOLD)
     for sign in (-1, 1):
         bud(h, [(0, 197, -112, 7), (sign*22, 215, -111, 5), (sign*30, 239, -111, 0)], steps=9, mat=BONE)
@@ -357,9 +381,11 @@ def crown(b):
     _diadem(h)
     for sign in (-1, 1):
         _limb(h, sign)
-    spine = [(0, 257, 42, 10), (0, 288, 40, 13), (14, 325, 42, 8),
-           (6, 348, 32, 8), (-11, 372, 31, 5), (-1, 401, 39, 0)]
-    bud(h, spine, steps=17, mat=GOLD)
-    bud(h, [(9, 321, 42, 7), (35, 335, 48, 5), (48, 366, 52, 0)], steps=9, mat=CREAM)
-    bud(h, [(0, 292, 40, 9), (-19, 318, 19, 7), (-27, 351, 26, 0)], steps=11, mat=BONE)
-    _pear(h, 1, 262, 40, 1.24)
+    # The terminal graft is higher than the arch. As it twists, old gold
+    # splits and exposes a fresh core of white wood near the break.
+    spine = [(0, 286, 42, 13), (0, 326, 40, 16), (14, 374, 42, 12),
+             (9, 414, 32, 9), (-8, 448, 31, 6), (-1, 479, 39, 0)]
+    bud(h, spine, sides=10, steps=23, mat=GOLD)
+    bud(h, [(9, 371, 42, 10), (40, 394, 48, 7), (54, 441, 52, 0)], steps=11, mat=CREAM)
+    bud(h, [(0, 337, 40, 11), (-24, 371, 19, 9), (-29, 423, 26, 0)], steps=14, mat=BONE)
+    _pear(h, 1, 295, 40, 1.34)

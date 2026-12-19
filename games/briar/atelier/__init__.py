@@ -17,9 +17,14 @@ PIVOTS = ("girdle", "waist", "ribs", "head", "arm_l", "cuff_l", "hand_l",
           "shin_r", "sole_r", "weapon", "shield")
 
 
+def _role(kind):
+    """Costume names are explicit. Their rig and equipment stay on the office."""
+    return "warden" if kind in ("miller", "cantor") else kind
+
+
 def _mounts(kind):
     for pivot, name in enumerate(PIVOTS):
-        if pivot != 17 or kind == "warden":
+        if pivot != 17 or _role(kind) == "warden":
             yield pivot, pivot, name
     # The crown follows the head, on a separate chart budget from the face.
     if kind == "regent":
@@ -53,10 +58,10 @@ class Bench:
         self.kind, self.draft = kind, draft
         height, centers = _bind()
         self.centers = dict(centers)
-        self.scale = HEIGHT[kind]/height
+        self.scale = HEIGHT[_role(kind)]/height
         self.hero = kind == "grafter"
         self.regent = kind == "regent"
-        self.warden = kind == "warden"
+        self.warden = _role(kind) == "warden"
         self.cutter = kind == "cutter"
         pixels = 2048 if self.hero or self.regent else 1536
         res = 768 if draft else pixels
@@ -120,8 +125,8 @@ class Bench:
     def save(self, root):
         all_parts = [self.skin, *self.rigid.values()]
         total = sum(len(p.tris) for p in all_parts)
-        if total > BUDGET[self.kind]:
-            raise ValueError(f"{self.kind} costs {total} triangles, budget {BUDGET[self.kind]}")
+        if total > BUDGET[_role(self.kind)]:
+            raise ValueError(f"{self.kind} costs {total} triangles, budget {BUDGET[_role(self.kind)]}")
         for atlas in self.books:
             atlas.pack()
         for p in all_parts:
@@ -132,7 +137,7 @@ class Bench:
 
 
 def build(out: Path, kinds: Iterable[str], *, draft: bool) -> None:
-    """Bake once per unique character, including duplicate actors in different levels."""
+    """Bake once per distinct costume. Warden costumes are warden, miller and cantor."""
     from .costume import dress
 
     root = Path(out)/"atelier"

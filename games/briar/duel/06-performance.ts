@@ -206,6 +206,7 @@ function briarClearEdge(w: World, parts: MotionPart[], f: CombatView, kind: Bria
         if (extended) q = briarClearGraft(blade.position,q,contour,ground,f.position.y,.035+steel)
         if (q === before) break
     }
+    if (kind === "regent") q = briarSeatCrescent(f,blade.position,q,ground)
     if (q === blade.rotation) return
     blade.rotation = q
     const right = parts.slice(7,10)

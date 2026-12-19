@@ -78,13 +78,15 @@ function orchardVitals(w: World, result: CombatResult, shot: FollowShot, take: O
     const hero = result.actors[0]
     const foe = result.actors.find(f => f.actor.id===shot.lock && f.health>0)
     const life = hero.health/hero.actor.health
-    const name = foe && orchardCast.find(c=>c.base===foe.actor.id)?.kind
+    const enemy = foe && orchardCast.find(c=>c.base===foe.actor.id)
+    const name = enemy?.wardrobe || enemy?.kind
     const display = foe || hero.move || hero.guard || life<1 || hero.stamina<hero.actor.stamina
     w.set("life",life)
     w.set("breath",hero.stamina/hero.actor.stamina)
     w.set("watch",Number(hero.guard))
-    w.set("locked",name==="warden" ? 1 : name==="cutter" ? 2 : name==="regent" ? 3 : name==="sealer" ? 4 : 0)
+    w.set("locked",name==="miller" ? 5 : name==="cantor" ? 6 :
+        name==="warden" ? 1 : name==="cutter" ? 2 : name==="regent" ? 3 : name==="sealer" ? 4 : 0)
     w.set("threat",foe ? foe.health/foe.actor.health : 0)
-    w.set("display",take.act || hero.health<=0 ? 0 :
+    w.set("display",take.id || hero.health<=0 ? 0 :
         motionClamp(w.value("display")+(display || w.value("choose") ? .109 : -.018),0,1))
 }

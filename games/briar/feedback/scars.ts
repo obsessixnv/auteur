@@ -1,13 +1,15 @@
 // The suit's rigid plates are mounted on a deforming rig. The mark
 // rides on the closest contact joint, without adding a collider.
-function briarFollowMark(w: World,slot: number,result: CombatResult,hit?: CombatContact): void {
+type BriarContactMark = Pick<ImpactContact,"point"|"direction"|"normal"> & {zone?: number,time?: number}
+
+function briarFollowMark(w: World,slot: number,result: CombatResult,hit?: BriarContactMark): void {
     const id = briarFxBase+slot
     const key = "gleam"+id
     const stone = slot===29
     const stamp = w.value(key+"_at")
     if (!stamp && !hit) return
     const age = hit ? 0 : w.tick+1-stamp
-    const part = hit?.zone ?? w.value(key+"_part")
+    const part = hit ? hit.zone ?? 0 : w.value(key+"_part")
     const owner = stone ? undefined : result.actors.find(f => part>=f.actor.id && part<f.actor.id+18)
     const fade = stone ? motionSmooth(age,488,250) : motionSmooth(age,213,94)
     if (!fade || !stone && (!owner || owner.fresh)) {
@@ -49,7 +51,7 @@ function briarFollowMark(w: World,slot: number,result: CombatResult,hit?: Combat
     briarShine(w,slot,fade*reveal,frame)
 }
 
-function briarScars(w: World,result: CombatResult): void {
+function briarScars(w: World,result: CombatResult,paving?: ImpactContact): void {
     let next = w.value("forge_scar")
     const fresh: (CombatContact|undefined)[] = []
     let stone: CombatContact | undefined
@@ -65,5 +67,5 @@ function briarScars(w: World,result: CombatResult): void {
     }
     if (next!==w.value("forge_scar")) w.set("forge_scar",next)
     for (let i=0;i<4;++i) briarFollowMark(w,25+i,result,fresh[i])
-    briarFollowMark(w,29,result,stone)
+    briarFollowMark(w,29,result,stone ?? paving)
 }

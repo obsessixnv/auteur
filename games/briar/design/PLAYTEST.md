@@ -196,3 +196,19 @@ one spent branch and either a longer blade with three charges or the
 original blade with four. All 19 cases passed in a draft assembled
 from the index. The subsequent branch clearance adjustment affects
 scenery only.
+
+## Three offices and the blade at the floor
+
+The Gate Warden, Miller and Last Cantor now carry distinct shields,
+surcoats and helmets on the Warden rig. Check the worn wheel in the mill,
+the pierced eye above it and the pale pears on the approach. All 19
+cases including the return from the chapel passed on this independent
+draft with the three equipped.
+
+For the Regent, the workshop moved 10,152 unique weapon vertices through
+17,556 poses from 91 trials. During the 313 poses held on stone, the
+lowest vertex remained 1 mm above the floor within 0.00004 mm. An
+overhead or a wounded scrape emits the sound and sparks once on contact
+with the floor. A parry, block, stagger or death before contact cancels
+the effect. This measures the separate duel stage. The garden must
+repeat the test beside its walls and under its own camera.

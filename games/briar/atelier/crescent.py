@@ -1,19 +1,20 @@
 """The Regent's pole sickle. The inner arc is shared with the authored motion."""
 from math import cos, sin, pi, tau
 from .cut import X, Z, O, band, hoop, lin, locus, ry
-from .palette import (HIDE, GLOVE, SABLE, FROST, HONE, BRASS, OLD, INK, WHEAT, GILT, GARNET,
+from .palette import (HIDE, GLOVE, SABLE, FROST, HONE, BRASS, OLD, INK, WHEAT, GILT,
                       filets, stroke, nail, score, chase)
 from .portrait import boss, bud
 
-GOLD = dict(BRASS, tint=(232, 183, 94), rough=.33, film=.41, wear=.37)
-BONE = dict(name="plain", colour=(224, 206, 171), rough=.39, metal=.16, vary=.15, bump=.000039)
+JET = dict(name="plain", colour=(30, 25, 23), rough=.195, metal=.28, vary=.11, bump=.000027)
+GOLD = dict(BRASS, tint=(243, 185, 87), rough=.33, film=.41, wear=.37)
+BONE = dict(name="plain", colour=(218, 196, 152), rough=.39, metal=.16, vary=.15, bump=.000039)
 CREAM = dict(BONE, colour=(248, 235, 203), rough=.33, vary=.09)
 ANTIQUE = dict(BONE, colour=(169, 137, 102), rough=.49, metal=.24, vary=.22)
 TARNISH = (107, 75, 44)
-ENAMEL = dict(name="metal", tint=(223, 203, 162), rough=.35, hammer=.000057,
-              coat=dict(colour=(222, 204, 173), metal=.134, rough=.39, hold=.31),
+ENAMEL = dict(name="metal", tint=(218, 186, 128), rough=.35, hammer=.000057,
+              coat=dict(colour=(218, 196, 151), metal=.134, rough=.39, hold=.48),
               patina=dict(amount=.23, bloom=(93, 66, 34), deep=(56, 39, 23)),
-              filmColour=(114, 87, 53), film=.26, scratch=.61, wear=.27, grime=.36)
+              filmColour=(114, 87, 53), film=.28, scratch=.44, wear=.17, grime=.26)
 
 
 def _hook(h):
@@ -102,7 +103,7 @@ def _hook(h):
     hoop(h, OLD, (-96, 1308, 0), (46, 56), 6.1, n=27, k=7)
     hoop(h, GOLD, (-96, 1308, 0), (34, 43), 3.2, n=23, k=6)
     h.pipe(GOLD, [(-96, 1346, 0, 4), (-104, 1328, 0, 5), (-101, 1316, 0, 4)], n=7)
-    h.loft(GARNET, [(1276, 0, 0, -94), (1281, 12, 10, -94), (1294, 19, 17, -94),
+    h.loft(JET, [(1276, 0, 0, -94), (1281, 12, 10, -94), (1294, 19, 17, -94),
                     (1307, 14, 13, -95), (1319, 6, 6, -99), (1324, 0, 0, -102)], 13)
 
 
@@ -120,7 +121,7 @@ def _rose(h):
                      (0, -3, -63, 8, 7), (0, 17, -60, 8, 7), (0, 44, -41, 6, 6),
                      (0, 59, -27, 4, 4)], n=8, guide=X)
         v = m.turn(O, ry((k+.5)*pi/4))
-        v.bead(GARNET, (0, -11, -51), (8, 15, 5.6), n=10, steps=5)
+        v.bead(JET, (0, -11, -51), (8, 15, 5.6), n=10, steps=5)
     for y, r in ((54, 34), (68, 32), (95, 29)):
         band(m, GOLD, y, r, r, 11, n=17)
     m.loft(SABLE, [(67, 27, 27), (90, 26, 26), (99, 32, 32), (109, 26, 26),
@@ -166,11 +167,30 @@ def _grips(h):
                   (868, 38, 31), (893, 26, 24), (969, 34, 32), (1067, 33, 33), (1127, 28, 26)],
            19, power=.87, caps="lh")
     for s in (-1, 1):
-        boss(h, (0, 853, 30*s), (0, 0, s), 31, gem=True, n=16)
+        boss(h, (0, 853, 30*s), (0, 0, s), 31, n=16)
         h.pipe(GOLD, [(4, 874, 27*s, 7), (-5, 931, 24*s, 8), (-21, 1024, 23*s, 7),
                      (-9, 1107, 23*s, 5), (21, 1171, 27*s, 0)], n=8, steps=16)
-        boss(h, (4, 1114, 26*s), (0, 0, s), 46, gem=True, n=18)
+        boss(h, (4, 1114, 26*s), (0, 0, s), 46, n=18)
+    # Cast handle of one half of a great pair of orchard shears. One arc
+    # returns to the hinge, bypassing a long open grip above the two fists.
     hoop(h, GOLD, (-51, 919, 0), (32, 64), 7.1, n=21, k=7)
+    handle = [(-12, 309, 0, 21, 16), (-56, 315, 0, 18, 19), (-93, 355, 0, 16, 20),
+              (-118, 424, 0, 14, 17), (-121, 519, 0, 15, 17), (-111, 599, 0, 14, 16),
+              (-92, 672, 0, 13, 16), (-71, 714, 0, 17, 18), (-51, 785, 0, 14, 22),
+              (-29, 828, 0, 14, 17), (-16, 849, 0, 18, 19)]
+    rail = h.pipe(GOLD, handle, n=10, steps=39, guide=Z)
+    for u in (.25, .75):
+        stroke(rail, [(u, .019), (u, .969)], 4.29, TARNISH, depth=-.00063, rough=.42)
+        for i in range(7):
+            nail(rail, u, .17+.118*i, 3.7, WHEAT)
+    bud(h, [(-52, 784, 0, 11), (-73, 803, 0, 9), (-81, 834, 0, 8),
+            (-68, 859, 0, 0)], steps=11, mat=ENAMEL)
+    # A short return at the heel occupies part of the grip. The inner
+    # contour otherwise remains unbroken, even in a distant silhouette.
+    bud(h, [(-18, 397, 0, 12), (-49, 376, 0, 13), (-64, 345, 0, 10),
+            (-47, 308, 0, 8)], steps=11, mat=OLD)
+    for y in (298, 331):
+        band(h, GOLD, y, 26, 26, 14, n=16)
 
 
 def sickle(b):

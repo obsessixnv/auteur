@@ -89,21 +89,14 @@ function briarChoose(kind: BriarKind,m: BriarMind,gap: number): number {
         if (m.punish && gap > 1.6) return 3
         return m.turns%3 === 0 ? 3 : 1
     }
-    if (kind === "cutter") {
-        if (gap < 1.24) return 4
-        if (gap < 1.47) return 2
-        if (m.read === 3 || (!m.punish && m.turns%4 === 2)) return 3
-        return 1
-    }
-    if (gap < 1.77) return 6
-    if (m.fury && !m.harvest) return 4
-    if (m.read === 3 && m.turns%2 === 0 || m.turns%3 === 1) return 2
-    return m.fury && m.turns%3 === 2 ? 3 : 1
+    if (gap < 1.24) return 4
+    if (gap < 1.47) return 2
+    if (m.read === 3 || (!m.punish && m.turns%4 === 2)) return 3
+    return 1
 }
 
 function briarSpacing(kind: BriarKind,id: number): number {
     const base = briarReach(kind,id)
-    if (kind === "regent") return base + (id === 2 ? .53 : id === 4 ? .17 : .22)
     if (kind === "cutter") return base + (id === 1 ? -.116 : id === 3 ? .21 : .064)
     return base
 }
@@ -112,15 +105,17 @@ function briarCommit(kind: BriarKind,m: BriarMind,id: number,aim: Vec3): CombatI
     m.claim = m.plan = m.punish = m.jam = 0
     ++m.turns
     if (m.turns%3 !== 2) m.side = -m.side
-    if (m.harvest) --m.harvest
-    if (kind === "regent" && id === 4) m.harvest = 2
-    m.wait = (kind === "warden" ? 27 : kind === "cutter" ? 19 : m.fury ? 16 : 29)
-             + (m.turns%3)*4
+    m.wait = (kind === "warden" ? 27 : kind === "cutter" ? 19 : 29) + (m.turns%3)*4
     return {action:id,aim}
 }
 
 function briarTactic(w: World,f: CombatView,kind: BriarKind,p: CombatView,
                      company: readonly CombatView[],m: BriarMind): CombatIntent {
+    if (!p.health || !f.health) return {}
+    if (f.freeze) return {aim:p.position}
+    if (m.escape) --m.escape
+    briarObserve(p,kind,m)
+    if (kind === "regent") return briarCrown(w,f,p,m,briarCompany(w,f,p,company,m))
     const delta = motionSub(p.position,f.position)
     const flat = motionVec(delta.x,0,delta.z)
     const range = motionLength(flat)
@@ -129,16 +124,6 @@ function briarTactic(w: World,f: CombatView,kind: BriarKind,p: CombatView,
     const facing = motionVec(Math.sin(f.yaw),0,-Math.cos(f.yaw))
     const aligned = motionDot(facing,forward)
     const aim = p.position
-    if (!p.health || !f.health) return {}
-    if (f.freeze) return {aim}
-    if (m.escape) --m.escape
-    briarObserve(p,kind,m)
-    if (kind === "regent" && !m.fury && briarEnraged(f)) {
-        m.fury = 1
-        m.wait = Math.max(m.wait,33)
-        m.harvest = m.plan = m.claim = 0
-        m.side = -m.side
-    }
     if (f.stagger) {
         if (!m.shaken) {
             m.side = -m.side
@@ -163,8 +148,6 @@ function briarTactic(w: World,f: CombatView,kind: BriarKind,p: CombatView,
             if (kind === "cutter" && attack.id === 1 && range >= 1.22 && range <= 1.82) second = 2
             if (kind === "warden" && attack.id === 2 && range < 2.26)
                 second = range >= 1.35 ? 1 : m.turns%2 === 1 ? 3 : 0
-            if (kind === "regent" && attack.id === 1 && (m.fury || m.turns%3 === 0) &&
-                range >= 2.21 && range <= 2.83) second = 3
             if (second && chain.into.includes(second) && available(second)) return briarCommit(kind,m,second,aim)
         }
         return {aim}
@@ -177,8 +160,8 @@ function briarTactic(w: World,f: CombatView,kind: BriarKind,p: CombatView,
     const brake = speed*Math.abs(speed)/(2*(f.actor.braking ?? 30))
     const retreat = motionClamp(motionDot(p.velocity,forward)*.083,-.28,.22)
     const gap = range - brake + retreat
-    const clinch = kind === "warden" ? 2 : kind === "cutter" ? 4 : 6
-    const inside = gap < (kind === "warden" ? 1.36 : kind === "cutter" ? 1.24 : 1.77)
+    const clinch = kind === "warden" ? 2 : 4
+    const inside = gap < (kind === "warden" ? 1.36 : 1.24)
     if (!m.plan || inside || m.plan === clinch && gap > briarReach(kind,clinch)+.61)
         m.plan = briarChoose(kind,m,gap)
     const goal = briarSpacing(kind,m.plan)
@@ -191,15 +174,14 @@ function briarTactic(w: World,f: CombatView,kind: BriarKind,p: CombatView,
     const danger = m.read === 1 && kind === "cutter" && m.turns%3 === 2 && range < 1.98
     if (kind !== "warden" && !m.escape && (close || danger) && available(5) &&
         f.stamina > 32 && aligned > .47) {
-        const sweep = kind === "regent" ? .26 : .48
-        const direction = motionAlong(motionMul(forward,-1),side,m.side*sweep)
-        m.escape = kind === "regent" ? 89 : 112
+        const direction = motionAlong(motionMul(forward,-1),side,m.side*.48)
+        m.escape = 112
         m.wait = 7
         m.claim = m.shaken = 0
         if (kind === "cutter") m.plan = 1
         return {action:5,move:motionUnit(direction),aim}
     }
-    const width = kind === "warden" ? .32 : kind === "cutter" ? .19 : m.plan === 2 || m.plan === 3 ? .152 : .23
+    const width = kind === "warden" ? .32 : .19
     const inReach = Math.abs(gap-goal) <= width || m.plan === clinch && gap < goal
     const threat = aligned > (kind === "warden" ? .945 : .914) &&
                    Math.abs(delta.y) < .842 && inReach
@@ -216,11 +198,11 @@ function briarTactic(w: World,f: CombatView,kind: BriarKind,p: CombatView,
     const room = holding ? 1.02 : tired ? .67 : m.wait > 9 ? .27 : 0
     const error = gap - goal - room
     const rhythm = .83+.17*Math.sin(f.clock*.061+1.23*m.turns)
-    const pressure = kind === "warden" ? .82 : kind === "cutter" ? .94 : m.fury ? .96 : .81
+    const pressure = kind === "warden" ? .82 : .94
     let drive = motionClamp(error*1.52,-.86,pressure)
     if (Math.abs(error) < .075) drive = 0
     if (brace && range < 2.3) drive = Math.min(drive,-.79)
-    const turn = kind === "warden" ? .23 : kind === "cutter" ? .49 : .32
+    const turn = kind === "warden" ? .23 : .49
     let arc = (holding ? .62 : m.wait ? turn : .064) * m.side*rhythm
     if (range > 4.65 && !holding) arc *= .3
     if (m.shaken && m.wait) {

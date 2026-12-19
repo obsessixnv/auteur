@@ -66,7 +66,7 @@ function briarSteel(w: World, slot: number, f?: CombatFrame): void {
 
 // One spark catches on the edge at impact. These short directions are
 // resolved in the tangent plane of the actual contact.
-function briarClash(w: World, hit?: CombatContact): void {
+function briarClash(w: World, hit?: ImpactContact): void {
     if (!hit) {
         for (let i=0;i<3;++i) {
             const glow = w.value("gleam"+(briarFxBase+22+i))

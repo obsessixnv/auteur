@@ -2,14 +2,14 @@
 from math import cos, sin, pi, tau
 from .cut import X, Y, Z, O, sub, along, frame, band, hoop, smooth, arc, lin, locus, mesh, pair
 from .palette import OLD, BRASS, HIDE, GILT, WHEAT, filets, dash, stroke, nail, chase, leaf
-from .crescent import BONE, GOLD, ENAMEL, TARNISH
-from .likeness import VEIL, DAMASK, PALL, PORCELAIN, GRIEF, SANGUINE
+from .crescent import BONE, GOLD, ENAMEL, TARNISH, JET
+from .likeness import VEIL, DAMASK, PALL, PORCELAIN, GRIEF
 from .portrait import boss, bud
 from .throne import MIDNIGHT, twin
-from . import legs, mantle
+from . import legs, mantle, mourning
 
-VELVET = dict(DAMASK, colour=(89, 23, 37), weft=(78, 22, 32), rough=.79, fade=.103)
-NIGHT = dict(VEIL, colour=(48, 27, 42), weft=(54, 33, 48), rough=.77, fade=.14,
+VELVET = dict(DAMASK, colour=(48, 41, 35), weft=(32, 29, 28), rough=.79, fade=.103)
+NIGHT = dict(VEIL, colour=(34, 30, 29), weft=(39, 38, 37), rough=.77, fade=.14,
              mud=dict(level=.43, depth=.32, amount=.65, colour=(54, 39, 35)))
 
 
@@ -20,7 +20,11 @@ def _train(b, side, pivot):
         x, y, z = p
         if y>-305:
             return pair(0, pivot, smooth(y, 19., -127.))
-        return pair(pivot, pivot+1, smooth(y, -339., -638.)*.897)
+        shin = smooth(y, -339., -638.)*.897
+        # The forward edge catches on the sabaton during deep kneeling.
+        toe = smooth(y, -439., -713.)*smooth(z, -34., -161.)*.257
+        heel = smooth(y, -504., -809.)*smooth(z, 29., 201.)*.432
+        return [(pivot, 1.-shin), (pivot+1, shin-toe-heel), (pivot+2, toe+heel)]
     cloth = b.seam(pivot, weighting)
     def drape(p, a, t):
         x, y, z = p
@@ -39,6 +43,7 @@ def _train(b, side, pivot):
                   warp=drape, free="u0 u1 v0", density=.87)
     cloth.lining(skirt, DAMASK, density=.46)
     skirt.zone(VELVET, v0=.023, v1=.083, h=.00097)
+    mourning.brocade(skirt, 6, 3, v0=.177, v1=.668)
     dash(skirt, side="u", inset=11., pitch=5.1, colour=(168, 103, 61))
     stroke(skirt, [(.018, .034), (.982, .034)], 2.3, WHEAT, metal=.38, rough=.63, depth=.00076)
     stroke(skirt, [(.018, .071), (.982, .071)], 2.1, WHEAT, metal=.38, rough=.62, depth=.00076)
@@ -47,7 +52,7 @@ def _train(b, side, pivot):
     for i in range(10):
         u = (i+.52)/10.
         stroke(skirt, [(u, .076), (u-.014, .311), (u+.014, .511), (u, .888)],
-               2.92, (111, 61, 51), depth=.0011, smooth=11)
+               2.92, (102, 80, 57), depth=.0011, smooth=11)
         chase(skirt, (u, .091), (u+.027, .164), 22., WHEAT)
     mantle._distress(skirt, 61+side, .37)
     def petals(p, a, t):
@@ -65,6 +70,8 @@ def _train(b, side, pivot):
                  31, span=(side*1.787-1.813, side*1.787+1.813), warp=petals,
                  free="u0 u1 v0", density=.91)
     cloth.lining(top, PALL, density=.48)
+    mourning.brocade(top, 5, 3, v0=.1, v1=.82)
+    mourning.border(top, 12, v=.055)
     dash(top, side="u", inset=9.)
     for v in (.034, .067):
         stroke(top, [(.021, v), (.979, v)], 2.44, WHEAT, metal=.46, depth=.00062)
@@ -84,7 +91,11 @@ def _tabard(b, front):
         x, y, z = p
         f = smooth(y, 23, -311)
         near = .5+front*.082*mesh.clamp(x/93., -1., 1.)
-        return [(0, 1.-f), (10, near*f), (13, (1.-near)*f)]
+        # A fold of the back panel rests on the shins when the knees
+        # flex. The front embroidery is kept straight by the pendant.
+        shin = .248*smooth(y, -319., -733.) if front<0 else 0.
+        return [(0, 1.-f), (10, near*(f-shin)), (13, (1.-near)*(f-shin)),
+                (11, near*shin), (14, (1.-near)*shin)]
     form = b.seam(0, weights)
     rows = []
     for t in lin(21):
@@ -122,7 +133,7 @@ def _tabard(b, front):
         for sign in (-1, 1):
             form.pipe(GOLD, [(sign*36, -39, -154, 6), (sign*41, -66, -171, 5),
                              (sign*24, -93, -185, 5), (0, -117, -198, 6)], steps=13, n=7)
-        form.loft(SANGUINE, [(-179, 0, 0, 0, -229), (-165, 13, 11, 0, -227), (-151, 21, 17, 0, -221),
+        form.loft(JET, [(-179, 0, 0, 0, -229), (-165, 13, 11, 0, -227), (-151, 21, 17, 0, -221),
                              (-138, 15, 12, 0, -211), (-122, 7, 5, 0, -203), (-114, 3, 3, 0, -198)],
                   14, caps="h")
         hoop(form, OLD, (0, -119, -198), (6, 9), 2.42, n=11, k=6)
@@ -144,7 +155,7 @@ def _girdle(h):
         u = i/12
         p, n = h.place(hoop_c, u, .476, 1.)
         if i%3==0:
-            boss(h, p, n, 23., gem=True, n=15)
+            boss(h, p, n, 23., n=15)
         else:
             h.pin(hoop_c, OLD, u, .487, 12.7, n=11)
             h.pin(hoop_c, ENAMEL, u, .487, 9.1, n=10, lift=6.)
@@ -243,7 +254,7 @@ def _greave(h, side):
     h.trim(knuckle, OLD, v=1., r=3.)
     filets(knuckle, count=9, tint=WHEAT)
     p, n = h.place(knuckle, .5, .637)
-    boss(h, p, n, 22., gem=True, n=14)
+    boss(h, p, n, 22., n=14)
     for u in (.134, .866):
         h.pin(knuckle, GOLD, u, .517, 6.)
     # A turned brass stay keeps the lower edge out of the ankle.

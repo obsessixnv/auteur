@@ -34,6 +34,24 @@ function briarImpulse(w: World,direction: Vec3,reset: boolean): Vec3 {
     return motionMul(motionUnit(local),.00638*pulse*w.value("forge_force"))
 }
 
+// Avel can strike the paving as well as a target. Compare the actual
+// bevel across two pictures so an interruption or a hit stop stays quiet.
+function briarPaving(w: World,result: CombatResult): ImpactContact | undefined {
+    for (const f of result.actors) {
+        if (!f.parts.length || f.fresh || !briarStoneBeat(f)) continue
+        const blade = f.parts[humanoidSlots.weapon]
+        const tip = briarCrownTip(blade)
+        const level = f.position.y
+        if (Math.abs(tip.y-level) > .003) continue
+        const prior = w.body(blade.id)!
+        if (briarCrownTip(prior).y < level+.013) continue
+        const point = motionRotate(motionInverse(blade.rotation),motionSub(tip,blade.position))
+        const path = motionSub(tip,motionLocal(prior,point))
+        return {kind:"wall",material:"stone",point:motionVec(tip.x,level,tip.z),
+                direction:motionUnit(path),normal:motionVec(0,1),speed:motionLength(path)*60}
+    }
+}
+
 function briarFeedback(w: World,result: CombatResult,quiet: boolean,audio: ImpactOptions): void {
     const hero = result.actors[0]
     if (hero.fresh) {
@@ -52,7 +70,8 @@ function briarFeedback(w: World,result: CombatResult,quiet: boolean,audio: Impac
         f.move?.kind==="strike" && f.age>=f.move.windup-6 && f.age<=f.move.windup+f.move.active+1)
     briarSteel(w,0,hero)
     briarSteel(w,11,foe)
-    briarScars(w,result)
+    const stone = briarPaving(w,result)
+    briarScars(w,result,stone)
     briarPulse(w,hero,result.contacts)
     // Keep an ordinary response and its positional sound for every
     // impact before spending any of the eight shared launch slots.
@@ -80,5 +99,12 @@ function briarFeedback(w: World,result: CombatResult,quiet: boolean,audio: Impac
             ++used
         }
     }
-    briarClash(w,flash)
+    if (stone && used < limit && emitImpact(w,stone,audio)) {
+        ++used
+        const bounce = motionAlong(stone.direction,stone.normal,-1.69*stone.direction.y)
+        const start = motionAlong(stone.point,stone.normal,.021)
+        if (used < limit) w.effect("hotmetal",start,motionMul(bounce,Math.min(9,stone.speed*1.35)))
+        if (used+1 < limit) w.effect("sparks",start,motionUnit(bounce))
+    }
+    briarClash(w,flash ?? stone)
 }

@@ -55,7 +55,7 @@ def _fruit(h, x, y, tilt, size):
         h.pipe(OLD, [p[1] for p in points], r=1.25, n=5, guide=Z)
 
 
-def shield(b):
+def shield(b, *, facing=BLACK, emblem=None):
     h = b.form(17)
     # The crest rises above the two sloping upper corners. The inside of
     # the shell is braced by unpainted boards and two hand-forged straps.
@@ -71,7 +71,7 @@ def shield(b):
             raised = 47*(1.-abs(u))*smooth(j, 11, 16)
             points.append((x, y+raised, _depth(x)))
         rows.append(points)
-    hull = h.sheet(rows, BLACK, flip=True, density=1.03, free="u0 u1 v0 v1")
+    hull = h.sheet(rows, facing, flip=True, density=1.03, free="u0 u1 v0 v1")
     # Transfer the face to an orthogonal layout for thin ornamental borders.
     for side in (-1, 1):
         u = .5+side*.465
@@ -113,6 +113,9 @@ def shield(b):
         for x in (-176, -95, 95, 176):
             h.bead(OLD, (x, sign*166, _depth(x)+42.), (7, 7, 5), n=8, steps=4)
         band(h, OLD, sign*78, 17, 17, 11, n=13)
+    if emblem:
+        emblem(h, hull)
+        return
     for x, y, tilt, s in ((0, 294, -.034, 1.04), (-111, 110, -.172, 1.), (111, 110, .172, 1.)):
         _fruit(h, x, y, tilt, s)
 

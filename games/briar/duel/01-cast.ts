@@ -125,16 +125,23 @@ const briarCast: Record<BriarKind,BriarRole> = {
         moves: [
             {id: 1, timing: [40,19,35], cost: 24, track: .46, travel: .46, reach: 2.5,
              hit: [26,35,38,176,27,5,2.52], cancel: {after: 10, into: [3]}},
-            {id: 2, timing: [56,19,47], cost: 33, track: .41, travel: .76, reach: 2.9,
+            {id: 2, timing: [56,19,47], cost: 33, track: .41, travel: .568, reach: 2.9,
              hit: [38,54,67,228,32,7,3.8]},
             {id: 3, timing: [24,17,31], cost: 17, track: .48, travel: .31, reach: 2.35,
              hit: [21,26,29,154,22,4,2.1]},
             {id: 4, timing: [70,22,49], cost: 41, track: .2, reach: 3.2,
-             travel: [[0,0],[22,-.62],[50,-.62],[82,1.04],[105,.96]],
+             travel: [[0,0],[22,-.62],[50,-.62],[82,.673],[105,.59]],
              hit: [41,58,72,254,36,7,3.45]},
             {id: 5, timing: [7,14,23], cost: 19, track: 0, travel: 1.43, reach: 0},
             {id: 6, timing: [23,13,34], cost: 18, track: .53, reach: 1.41, pommel: true,
-             travel: [[0,0],[18,-.045],[36,.33]], hit: [19,46,41,284,28,5,4.2]}
+             travel: [[0,0],[18,-.045],[36,.33]], hit: [19,46,41,284,28,5,4.2]},
+            {id: 7, timing: [28,18,36], cost: 18, track: .36, reach: 1.42,
+             travel: [[0,0],[22,-.064],[38,.116],[66,-1.37]], hit: [22,24,28,133,21,4,1.51]},
+            {id: 8, timing: [75,18,40], cost: 26, track: .35, reach: 2.98,
+             travel: [[0,0],[21,-.087],[39,-.087],[54,.062],[63,-.098],[88,.99]],
+             hit: [29,35,38,151,23,4,1.77]},
+            {id: 9, timing: [23,14,24], cost: 0, track: .24, reach: 0, action: true,
+             travel: [[0,0],[11,-.347],[33,-.77],[57,-1.24]]}
         ]
     }
 }

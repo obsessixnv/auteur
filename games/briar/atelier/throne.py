@@ -1,13 +1,13 @@
 """Fitted thorn plate of the Regent, with painted recesses under the ivory."""
 from math import cos, sin, pi, tau
-from .cut import X, Y, Z, O, add, sub, along, frame, band, hoop, arc, lin, locus, mesh
-from .palette import SABLE, OLD, BRASS, GILT, WHEAT, filets, dash, stroke, nail, chase
-from .crescent import BONE, GOLD, ANTIQUE, ENAMEL, TARNISH
-from .likeness import VEIL, DAMASK, GRIEF, SANGUINE
+from .cut import X, Y, Z, O, add, sub, along, frame, band, arc, lin, locus, mesh
+from .palette import SABLE, OLD, BRASS, GILT, WHEAT, filets, dash, stroke, nail, chase, leaf
+from .crescent import BONE, GOLD, ANTIQUE, ENAMEL, TARNISH, JET
+from .likeness import VEIL, DAMASK, GRIEF
 from .portrait import boss, bud
-from . import arms, crescent, likeness
+from . import arms, crescent, likeness, mourning
 
-MIDNIGHT = dict(SABLE, coat=dict(colour=(41, 31, 43), metal=.61, rough=.41, hold=.28), wear=.26)
+MIDNIGHT = dict(SABLE, coat=dict(colour=(41, 38, 38), metal=.47, rough=.453, hold=.35), wear=.26)
 
 
 def twin(c, u, v, tall, width):
@@ -56,6 +56,8 @@ def _corselet(h):
         back = .5-.384*side
         twin(plate, back, .183, .617, .041)
         for i in range(3):
+            if side<0 and i==2:
+                continue
             u = .5+side*.014
             v = .096+i*.225
             path = [(u, v), (.5+.049*side, v+.038), (.5+.114*side, v+.214),
@@ -69,7 +71,7 @@ def _corselet(h):
             stroke(plate, [(a, b-.039) for a, b in path], 2.29, TARNISH, depth=-.00082, smooth=11)
             for k in (3, 7, 10):
                 a, b = pts[k]
-                chase(plate, (a, b+.016), (a-.014*side, b+.117), 13., TARNISH)
+                _inlay(plate, (a, b+.016), (a-.014*side, b+.117), 13.)
         for u in (.5+side*.158, .5+side*.221):
             for v in (.23, .66, .91):
                 h.pin(plate, GOLD, u, v, 3.8)
@@ -82,14 +84,11 @@ def _corselet(h):
             chase(plate, (start, v), (start+.071*sign, v+.164), 27., TARNISH)
     h.trim(plate, GRIEF, u=.0, r=4.2, lift=1.)
     h.trim(plate, GOLD, u=.5, r=3.1, lift=1.)
-    pos, n = h.place(plate, .5, .794, 1.)
-    boss(h, pos, n, 26, gem=True, n=17)
-    for sign in (-1, 1):
-        path = [(.5+sign*d, t) for d, t in
-              ((0, .812), (.024, .831), (.058, .907), (.099, .96), (.129, .951))]
-        points = arc(path, 13)
-        bud(h, [(*h.place(plate, a, b, 3.)[0], r) for (a, b), r in zip(points, locus(7, 0, 13))],
-            steps=13, mat=BONE)
+    _graft(h, plate)
+    path = [(.5, .812), (.524, .831), (.558, .907), (.599, .96), (.629, .951)]
+    points = arc(path, 13)
+    bud(h, [(*h.place(plate, a, b, 3.)[0], r) for (a, b), r in zip(points, locus(7, 0, 13))],
+        steps=13, mat=BONE)
 
 
 def _fan(h):
@@ -105,14 +104,13 @@ def _fan(h):
     filets(throat_c, count=16, tint=GILT)
     h.trim(throat_c, GOLD, v=.052, r=3.4)
     h.trim(throat_c, OLD, v=.982, r=2.8)
-    for u in (.416, .455, .5, .545, .584):
-        stroke(throat_c, [(u, .32), (u, .84)], 1.9, WHEAT, depth=-.00045)
+    _torque(h, throat_c)
     def flare(p, a, t):
         x, y, z = p
         wave = .81+.19*cos(11*a)
         back = max(0., -cos(a))
         ridge = 1.+.081*cos(11*a)*t
-        return x*ridge, y+t**2*(49*wave+42*back-48*cos(a)), z*ridge+18*t
+        return x*ridge, 104+(y-104)*(1.-.48*back**3)+t**2*(51*wave-12*cos(a)), z*ridge+18*t
     ruff = h.loft(DAMASK, [(104, 143, 124), (158, 139, 126), (188, 146, 129), (231, 159, 144),
                         (255, 171, 153), (263, 184, 168)],
                 38, span=(.903, tau-.903), warp=flare, free="u0 u1 v1")
@@ -125,6 +123,8 @@ def _fan(h):
             knots.append((*p, 3.11+t*2.7))
         h.pipe(ANTIQUE, knots, n=7, guide=X)
         p, n = h.place(ruff, u, 1.)
+        if .24 < u < .76:
+            continue
         thorn = along(p, n, 18.)
         tip = along(along(p, n, 24.), Y, 49+13*cos(tau*u))
         bud(h, [(*p, 8.), (*along(thorn, Y, 27.), 5.), (*tip, 0.)], sides=6, steps=6, mat=GOLD)
@@ -156,12 +156,10 @@ def waist(h):
         filets(c, count=12, tint=WHEAT)
         for u in (.0, .43, .57):
             h.pin(c, GOLD, u, .514, 4.2)
-    hoop(h, OLD, (0, 53, -145), (17, 26), 3.7, n=19, k=6)
-    h.bead(SANGUINE, (0, 52, -145), (14, 24, 9), n=11, steps=7)
 
 
 def shoulder(h, side):
-    size = 1.073 if side<0 else 1.
+    size = 1.027 if side<0 else 1.
     h.loft(VEIL, [(-292, 56, 52), (-233, 64, 61), (-174, 69, 68), (-83, 75, 78), (-37, 86, 83),
                  (13, 86, 85), (33, 81, 76), (62, 58, 56), (76, 0, 0)], 18, caps="l")
     band(h, GRIEF, -247, 67, 65, 21, n=18)
@@ -175,6 +173,13 @@ def shoulder(h, side):
                     (p[0], p[1]-17*sin(a)*side+9*cos(3*a), p[2]))
         filets(folio, tint=WHEAT, count=7)
         h.trim(folio, OLD, v=.052, r=1.9, n=5)
+        folio.mark("shade", edge="v1", depth=.045, strength=.69)
+        for j in range(14):
+            u = (j+.5)/14
+            stroke(folio, [(u-.029, .629), (u-.021, .437), (u, .349),
+                           (u+.021, .437), (u+.029, .629)],
+                   1.48, WHEAT if i==1 else TARNISH, smooth=11, rough=.42,
+                   metal=.69, opacity=.64, depth=-.00021, shade=.245, taper=.006)
         for u in (.5+side*.178, .5+side*.34):
             h.pin(folio, GOLD, u, .52, 3.6)
     def fold(p, a, t):
@@ -196,8 +201,12 @@ def shoulder(h, side):
         j = 1.-abs(2-k)*.31
         tip = add(q, (side*(24+72*j), 93+51*j, 12.+29*j))
         bend = add(mesh.lerp(q, tip, .45), (13*side, -6., -9.))
-        h.pipe(BONE, [(*p, 12.), (*q, 16.), (*bend, 10.), (*tip, 0.)],
-               n=8, steps=13, guide=Z, caps="l")
+        spike = h.pipe(BONE, [(*p, 12.), (*q, 16.), (*bend, 10.), (*tip, 0.)],
+                       n=9, steps=15, guide=Z, caps="l")
+        spike.mark("shade", edge="v0", depth=.078, strength=.79)
+        for t in (.18, .66):
+            stroke(spike, [(t, .17), (t-.076, .31), (t+.027, .643), (t, .888)],
+                   1.61, (144, 112, 78), depth=-.00031, smooth=9, opacity=.6, taper=.026)
         socket = h.turn(mesh.lerp(p, q, .603), frame(sub(q, p)))
         band(socket, GRIEF, 0, 18, 18, 19, n=13)
         band(socket, GOLD, 9., 17.8, 17.8, 6, n=13, lip=1.5)
@@ -205,12 +214,18 @@ def shoulder(h, side):
             bud(h, [(*bend, 6.), (*add(bend, (-side*4, 24, 8)), 5.),
                    (*add(bend, (-side*27, 45, 19)), 0.)], sides=6, steps=6, mat=GOLD)
         h.pin(plate, GOLD, u, .279, 5.)
-        chase(plate, (u-.046, .201), (u+.014, .749), 21., TARNISH)
+        root, end = (u-.046, .144), (u+.014, .662)
+        _inlay(plate, root, end, 18.)
+        stroke(plate, [root, (u-.039, .124), (u-.019, .115)],
+               1.92, TARNISH, depth=-.00043, smooth=7)
+    for u in locus(.022, .978, 24):
+        stroke(plate, [(u-.019, .125), (u, .153), (u+.019, .125)],
+               1.35, WHEAT, smooth=9, depth=-.00021, shade=.246, taper=.003)
     for j in range(3):
         u = .5+side*(.09+j*.147)
         h.trim(plate, GOLD, u=u, lift=1.2, r=2.74, n=6, samples=10, interval=(.05, .812))
     p, n = h.place(plate, .5+side*.254, .291)
-    boss(h, p, n, 19., gem=True, n=12)
+    boss(h, p, n, 19., n=12)
 
 
 def armoured(b):
@@ -218,6 +233,8 @@ def armoured(b):
     _corselet(h)
     _fan(h)
     waist(b.form(1))
+    mourning.bodice(b.form(1))
+    mourning.veil(b)
     shoulder(b.form(4), -1)
     shoulder(b.form(7), 1)
 
@@ -276,7 +293,7 @@ def _cuff(h, side):
         socket = h.turn(along(p, n, 12.), frame(n))
         band(socket, OLD, 0, 15, 15, 14, n=11)
     p, n = h.place(wing, .685, .414)
-    boss(h, p, n, 14.4, gem=True, n=11)
+    boss(h, p, n, 14.4, n=11)
 
 
 def _hand(h, side):
@@ -310,7 +327,7 @@ def _hand(h, side):
                 nail(shell, u, .51, 2.1, WHEAT)
         h.bead(GOLD, (27*r, y, side*38.1), (8., 7., 6.), n=9, steps=5)
         if k==2:
-            h.bead(SANGUINE, (28*r, y, side*43.2), (5.4, 4., 4.1), n=8, steps=4)
+            h.bead(JET, (28*r, y, side*43.2), (5.4, 4., 4.1), n=8, steps=4)
     h.pipe(ENAMEL, [(-39, 24, -side*19, 18), (-23, 37, -side*25, 19),
                      (-9, 41, -side*32, 16), (4, 39, -side*37, 16)],
            n=10, guide=Z)
@@ -330,3 +347,99 @@ def upper(b):
     for sign, i in ((-1, 4), (1, 7)):
         _cuff(b.form(i+1), sign)
         _hand(b.form(i+2), sign)
+
+
+def _graft(h, plate):
+    """Sheared enamel, split over a live red seam in the left collarbone."""
+    heart = dict(name="plain", colour=(243, 44, 21), rough=.27, metal=.09, vary=.183)
+    flesh = dict(heart, colour=(160, 25, 16), rough=.35, metal=.135, vary=.18)
+    rim = dict(heart, colour=(67, 24, 15), rough=.47, metal=.23, vary=.42)
+    # Centre of fracture, height, aperture radius and lip height.
+    marks = [(.479, .463, .9, 2.), (.476, .49, 3.2, 5.), (.478, .524, 6.4, 6.),
+             (.47, .539, 7., 8.), (.471, .559, 9.5, 6.), (.465, .584, 13., 9.),
+             (.462, .602, 11., 11.), (.458, .639, 18., 16.), (.454, .666, 21., 13.),
+             (.451, .703, 23., 14.), (.444, .735, 21., 17.), (.446, .769, 19., 18.),
+             (.439, .792, 16., 16.), (.436, .813, 19., 13.), (.432, .848, 14., 14.),
+             (.422, .873, 9., 7.), (.42, .901, 10., 9.), (.411, .941, 4., 7.),
+             (.408, .963, 1., 3.)]
+    section = [(-1.83, -2.), (-1.24, 1.05), (-1., .89), (-.81, .59), (-.23, .81),
+               (.15, 1.), (.34, .68), (.82, .71), (1., 1.), (1.21, 1.14), (1.9, -2.)]
+    for begin, end, mat in ((0, 1, ANTIQUE), (1, 2, BONE), (2, 3, rim), (3, 4, flesh),
+                            (4, 6, heart), (6, 7, flesh), (7, 8, rim), (8, 9, BONE),
+                            (9, 10, ANTIQUE)):
+        rows = []
+        for u, v, r, lift in marks:
+            rows.append([h.place(plate, u+.001*x*r, v, max(-2., z*lift))[0]
+                         for x, z in section[begin:end+1]])
+        h.sheet(rows, mat, flip=True, density=1.42)
+    for path in (
+        [(.421, .843), (.389, .874), (.381, .91), (.364, .936)],
+        [(.451, .78), (.463, .829), (.462, .897), (.478, .946)],
+        [(.391, .875), (.371, .872), (.366, .841)],
+        [(.469, .691), (.483, .724), (.484, .793), (.501, .817)],
+        [(.441, .659), (.429, .671), (.414, .626), (.396, .631), (.39, .648)],
+        [(.396, .631), (.374, .575), (.359, .491), (.338, .507)],
+        [(.482, .554), (.492, .52), (.493, .467), (.511, .419)],
+        [(.47, .551), (.455, .531), (.439, .479), (.444, .457), (.423, .404)]):
+        stroke(plate, path, 4.4, (104, 70, 46), rough=.58, depth=-.00167)
+        stroke(plate, path, 1.46, (45, 28, 17), rough=.74, depth=-.00083)
+    # The glaze is stained where the liquor has seeped into the fracture.
+    for i, (u, v, r, _) in enumerate(marks[1:-1]):
+        for sign in (-1, 1):
+            x, y = plate.xy(u+sign*.00135*r, v)
+            plate.mark("blot", x=x, y=y, r=.0071+.0041*cos(3.2*i+sign),
+                       run=.95+.54*sin(4.6*i-sign), colour=(83, 39, 20),
+                       rough=.42, opacity=.62, metal=.067, h=.00027)
+    for sign, k, shift in ((1, 10, 5), (1, 11, -7), (-1, 9, -4), (-1, 14, 6), (-1, 6, 0), (1, 5, 6)):
+        u, v, r, d = marks[k]
+        pos, normal = h.place(plate, u+.00123*sign*r, v, 3.1)
+        tip = along(pos, normal, d+8.)
+        bud(h, [(*pos, 6.), (*add(tip, (sign*2, 4, 0)), 4.),
+                (*add(tip, (sign*8+shift, 18., 0)), 0.)], sides=6, steps=6, mat=BONE)
+    for i, u in enumerate((.479, .449, .434)):
+        end = (.274, .52, .553)[i]
+        tail = [(.478, .543), (.448, .67), (.438, .711)][i]
+        path = [tail, (u+.001, end+.11), (u, end+.044), (u-.002, end+.01)]
+        h.pipe(flesh, [(*h.place(plate, x, y, 4.6)[0], r)
+               for (x, y), r in zip(path, (4.4, 2.67, 1.92, 3.81))], n=7, steps=13)
+        p, _ = h.place(plate, u-.002, end+.003, 5.3)
+        h.bead(heart, p, (4.2, 8.3, 4.1), n=9, steps=6)
+
+
+def _inlay(chart, start, tip, breadth):
+    """Warm gold leaf survives inside the incised edges of the bone."""
+    outline, rib = leaf(chart.xy(*start), chart.xy(*tip), breadth*.001)
+    chart.mark("poly", pts=outline, colour=(183, 128, 62), h=-.00027,
+               opacity=.84, metal=.66, rough=.42)
+    chart.mark("line", pts=outline+[outline[0]], width=.00158, colour=TARNISH,
+               rough=.47, depth=-.00025)
+    chart.mark("line", pts=rib, width=.00121, colour=(248, 208, 122),
+               rough=.32, metal=.81, depth=.00016, taper=.007)
+
+
+def _torque(h, throat):
+    """Secular collar of office, worn over the blackened steel gorget."""
+    def place(u, v, lift):
+        return h.place(throat, u, v, lift)[0]
+    for v, mat, r in ((.548, OLD, 3.78), (.615, GOLD, 2.19), (.823, OLD, 2.57)):
+        arc_points = [place(u, v+.092*sin((u-.5)*8.8)**2, 2.47) for u in locus(.332, .668, 27)]
+        h.pipe(mat, arc_points, n=7, r=r, guide=Y, caps="lh")
+    for j in range(-5, 6):
+        u = .5+.027*j
+        v = .704+.092*sin((u-.5)*8.8)**2
+        p, n = h.place(throat, u, v, 3.37)
+        m = h.turn(p, frame(n, X))
+        m.loft(GOLD, [(-3., 11., 11.), (1., 12., 12.), (4.11, 10., 10.)], 11, caps="h")
+        m.bead(BONE if j%2 else JET, (0., 4.12, 0.), (8.5, 6.27, 8.5), n=10, steps=5)
+    for j in range(10):
+        u = .5+(j-4.5)*.027
+        v = .569+.092*sin((u-.5)*8.8)**2
+        h.pin(throat, GOLD, u, v, 3.36, lift=.41, n=7)
+        for sign in (-1, 1):
+            _inlay(throat, (u, v-.058), (u+.012*sign, v-.21), 6.4)
+    for sign in (-1, 1):
+        path = [(.5, .313), (.5+sign*.041, .379), (.5+sign*.079, .482),
+                (.5+sign*.106, .518), (.5+sign*.153, .457)]
+        points = [place(u, v, 4.1) for u, v in arc(path, 16)]
+        h.pipe(BRASS, points, r=2.14, n=6, guide=Y)
+    h.pin(throat, GOLD, .5, .423, 8.1, n=11)

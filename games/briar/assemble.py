@@ -61,7 +61,7 @@ def layout(terrain, cast):
                  rise=math.tan(math.radians(compose.ELEVATION)),lens=compose.LENS)
     return f"""// Generated from the same floor planes and solids as scene.world.
 interface OrchardTerrace {{w:number,e:number,n:number,s:number,y:number}}
-interface OrchardPerson {{kind:BriarKind, base:number, at:[number,number,number], yaw:number}}
+interface OrchardPerson {{kind:BriarKind, wardrobe?:string, base:number, at:[number,number,number], yaw:number}}
 const orchardGround: OrchardTerrace[] = {code(terrain.floors)}
 const orchardCrests = {code(terrain.crests)}
 const orchardWalls = {code(terrain.obstacles)}
@@ -94,7 +94,7 @@ def assemble(root, stage, *, attire=None, draft=True):
     if attire:
         shutil.copytree(attire/"atelier",root/"atelier")
     else:
-        atelier.build(root,sorted({c["kind"] for c in CAST}), draft=draft)
+        atelier.build(root,sorted({c.get("wardrobe",c["kind"]) for c in CAST}), draft=draft)
     scene = copy_stage(stage,root)
     scene += actors.rig(CAST,fields=False)
     scene += compose.camera("stair",1)+compose.camera("stair",2)

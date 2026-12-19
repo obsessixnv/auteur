@@ -105,10 +105,10 @@ function briarStance(w: World,f: CombatView,kind: BriarKind): BriarPerformance {
     // the matriarch is wounded. The measured breath remains in both poses.
     const rage = motionSmooth(f.health/f.actor.health,.55,.42)
     return {
-        body: [x,.928+up-.088*rage,0,10-8*arms,22+10*arms+16*rage,1+.8*air+10*rage+6*move,
-               -2+.64*tilt,-4+drag+9*rage,.21],
-        hilt: [.423+.03*arms+.096*rage,1.29+up-.051*arms-.262*rage,-.425+.083*arms,
-               69+5*arms+19*rage,62+2*drag+4*arms-62*rage,133+6*sway+23*rage],
+        body: [x,.928+up-.088*rage,0,10-8*arms,22+10*arms+7*rage,1+.8*air+10*rage+6*move,
+               -2+.64*tilt,-4+drag+9*rage,.21+.13*rage],
+        hilt: [.423+.03*arms+.053*rage,1.29+up-.051*arms-.262*rage,-.425+.083*arms+.041*rage,
+               69+5*arms+43*rage,62+2*drag+4*arms-66*rage,133+6*sway+23*rage],
         free: [-.1,1,-.42,0]
     }
 }

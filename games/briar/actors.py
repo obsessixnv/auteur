@@ -51,5 +51,5 @@ def rig(cast, *, equipped=True, fields=True):
             out.append(f"{owner}.body static\n{owner}.shape ball .007\n{owner}.collision off\n"
                        f"{owner}.position {pos}\n{owner}.rotation {rot}\n")
         if equipped:
-            out.extend((atelier.equip(kind, base), atelier.cloth(kind, base, joints)))
+            out.extend((atelier.equip(actor.get("wardrobe",kind), base), atelier.cloth(kind, base, joints)))
     return "".join(out)
