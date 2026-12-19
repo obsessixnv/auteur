@@ -2,7 +2,7 @@
 
 Start with `./game play --fresh`. Press Escape to close the game. This
 development scene runs from the Graft Stair through the Court of Names
-and Winter Press to the high bridge. Rust with edition 2024 support builds the
+and Winter Press to the high bridge and back by lift. Rust with edition 2024 support builds the
 music when assembling a new game. The player runs without the compiler.
 
 | Action | Keyboard and mouse | Controller |
@@ -20,7 +20,8 @@ music when assembling a new game. The player runs without the compiler.
 | Eat a healing fruit | H | East |
 | Inspect, rest or operate a device | E | West |
 | Reduce blood | B | D-pad up |
-| Skip the opening | Enter | Start |
+| Bind reach or healing at a bench | A / D, left / right arrow or Z / X | D-pad left / right |
+| Skip a scene | Enter | Start |
 | Return after a fall | Enter | Start |
 
 Watch the shield. Try a thrust while the sword arm recovers, turn aside
@@ -47,3 +48,13 @@ if she stays in its path.
 Turn north between the lamps to the open chapel. Watch the keeper's
 weapon hand as he plants his shield. Reach the cup in front of the
 bright wheel to take the first graft.
+
+Head back across the roof past the lamps. Board the lift and press E
+to ride it down through the branches. This releases the lower catch.
+You can now call the car from either landing.
+
+Bring the graft to the bench. Pick the left stem for another 158 mm of
+reach or the right one to carry a fourth healing fruit. Both choices
+restore your health and fill your pouch. Press E again or evade to
+leave the graft unspent. The scale above the garden stays raised
+whichever you choose.

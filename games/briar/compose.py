@@ -16,7 +16,7 @@ from authoring import architecture, scenery
 from authoring.architecture.materials import png
 from household import CAST
 import standards
-from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory
+from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory, catwalk, windlass
 
 OPENING_EYE = (1.22, 1.375, 23.127)
 ELEVATION = 5
@@ -64,6 +64,13 @@ CAMERAS = {
     "oratory": ((25.811,13.41,-35.826),(23.726,14.783,-49.867),55),
     "signet": ((23.127,13.28,-45.671),(23.46,13.42,-50.779),56),
     "bud": ((24.476,12.943,-49.215),(23.497,12.66,-50.081),48),
+    "oak": ((33.764,13.314,-35.785),(32.807,13.071,-20.264),56),
+    "row": ((34.237,13.564,-19.038),(23.853,12.978,-18.551),59),
+    "span": ((22.794,13.578,-18.439),(33.518,13.722,-18.516),57),
+    "load": ((23.011,5.396,-18.668),(22.973,14.525,-18.731),56),
+    "van": ((25.816,13.268,-18.479),(22.711,12.493,-18.654),66),
+    "engine": ((26.718,14.682,-20.4),(23.188,15.567,-18.679),67),
+    "waiting": ((19.04,5.091,-18.628),(23.19,5.136,-18.684),57),
     "stone": ((-.279, .674, 12.06), (-.3, .219, 10.539), 51),
 }
 
@@ -211,6 +218,8 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
     ascent.build(plan)
     rainheads.build(plan)
     oratory.build(plan)
+    catwalk.build(plan)
+    windlass.build(plan)
     standards.install(plan, ascent.STANDARDS)
     thorn.install(plan,[c["base"] for c in CAST if c["kind"]=="sealer"])
     report = architecture.build(drawing(plan), dest, resolution=resolution, jobs=jobs, blockout=flat,

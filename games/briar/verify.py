@@ -66,6 +66,18 @@ def install(root,project):
             value("east_bud",117,117), value("west_bud",0,0), value("bloom",1,1),
             value("scene",0,0), count("ilex_graft",1),
             value("grasp_samples",n,n), value("grasp_mm",0,6,"max")])
+    ride = [value("lift_move",0,0), value("lift_rider",0,0),
+            value("ride_gap",0,.05,"max"), value("sole_gap",0,1,"max"),
+            value("returns",0,0), value("lift_ready",1,1)]
+    add("windlass","round","Travel down and up, remain on the moving deck and walk clear.",[
+        *ride,value("lift_trips",2,2),value("ride_samples",438,438),
+        value("cb100_x",27.5),value("cb100_y",11.759,11.761),value("lift_high",1,1)])
+    for name,n in [("reach",1),("salve",0)]:
+        add("bind_"+name,name,"Return via the lift and spend one living graft.",[
+            *ride,value("lift_trips",1,1),value("ride_samples",219,219),
+            value("cb100_health",100,100),value("lift_high",0,0),
+            value("reach",n,n),value("charges",4-n,4-n),value("ink",1,1),
+            value("chapter",2,2),value("scene",0,0),count("ilex_bind",2)])
     meta = dict(name="orchard",api=2,version=1,requires={"combat":1},
                 description="Physical tests for the household of Castle Ilex",tools=questions)
     project.data["extensions"]["orchard"]=1

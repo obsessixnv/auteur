@@ -34,6 +34,8 @@ INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,
                bind=0,fruit_used=0,east_bud=0,west_bud=0,garden=0,ratchet=0,latch=0,lift_catch=0,press_hit=0,
                press_deflect=0,crossed=0,crank_age=0,crank_lost=0,
                grip_mm=0,grip_samples=0,fired=0,thorn_guard=0,thorn_hit=0,
+               lift_high=1,lift_time=0,lift_move=0,lift_rider=0,lift_trips=0,lift_ready=0,
+               ride_gap=0,ride_samples=0,sole_gap=0,
                branch=0,grasp_mm=0,grasp_samples=0,
                thorn_ally=0,thorn_miss=0,thorn_wall=0,thorn_return=0)
 KEYS = HERE/"play.keys"

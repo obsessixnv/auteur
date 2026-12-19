@@ -255,7 +255,8 @@ function briarFallen(f: CombatView,kind: BriarKind): HumanoidLayer {
     return layer
 }
 
-function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGround, look?: Vec3): MotionPart[] {
+function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGround,
+                   look?: Vec3, supportDelta?: Vec3): MotionPart[] {
     if (f.fallen > 84) {
         const rest: MotionPart[] = []
         for (let i=0; i<18; ++i) {
@@ -296,7 +297,8 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     const healing = acting && move.id === 7
     if (healing) layer.head = briarEyes(f.age+1,briarHealing.end,briarDrinkGaze,rest)
     const pulling = acting && move.id === 8 && briarPull(driver,layer,rest)
-    const style: HumanoidStyle = {ground:soles,layer,plants,secondGrip: grip,tip: briarEdge(kind,f.actor),
+    const style: HumanoidStyle = {ground:soles,layer,plants,supportDelta,secondGrip:grip,
+                                  tip:briarEdge(kind,f.actor),
                                   stroke: move?.id === 2 ? "return" : "cut"}
     const stride = briarStand(w,driver,style)
     const parts = humanoidPose(w,stride,style)

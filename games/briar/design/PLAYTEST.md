@@ -177,3 +177,22 @@ sample of the catch. The outcome flag is the inventory mask at one
 graft, since progress through 117 updates is a measurement. All 16
 cases passed on the staged draft. The 79-second practiced run to this
 point measures the moves in the input log. First-visit timing is still open.
+
+## Down through the tree
+
+`round` descends the 7.898 m shaft, rides back to the roof and walks
+clear. Test the deck under both feet. Check all 219 moving samples in
+each direction against 1 mm at the soles and 0.05 mm at the body root.
+The motor, drum, chains, shutters, car and hanging light share one
+travel curve. The camera looks past the rider in the direction of travel.
+
+The first descent revealed a branch entering the car through the
+north wall. Its new growth skirts the lift. The pear cage above the
+roof also hangs higher now. Inspect this corner from both landings.
+
+`reach` and `salve` take the same route home, rest at the bench and
+spend the same graft differently. Check full health, one living scale,
+one spent branch and either a longer blade with three charges or the
+original blade with four. All 19 cases passed in a draft assembled
+from the index. The subsequent branch clearance adjustment affects
+scenery only.

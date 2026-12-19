@@ -151,7 +151,9 @@ def guard(t):
                  pitch=(1.347,1.079),wear=.894)
     # The north rail continues around the raised oratory.
     method.curb(t,"northwalk",winter.E,b,TOP-edge,y)
-    method.curb(t,"southwalk",a,b,TOP+edge,y,side=-1)
+    from . import catwalk
+    method.curb(t,"southplate",a,catwalk.WEST,TOP+edge,y,side=-1)
+    method.curb(t,"southwalk",catwalk.EAST,b,TOP+edge,y,side=-1)
     method.stone(t,"walkcap",TOP-edge,TOP+edge,a,y,1.162,axis="z",cut=True)
 
 

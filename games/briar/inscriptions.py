@@ -24,6 +24,8 @@ LINES = {
     15: "The grille is rising. The path to the Long Walk is open.",
     16: "Still warm. The woman at the mill held it all the way up.",
     17: "The iron scale takes its share. The lift above the press leads home.",
+    18: "The chain is locked above. A path runs alongside the roof.",
+    19: "The catch has come free. I can call the lift from either side.",
 }
 
 PROMPTS = {
@@ -32,4 +34,6 @@ PROMPTS = {
     7: "Set a graft", 8: "Read the bronze scale",
     9: "Pull the catch", 10: "Examine the grille",
     11: "Lift the iron graft",
+    12: "Descend to the press", 13: "Ride to the roof", 14: "Inspect the lift",
+    15: "Call the lift", 16: "Raise the lift",
 }

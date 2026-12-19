@@ -7,7 +7,8 @@ from authoring import templates
 TAKES = Path(__file__).parent / "takes"
 FOLLOWS = {
     "barb":"lanterns", "shield":"lanterns", "sidestep":"lanterns", "parry":"lanterns",
-    "graft":"parry", "skip":"graft",
+    "graft":"parry", "skip":"graft", "lower":"graft", "round":"lower",
+    "home":"lower", "reach":"home", "salve":"home",
 }
 
 
@@ -33,6 +34,9 @@ def install(root,project):
             ("parry",3540,"thorn_ally",["parry","blood"]),
             ("graft",4750,"bloom",["parry","blood"]),
             ("skip",4660,"bloom",["parry","blood"]),
+            ("round",6310,"lift_ready",["parry","blood"]),
+            ("reach",6360,"ink",["parry","blood"]),
+            ("salve",6360,"ink",["parry","blood"]),
             ("stone",160,"unfinished",["chips"])):
         take = templates.case(name,ticks,outcome)
         (root/take["inputs"]).write_text(recording(name))
@@ -47,7 +51,9 @@ def install(root,project):
             required.append("ilex_break")
         if name in ("graft","skip"):
             required.append("ilex_graft")
-        take.update(outcomes=["bloom","thorn_ally","thorn_hit","thorn_guard","thorn_miss",
+        if name in ("reach","salve","round"):
+            required.extend(["ilex_bind","ilex_graft","ilex_gate"])
+        take.update(outcomes=["ink","lift_ready","bloom","thorn_ally","thorn_hit","thorn_guard","thorn_miss",
                               "crossed","latch","crank_lost","press_deflect","press_hit",
                               "rested","arrived","fallen","returns","fruit_used"],
                     require=required,measure=["cb100_stun","cb200_stun","boom","crank_age"])

@@ -20,3 +20,15 @@ function orchardMeasureFruit(w: World) {
     w.set("grasp_mm",1000*motionLength(motionSub(palm,motionVec(...cup))))
     w.set("grasp_samples",w.value("grasp_samples")+1)
 }
+
+// Inspect the committed feet, deck and actor root during the translating
+// portion of the ride. Both ankles use their actual independent bodies.
+function orchardRideCheck(w: World) {
+    const i = w.value("lift_time")
+    if (!w.value("lift_rider") || i<34 || i>252) return
+    const y = w.body(orchardMarks.lift.body)!.position.y+.122
+    const delta = (body: number) => Math.abs(w.body(body)!.position.y-y)
+    w.set("ride_gap",1000*Math.abs(w.value("cb100_y")-y))
+    w.set("sole_gap",1000*Math.max(delta(112),delta(115)))
+    w.set("ride_samples",w.value("ride_samples")+1)
+}

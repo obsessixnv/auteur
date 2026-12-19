@@ -1,0 +1,12 @@
+4654 1 +turn=1352
+4655 1 -turn
+4718 1 +forward +run
+4872 1 +turn=-677
+4873 1 -turn
+4998 1 +turn=677
+4999 1 -turn
+5210 1 +turn=677
+5211 1 -turn
+5365 1 -forward -run
+5382 1 +use
+5383 1 -use
