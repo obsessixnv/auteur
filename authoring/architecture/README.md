@@ -132,6 +132,8 @@ Every named material has a unique integer `slot` in 0–31 and a `span` in metre
 
 The procedural maps share one periodic height field. `depth` is its height range in metres. Central differences in physical units give the tangent-space normal. Positive curvature at two scales approximates cavity darkening. The separate `_height.png` is an editing aid, white at the highest point. In a recipe with `relief` true, the engine receives `depth / span`, within 0.0001–0.05. See [relief](../../docs/decisions/0172-relief.md) and [occlusion](../../docs/decisions/0236-baked-occlusion.md).
 
+For salt stains, add `"deposits": {"amount": 0.72, "colour": "c1bba8"}` to a `stone` or `flagstone` material. Specify a six-digit sRGB colour and an amount from zero to one. The dry crust adds height and roughness. The wet ring stains the stone underneath. At zero the original maps stay byte-identical. Inspect the result on a close walk with light grazing the stone. See [mineral deposits](../../docs/decisions/0291-mineral-deposits.md).
+
 | Map | Colour space and channels |
 | --- | --- |
 | `base` | sRGB opaque base colour |

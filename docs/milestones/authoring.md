@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [0291](../decisions/0291-mineral-deposits.md) adds `deposits` to stone and flagstone. Four tests cover channel agreement, water, atlas boundaries and invalid recipes. The five-material opening walk retained all 239 hashes.
+
 - [0290](../decisions/0290-broken-paving.md) adds `fracture` to flagstone courses. Each break gives the stone two worn shoulders. The 27-pair test kept the original navigation and a local sweep of 162 layouts found no open edges.
 
 - [0289](../decisions/0289-spotlight-budget.md) raises the world limit to 64 stationary cones. The two shadow caps and indirect bake budget stay fixed. All 64 pools survived the GPU test in both PBR and Balanced. The 90 store, 10 bounce and nine native lighting tests passed.

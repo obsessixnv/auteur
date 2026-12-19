@@ -58,6 +58,7 @@ class Material:
     emission: tuple = (0., 0., 0.)
     maps: dict | None = None
     panes: dict | None = None
+    deposits: dict | None = None
 
     def __post_init__(self):
         count(self.slot, 0, 31)
@@ -77,6 +78,12 @@ class Material:
             scalar(self.depth/self.span, .0001, .05)
         if count(self.resolution, 16, 2048) & (self.resolution - 1):
             raise ValueError("resolution must be a power of two")
+        if self.deposits is not None:
+            if self.kind not in ("stone", "flagstone"):
+                raise ValueError("deposits need stone or flagstone")
+            fields(self.deposits, ("amount", "colour"))
+            scalar(self.deposits["amount"], 0, 1)
+            _colour(self.deposits["colour"])
         if self.kind == "maps":
             fields(self.maps, self.channels())
         elif self.maps is not None:
@@ -234,6 +241,9 @@ def bake(spec: Material, seed: int):
         colour.extend((_byte((a[0]+dr*amount)*value), _byte((a[1]+dg*amount)*value),
                        _byte((a[2]+db*amount)*value)))
         finish.extend((0, rough, metal))
+    if spec.deposits and spec.deposits["amount"]:
+        from .deposits import settle
+        settle(spec, seed, height, colour, finish)
     normal, ao = _surface(spec, height, finish)
     n = spec.resolution
     result = dict(base=png(n, n, colour), normal=png(n, n, normal),
