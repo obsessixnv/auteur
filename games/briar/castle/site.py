@@ -3,6 +3,7 @@
 from .mason import along, block, bond, cap, group, line, opening, piece, turn
 
 # World axes at the threshold. Metres measured from the lower walk.
+MOTHER = dict(kind="mother", at=(12.64, 3.81, -23), yaw=0, seed=1637, scale=1.12)
 RISERS = 16
 STEP = .165
 RUN = .425

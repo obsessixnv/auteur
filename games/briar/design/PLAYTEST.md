@@ -212,3 +212,13 @@ overhead or a wounded scrape emits the sound and sparks once on contact
 with the floor. A parry, block, stagger or death before contact cancels
 the effect. This measures the separate duel stage. The garden must
 repeat the test beside its walls and under its own camera.
+
+## The lamp over the Press
+
+The opening survey caught a second height offset on the slip slates,
+leaving them 9.813 m above the roof. The tiled pitch now ends at the
+copper gutter. Inspect from the stair, along the catwalk, across the
+Long Walk and under the damaged slope. The last suspended cage inside
+the mill now hangs through the bore of a copper hood. In the draft and
+full mesh tests, none of the twelve cages or their links intersect the
+roof. The branch and sprays clear the collar.

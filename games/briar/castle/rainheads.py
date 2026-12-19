@@ -151,7 +151,7 @@ def endwall():
 
 def build(t):
     x,y,z = winter.X,winter.Y+H,winter.Z
-    t.geometry("flashing",tile(Random(63251)),at=(x,y,z))
+    t.geometry("flashing",tile(Random(63251)),at=(x,winter.Y,z))
     for sign,side in ((1,"east"),(-1,"west")):
         at=(x+sign*(WIDTH/2+.387),y,z)
         t.geometry("gutter"+side,[group((0,0,0),face(),90*sign)],at=at)

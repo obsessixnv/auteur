@@ -4,7 +4,7 @@ from math import atan2, cos, degrees, hypot, radians, sin
 from json import JSONDecoder
 from random import Random
 
-from . import carving, method, objects
+from . import carving, method, objects, site
 from .mason import along, block, bond, group, line, piece, radial, turn
 
 
@@ -117,12 +117,52 @@ def truss(width,high):
     return web
 
 
+def lamphole(x,z):
+    from grove.boughs import ARMS, OFFERINGS
+    arm, station = next(o[:2] for o in OFFERINGS if o[0]=="choir")
+    u,_,v,_ = ARMS[arm][station]
+    tree = site.MOTHER
+    return (tree["at"][0]+tree["scale"]*u-x,tree["at"][2]+tree["scale"]*v-z)
+
+
+def collar(x,z,y,incline):
+    """Four open courses, enough room for chain, articulated bearing and collar."""
+    a = radians(incline)
+    casing = [objects.torc("copper",(0,.072,0),.398,.041,rotate=(0,0,incline)),
+              objects.torc("copper",(0,-.091,0),.327,.037,rotate=(0,0,incline)),
+              objects.torc("gilt",(0,.51,0),.204,.028,count=20),
+              objects.torc("copper",(0,.592,0),.171,.034,count=20)]
+    for s in (-1,1):
+        for u,w in [(.352,.824),(.425,.097)]:
+            if u<.4:
+                p,q,du,dv = 0,s*u,.938,.13
+            else:
+                p,q,du,dv = s*u,0,w,.638
+            casing.append(block("copper",(p,.079+p*sin(a)/cos(a),q),(du,.079,dv),.018,
+                                 rotate=(0,0,incline)))
+    # An open hood of overlapping plates, flared toward the roof.
+    for i in range(18):
+        theta = 360*i/18
+        slope = .383*sin(radians(theta))*sin(a)/cos(a)
+        edge = -.054+slope
+        rise = .528-edge
+        casing.append(group((0,0,0),[
+            block("copper",(0,edge+.5*rise,.293),
+                  (.161,hypot(rise,.217)+.063,.039),.009,
+                  rotate=(-degrees(atan2(.217,rise)),0,0)),
+            turn("gilt",(0,edge+.192,.376),[(.023,0),(.02,.037),(.008,.045)],7,
+                 rotate=(61,0,0))],theta))
+    return group((x,y,z),casing)
+
+
 def roof(t,x,y,z,width,length,high):
     # A pitch runs north and south. One run of slate has slid away from
     # the eastern slope. There is still a narrow opening to the night sky.
     span = width/2+.752
     incline = degrees(atan2(4.109,span))
     total = hypot(span,4.109)
+    u,vv = lamphole(x,z)
+    r = .326
     rng = Random(48644)
     parts = [block("oak",(0,high+3.861,0),(.48,.496,length+.661),.025),
              block("copper",(0,high+4.083,0),(.351,.238,length+1.104),.024)]
@@ -137,8 +177,21 @@ def roof(t,x,y,z,width,length,high):
                 a = s*span*v
                 b = high+4.107*(1-v)
                 d = (length+1.174)/5
-                parts += [block("slate",(a,b,(j-2)*d),(w+.114,.146,d+.018),.017,
-                         rotate=(0,rng.uniform(-.234,.234),-s*incline+rng.uniform(-1.77,.074)))]
+                tilt = (0,rng.uniform(-.234,.234),-s*incline+rng.uniform(-1.77,.074))
+                back = (j-2)*d
+                if abs(a-u)>span/24+r or abs(back-vv)>d/2+r:
+                    parts.append(block("slate",(a,b,back),(w+.114,.146,d+.018),.017,rotate=tilt))
+                    continue
+                west,east = a-span/24-.036,a+span/24+.036
+                for l,q,n,f in [(west,east,back-d/2-.009,vv-r),
+                                (west,east,vv+r,back+d/2+.009),
+                                (west,min(east,u-r),vv-r,vv+r),
+                                (max(west,u+r),east,vv-r,vv+r)]:
+                    if q-l<.018 or f-n<.018:
+                        continue
+                    cx=(q+l)*.5
+                    parts.append(block("slate",(cx,high+4.107*(1+cx/span),(n+f)*.5),
+                        ((q-l)/cos(radians(incline)),.146,f-n),.008,rotate=(0,0,incline)))
         for h in (.18,.44,.69,.873):
             parts.append(block("oak",(s*span*h,high+4.107*(1-h)-.285,0),
                 (.126,.317,length+.512),.02,rotate=(0,0,-s*incline)))
@@ -151,6 +204,7 @@ def roof(t,x,y,z,width,length,high):
     for i in range(5):
         d = (i-2)*(length-.284)/4
         parts.append(group((0,0,d),truss(width,high)))
+    parts.append(collar(u,vv,high+4.107*(1+u/span),incline))
     t.geometry("winterroof",parts,at=(x,y,z))
     for i,s in enumerate((-1,1)):
         a,b = x+4.103*s,z+3.072*s

@@ -23,7 +23,7 @@ ELEVATION = 5
 LENS = 52
 MOON = (.545, .394, -.74)
 HOST = 9000
-MOTHER = dict(kind="mother", at=(12.64, 3.81, -23), yaw=0, seed=1637, scale=1.12)
+MOTHER = site.MOTHER
 CAMERAS = {
     "stair": (OPENING_EYE, (OPENING_EYE[0], OPENING_EYE[1]+20*math.tan(math.radians(ELEVATION)),
                             OPENING_EYE[2]-20), LENS),
