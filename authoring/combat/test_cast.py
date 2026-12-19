@@ -5,8 +5,8 @@ import subprocess
 import tempfile
 import unittest
 
-from . import create
-from .test_mechanism import WORLD
+from authoring.combat import create
+from authoring.combat.test_mechanism import WORLD
 
 
 class Cast(unittest.TestCase):
