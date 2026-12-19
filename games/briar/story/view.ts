@@ -6,6 +6,11 @@ function orchardPlan(w: World, hero: CombatView, cast: readonly CombatView[], co
     const wheel = orchardMarks.press
     const radius = motionLength(motionSub(hero.position,motionVec(...wheel.at)))
     const rise = motionSmooth(radius,8.75,5.49)
+    // Anticipate a sidestep on the upper stair. The coping would
+    // otherwise hide the blade through the release of a heavy blow.
+    const ahead = hero.position.x+motionClamp(.19*hero.velocity.x,0,1.52)
+    const coping = motionSmooth(ahead,1.94,2.37)*motionSmooth(hero.position.z,2.25,4)*
+                   motionSmooth(hero.position.z,8.35,6.12)
     let shoulder = .157
     for (const foe of cast.slice(1)) {
         if (Math.abs(foe.position.y-hero.position.y)>1.77 || !foe.health || !orchardMarks.quiver.darts.some(q=>q.owner===foe.actor.id)) continue
@@ -14,7 +19,7 @@ function orchardPlan(w: World, hero: CombatView, cast: readonly CombatView[], co
     }
     return followPlan(w,2,followSubject(hero),cast.slice(1).map(followSubject),
                       controls,{distance:4.19,fov:orchardFrame.lens,initialPitch:.109+.286*rise,
-                                lockPitch:.178+.222*rise,range:19.2,grace:24,framing:"shoulder",
+                                lockPitch:.178+.222*rise+.237*coping,range:19.2,grace:24,framing:"shoulder",
                                 shoulderAngle:shoulder,ignore:[wheel.body]})
 }
 
@@ -84,7 +89,7 @@ function orchardVitals(w: World, result: CombatResult, shot: FollowShot, take: O
     w.set("life",life)
     w.set("breath",hero.stamina/hero.actor.stamina)
     w.set("watch",Number(hero.guard))
-    w.set("locked",name==="miller" ? 5 : name==="cantor" ? 6 :
+    w.set("locked",name==="miller" ? 5 : name==="cantor" ? 6 : name==="reeve" ? 7 :
         name==="warden" ? 1 : name==="cutter" ? 2 : name==="regent" ? 3 : name==="sealer" ? 4 : 0)
     w.set("threat",foe ? foe.health/foe.actor.health : 0)
     w.set("display",take.id || hero.health<=0 ? 0 :

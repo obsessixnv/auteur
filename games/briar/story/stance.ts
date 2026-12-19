@@ -32,7 +32,7 @@ function orchardRoster(w: World) {
         if (c.base<=200 || w.value("dead")) return true
         const part = combatPrefix(c.base)
         if (w.value(part+"fallen")>85) return false
-        return motionLength(motionSub(orchardFeet(w,c),hero)) < 14.45
+        return motionLength(motionSub(orchardFeet(w,c),hero)) < 14.45 || briarSearching(w,c.base)
     }).map(c=>briarActor(c.kind,c.base,motionVec(...c.at),c.yaw,c.base===100 ? w.value("reach") : 0))
 }
 
@@ -47,6 +47,7 @@ function orchardSolids(w: World, cast: readonly CombatActor[], press: CombatObst
     // Crop only very distant walls. Keep a full scythe swing in the query.
     const near: CombatObstacle[] = orchardWalls.filter(s => s.body!==press.body && feet.some(p =>
         Math.abs(p.x-s.x) < s.rx+6.6 && Math.abs(p.z-s.z) < s.rz+6.6))
+    orchardBolt(w,near)
     near.push(press)
     return near
 }
@@ -80,6 +81,8 @@ function orchardDefend(w: World,f: CombatView,all: readonly CombatView[]): Comba
     if (f.health<=0 || all[0].health<=0) return {}
     const d = motionLength(motionSub(all[0].position, f.position))
     const kind = orchardCast.find(c => c.base===f.actor.id)!.kind
+    const inquiry = briarHunt(w,f,all,kind)
+    if (inquiry) return inquiry
     const armed = kind==="sealer" && f.move?.id===briarThornSpec.move
     if (!armed && d>(kind==="sealer" ? 10.96 : 6.36)) return {}
     if (!armed && f.actor.id>200 && w.raycast(motionAdd(f.position,motionVec(0,1.31)),

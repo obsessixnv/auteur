@@ -1,9 +1,11 @@
 # The Sable Orchard
 
-Start with `./game play --fresh`. Press Escape to close the game. This
-development scene runs from the Graft Stair through the Court of Names
-and Winter Press to the high bridge and back by lift. Rust with edition 2024 support builds the
-music when assembling a new game. The player runs without the compiler.
+In an editable project, start with `./game play --fresh`. In a standalone
+build, run `./game`. Press Escape to close the game.
+
+Find two living grafts to open the Crown Garden. The two routes start at
+the bench in the Court of Names. You can take them in either order. This
+build ends when the garden opens.
 
 | Action | Keyboard and mouse | Controller |
 | --- | --- | --- |
@@ -24,6 +26,8 @@ music when assembling a new game. The player runs without the compiler.
 | Skip a scene | Enter | Start |
 | Return after a fall | Enter | Start |
 
+## The Graft Stair
+
 Watch the shield. Try a thrust while the sword arm recovers, turn aside
 the edge at the last instant, or circle around the pavise. Give yourself
 enough space to recover after a cut.
@@ -33,6 +37,8 @@ Get clear of the blade first. The hand needs time to reach the visor.
 The three-leaf mark in the next courtyard identifies the grafting bench.
 Walk up to its tabletop. Resting there replaces your fruit and gives
 you a place to return to if you fall.
+
+## East · The iron graft
 
 Head east from the bench. Follow the lamp on the press with your eyes
 and the brass rings on the floor with your feet. Both you and your
@@ -47,14 +53,31 @@ if she stays in its path.
 
 Turn north between the lamps to the open chapel. Watch the keeper's
 weapon hand as he plants his shield. Reach the cup in front of the
-bright wheel to take the first graft.
+bright wheel to take the iron graft.
 
 Head back across the roof past the lamps. Board the lift and press E
 to ride it down through the branches. This releases the lower catch.
 You can now call the car from either landing.
 
-Bring the graft to the bench. Pick the left stem for another 158 mm of
-reach or the right one to carry a fourth healing fruit. Both choices
+## West · The stone graft
+
+Follow the coloured glass into the House of Wax. One Cutter can follow
+you around the piers. Listen to the effigies and look for the tear
+running down one face. The living voice opens the gate behind you.
+
+Descend into the Lower Root. Look for two ropes wound with hair beside
+the iron grille. A blade has to touch each strand. The guards can cut
+them too. You can slip between the guards to take the graft if you
+make room to use both hands.
+
+Follow the lit passage under the court. Draw the bolt from inside, wait
+for the doors to swing and turn left on the Graft Stair.
+
+## At the bench
+
+Bring a graft to the bench. Pick the left stem for another 158 mm of
+reach or the right one to carry one more healing fruit. Both choices
 restore your health and fill your pouch. Press E again or evade to
 leave the graft unspent. The scale above the garden stays raised
-whichever you choose.
+whichever you choose. Both scales together lift the grille north of
+the bench.

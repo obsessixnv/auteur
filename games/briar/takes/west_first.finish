@@ -1,0 +1,123 @@
+5205 1 +use
+5206 1 -use
+5236 1 +right
+5237 1 -right
+5703 1 +turn=657
+5704 1 -turn
+5718 1 +forward +run
+5822 1 +focus
+5823 1 -focus
+5893 1 -forward -run
+5937 1 +parry
+5938 1 -parry
+5961 1 +cut
+5962 1 -cut
+5992 1 +cut
+5993 1 -cut
+6031 1 +thrust
+6032 1 -thrust
+6090 1 +turn=-261
+6091 1 -turn
+6100 1 +forward +run
+6155 1 +turn=-677
+6156 1 -turn
+6169 1 +focus
+6170 1 -focus
+6237 1 -forward -run
+6269 1 +parry
+6270 1 -parry
+6294 1 +cut
+6295 1 -cut
+6327 1 +cut
+6328 1 -cut
+6366 1 +thrust
+6367 1 -thrust
+6421 1 +cut
+6422 1 -cut
+6477 1 +turn=139
+6478 1 -turn
+6484 1 +forward +run
+6582 1 -forward -run
+6585 1 +turn=-297
+6586 1 -turn
+6653 1 +use
+6654 1 -use
+6739 1 +turn=768
+6740 1 -turn
+6770 1 +forward +run
+6779 1 +evade
+6780 1 -evade
+6829 1 +turn=578
+6830 1 -turn
+7081 1 +turn=-674
+7082 1 -turn
+7353 1 +turn=-677
+7354 1 -turn
+7589 1 +turn=-677
+7590 1 -turn
+7744 1 +focus
+7745 1 -focus
+7748 1 -forward -run
+7764 1 +parry
+7765 1 -parry
+7779 1 +forward +run
+7797 1 +thrust
+7798 1 -thrust
+7812 1 -forward -run
+7847 1 +cut
+7848 1 -cut
+7878 1 +cut
+7879 1 -cut
+7919 1 +cut
+7920 1 -cut
+8040 1 +mend
+8041 1 -mend
+8080 1 +turn=-289
+8081 1 -turn
+8120 1 +forward +run
+8285 1 +turn=672
+8286 1 -turn
+8314 1 +focus
+8315 1 -focus
+8357 1 -forward -run
+8417 1 +right +evade
+8418 1 -evade
+8437 1 -right
+8448 1 +cleave
+8449 1 -cleave
+8509 1 +cut
+8510 1 -cut
+8540 1 +cut
+8541 1 -cut
+8585 1 +thrust
+8586 1 -thrust
+8634 1 +thrust
+8635 1 -thrust
+8698 1 +thrust
+8699 1 -thrust
+8802 1 +turn=70
+8803 1 -turn
+8844 1 +forward +run
+8930 1 -forward -run
+8941 1 +use
+8942 1 -use
+9142 1 +turn=1352
+9143 1 -turn
+9206 1 +forward +run
+9360 1 +turn=-677
+9361 1 -turn
+9486 1 +turn=677
+9487 1 -turn
+9698 1 +turn=677
+9699 1 -turn
+9853 1 -forward -run
+9870 1 +use
+9871 1 -use
+10200 1 +turn=-14
+10201 1 -turn
+10220 1 +forward +run
+10511 1 -forward -run
+10534 1 +use
+10535 1 -use
+10563 1 +left
+10564 1 -left

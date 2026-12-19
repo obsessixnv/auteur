@@ -1,0 +1,35 @@
+1200 1 +turn=-665
+1201 1 -turn
+1240 1 +run +forward
+1450 1 +focus
+1451 1 -focus
+1546 1 -run -forward +cut
+1547 1 -cut
+1577 1 +cut
+1578 1 -cut
+1609 1 +cut
+1610 1 -cut
+1662 1 +parry
+1663 1 -parry
+1681 1 +cut
+1682 1 -cut
+1711 1 +cut
+1712 1 -cut
+1806 1 +parry
+1807 1 -parry
+1827 1 +cut
+1828 1 -cut
+1960 1 +turn=-494
+1961 1 -turn
+1986 1 +forward +run
+2027 1 +focus
+2028 1 -focus
+2070 1 -forward -run
+2100 1 +thrust
+2101 1 -thrust
+2146 1 +cut
+2147 1 -cut
+2181 1 +cut
+2182 1 -cut
+2213 1 +cut
+2214 1 -cut

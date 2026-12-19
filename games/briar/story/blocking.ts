@@ -14,8 +14,8 @@ function orchardTake(w: World): OrchardTake {
     const id = w.value("scene")
     const act = orchardScenes[id-1]
     const age = w.value("cue")
-    const length = act ? briarActLength(act) : 0
-    const skip = !!act && w.player(1).pressed("accept")
+    const length = act ? briarActLength(act) : id===7 ? 159 : 0
+    const skip = length>0 && w.player(1).pressed("accept")
     return {id,act:skip ? undefined : act,age,length,skip}
 }
 
@@ -24,9 +24,9 @@ function orchardAdvance(w: World, take: OrchardTake) {
     if (take.skip || take.age+1>=take.length) {
         if (take.id===2) {
             const bind = w.value("bind")
-            orchardCaption(w,bind===1 ? 12 : bind===2 ? 13 : w.value("bloom") ? 9 : 5)
+            orchardCaption(w,w.value("garden")===171 ? 30 : bind===1 ? 12 : bind===2 ? 13 : w.value("bloom") ? 9 : 5)
         }
-        if (take.id===3) orchardCaption(w,17)
+        if (take.id===3) orchardCaption(w,w.value("branch")===2 ? 28 : 17)
         w.set("scene",0)
         if (take.age) w.set("cue",0)
     } else w.set("cue",take.age+1)

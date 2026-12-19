@@ -16,7 +16,7 @@ function orchardGrip(w: World) {
 function orchardMeasureFruit(w: World) {
     if (w.value("scene")!==3 || w.value("cue")!==briarStage.graft.catch+1) return
     const palm = motionLocal(w.body(106)!,briarPalmSeat)
-    const cup = orchardMarks.east_graft.at
+    const cup = orchardFruit(w.value("branch")).at
     w.set("grasp_mm",1000*motionLength(motionSub(palm,motionVec(...cup))))
     w.set("grasp_samples",w.value("grasp_samples")+1)
 }

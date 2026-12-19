@@ -1,19 +1,18 @@
 # The Sable Orchard
 
-A Grafter returns to a mountain castle where the dead bear fruit. In
-the opening encounter the Warden guards a narrow landing. Test what
-happens when a sword reaches her shield, her coat or the wall beside it.
+A Grafter returns to a mountain castle where the dead bear fruit. A voice
+in a tree calls her into the garden. Find the iron graft above a working
+press and the stone graft in the tombs. Bring them back to the court.
 
 [Production brief](design/BRIEF.md) · [Test record](design/PLAYTEST.md) · [Controls](PLAY.md)
 
-## Play the eastern route
+## Walk both wings
 
 Prepare the [Auteur toolchain](../../BUILD.md), then start in the checkout.
 
 ```sh
 python3 -B games/briar/assemble.py projects/orchard --draft
 cd projects/orchard
-./game check --case graft
 ./game play --fresh
 ```
 
@@ -21,6 +20,13 @@ Choose a fresh project directory for each build. Omit `--draft` to bake full
 textures and denser models. For a movable build run
 `./game build ../../dist/orchard --size 1280x720` and start the executable
 under the resulting platform directory.
+
+Run `./game check --case east_first` and `./game check --case west_first`
+to replay the two routes, from the first step to the raised garden gate.
+Each uses ordinary recorded input. The tests check hand contact with each
+graft, the return through the bolted doors, the descent by lift, both
+bench choices and the living player at the end. See the [castle plan](design/ROUTE.md)
+for the planned encounter beyond the gate.
 
 ## Direct a change
 
@@ -34,6 +40,9 @@ collision zones, attached equipment and authored motion.
 | --- | --- |
 | Stone, metal, wood, glass and ornament | [Castle](castle/) |
 | Court trees, thorn training and cliffs | [Grove](grove/) |
+| Memorial figures, their faces and offerings | [Effigies](effigies/) |
+| Crypt roots and fruiting bodies | [Mycelium](mycelium/) |
+| The Cutter's pursuit around columns | [Pursuit](hunt/) |
 | Armour, clothing, weapons and binding | [Atelier](atelier/) |
 | Choreography, damage and enemy decisions | [Duel](duel/) |
 | Controls, camera, contact cues and retry | [Rules](story/) |

@@ -305,8 +305,10 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     const parts = humanoidPose(w,stride,style)
     if (stair && stride === driver) briarFinishStep(w,driver,style)
     if (healing) briarSip(w,driver,parts,layer.lift ?? 0)
-    briarBoot(w,driver,parts,12,ground)
-    briarBoot(w,driver,parts,15,ground)
+    const heave = kind === "grafter" && move?.id === 3 && briarHeave(w,driver,parts,layer.lift ?? 0,ground)
+    briarBoot(w,driver,parts,12,ground,heave)
+    briarBoot(w,driver,parts,15,ground,heave)
+    if (kind === "warden") briarRamStep(w,driver,parts)
     if (!grip && f.fallen < 18) {
         briarGatherArm(w,driver,parts,4)
         briarGatherArm(w,driver,parts,7)

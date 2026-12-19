@@ -379,7 +379,14 @@ def skirts(b):
             x, y, z = p
             hem = 1-t
             f = 1.+(.057+.046*hem)*sin(9*a+.76*t)+.021*cos(15*a-1.11*t)
-            return x*f, y+hem*(18*sin(5*a)+43*cos(a)+29*sin(a)*sign), z*f
+            y += hem*(18*sin(5*a)+43*cos(a)+29*sin(a)*sign)
+            if sign < 0:
+                # The leading panel has been taken up above the shield point.
+                tuck = smooth(cos(a), -.24, .69)*smooth(y, -31., -603.)
+                x -= 32.*tuck
+                y += 122.*tuck
+                z += 33.*tuck
+            return x*f, y, z*f
         rows = [(-625, 141, 175), (-609, 143, 176), (-553, 144, 177), (-506, 142, 171),
               (-449, 138, 169), (-396, 136, 168), (-329, 131, 165), (-257, 126, 159),
               (-191, 120, 155), (-121, 115, 151), (-58, 108, 141), (-12, 95, 133), (31, 67, 93)]
@@ -406,8 +413,13 @@ def skirts(b):
     for back in (-1, 1):
         # A long scapular hangs over the split. Its centre has one set
         # of weights across the width, avoiding a tear between the legs.
-        tab = b.seam(0, lambda p:[(0, 1.-smooth(p[1], 0, -286)),
-                               (10, .5*smooth(p[1], 0, -286)), (13, .5*smooth(p[1], 0, -286))])
+        def hanging(p):
+            k = smooth(p[1], 0, -286)
+            # A quarter of the front hangs from the belt in a shield ram.
+            if back < 0:
+                k *= .76
+            return [(0, 1.-k), (10, .5*k), (13, .5*k)]
+        tab = b.seam(0, hanging)
         rows = []
         for t in lin(16):
             row = []

@@ -15,6 +15,8 @@ function orchardOffer(w: World, battle: CombatResult): number {
     const warden = battle.actors.find(f=>f.actor.id===200)
     const p = hero.position, marks = orchardMarks
     if (hero.health<=0 || hero.move || hero.freeze || hero.stagger || hero.guard) return 0
+    const bolt = orchardRootOffer(w,p)
+    if (bolt) return bolt
     const board = orchardBoard(w,p)
     if (board) return board
     if (!w.value("latch")) {
@@ -24,7 +26,11 @@ function orchardOffer(w: World, battle: CombatResult): number {
     }
     const danger = battle.actors.slice(1).some(f=> f.health>0 &&
         motionLength(motionSub(f.position,p))<7.68)
+    if (!(w.value("bloom")&2) && w.value("tithe")>96 &&
+        orchardNear(p,marks.west_graft.foot,1.421) && p.z>marks.west_graft.at[2]+.16) return 23
     if (danger || marks.quiver.darts.some(q=>w.value("dart"+q.owner))) return 0
+    const wall = orchardWaxOffer(w,p)
+    if (wall) return wall
     if (!(w.value("bloom")&1) && orchardNear(p,marks.east_graft.foot,1.421) &&
         p.z>marks.east_graft.at[2]+.16) return 11
     if (orchardNear(p,marks.bench.at,1.323)) return orchardCount(w.value("bloom"))>w.value("ink") ? 7 : 4
@@ -32,7 +38,6 @@ function orchardOffer(w: World, battle: CombatResult): number {
     if (orchardNear(p,[-2.296,0,23.338],2.377)) return 2
     if (warden && warden.health<=0 && warden.fallen>80 &&
         motionLength(motionSub(p,warden.position))<1.835) return 3
-    if (orchardNear(p,[-4.37,0,16.444],1.90)) return 5
     const gate = marks.garden_gate.at
     if (orchardNear(p,[gate[0],marks.bench.at[1],gate[2]],2.764) && w.value("bloom")!==3) return 6
     if (orchardNear(p,[0,marks.bench.at[1],-20.264],2.827)) return 8
@@ -45,7 +50,7 @@ function orchardMark(order: number) {
         return {at:motionVec(m.at[0],order===12 ? m.at[1] : m.low,m.at[2]),
             yaw:order===12 ? -Math.PI/2 : Math.PI/2}
     }
-    if (order===3) return {at:motionVec(...orchardMarks.east_graft.foot),yaw:0}
+    if (order===3 || order===23) return {at:motionVec(...orchardFruit(order===23 ? 2 : 1).foot),yaw:0}
     if (order===9) return {at:motionVec(...orchardMarks.catch_bar.foot),yaw:0}
     return {at:motionVec(...orchardMarks.bench.at),yaw:0}
 }
@@ -55,14 +60,14 @@ function orchardWalkTo(f: CombatView, order: number): CombatIntent {
     const v = motionSub(at,f.position)
     const d = Math.hypot(v.x,v.z)
     if (order===9 && orchardReached(f,order)) return {action:8}
-    const rate = Math.min(d*15,Math.sqrt(Math.max(0,d-(order===9 || order===3 ? .0003 : .003))*31),2.147)
+    const rate = Math.min(d*15,Math.sqrt(Math.max(0,d-(order===9 || order===3 || order===23 ? .0003 : .003))*31),2.147)
     const move = motionMul(motionUnit(motionVec(v.x,0,v.z)),rate/f.actor.speed)
     return {move,aim:motionAdd(f.position,motionVec(Math.sin(yaw),0,-Math.cos(yaw)))}
 }
 
 function orchardReached(f: CombatView, order: number) {
     const {at,yaw} = orchardMark(order)
-    return motionLength(motionSub(f.position,at))<(order===9 || order===3 ? .002 : .021) &&
+    return motionLength(motionSub(f.position,at))<(order===9 || order===3 || order===23 ? .002 : .021) &&
         motionLength(f.velocity)<.123 && Math.cos(f.yaw-yaw)>.9997 &&
         !f.stagger && !f.freeze && !f.move
 }
@@ -97,15 +102,18 @@ function orchardInteract(w: World, battle: CombatResult, take: OrchardTake, rese
             return 0
         }
         const age = w.value("process")
-        if (p.pressed("evade") || age>=97) w.set("order",0)
-        else if (order!==9 && orchardReached(hero,order)) {
+        const blocked = order===23 && !orchardCupClear(w,battle)
+        if (p.pressed("evade") || age>=97 || blocked) {
+            if (blocked) orchardCaption(w,29)
+            w.set("order",0)
+        } else if (order!==9 && orchardReached(hero,order)) {
             w.set("order",0)
             if (order===12 || order===13) {
                 w.set("lift_rider",1)
                 w.set("lift_move",order===13 ? 1 : -1)
                 w.set("lift_time",0)
             } else {
-                w.set("scene",order)
+                w.set("scene",order===23 ? 3 : order)
                 w.set("cue",0)
             }
         } else w.set("process",age+1)
@@ -114,14 +122,18 @@ function orchardInteract(w: World, battle: CombatResult, take: OrchardTake, rese
     const offer = orchardOffer(w,battle)
     if (!offer || !p.pressed("use"))
         return w.value("caption") && w.tick-w.value("said")<196 ? 0 : offer
-    if (offer>=12 && offer<=16) orchardLiftOrder(w,offer)
+    if (offer===23 && !orchardCupClear(w,battle)) orchardCaption(w,29)
+    else if (offer===21) orchardUnbar(w)
+    else if (offer===22) orchardCaption(w,26)
+    else if (offer>=17 && offer<=20) orchardListenWax(w,offer)
+    else if (offer>=12 && offer<=16) orchardLiftOrder(w,offer)
     else if (offer===4) {
         w.set("order",2)
         w.set("bind",0)
         w.set("process",0)
-    } else if (offer===11) {
-        w.set("order",3)
-        w.set("branch",1)
+    } else if (offer===11 || offer===23) {
+        w.set("order",offer===11 ? 3 : 23)
+        w.set("branch",offer===11 ? 1 : 2)
         w.set("process",0)
     } else if (offer===7) w.set("choose",1)
     else if (offer===9) {

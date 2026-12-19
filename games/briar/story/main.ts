@@ -1,6 +1,7 @@
 // A single rule owns the tick. The public input log can reproduce every decision.
 rule("orchard",w=>{
     briarStandards(w)
+    orchardDoorCheck(w)
     orchardRideCheck(w)
     orchardGrip(w)
     orchardMeasureFruit(w)
@@ -15,7 +16,8 @@ rule("orchard",w=>{
     const lift = orchardLift(w)
     const ground: MotionGround = p => orchardDeck(p) ?
         {point:motionVec(p.x,lift.y,p.z),normal:motionVec(0,1)} : orchardFloor(p)
-    const wait = take.act || order || w.value("choose") || lift.rider
+    const watching = take.id!==0 && !take.skip
+    const wait = watching || order || w.value("choose") || lift.rider
     const input = reset ? {reset:true} : lift.rider ? {recenter:true} : wait ? {} : orchardInput(player)
     const press = orchardWheel(w)
     let plan!: FollowPlan
@@ -25,7 +27,7 @@ rule("orchard",w=>{
             if (wait && !reset) return order ? orchardWalkTo(f,order) : {}
             return reset ? {reset:true} : orchardFight(w,player,f,all,plan)
         }
-        if (take.act) return {}
+        if (watching) return {}
         if (reset && rest && f.actor.id===200 && !f.health) return {}
         return reset ? {reset:true} : orchardDefend(w,f,all)
     }, f=>{
@@ -40,10 +42,11 @@ rule("orchard",w=>{
              ...orchardHazards(w,frames,pushes), ...orchardThorns(w,frames,cast,reset)
          ]})
     orchardIron(w,battle)
+    orchardThreads(w,battle)
     orchardImpacts(w,battle)
     orchardShears(w,battle.actors[0],take)
     orchardGather(w,battle.actors[0],take)
-    const lens = orchardCamera(w,plan,battle,reset,!!take.act)
+    const lens = orchardCamera(w,plan,battle,reset,watching)
     orchardLens(w,take,battle.actors[0])
     if (lift.rider) orchardRideView(w,lift)
     orchardListen(w,battle,take,reset)
@@ -52,6 +55,7 @@ rule("orchard",w=>{
     orchardLabels(w,battle,take,prompt,reset)
     orchardRestore(w,battle,take,reset)
     orchardScales(w)
+    orchardMourning(w,take,battle.actors[0].position)
     orchardAdvance(w,take)
     w.set("dead",battle.actors[0].health>0 ? 0 : down+1)
     const guard = battle.actors.find(f=>f.actor.id===200)

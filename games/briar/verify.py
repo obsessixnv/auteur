@@ -20,15 +20,22 @@ def count(sound,n):
 
 
 def install(root,project):
-    folder = root/"extensions"/"orchard"
-    folder.mkdir()
-    shutil.copyfile(Path(__file__).with_name("measure.ts"),folder/"orchard.ts")
-    questions = {}
+    def tools(name,source,description,requires):
+        folder = root/"extensions"/name
+        folder.mkdir()
+        shutil.copyfile(Path(__file__).with_name(source),folder/(name+".ts"))
+        project.data["extensions"][name]=1
+        questions = {}
+        def add(key,case,why,checks):
+            questions[key] = dict(case=case,description=why,checks=checks)
+            project.cases[case].setdefault("checks",{})[name+"."+key] = why
+        def save():
+            meta = dict(name=name,api=2,version=1,requires=requires,
+                        description=description,tools=questions)
+            templates.write_json(folder/"extension.json",meta)
+        return add,save
 
-    def add(key,case,why,checks):
-        questions[key] = dict(case=case,description=why,checks=checks)
-        project.cases[case].setdefault("checks",{})["orchard."+key] = why
-
+    add,save = tools("orchard","measure.ts","Combat, gears and grafts at Castle Ilex",{"combat":1})
     add("crossing","press","Operate the catch with the hand on the crank and escape over the bridge.",[
         value("grip_samples",27,27), value("grip_mm",0,10,"max"),
         value("crank_age",38,38), value("latch",1,1), value("lift_catch",112,112),
@@ -78,7 +85,40 @@ def install(root,project):
             value("cb100_health",100,100),value("lift_high",0,0),
             value("reach",n,n),value("charges",4-n,4-n),value("ink",1,1),
             value("chapter",2,2),value("scene",0,0),count("ilex_bind",2)])
-    meta = dict(name="orchard",api=2,version=1,requires={"combat":1},
-                description="Physical tests for the household of Castle Ilex",tools=questions)
-    project.data["extensions"]["orchard"]=1
-    templates.write_json(folder/"extension.json",meta)
+    save()
+    add,save = tools("memorial","memorial.ts","The effigies and the crypt underneath",{"orchard":1})
+    for index,name in enumerate(("lien","maud","rhea")):
+        opens = int(index==0)
+        add("vigil_"+name,name,"Follow the three voices, lift the portcullis only for Lien.",[
+            value("hunt900_node",1,None,"max"), value("hunt900_seen",1520,None,"max"),
+            value("cb100_health",1),value("returns",0,0),value("chapter",5,5),
+            *[value(f"cb{n}_health",0,0) for n in (800,900,1000)],
+            value("visit",index,index),value("vigil",1<<index,1<<index),
+            value("tears",8),value("pupil",6.4,10.31,"max"),value("pupil",0,0),
+            value("scene",0,0),value("litany",opens,opens),count("ilex_unlock",opens),
+            value("bier",159*opens,159*opens),value("caption",20+index,20+index)])
+    under = [
+        value("weft_by",100,100),value("warp_by",100,100),
+        value("weft",39,39),value("warp",39,39),value("tithe",141,141),
+        value("cb1100_health",0,0), value("cb1200_health",1), value("cb1300_health",1),
+        value("grasp_mm",0,6,"max"),value("grasp_samples",1,1),
+        value("bloom",2,2),value("east_bud",0,0),count("ilex_graft",1),
+        value("retold",0,0), value("returns",0,0),value("cb100_health",1)]
+    add("silk","cellar","Cut both live threads and take the stone graft with two guards still alive.",[
+        *under,value("cb100_y",-.001,.001),value("chapter",6,6),value("bolt",0,0)])
+    add("pintles","doors","Unbar both leaves from the crypt and reach the original bench.",[
+        *under,value("bolt",166,166),value("door_samples",115,115),
+        value("door_mm",0,.05,"max"),value("west_bud",117,117),
+        value("chapter",2,2),value("cb100_x",-1,1),value("cb100_z",-18.8,-16.9)])
+    for name in ("east_first","west_first"):
+        add("house_"+name,name,"Open both returns and the garden. Bind one of each graft.",[
+            value("door_samples",115,115),value("door_mm",0,.05,"max"),
+            value("bolt",166,166),value("tithe",141,141),value("litany",1,1),
+            value("ride_samples",219,219),value("ride_gap",0,.05,"max"),
+            value("grasp_samples",2,2),value("grasp_mm",0,6,"max"),
+            value("bloom",3,3),value("garden",171,171),
+            value("reach",1,1),value("ink",2,2),value("charges",4,4),
+            value("cb100_health",100,100),value("chapter",2,2),
+            value("retold",0,0),value("returns",0,0),
+            count("ilex_bind",3),count("ilex_graft",2),count("ilex_unlock",6)])
+    save()

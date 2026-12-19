@@ -29,7 +29,7 @@ function orchardLabels(w: World, battle: CombatResult, take: OrchardTake, prompt
     const grafts = orchardCount(w.value("bloom"))
     const stats = {grafts,ink:w.value("ink"),charges:w.value("charges"),reach:w.value("reach"),pad}
     const fade = (t: number, span: number) => motionSmooth(t,0,18)*motionSmooth(t,span,span-28)
-    if (take.act) {
+    if (take.id && !take.skip) {
         const first = take.act==="arrival"
         briarFront(w,{...stats,title:first ? 12 : 0,titleAlpha:fade(take.age-51,94),
             veil:first ? .36*motionSmooth(take.age,28,0) : .064,action:4})
@@ -45,7 +45,7 @@ function orchardLabels(w: World, battle: CombatResult, take: OrchardTake, prompt
     const near = battle.actors.slice(1).some(f=> f.health>0 &&
         motionLength(motionSub(f.position,hero.position))<6.371)
     const threatened = near || !!hero.move || hero.guard
-    const first = chapter===1 && !w.value("returns")
+    const first = chapter===1 && !w.value("entered") && !w.value("returns")
     const title = !threatened && age < 173 && !first && !reset ? chapter : 0
     const caption = speaking ? w.value("caption") :
         first && age>139 && age<439 && !threatened && !prompt ? 1 : 0
@@ -54,5 +54,5 @@ function orchardLabels(w: World, battle: CombatResult, take: OrchardTake, prompt
     let action = selecting ? 8 : prompt ? 1 : 0
     if (!action && !hero.move && hero.health<.465*hero.actor.health && stats.charges>0) action=3
     briarFront(w,{...stats,title,titleAlpha:fade(age,173),
-        caption:selecting || near ? 0 : caption,captionAlpha:alpha,prompt,action})
+        caption:selecting || near && caption!==29 ? 0 : caption,captionAlpha:alpha,prompt,action})
 }

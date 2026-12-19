@@ -14,6 +14,7 @@ import subprocess
 from authoring.architecture.space import X, Y, Z, add, cross, dot, length, mul, sub, unit
 
 from .carve import Surface, Yard, lerp
+from .treeline import chapel, fir
 
 
 BARE = Surface('scree', 6.1)
@@ -66,7 +67,7 @@ def bedding(points, n, span):
     return tuple((dot(p,u)/span, dot(p,v)/span) for p in points)
 
 
-def stone(yard, rows, name, *, wrap=False, winter=False, begin=0, end=None):
+def stone(yard, rows, name, *, wrap=False, winter=False, lip=False, begin=0, end=None):
     """Keep glacial hollows smooth but split normals at large dihedral angles.
 
     Snow gathers by altitude, on upturned strata and in the lee of each rib.
@@ -90,6 +91,12 @@ def stone(yard, rows, name, *, wrap=False, winter=False, begin=0, end=None):
                 lee = noise((x+z*.693)/8, (y-z*.338)/6, 735)
                 weight = (.24 + min(.34,(y-6)*.026) + .89*n[1]
                           + .21*lee + .09*noise(x+z*.52, y*.7, 147))
+            elif lip:
+                # The ledge is below the snow line. Frost stays where the
+                # wind has blown it against a bank, leaving the scarps dark.
+                lee = noise((x-.51*z)/5.7, (z+.87*y)/3.3, 938)
+                weight = (.177 + min(.17,(y+1)*.02) + .421*n[1]
+                          + .35*lee + .149*noise(x-.5*z, y+1.2*z, 736))
             else:
                 weight = .22*n[1] + .36*noise((x-z*.51)/2.4, (y+.21*z)/3.2, 343)
             weights.append(weight)
@@ -197,12 +204,12 @@ def ranges(yard):
         (-20,30,22),(-8,24,17),(3,34,25),(7,32,22),(13,42,30),
         (29,26,24),(42,28,26),(49,21,22),(56,25,17),(78,11,17),
         (108,25,22),(157,18,23)], 6853, far=True)
-    ridge(yard, X, 43, [
+    ridge(yard, X, 59, [
         (-125,15,17),(-90,19,23),(-58,6,14),(-35,20,24),(-32,14,26),
         (-21,24,30),(-17,17,25),(-5,12,23),(3,4,14),(16,17,21),
-        (25,9,24),(34,21,19),(39,18,22),(54,33,27),(58,29,22),
-        (63,31,28),(74,15,20),(93,11,16),(116,21,20),(159,11,18)], 4665)
-    ridge(yard, X, 82, [
+        (25,9,24),(34,23,19),(39,19,22),(54,36,27),(58,32,22),
+        (63,34,28),(74,16,20),(93,11,16),(116,21,20),(159,11,18)], 4665)
+    ridge(yard, X, 89, [
         (-119,18,18),(-83,33,23),(-59,28,22),(-44,35,28),(-31,26,24),
         (-16,33,27),(1,18,19),(18,27,23),(26,21,20),(42,33,28),
         (62,21,17),(88,39,26),(92,32,22),(99,35,29),(111,18,17),
@@ -219,12 +226,23 @@ def outline(points, pitch):
 
 
 def knoll(yard, centre, points, seed, *, pitch=.55, rise=22, shoulder=1, fan=1,
-          lean=(-2,1.3), base=-43, blade=False):
+          lean=(-2,1.3), base=-43, blade=False, northern=False):
     """A closed, eroded rock face. The rim floats below the centre and changes
     direction at each joint. Synchronise the fractures in neighbouring ribs by
     carrying the strike and dip of their common bed through the whole cliff.
     """
     cx, top, cz = centre
+
+    def edge(x,y,z,ceiling):
+        if not northern:
+            return x,min(y,ceiling),z
+        # The glacier planed off the south ends of the high blades. Round
+        # those ends without letting a spur intrude upon the orchard itself.
+        limit = -68 + max(0,-6-y)*.73
+        if z>limit:
+            z = limit + (z-limit)/(1+z-limit)
+        return x,y,z
+
     if yard.draft:
         rise = ceil(rise*.64)
         pitch *= 1.65
@@ -249,7 +267,7 @@ def knoll(yard, centre, points, seed, *, pitch=.55, rise=22, shoulder=1, fan=1,
             q = x + dx*widen + extra*dx/reach + lean[0]*depth
             r = z + dz*widen + extra*dz/reach + lean[1]*depth
             height = h + shoulder*(.31*rib + .154*web + .074*chip)
-            row.append((q, min(-3.13,height), r))
+            row.append(edge(q,height,r,-3.13))
         rows.append(row)
     for fraction in (.89,.68,.39,.18):
         row = []
@@ -258,9 +276,9 @@ def knoll(yard, centre, points, seed, *, pitch=.55, rise=22, shoulder=1, fan=1,
             x,z = cx+dx,cz+dz
             rough = .31*noise(x/.86,z/.86,seed+3) + .43*noise(x/2,z/2,seed+4)
             y = mix(top,h, fraction**(.84 if blade else 1.83)) + rough*shoulder*fraction
-            row.append((x,min(-3.12,y),z))
+            row.append(edge(x,y,z,-3.12))
         rows.append(row)
-    stone(yard, rows, 'headland', wrap=True)
+    stone(yard,rows,'headland',wrap=True,lip=northern)
     for j,p in enumerate(rows[-1]):
         q = rows[-1][(j+1)%len(rim)]
         normal = unit(cross(sub(q,p), sub(centre,p)))
@@ -398,10 +416,35 @@ def stacks(yard):
         ((18.33,-5.36,32.13),5.92,2.98,-.73,7.71,(-1.14,1.3)),
         ((22.67,-4.73,35.81),4.11,2.13,-.54,8.91,(-2.01,-.14)),
         ((16.94,-9.82,38.42),5.92,2.42,-.75,7.54,(-1.76,.11)),
+        # The watercourses beside the Long Walk. Behind the oratory the
+        # ground falls away, leaving only projecting teeth in the mist.
+        ((36.57,-4.08,-39.81),4.91,1.41,-.73,7.31,(-1.38,1.36)),
+        ((39.98,-6.14,-44.12),3.14,1.58,-.87,6.12,(-.84,.93)),
+        ((42.09,-3.57,-45.48),5.48,2.32,-.57,7.64,(1.13,-1.62)),
+        ((48.89,-4.46,-47.47),3.89,2.06,-.44,6.92,(1.76,-1.31)),
+        ((37.13,-8.13,-57.09),5.16,1.84,-.61,8.93,(-1.83,-2.61)),
+        ((30.74,-4.22,-52.48),3.28,1.27,-1.12,7.47,(.12,-2.63)),
+        ((21.55,-6.48,-55.93),4.78,1.92,-.88,5.87,(1.51,-.93)),
     ]
-    for j,(centre,u,v,angle,h,drift) in enumerate(shelves):
-        if j in (0,17,28,34,37):
-            yard.begin((14,-15,0))
+    north = [
+        # Taller, exposed ribs of limestone carry the wall of the graveyard.
+        ((16.27,5.69,-83.58),6.89,3.54,-.54,7.51,(1.97,1.81)),
+        ((22.62,8.46,-85.36),4.24,2.37,-.81,5.47,(1.62,1.26)),
+        ((28.31,6.57,-82.49),6.92,3.32,-.76,8.79,(2.43,1.07)),
+        ((26.85,.56,-79.37),4.11,1.38,-.72,7.84,(1.52,1.79)),
+        ((33.86,3.96,-69.98),3.15,1.88,-1.01,6.73,(1.66,1.84)),
+        ((37.41,4.62,-68.86),4.03,1.93,-.62,6.68,(2.21,1.64)),
+        ((40.82,2.73,-68.32),3.66,1.88,-.39,4.83,(-1.73,1.16)),
+        ((44.33,.81,-68.91),4.21,1.41,-.52,6.41,(-1.86,1.28)),
+        ((48.76,4.13,-68.72),4.87,2.01,-.67,7.17,(-1.73,1.55)),
+        ((53.91,2.38,-69.41),4.18,1.71,-.86,5.73,(-1.45,1.16)),
+        ((61.62,4.36,-74.26),4.33,2.24,-.56,6.51,(1.83,2.18)),
+        ((66.12,6.14,-77.61),3.86,1.74,-.93,5.58,(1.26,1.84)),
+    ]
+    for j,(centre,u,v,angle,h,drift) in enumerate(shelves+north):
+        high = j >= len(shelves)
+        if j in (0,17,28,34,37,44,len(shelves)):
+            yard.begin((round(centre[0]),-15,round(centre[2])))
         seed = 907+j
         rng = Random(seed)
         points = []
@@ -416,8 +459,10 @@ def stacks(yard):
         close = x<15 and z>0
         rock = knoll(yard, centre, points, seed, pitch=.39 if close else .72,
                      rise=18 if close else 13, shoulder=.94 if close else 1.18,
-                     fan=2.18, lean=(drift[0]*2.1,drift[1]*2.1), blade=True)
-        debris(yard,rock,rng,38 if close else 16)
+                     fan=2.18, lean=(drift[0]*2.1,drift[1]*2.1), blade=True,
+                     northern=high)
+        if not high:
+            debris(yard,rock,rng,38 if close else 16)
 
 
 def debris(yard, rows, rng, count):
@@ -459,12 +504,134 @@ def debris(yard, rows, rng, count):
                           (n,)*len(face),bedding(face,n,mat.span),'scree')
 
 
+def cornice(yard, toward, limit, stations, copses, seed, *, far=False, garth=False):
+    """A second, lower valley hangs over the first. The cliff breaks over
+    a narrow lip and recedes in grazing ground, with steps cut by the ice.
+    Winding tree lines grow along the broken contour, rooted in its mesh.
+    """
+    across = cross(Y,toward)
+    start, stop = stations[0][0], stations[-1][0]
+    pieces = ceil((stop-start)/75)
+    pitch = (1.17 if far else .679)*(1.55 if yard.draft else 1)
+    per = ceil((stop-start)/(pieces*pitch))
+    count = per*pieces
+    rise = ((7,11) if far else (9,15))[not yard.draft]
+    bank = (.71,1.91,3.61,5.97,8.66,11.87,15.1,18.3,21.1,24)
+    rows = [[] for _ in range(rise + 1 + len(bank))]
+    for j in range(count+1):
+        s = mix(start,stop,j/count)
+        k = min(len(stations)-2,bisect_right(stations,(s,100,100))-1)
+        a,b = stations[k:k+2]
+        t = (s-a[0])/(b[0]-a[0])
+        foot = 1.75*noise(s/7.6,0,seed)
+        lip = .87*noise(s/2.63,0,seed+1) + .41*noise(s/.91,0,seed+2)
+        d0 = mix(a[2],b[2],t) + foot + lip
+        h0 = mix(a[1],b[1],t) + .83*foot - .61*lip + .74*noise(s/2.7,0,seed+3)
+        retreat = 1 + .21*noise(s/6,0,seed+4)
+        for i,row in enumerate(rows):
+            if i <= rise:
+                fall = (1-i/rise)**1.42
+                y = mix(h0,-39,fall)
+                # Inverting the dip on the glacial face makes long
+                # near-vertical clefts crossed by shallower bedding.
+                shear = s + .238*(h0-y) + .81*noise(s/9,y/16,seed+5)
+                cut = noise(shear/4.64,y/8.7,seed+6)
+                rib = abs(noise((shear+.76*cut)/2.92,y/8.4,seed+7))
+                bed = noise((s-.12*y)/4.21,(y+.37*s)/1.44,seed+8)
+                spall = noise(shear*1.27,(y+.37*s)/.69,seed+9)
+                fault = 2.83*cut + 4.65*(rib-.39) - 2.08*bed + .831*spall
+                d = d0 - 10.1*fall**.92 + min(1,.247+5.73*fall)*fault
+                y += min(1,.34+3*fall)*(.41*bed+.265*spall)
+                nearest = limit + 1.94*abs(cut+.63*bed-.32*spall)
+                d = max(d,nearest-max(0,-6-y)*.78)
+                edge = d
+            else:
+                back = bank[i-rise-1]
+                d = edge + back*(1 + (retreat-1)*min(1,back/7))
+                step = noise((s+back*.67)/4.21,back/4,seed+10)
+                y = (h0 + 2.6*step*min(1,back/5) + .58*noise(s*.63,d*.76,seed+11)
+                     + min(1.47,.317*back) - max(0,back-9)**1.65*.51)
+            if garth and i >= rise:
+                # Levelled bedrock carries the burial ground. Preserve a
+                # jagged edge of natural stone outside its retaining wall.
+                f = min(1,(s-30)/5,(57-s)/4,(d-68.1)/3,(88-d)/4)
+                y = mix(y,6.24+.161*noise(s/2.3,d/2.3,seed+12),max(0,f))
+            row.append(add(add(mul(across,s),mul(toward,-d)),(0,y,0)))
+
+    trees = []
+    for index,(lo,hi,amount,peak) in enumerate(copses):
+        rng = Random(seed*73 + index)
+        for j in range(amount):
+            # A change in forest density ought not move the land beneath it.
+            f = (j+rng.uniform(.068,.932))/amount
+            u = (mix(lo,hi,f)-start)/(stop-start)*count
+            a = floor(u)
+            band = min(5,1+floor(1.17+1.51*sin(f*tau+index)+rng.random()*2.94))
+            line = rows[rise+band]
+            p = lerp(line[a],line[a+1],u-a)
+            h = peak * (.75+.25*sin(f*tau*.5))*rng.uniform(.53,1.14)
+            trees.append((a//per,p,h,seed*71+index*100+j))
+
+    for i in range(pieces):
+        at = mix(start,stop,(i+.5)/pieces)
+        yard.begin(add(mul(across,round(at)),mul(toward,-limit)))
+        stone(yard,rows,'hanging valley',lip=True,begin=i*per,end=(i+1)*per)
+        for region,p,h,key in trees:
+            if region == i:
+                fir(yard,p,h,key,far)
+
+
+def highlands(yard):
+    # The north valley is seen through both open arches behind the ritual.
+    # Preserve a trough between the dark wood and the pale teeth above it.
+    cornice(yard,Z,85,[
+        (-91,4,91),(-71,12,97),(-48,16,100),(-41,15,96),(-30,9,93),
+        (-22,12,89),(-4,7,93),(12,3,96),(20,9,97),(26,12,95),(32,11,97),
+        (40,8,98),(48,4,95),(53,7,94),(65,12,92),(72,9,94),(86,6,97)],
+        [(-67,-48,9,8.4),(-42,-33,6,6),(-25,-16,7,8),(-12,-7,4,5),
+         (1,11,6,8.7),(16,25,8,5.6),(26,36,8,5.1),(43,50,5,7.3),
+         (52,61,9,6.1),(66,73,4,5.3)], 6234,far=True)
+    cornice(yard,Z,67.1,[
+        (-81,4,79),(-68,9,73),(-52,8,76),(-46,11,78),(-37,7,77),(-22,5,71),
+        (-13,9,70),(-9,7,72),(-3,4,75),(9,2,70),(16,-3,75),(22,-7,77),
+        (25,-4,77),(33,0,72),(36,5,69),(42,6,69),(47,5,69),(53,4,70),
+        (56,1,70),(63,-3,74),(68,0,72),(75,6,75),(85,2,79)],
+        [(-61,-52,6,6.8),(-50,-37,8,7.2),(-25,-19,4,8),(-17,-8,8,9.3),
+         (-1,10,9,10.6),(11,18,5,7.3),(25,33,7,8.4),(32,36,4,7.6),
+         (53,59,5,8.6),(61,66,4,6.1),(70,78,6,8.3)], 5061,garth=True)
+    chapel(yard)
+    # East. The wind has scoured the nearest ridge level with the road.
+    cornice(yard,mul(X,-1),59.1,[
+        (-92,4,68),(-79,7,67),(-70,4,65),(-64,-1,65),(-57,1,64),(-51,4,64),
+        (-46,0,67),(-37,-6,72),(-30,2,66),(-20,5,63),(-14,4,64),(-8,1,68),
+        (-5,1,68),(5,-1,64),(9,0,65),(16,-4,69),(23,-3,71),(39,2,66),(54,0,68)],
+        [(-76,-69,5,6.7),(-62,-54,5,8.8),(-53,-45,6,10.6),(-43,-40,3,7.6),
+         (-32,-26,5,9),(-21,-14,5,7.4),(-9,-1,6,8.1),(2,9,6,7.3),
+         (18,26,6,9.7),(31,39,5,7.1)], 4312)
+    # South. Let the moat remain open behind the return stair.
+    cornice(yard,mul(Z,-1),31.1,[
+        (-86,-5,50),(-68,-1,45),(-61,2,39),(-50,0,40),(-42,-5,42),
+        (-37,-2,40),(-30,1,42),(-21,-2,46),(-16,0,47),(-12,-2,46),
+        (-8,-5,47),(2,-9,48),(10,-2,45),(14,0,45),(19,-1,44),(23,-4,45),
+        (34,3,42),(43,4,43),(48,-2,49),(72,6,46),(83,2,44)],
+        [(-71,-60,7,8),(-59,-51,6,7.8),(-49,-43,5,8.1),(-36,-27,8,9.7),
+         (-19,-15,4,8.2),(-14,-10,3,6.9),(8,15,4,5.8),(19,23,3,7),
+         (28,43,9,7.9),(45,51,4,6.8)], 1773)
+    cornice(yard,X,59.1,[
+        (-70,2,66),(-42,6,68),(-30,3,65),(-18,1,64),(-6,-3,66),(5,0,65),
+        (16,6,69),(21,7,66),(31,5,67),(37,9,65),(41,7,67),(56,12,69),(67,5,68),
+        (79,3,68),(88,0,68)],
+        [(-41,-29,7,7.5),(-28,-20,4,8),(-11,-1,8,8.3),(7,18,6,8.9),
+         (20,27,6,8.8),(32,41,7,9.3),(47,57,6,6.1),(67,77,5,7.4)], 2854)
+
+
 def cliffs(out: Path, draft: bool) -> str:
     where = out / 'cliffs'
     where.mkdir(parents=True, exist_ok=True)
     yard = Geology(where, draft)
     ranges(yard)
     foundation(yard)
+    highlands(yard)
     rows = yard.mounts()
     subprocess.run(['node', Path(__file__).with_name('bast.mjs'), where,
                     'draft' if draft else 'full', *sorted(yard.want)], check=True)

@@ -26,6 +26,17 @@ LINES = {
     17: "The iron scale takes its share. The lift above the press leads home.",
     18: "The chain is locked above. A path runs alongside the roof.",
     19: "The catch has come free. I can call the lift from either side.",
+    20: "Mother. They tied your hands to keep you from picking it.\nThe grille behind me is opening.",
+    21: "Maud asked them to seal her ears with wax.\nShe could still hear the voices in the branches.",
+    22: "Rhea dropped the bowl when she heard her brother call.\nThe first graft took root in the cellar.",
+    23: "One of them is weeping. Let her speak for the three.",
+    24: "The house remembers her. Follow the stair down.",
+    25: "A drop has made a groove in the stone.",
+    26: "There are two strands of her hair in the ropes.\nOne clean cut through each should free the weight.",
+    27: "The Graft Stair. I know this side of the door.",
+    28: "I can feel the stone scale moving.\nThe light down the passage leads to the old doors.",
+    29: "I need both hands. Give me room.",
+    30: "Both scales are up. The garden is open.",
 }
 
 PROMPTS = {
@@ -36,4 +47,7 @@ PROMPTS = {
     11: "Lift the iron graft",
     12: "Descend to the press", 13: "Ride to the roof", 14: "Inspect the lift",
     15: "Call the lift", 16: "Raise the lift",
+    17: "Listen to Lien", 18: "Listen to Maud", 19: "Listen to Rhea",
+    20: "Examine the bar",
+    21: "Draw the bolt", 22: "Examine the threads", 23: "Lift the stone graft",
 }

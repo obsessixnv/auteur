@@ -171,8 +171,6 @@ def sides(t):
         t.box((x,Y+3.095,(SOUTH+PORT+1.91)/2),(.965,6.22,SOUTH-PORT-1.91))
         # This is the visible door threshold. The wings extend the same floor.
         t.floor(x-.883,x+.883,PORT-1.931,PORT+1.931,Y)
-        if s<0:
-            t.box((x+s*.78,Y+1.434,PORT),(.17,2.732,4.451),"wood")
 
 
 def front(t):

@@ -325,6 +325,23 @@ function limestone(u,v,grit,snow) {
   return [r,g,b,sat(height),.63+.12*bedding+.12*grit+.13*snowpack-.11*fissure,0];
 }
 
+// One tile spans a bundle of pendent fir shoots. The needles hold frost
+// at the pale ends and almost no light deep inside the spray.
+function fir(u,v,grit) {
+  const curl = noise(u,v,6,3,155);
+  const age = noise(u,v,11,7,156);
+  const x = u+.052*curl+.014*age+.007*noise(u,v,23,11,159);
+  const y = v+.071*noise(u,v,5,6,171)+.013*curl;
+  const tip = noise(x,y,31,9,175);
+  const needles = noise(x,y,118,21,166);
+  const flake = noise(x,y,61,45,437);
+  const shade = .261*curl+.23*age+.32*tip+.24*needles+.16*flake+.107*grit;
+  const wax = gate(curl+.57*age+.21*tip-.42*needles, .69, 1.46);
+  const b = 21+26*shade+28*wax;
+  return [.79*b+3*age,1.24*b+5*wax,1.09*b+11*wax,
+          sat(.51+.62*shade),.904-.063*age-.021*grit,0];
+}
+
 function paint(name, n, surface, slope, relief = false) {
   const m = n * n;
   const colour = new Uint8ClampedArray(m * 3);
@@ -382,6 +399,7 @@ if (wanted.includes('mould')) paint('mould', draft ? 128 : 512, mould, .007);
 if (wanted.includes('lichen')) paint('lichen', draft ? 128 : 512, lichen, .008);
 if (wanted.includes('hoar')) paint('hoar', draft ? 128 : 512, hoar, .0054);
 if (wanted.includes('straw')) paint('straw', draft ? 64 : 256, straw, .002);
+if (wanted.includes('fir')) paint('fir', draft ? 128 : 256, fir, .003);
 if (wanted.includes('scree')) paint('scree',draft ? 512 : 1024,
                                     (u,v,g) => limestone(u,v,g,-.36), .009);
 if (wanted.includes('rime')) paint('rime',draft ? 256 : 1024,

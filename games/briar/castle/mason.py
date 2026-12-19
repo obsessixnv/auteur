@@ -15,9 +15,10 @@ def surface(slot, colour, depth, roughness, patina, span, *, kind="stone",
 
 
 def masonry():
-    from . import crown
+    from . import crown, shards
     return {
         **crown.stocks(),
+        "lament": shards.stock(),
         "bed": surface(0, "353537", .0065, .82, "24242a", 1.77, res=512),
         "walk": surface(1, "716964", .0092, .54, "39404a", 3.32, kind="flagstone", wet=.746,
                         wear=.89, res=2048, parallax=True),
@@ -45,6 +46,8 @@ def masonry():
         "russet": surface(23, "af5e27", .004, .46, "7d1c13", .382, kind="enamel",
                           wet=.729, wear=.81, res=512),
         "rope": surface(24, "8c6b4c", .004, .755, "43332a", .327, kind="timber", res=512),
+        "soaked": surface(26, "40434a", .0062, .282, "22363a", 3.27, kind="flagstone",
+                          wet=.981, wear=.796, res=2048, parallax=True),
         "ridge": surface(16, "5a5860", .031, .87, "333538", 3.86, res=512),
     }
 

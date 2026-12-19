@@ -265,7 +265,14 @@ def _skirt(b, leg, side):
         slack = 1.-t
         wave = (.058+.036*slack)*sin(9*a+1.4*t)+.037*cos(4*a-3.*t)+.019*sin(15*a-.43)
         fall = -57*max(0., -cos(a))**2+23*cos(a)+13*sin(3*a+.9)+11*cos(5*a)
-        return x*(1.+wave), y+slack*fall, z*(1.+wave)+11*slack
+        y += slack*fall
+        if side < 0:
+            # Take up the leading edge and its lining in one seam.
+            tuck = smooth(cos(a), -.24, .69)*smooth(y, -31., -603.)
+            x -= 21.*tuck
+            y += 111.*tuck
+            z += 34.*tuck
+        return x*(1.+wave), y, z*(1.+wave)+11*slack
     inner = cloth.loft(SCALE, [(-511, 127, 149), (-497, 129, 154), (-471, 124, 149),
                      (-415, 126, 145), (-367, 119, 142), (-298, 114, 139),
                      (-216, 112, 137), (-144, 109, 133), (-84, 106, 128),

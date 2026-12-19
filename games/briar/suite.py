@@ -9,6 +9,9 @@ FOLLOWS = {
     "barb":"lanterns", "shield":"lanterns", "sidestep":"lanterns", "parry":"lanterns",
     "graft":"parry", "skip":"graft", "lower":"graft", "round":"lower",
     "home":"lower", "reach":"home", "salve":"home",
+    "doors":"cellar", "cellar":"lien",
+    "east_first":"salve", "west_first":"doors",
+    "choir":"rest", "lien":"choir", "maud":"choir", "rhea":"choir",
 }
 
 
@@ -37,6 +40,13 @@ def install(root,project):
             ("round",6310,"lift_ready",["parry","blood"]),
             ("reach",6360,"ink",["parry","blood"]),
             ("salve",6360,"ink",["parry","blood"]),
+            ("lien",2614,"litany",["parry","blood"]),
+            ("maud",2650,"rested",["parry","blood"]),
+            ("rhea",2614,"rested",["parry","blood"]),
+            ("cellar",3865,"litany",["parry","wood"]),
+            ("doors",5260,"litany",["parry","wood"]),
+            ("east_first",10660,"litany",["parry","blood","wood"]),
+            ("west_first",10830,"litany",["parry","blood","wood"]),
             ("stone",160,"unfinished",["chips"])):
         take = templates.case(name,ticks,outcome)
         (root/take["inputs"]).write_text(recording(name))
@@ -53,8 +63,18 @@ def install(root,project):
             required.append("ilex_graft")
         if name in ("reach","salve","round"):
             required.extend(["ilex_bind","ilex_graft","ilex_gate"])
-        take.update(outcomes=["ink","lift_ready","bloom","thorn_ally","thorn_hit","thorn_guard","thorn_miss",
+        if name in ("lien","maud","rhea"):
+            required.extend(["ilex_bind","ilex_weep"])
+        if name in ("cellar","doors","east_first","west_first"):
+            required.extend(["ilex_bind","ilex_graft","ilex_gate","ilex_break"])
+        if name=="lien":
+            required.extend(["ilex_mother","ilex_gate","ilex_unlock"])
+        take.update(outcomes=["litany","ink","lift_ready","bloom","thorn_ally","thorn_hit","thorn_guard","thorn_miss",
                               "crossed","latch","crank_lost","press_deflect","press_hit",
                               "rested","arrived","fallen","returns","fruit_used"],
                     require=required,measure=["cb100_stun","cb200_stun","boom","crank_age"])
+        if name in ("lien","maud","rhea"):
+            # A missed barb in the earlier combat should not answer which
+            # effigy opened the portcullis. Check the exact mask separately.
+            take["outcomes"] = ["litany","rested"]
         project.cases[name] = take

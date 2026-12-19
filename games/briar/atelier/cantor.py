@@ -351,7 +351,14 @@ def _robe(b, leg, side):
         d = 1.-t
         f = 1.+(.069+.039*d)*sin(11*a+.766*t)+.03*cos(7*a-2.41*t)
         hem = 49*cos(a)+17*sin(a*5+1.6)+29*cos(a*3+1.8*side)
-        return x*f, y+d*hem, z*f
+        y += d*hem
+        if side < 0:
+            # Lift the foremost bells with the linen that carries them.
+            tuck = smooth(cos(a), -.24, .69)*smooth(y, -31., -647.)
+            x -= 16.*tuck
+            y += 141.*tuck
+            z += 39.*tuck
+        return x*f, y, z*f
     drape = cloth.loft(HEMP, [(-686, 149, 174), (-671, 153, 182), (-642, 149, 188),
                  (-591, 146, 181), (-544, 139, 179), (-497, 136, 173), (-428, 132, 169),
                  (-358, 131, 167), (-292, 128, 164), (-218, 121, 160),
@@ -396,6 +403,9 @@ def _stole(b, front):
         f = smooth(p[1], 29., -296.)
         k = .48+.114*mesh.clamp(p[0]/91., -1., 1.)
         s = .29*smooth(p[1], -321., -647.) if front<0 else 0.
+        # The front tape has a fixed attachment at the girdle.
+        if front > 0:
+            f *= .76
         return [(0, 1.-f), (10, k*(f-s)), (13, (1.-k)*(f-s)),
                 (11, k*s), (14, (1.-k)*s)]
     cloth = b.seam(0, weight)

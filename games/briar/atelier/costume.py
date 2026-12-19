@@ -20,6 +20,9 @@ def dress(b):
     elif b.kind == "cantor":
         from . import cantor
         cantor.ensemble(b)
+    elif b.kind == "reeve":
+        from . import reeve
+        reeve.ensemble(b)
     elif b.warden:
         vigil.ensemble(b)
     elif b.cutter:

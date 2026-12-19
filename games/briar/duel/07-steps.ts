@@ -113,7 +113,7 @@ function briarFinishStep(w: World,f: CombatView,style: HumanoidStyle): void {
 // A swinging sabaton has to clear the next riser before the ankle
 // passes over it. Limit steering in flight, then solve the links again
 // around the constrained ankle. Contact poses keep the original anchor.
-function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,ground: MotionGround) {
+function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,ground: MotionGround,align = false) {
     if (f.fresh || f.fallen) return
     const mem = humanoidPrefix(f.actor.id)+(slot === 12 ? "l" : "r")
     const age = w.value(mem+"age")
@@ -141,7 +141,7 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
             if (there && there.point.y > here.point.y+.05) lift = Math.max(lift,there.point.y-p.y-.073)
         }
     }
-    if (lift < .00001 && pos === foot.position && q === foot.rotation) return
+    if (!align && lift < .00001 && pos === foot.position && q === foot.rotation) return
     const ankle = motionAdd(motionLocal(next,motionVec(0,b.ankle*size,b.heel*size)),motionVec(0,lift))
     const thigh = parts[slot-2], knee = parts[slot-1]
     const axis = motionRotate(thigh.rotation,motionVec(1))
@@ -152,4 +152,90 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
     knee.rotation = motionAlign(motionSub(leg.joint,leg.end),axis)
     foot.position = motionAdd(motionAdd(pos,motionVec(0,lift)),motionSub(leg.end,ankle))
     foot.rotation = q
+}
+
+// The Grafter loads the rear toe while the lead heel travels. A flat
+// rear boot on a lower tread would drag the pelvis down into a split.
+// Both knees need solving again after this change in support.
+function briarHeave(w: World,f: CombatView,parts: MotionPart[],raise: number,ground: MotionGround): boolean {
+    const t = f.age+1
+    const load = humanoidPulse(t,17,29,33,42)
+    if (!load || f.fresh || f.fallen || f.stagger) return false
+    const b = humanoidBlock
+    const foot = parts[15], v = motionVec(0,0,-b.toe)
+    const toe = motionLocal(foot,v)
+
+    // Sample ahead of the planted mark. The boot in flight crosses the
+    // riser before landing and would give a different answer halfway up.
+    const key = humanoidPrefix(f.actor.id)+"r"
+    const mark = motionVec(w.value(key+"x"),w.value(key+"y"),w.value(key+"z"))
+    const facing = motionYaw(w.value(key+"yaw"))
+    const front = ground(motionAdd(mark,motionRotate(facing,motionVec(0,0,-.279))))
+    const step = front ? motionSmooth(front.point.y-mark.y,.038,.145) : 0
+
+    // Keep the face of the steel toe against the riser as the heel
+    // comes up. Its lower lip projects 14 mm past the leather sole.
+    const face = motionVec(0,.064,-.014)
+    const old = motionRotate(foot.rotation,face)
+    foot.rotation = motionCompose(foot.rotation,humanoidPitch(-1.145*load))
+    const roll = motionSub(old,motionRotate(foot.rotation,face))
+    const cap = motionRotate(foot.rotation,motionVec(0,.018,-.014))
+    const arch = .136*step*humanoidPulse(t,28,30.5,31,39)
+    const shift = motionVec(roll.x*step,arch-Math.min(0,cap.y),roll.z*step)
+    foot.position = motionAdd(motionSub(toe,motionRotate(foot.rotation,v)),shift)
+
+    // Ease into support as the weight comes forward. Leave enough bend
+    // in both knees and the elbow for the moving sword to keep its arc.
+    const rise = f.position.y+.684-parts[0].position.y, ease = .083
+    if (rise <= -ease) return true
+    let lift = (rise >= ease ? rise : (rise+ease)**2/(4*ease))*motionSmooth(t,42,37)
+    const leg = b.thigh+b.shin-.004
+    for (const slot of [12,15]) {
+        const ankle = motionLocal(parts[slot],motionVec(0,b.ankle,b.heel))
+        const hip = motionSub(parts[slot-2].position,ankle)
+        lift = Math.min(lift,Math.sqrt(Math.max(0,leg*leg-hip.x*hip.x-hip.z*hip.z))-hip.y)
+    }
+    const upper = parts[7], fore = parts[8], hand = parts[9]
+    const arm = b.upper+b.forearm-.0025
+    const d = motionSub(upper.position,hand.position)
+    const across = d.x*d.x+d.z*d.z
+    lift = Math.min(lift,Math.sqrt(Math.max(0,arm*arm-across))-d.y)
+    if (across < .148**2 && d.y < 0) lift = Math.min(lift,-d.y-Math.sqrt(.148**2-across))
+    if (lift <= 0) return true
+    const up = motionVec(0,lift)
+    for (const slot of [0,1,2,3,4,5,6,7,10,13,17])
+        parts[slot].position = motionAdd(parts[slot].position,up)
+    const follow = humanoidArm(upper.position,hand.position,motionYaw(f.yaw),1,1,raise,false,w.body(upper.id)!.rotation)
+    upper.rotation = follow[0].rotation
+    fore.position = follow[1].position
+    fore.rotation = follow[1].rotation
+    humanoidGrip([upper,fore,hand],parts[16].rotation,w.body(hand.id)!.rotation)
+    return true
+}
+
+// Open the Warden's knee as he coils behind the pavise. The ankle
+// follows its mark while both links turn around the hip-to-ankle line.
+function briarRamStep(w: World,f: CombatView,parts: MotionPart[]) {
+    const ram = f.move?.id === 2 && !f.stagger && !f.fallen
+    let angle = ram ? -.84*humanoidPulse(f.age+1,9,19,21,31) : 0
+    if (f.fresh || f.fallen >= 12 || !angle && !f.stagger && !f.fallen) return
+    const b = humanoidBlock, size = f.actor.height/b.height
+    const thigh = parts[10], shin = parts[11]
+    const ankle = motionLocal(parts[12],motionVec(0,b.ankle*size,b.heel*size))
+    const axis = motionUnit(motionSub(ankle,thigh.position))
+    if (!ram) {
+        // Unwind over several pictures when a hit interrupts the ram.
+        const lateral = (q: Quat) => {
+            const x = motionRotate(q,motionVec(1))
+            return motionUnit(motionAlong(x,axis,-motionDot(x,axis)))
+        }
+        const now = lateral(thigh.rotation), last = lateral(w.body(thigh.id)!.rotation)
+        const turn = Math.atan2(motionDot(axis,motionCross(now,last)),motionDot(now,last))
+        angle = motionClamp(turn+.196,-.84,0)
+        if (!angle) return
+    }
+    const fold = motionAxis(axis,angle)
+    thigh.rotation = motionCompose(fold,thigh.rotation)
+    shin.rotation = motionCompose(fold,shin.rotation)
+    shin.position = motionAdd(thigh.position,motionRotate(fold,motionSub(shin.position,thigh.position)))
 }

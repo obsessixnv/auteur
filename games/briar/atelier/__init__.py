@@ -19,7 +19,7 @@ PIVOTS = ("girdle", "waist", "ribs", "head", "arm_l", "cuff_l", "hand_l",
 
 def _role(kind):
     """Costume names are explicit. Their rig and equipment stay on the office."""
-    return "warden" if kind in ("miller", "cantor") else kind
+    return "warden" if kind in ("miller", "cantor", "reeve") else kind
 
 
 def _mounts(kind):
@@ -137,7 +137,7 @@ class Bench:
 
 
 def build(out: Path, kinds: Iterable[str], *, draft: bool) -> None:
-    """Bake once per distinct costume. Warden costumes are warden, miller and cantor."""
+    """Bake once per distinct costume. Warden costumes are warden, miller, cantor and reeve."""
     from .costume import dress
 
     root = Path(out)/"atelier"

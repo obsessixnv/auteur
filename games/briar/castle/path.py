@@ -101,9 +101,12 @@ def entrance():
     t.floor(x, u, site.COURT_FOOT, k, h)
     t.wall(x-.3, u+.1, site.SOUTH-.141, site.SOUTH+.125, -.18, 3.73)
     t.wall(x-.877, x+.021, .37, b, -.21, 8.29)
-    t.wall(x-1.6, joinery.PINTLE_X-.079, b, site.SOUTH, -.2, 6.71)
-    t.wall(joinery.PINTLE_X-.076, joinery.PINTLE_X+.201,
-           joinery.DOOR_Z-joinery.WIDTH, joinery.DOOR_Z+joinery.WIDTH, 0, joinery.HEIGHT, "wood")
+    # Each leaf has a travelling box on its pintle. Leave the aperture
+    # through the old arcade open up to the head of the frame.
+    north,south = joinery.DOOR_Z-joinery.WIDTH,joinery.DOOR_Z+joinery.WIDTH
+    t.wall(x-1.6,joinery.PINTLE_X-.079,b,north,-.2,6.71)
+    t.wall(x-1.6,joinery.PINTLE_X-.079,south,site.SOUTH,-.2,6.71)
+    t.wall(x-1.6,joinery.PINTLE_X,north,south,joinery.HEIGHT,6.71)
     for i in range(5):
         z = 9.958+i*4.324
         t.wall(x-.71, x+.472, z-.322, z+.323, -.121, 3.827)

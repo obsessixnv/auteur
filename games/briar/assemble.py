@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE.parents[1]))
 import actors
 import atelier
 import compose
+import hunt
 import music
 import feedback
 import front
@@ -36,13 +37,16 @@ INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,
                grip_mm=0,grip_samples=0,fired=0,thorn_guard=0,thorn_hit=0,
                lift_high=1,lift_time=0,lift_move=0,lift_rider=0,lift_trips=0,lift_ready=0,
                ride_gap=0,ride_samples=0,sole_gap=0,
+               exposure=0,chroma=1,pupil=0,focus_m=2,
+               visit=0,remembered=0,vigil=0,litany=0,bier=0,tears=0,
+               bolt=0,door_samples=0,door_mm=0,retold=0,weft=0,warp=0,weft_by=0,warp_by=0,tithe=0,
                branch=0,grasp_mm=0,grasp_samples=0,
                thorn_ally=0,thorn_miss=0,thorn_wall=0,thorn_return=0)
 KEYS = HERE/"play.keys"
 
 
 def copy_stage(stage, root):
-    for name in ("ilex","grove","cliffs","air.png","standards","rules/standards.ts"):
+    for name in ("ilex","grove","cliffs","mycelium","air.png","effigies","standards","rules/standards.ts"):
         item = stage/name
         if item.is_dir():
             shutil.copytree(item,root/name)
@@ -98,10 +102,11 @@ def assemble(root, stage, *, attire=None, draft=True):
     scene = copy_stage(stage,root)
     scene += actors.rig(CAST,fields=False)
     scene += compose.camera("stair",1)+compose.camera("stair",2)
+    scene += hunt.build(root/"rules",terrain,(900,))
     scene += enemy_declarations(CAST)
     scene += "".join(f"value.{key} {value}\n" for key,value in INITIAL.items())
     scene += "".join(f"value.arm{a['base']} 0\n" for a in CAST)
-    scene += "world.particles soft impacts\n"
+    scene += "world.particles soft impacts\nworld.focus focus_m pupil\nworld.grade exposure chroma\n"
     scene += impact.sounds(root)
     scene += music.bake(root,draft=draft)
     scene += feedback.build(root)

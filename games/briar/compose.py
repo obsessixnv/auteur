@@ -16,7 +16,7 @@ from authoring import architecture, scenery
 from authoring.architecture.materials import png
 from household import CAST
 import standards
-from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory, catwalk, windlass
+from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory, catwalk, windlass, wax, transom, procession, cellar
 
 OPENING_EYE = (1.22, 1.375, 23.127)
 ELEVATION = 5
@@ -71,6 +71,23 @@ CAMERAS = {
     "van": ((25.816,13.268,-18.479),(22.711,12.493,-18.654),66),
     "engine": ((26.718,14.682,-20.4),(23.188,15.567,-18.679),67),
     "waiting": ((19.04,5.091,-18.628),(23.19,5.136,-18.684),57),
+    "choir": ((-12.18,5.455,-18.484),(-27.727,5.977,-18.862),59),
+    "sister": ((-22.491,5.645,-18.621),(-26.833,6.176,-26.886),61),
+    "lament": ((-18.702,5.627,-18.683),(-33.327,7.236,-19.074),63),
+    "memory": ((-28.361,5.665,-24.273),(-26.164,5.37,-27.181),51),
+    "hand": ((-26.09,5.564,-25.976),(-26.281,5.454,-26.764),46),
+    "biergate": ((-31.354,5.571,-18.119),(-31.241,5.624,-9.084),58),
+    "manse": ((-32.964,5.431,-11.401),(-21.156,8.694,-23.567),73),
+    "hollow": ((-33.12,5.51,-10.761),(-33.149,1.975,.229),59),
+    "pass": ((-33.141,3.719,-3.124),(-33.064,1.53,7.53),59),
+    "cistern": ((-33.085,1.64,4.145),(-35.264,1.994,14.894),63),
+    "silk": ((-38.836,1.491,13.964),(-40.055,1.763,8.802),62),
+    "westbud": ((-40.825,1.422,8.121),(-40.308,1.111,5.114),53),
+    "drain": ((-41.331,1.215,13.314),(-40.352,.083,12.292),51),
+    "silver": ((-39.286,1.583,11.311),(-38.802,1.383,10.312),53),
+    "tomb": ((-41.403,1.671,16.057),(-23.63,2.127,14.417),66),
+    "undertow": ((-26.421,1.582,16.219),(-17.131,1.773,16.44),54),
+    "latchbolt": ((-8.786,1.618,16.662),(-4.113,1.561,16.481),54),
     "stone": ((-.279, .674, 12.06), (-.3, .219, 10.539), 51),
 }
 
@@ -200,7 +217,7 @@ def drawing(plan):
              ("gallery", precinct.chapter()), ("towers", precinct.skyline()),
              ("porch", joinery.porch()), ("orrisshrine", figures.shrine()),
              ("glasshouse", crown.outer()), ("tympanum", crown.gateway())]
-    return dict(name="ilex", version=1, seed=81531, materials=mason.masonry(), budget=4_000_000,
+    return dict(name="ilex", version=1, seed=81531, materials=mason.masonry(), budget=4_720_000,
                 assemblies=[dict(name=name, id=10000+i*512, material="bed", items=parts)
                             for i, (name, parts) in enumerate(pairs)] +
                            [dict(name=f"leaf_{i}", id=start, material="oak",
@@ -220,6 +237,12 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
     oratory.build(plan)
     catwalk.build(plan)
     windlass.build(plan)
+    wax.build(plan)
+    procession.build(plan,DOORS)
+    cellar.build(plan)
+    if tree:
+        import mycelium
+        mycelium.install(plan)
     standards.install(plan, ascent.STANDARDS)
     thorn.install(plan,[c["base"] for c in CAST if c["kind"]=="sealer"])
     report = architecture.build(drawing(plan), dest, resolution=resolution, jobs=jobs, blockout=flat,
@@ -228,9 +251,14 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
           f"triangles in {time.monotonic()-started:.1f} s", flush=True)
     weather(dest, 2880 if resolution >= 1024 else 2048)
     base = foundation() + lighting() + ''.join(plan.rows) + ''.join(plan.lights)
+    if not flat:
+        base += transom.light(dest,spot)
     (dest/'walk.json').write_text(json.dumps(plan.controls(),allow_nan=False),encoding='utf-8')
     if tree:
         base += standards.bake(dest,ascent.STANDARDS,draft=resolution < 1024)
+        import effigies
+        base += effigies.bake(dest,wax.PLACEMENTS,draft=resolution < 1024)
+        base += mycelium.bake(dest,draft=resolution < 1024)
         import grove
         base += grove.build(dest, planting()+plan.plants, draft=resolution < 1024)
         base += grove.cliffs(dest, draft=resolution < 1024)

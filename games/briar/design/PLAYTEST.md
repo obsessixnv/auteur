@@ -222,3 +222,65 @@ Long Walk and under the damaged slope. The last suspended cage inside
 the mill now hangs through the bore of a copper hood. In the draft and
 full mesh tests, none of the twelve cages or their links intersect the
 roof. The branch and sprays clear the collar.
+
+## From the bench to the Long Walk and back
+
+The relocated Linux package at 1d2b36f5 played a 6,784-tick recording
+at 1280 × 720 with the default PBR settings, audio and live controllers
+off. In two runs of the actual player inside virtual KWin on the RTX
+3060, every state hash matched the source, including the initial state.
+The last hash was `2eae39589a62f3e8`. A separate 1600 × 900 film with
+stereo sound covers all 6,785 pictures over 113.08 seconds.
+
+| Scene and load | Ready | Mean | p95 | p99 | Skipped poses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Compiling and recording other tests | 36.55 s | 19.32 ms | 29.15 ms | 73.80 ms | 969 |
+| Other builds quiet | 21.47 s | 16.68 ms | 18.74 ms | 20.80 ms | 24 |
+
+Frame interval statistics use the last 3,600 intervals reported by
+`--pacing summary`. Skips count the full run. The two measurements
+include changed cache and machine load. Even the quieter run misses
+a 16.67 ms frame budget at p95. The game took 11.45 s to load and
+8.68 s to warm graphics before the quiet run. Recheck these costs
+with both wings and the final arena present.
+
+## The two wings
+
+The first test through the west wing heard Lien a second time on the
+way back through the door. Remember the first departure from the stair.
+The opening line now belongs to that visit. The bolt slides clear before
+the leaves turn. Sample both edges and the centre of each leaf against
+the moving combat obstacle for 115 ticks. The permitted gap is 0.05 mm.
+
+The Cutter in the wax gallery can chase around a pier and lose sight.
+`lien`, `maud` and `rhea` use the same fight and ask different effigies.
+Each checks the exact voice, the focus pull, gate position and tears.
+Only Lien releases the procession stair. `cellar` takes the stone graft
+after cutting both of the ropes with the Grafter's blade. The Reeve and
+the Sealer are still alive. `doors` gets back to the bench.
+
+Both full input logs start at the foot of the Graft Stair. The camera
+remembers which side it chose to keep the weapon clear. On the way
+back from the crypt it chose a different shoulder at the first Cutter.
+This affected how much to turn after breaking the lock. The route back
+through the press has its own turning, running and parry inputs.
+
+| Draft recording | Ticks | Time at 60 Hz | Checks at the bench |
+| --- | ---: | ---: | --- |
+| `east_first` | 10,660 | 177.67 s | Both grafts, one extended blade, four fruit, both returns open |
+| `west_first` | 10,830 | 180.50 s | Same final state of the two scales and both bindings |
+
+Both cases passed again after installing the root growth, the new sockets
+for the ropes and the Reeve's armour. Each requires two hand samples
+within 6 mm of the fruit, 219 lift samples, six releases, two grafts,
+three visits to the bench, no deaths, full health and an open garden.
+These are rehearsed inputs. They do not measure a first playthrough.
+
+The opening now rolls the toe around a planted point, and the camera
+looks down before a quick step towards the coping. In the 77-tick heavy
+stroke test the blade tip was outside the frame for 30 pictures before
+the camera change and remained visible throughout the new take. A knee
+fold during the Warden ram and shorter hems clear the shield. The first
+unwind on an interrupted ram snapped the shin back in one frame. Using
+the preceding thigh angle reduced the largest sampled turn from 48 to
+11.6 degrees per tick.
