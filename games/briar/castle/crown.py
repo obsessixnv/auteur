@@ -150,7 +150,7 @@ def lancet(at, index, scale=1, plain=False, material="glass"):
 
 def outer():
     wall = []
-    for k in range(5):
+    for k in range(4):
         x = 4.344*k
         wall.extend([lancet((x+2.172, site.LANDING+.636, -.133), k),
                      turn("plinth", (x+.339, site.LANDING-.39, .741),

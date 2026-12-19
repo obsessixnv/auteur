@@ -3,7 +3,8 @@
 // decision. No opponent consults a player's controls or queued action.
 const briarMind = {
     stamp: 0, side: 0, wait: 0, plan: 0, claim: 0, turns: 0, escape: 0,
-    cue: 0, lag: 0, read: 0, punish: 0, shaken: 0, fury: 0, harvest: 0, jam: 0, press: 0
+    cue: 0, lag: 0, read: 0, punish: 0, shaken: 0, fury: 0, harvest: 0, jam: 0, press: 0,
+    aimx: 0, aimy: 0, aimz: 0, armed: 0
 }
 type BriarMind = typeof briarMind
 type BriarMindKey = keyof BriarMind
@@ -52,9 +53,26 @@ function briarCompany(w: World,f: CombatView,player: CombatView,company: readonl
         const gap = motionLength(d)
         const room = f.actor.radius+other.actor.radius+1.09
         if (gap < room) separate = motionAlong(separate,motionUnit(motionVec(d.x,0,d.z)),(room-gap)*.82)
-        if (motionLength(motionSub(player.position,other.position)) > 5.85) continue
+        const gardener = other.actor.height === briarCast.sealer.height
+        if (motionLength(motionSub(player.position,other.position)) > (gardener ? 10.96 : 5.85)) continue
         const move = other.move
         if (move?.kind === "strike" && other.age < move.windup + move.active + 7) occupied = true
+        if (gardener && move?.kind === "action" && other.age < move.windup + 27) {
+            occupied = true
+            // A companion in front of a raised spade steps out of the
+            // firing line, including during the thorn's flight.
+            const aim = briarThornTarget(w,other) ?? player.position
+            const line = motionSub(aim,other.position)
+            const axis = motionUnit(motionVec(line.x,0,line.z))
+            const across = motionVec(-axis.z,0,axis.x)
+            const depth = motionDot(axis,d)
+            const side = motionDot(across,d)
+            const width = f.actor.radius+.83
+            if (depth>0 && depth<motionLength(line) && Math.abs(side)<width) {
+                const sign = side<0 ? -1 : 1
+                separate = motionAlong(separate,across,sign*Math.min(1.13,2.4*(width-Math.abs(side))))
+            }
+        }
         if (other.stagger || other.freeze || move) continue
         // Every member reads the same previous claims, even on a tie.
         const prefix = briarMindPrefix(other.actor.id)
@@ -132,6 +150,7 @@ function briarTactic(w: World,f: CombatView,kind: BriarKind,p: CombatView,
     }
 
     const pack = briarCompany(w,f,p,company,m)
+    if (kind === "sealer") return briarGardener(w,f,p,company,m,pack)
     const available = (id: number) => f.stamina >= combatMove(f.actor,id)!.cost
     const attack = f.move
     if (attack) {
@@ -224,10 +243,12 @@ function briarEnemy(w: World, f: CombatView, kind: BriarKind, player: CombatView
     if (kind === "grafter") return {}
     const key = briarMindPrefix(f.actor.id)
     const before = {...briarMind}
-    const keys = Object.keys(before) as BriarMindKey[]
+    const keys = Object.keys(before).filter(k => kind==="sealer" ||
+        k!=="armed" && !k.startsWith("aim")) as BriarMindKey[]
     for (const field of keys) before[field] = w.value(key+field)
     let m = {...before}
-    if (f.fresh || !before.stamp || before.stamp+3 < w.tick || f.clock === 1 && !f.freeze) {
+    if (f.fresh || !before.stamp || before.stamp+3 < w.tick || kind==="sealer" && before.stamp!==w.tick ||
+        f.clock === 1 && !f.freeze) {
         const left = company.filter(a => a.actor.team === f.actor.team &&
             a.actor.id < f.actor.id && a.health > 0).length
         m = {...briarMind,side:left%2 ? -1 : 1,

@@ -1,6 +1,6 @@
 // The Sable Orchard. All distances on the weapons are in actual metres.
-// The four suits share the 18 humanoid sockets. They do not share reach.
-type BriarKind = "grafter" | "warden" | "cutter" | "regent"
+// The suits share 18 humanoid sockets. Each has its own reach.
+type BriarKind = "grafter" | "warden" | "cutter" | "sealer" | "regent"
 
 // Zero-based action ages, for the visible fruit and the health update.
 const briarHealing = {draw:14, consume:46, end:76}
@@ -98,6 +98,23 @@ const briarCast: Record<BriarKind,BriarRole> = {
              cancel: {after: 9, into: [1,3]}}
         ]
     },
+    sealer: {
+        height: 1.72, radius: .325, mass: 67, health: 74, stamina: 91, poise: 34,
+        speed: 2.98, turn: 4.18, acceleration: 14.5, braking: 18,
+        staminaRegen: 26, staminaDelay: 18, poiseRegen: 27, poiseDelay: 57,
+        blade: [[-.136,1.505],[-.098,1.326],[.06,1.313],[.195,1.227],
+                [.186,1.426],[.129,1.559],[0,1.72]], steel: .025,
+        moves: [
+            {id: 1, timing: [37,18,33], cost: 22, track: .41, travel: .31, reach: 2.32,
+             hit: [21,25,26,118,22,4,1.49]},
+            {id: 2, timing: [30,14,34], cost: 17, track: .55, reach: 2.74,
+             travel: [[0,0],[22,-.13],[39,.62]], hit: [19,26,21,111,19,4,1.23]},
+            {id: 3, timing: [66,1,44], cost: 18, track: .72, travel: 0, reach: 8.86,
+             action: true},
+            {id: 4, timing: [18,13,31], cost: 14, track: .37, reach: .96, pommel: true,
+             travel: [[0,0],[16,-.06],[26,.18],[56,-.27]], hit: [11,21,26,171,17,3,1.58]}
+        ]
+    },
     regent: {
         height: 2.45, radius: .475, mass: 171, health: 345, stamina: 145, poise: 97,
         speed: 2.6, turn: 3.96, acceleration: 16, braking: 27,
@@ -124,8 +141,20 @@ function briarReach(kind: BriarKind, id: number): number {
     return briarCast[kind].moves.find(m => m.id === id)?.reach ?? 0
 }
 
-function briarEdge(kind: BriarKind): Vec3 {
-    const arc = briarCast[kind].blade
+function briarSecondGrip(kind: BriarKind): number {
+    return kind === "regent" ? -.38 : kind === "sealer" ? .41 : 0
+}
+
+// The same local contour supplies the moving hit volumes, grip clearance
+// and the resting steel. A graft belongs to this particular actor.
+type BriarLoadout = CombatActor & {blade?: BriarRole["blade"]}
+
+function briarBlade(kind: BriarKind, actor?: BriarLoadout) {
+    return actor?.blade ?? briarCast[kind].blade
+}
+
+function briarEdge(kind: BriarKind, actor?: BriarLoadout): Vec3 {
+    const arc = briarBlade(kind,actor)
     const [x,y] = arc[arc.length-1]
     return motionVec(x,y)
 }
@@ -158,7 +187,7 @@ function briarPavise(base: number): CombatZone[] {
     return result
 }
 
-function briarMove(kind: BriarKind, base: number, take: BriarStrike): CombatMove {
+function briarMove(kind: BriarKind, base: number, take: BriarStrike, blade: BriarRole["blade"]): CombatMove {
     const [windup,active,recovery] = take.timing
     const timing: CombatTiming = {id: take.id, windup, active, recovery, cost: take.cost,
         tracking: take.track, cancel: take.cancel, ...briarTravel(take,windup+active+recovery)}
@@ -166,10 +195,16 @@ function briarMove(kind: BriarKind, base: number, take: BriarStrike): CombatMove
     if (take.action) return {...timing, kind: "action"}
     if (!take.hit) return {...timing, kind: "evade"}
     const [damage,poise,guardCost,impulse,stagger,stop,effectiveMass] = take.hit
-    const {blade,steel} = briarCast[kind]
+    const steel = briarCast[kind].steel
     const edges: CombatVolume[] = take.ram ? briarPavise(base) : []
-    if (take.pommel) edges.push({body:base + humanoidSlots.weapon,name:"pommel",radius:.069,
-                                 a:motionVec(0,-.619),b:motionVec(0,-.631)})
+    if (take.pommel && kind === "sealer") {
+        // The socket ring is open in the middle. Follow the outer bow.
+        const arc = [[-.07,-.165],[-.052,-.224],[0,-.25],[.052,-.224],[.07,-.165]]
+        for (let i=1;i<arc.length;++i) edges.push({
+            body:base + humanoidSlots.weapon,name:"ring",radius:.016,
+            a:motionVec(...arc[i-1]),b:motionVec(...arc[i])})
+    } else if (take.pommel) edges.push({body:base + humanoidSlots.weapon,name:"pommel",radius:.069,
+                                       a:motionVec(0,-.619),b:motionVec(0,-.631)})
     if (!take.ram && !take.pommel) for (let i = 1; i < blade.length; ++i) {
         edges.push({body: base + humanoidSlots.weapon, name: "edge" + i, radius: steel,
                     a: motionVec(...blade[i-1]), b: motionVec(...blade[i])})
@@ -186,7 +221,7 @@ function briarTargets(kind: BriarKind, base: number): CombatZone[] {
         result.push({body: base + slot, name, a: motionMul(a,s), b: motionMul(b,s),
                      radius: radius*s, material, damageScale})
     }
-    const shell = kind === "cutter" ? "leather" : "metal"
+    const shell = kind === "cutter" || kind === "sealer" ? "leather" : "metal"
     add(3,"helm",motionVec(0,-.035,-.028),motionVec(0,.061,-.028),.132,shell,1.15)
     add(2,"breast",motionVec(-.092,.024),motionVec(.092,.024),.16,shell)
     add(1,"waist",motionVec(0,-.092),motionVec(0,.133),.164,"leather")
@@ -200,11 +235,15 @@ function briarTargets(kind: BriarKind, base: number): CombatZone[] {
     return result
 }
 
-function briarActor(kind: BriarKind, id: number, spawn: Vec3, yaw: number): CombatActor {
+function briarActor(kind: BriarKind, id: number, spawn: Vec3, yaw: number, reach = 0): BriarLoadout {
     const body = briarCast[kind]
+    const rank = kind === "grafter" ? motionClamp(Math.round(reach),0,2) : 0
+    const [x,y] = body.blade[body.blade.length-1]
+    const blade: BriarRole["blade"] = rank ?
+        [...body.blade.slice(0,-1),[x,y+.158*rank]] : body.blade
     const guard = kind === "warden"
         ? {angle: 2.91, material: "metal", chip: 0, surfaces: briarPavise(id)}
         : kind === "grafter" ? {angle: 2.62, material: "metal", chip: .08} : undefined
-    return {...body, id, spawn, yaw, team: kind === "grafter" ? 1 : 2,
-            hurt: briarTargets(kind,id), guard, moves: body.moves.map(m => briarMove(kind,id,m))}
+    return {...body, blade, id, spawn, yaw, team: kind === "grafter" ? 1 : 2,
+            hurt: briarTargets(kind,id), guard, moves: body.moves.map(m => briarMove(kind,id,m,blade))}
 }

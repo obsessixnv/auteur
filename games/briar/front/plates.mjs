@@ -33,7 +33,7 @@ function gauges() {
     art.pin(jewel,100,34,{records:[...fade,'frame ink_graft_a 4']})
     art.pin(jewel,119,34,{records:[...fade,'frame ink_graft_b 4']})
 
-    const names=['The Gate Warden','Orchard Cutter','Avel, Keeper of Names']
+    const names=['The Gate Warden','Orchard Cutter','Avel, Keeper of Names','Wax Sealer']
     art.pin(shroud,421,5,{width:214,height:34,records:[...fade,'show locked']})
     for(const [i,name] of names.entries()) {
         const type=line(name,11.4,7,'small')

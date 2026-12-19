@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from authoring import architecture, scenery
 from authoring.architecture.materials import png
-from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft
+from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter
 
 OPENING_EYE = (1.22, 1.375, 23.127)
 ELEVATION = 5
@@ -38,6 +38,16 @@ CAMERAS = {
     "south": ((-.51, 1.46, 18.711), (-.114, 2.611, 26.134), 58),
     "bier": ((-.38,1.916,21.007), (-2.326,1.066,22.826), 53),
     "gear": ((1.771,1.301,25.119), (.149,3.881,27.56), 57),
+    "east": ((6.537,5.464,-18.454),(15.468,5.62,-18.638),58),
+    "entrance": ((14.872,5.461,-17.968),(19.67,5.71,-20.873),59),
+    "crush": ((19.347,5.671,-21.818),(23.829,7.498,-27.764),62),
+    "sweep": ((27.883,5.237,-30.976),(22.783,5.249,-25.271),60),
+    "foot": ((28.481,5.441,-23.179),(28.18,5.942,-17.884),56),
+    "bridge": ((28.688,6.697,-15.599),(42.71,6.513,-15.366),57),
+    "cooper": ((19.36,5.491,-29.554),(18.603,4.866,-32.413),52),
+    "siphon": ((26.271,5.693,-29.761),(29.768,5.128,-31.123),45),
+    "latch": ((24.886,5.201,-30.779),(23.734,5.148,-32.698),49),
+    "truss": ((20.216,5.427,-23.567),(25.789,10.647,-30.727),67),
     "stone": ((-.279, .674, 12.06), (-.3, .219, 10.539), 51),
 }
 
@@ -171,6 +181,7 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
     court.build(plan)
     descent.build(plan)
     graft.install(plan)
+    winter.build(plan)
     report = architecture.build(drawing(plan), dest, resolution=resolution, jobs=jobs, blockout=flat,
                                 cache=cache)
     print(f"{report['items']:,} parts, {len(report['models'])} batches, {report['triangles']:,} "

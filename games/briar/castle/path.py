@@ -47,7 +47,7 @@ class Terrain:
         """A socket for movable decoration, with no collision or hit target."""
         who = 50000 + len(self.rows)
         self.rows.append(f"{who}.body static\n{who}.position {row(*at)}\n"
-                         f"{who}.shape ball .01\n{who}.collision off\n")
+                         f"{who}.shape ball .01\n{who}.collision off\n{who}.opacity unseen\n")
         if label:
             self.mark(label,at,body=who,**data)
         return who
@@ -57,7 +57,7 @@ class Terrain:
         if who >= 8800:
             raise ValueError("Exceeded the court lamps")
         self.lights.append(f"{who}.body static\n{who}.position {row(*at)}\n"
-                           f"{who}.shape ball .01\n{who}.collision off\n"
+                           f"{who}.shape ball .01\n{who}.collision off\n{who}.opacity unseen\n"
                            f"{who}.light {row(*rgb)} {power} {reach}\n")
         if label:
             self.mark(label,at,body=who)

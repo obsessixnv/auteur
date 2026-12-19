@@ -93,6 +93,14 @@ function briarStance(w: World,f: CombatView,kind: BriarKind): BriarPerformance {
         hilt: [.539+.09*arms,1.129+up-.104*arms,-.001+.25*arms*reach,122+23*arms,42+9*arms+3*drag,114],
         free: [-.412-.068*run,1.037+up+.126*arms,-.537-.238*arms+.022*drag,-38]
     }
+    // Keep the spade across the body and well clear of the leading knee.
+    if (kind === "sealer") return {
+        body: [x-.008,.893+up,-.033,16-8*arms,21+9*arms+2*sway,8+6*move-air,
+               -3+tilt,3+drag,.19],
+        hilt: [.286+.033*arms,.957+up+.041*run,-.306+.09*arms,-48+5*gait,
+               44+2*air-8*move,33+2*sway],
+        free: [-.19,1.12,-.36,0]
+    }
     // A ceremonial high carry yields to a low, far-reaching one when
     // the matriarch is wounded. The measured breath remains in both poses.
     const rage = motionSmooth(f.health/f.actor.health,.55,.42)
@@ -124,7 +132,8 @@ function briarLayer(f: CombatView,pose: BriarPerformance,look?: Vec3): HumanoidL
         lift: body[8],
         weapon: motionFrame(point(hilt),humanoidWeapon(rad(hilt[3]),rad(hilt[4]),rad(hilt[5]))),
         guard: motionFrame(point(free),humanoidRotation(rad(free[3]),.024,rad(body[6]*.34))),
-        gripClearance: (.54 - (f.move?.id === 6 && f.actor.height === briarCast.regent.height ?
+        gripClearance: (f.actor.height === briarCast.sealer.height ? .365 :
+            .54 - (f.move?.id === 6 && f.actor.height === briarCast.regent.height ?
             .217 * humanoidPulse(f.age+1,4,16,24,34) : 0))*size
     }
 }

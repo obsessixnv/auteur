@@ -1,6 +1,6 @@
 // A single rule owns the tick. The public input log can reproduce every decision.
 rule("orchard",w=>{
-    const roster = orchardCast.map(c => briarActor(c.kind,c.base,motionVec(...c.at),c.yaw))
+    const roster = orchardRoster(w)
     const player = w.player(1)
     const down = w.value("dead")
     const reset = down>29 && (player.pressed("accept") || player.pressed("use")) || down>221
@@ -10,6 +10,7 @@ rule("orchard",w=>{
     const order = w.value("order")
     const wait = take.act || order || w.value("choose")
     const input = reset ? {reset:true} : wait ? {} : orchardInput(player)
+    const press = orchardWheel(w)
     let plan!: FollowPlan
     const battle = combatStep(w, roster, (f,all)=>{
         if (f.actor.id===roster[0].id) {
@@ -26,7 +27,9 @@ rule("orchard",w=>{
             briarPose(w,f,kind,orchardFloor)
         briarCloth(w,kind,f.actor.id,parts)
         return parts
-    }, {ground:orchardFloor,step:.257,buffer:12,obstacles:orchardSolids(w,roster)})
+    }, {ground:orchardFloor,step:.257,buffer:12,obstacles:orchardSolids(w,roster,press),
+         environment:(frames,pushes)=>orchardHazards(w,frames,pushes)})
+    orchardIron(w,battle)
     orchardImpacts(w,battle)
     orchardShears(w,battle.actors[0],take)
     const lens = orchardCamera(w,plan,battle,reset,!!take.act)
@@ -39,6 +42,7 @@ rule("orchard",w=>{
     orchardScales(w)
     orchardAdvance(w,take)
     w.set("dead",battle.actors[0].health>0 ? 0 : down+1)
-    w.set("fallen",Number(battle.actors[1].health<=0))
+    const guard = battle.actors.find(f=>f.actor.id===200)
+    if (guard) w.set("fallen",Number(guard.health<=0))
     if (reset) w.set("returns",w.value("returns")+1)
 })

@@ -40,6 +40,11 @@ def masonry():
         "wax": surface(17, "e6c997", .002, .58, "b28854", .48, kind="enamel", res=256),
         "flame": surface(18, "ffde92", .001, .34, "f49b5b", .18, kind="enamel",
                          glow=(22.4, 14.1, 5.2), res=64),
+        "sap": surface(22, "5f2916", .0008, .21, "773726", .474, kind="enamel", wet=.82,
+                       wear=.35, res=512),
+        "russet": surface(23, "af5e27", .004, .46, "7d1c13", .382, kind="enamel",
+                          wet=.729, wear=.81, res=512),
+        "rope": surface(24, "8c6b4c", .004, .755, "43332a", .327, kind="timber", res=512),
         "ridge": surface(16, "5a5860", .031, .87, "333538", 3.86, res=512),
     }
 

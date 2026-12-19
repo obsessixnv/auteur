@@ -11,9 +11,15 @@ function orchardNear(p: Vec3, at: number[], radius: number) {
 }
 
 function orchardOffer(w: World, battle: CombatResult): number {
-    const [hero,warden] = battle.actors
+    const [hero] = battle.actors
+    const warden = battle.actors.find(f=>f.actor.id===200)
     const p = hero.position, marks = orchardMarks
     if (hero.health<=0 || hero.move || hero.freeze || hero.stagger || hero.guard) return 0
+    if (!w.value("latch")) {
+        if (orchardNear(p,marks.catch_bar.foot,1.392)) return 9
+        const [x,,z] = marks.catchgate.at
+        if (orchardNear(p,[x,marks.press.at[1],z],1.953)) return 10
+    }
     const danger = battle.actors.slice(1).some(f=> f.health>0 &&
         motionLength(motionSub(f.position,p))<7.68)
     if (danger) return 0
@@ -91,8 +97,12 @@ function orchardInteract(w: World, battle: CombatResult, take: OrchardTake, rese
         w.set("bind",0)
         w.set("process",0)
     } else if (offer===7) w.set("choose",1)
-    else {
-        const voice = [0,2,3,4,0,7,5,0,6][offer]
+    else if (offer===9) {
+        w.set("latch",1)
+        orchardCaption(w,15)
+        orchardCue(w,"unlock",hero.position)
+    } else {
+        const voice = [0,2,3,4,0,7,5,0,6,0,14][offer]
         orchardCaption(w,voice)
         orchardCue(w,offer===1 ? "shrine" : offer===5 ? "creak" : "branch",hero.position,.86)
     }

@@ -20,10 +20,13 @@ LINES = {
     11: "She would sing to me through the door when I would not eat.",
     12: "A drop of my blood. A handspan of steel.",
     13: "Fruit for the journey.",
+    14: "A chain leads over the press, to a crank on the far wall.",
+    15: "The grille is rising. The path to the Long Walk is open.",
 }
 
 PROMPTS = {
     1: "Touch the offering", 2: "Read the empty coffin", 3: "Search the Warden",
     4: "Rest at the bench", 5: "Try the doors", 6: "Read the garden seal",
     7: "Set a graft", 8: "Read the bronze scale",
+    9: "Pull the catch", 10: "Examine the grille",
 }

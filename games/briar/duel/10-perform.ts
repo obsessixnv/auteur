@@ -74,7 +74,7 @@ function briarPerform(w: World,f: CombatView,kind: BriarKind,ground: MotionGroun
     const end = briarActLength(act)
     if (!scene || age <= 0 || age >= end || f.fallen || f.stagger || f.move)
         return briarPose(w,f,kind,ground)
-    const grip = kind === "regent" ? -.38 : 0
+    const grip = briarSecondGrip(kind)
     const rest = briarStance(w,f,kind)
     const pose = briarSampleClip(age,end,scene.marks,rest)
     const driver = briarCarriage(w,f,ground,pose)
@@ -82,7 +82,7 @@ function briarPerform(w: World,f: CombatView,kind: BriarKind,ground: MotionGroun
     layer.head = briarEyes(age,end,scene.gaze,rest)
     const feet = briarFeet(f,scene.steps,false)
     const soles = briarTread(ground,f.actor.height/humanoidBlock.height,driver.position.y,()=>{})
-    const style: HumanoidStyle = {ground:soles,layer,plants:feet,secondGrip:grip,tip:briarEdge(kind)}
+    const style: HumanoidStyle = {ground:soles,layer,plants:feet,secondGrip:grip,tip:briarEdge(kind,f.actor)}
     const command: HumanoidDrive = {...driver,age:age-1,
         move:{id:-4-Object.keys(briarStage).indexOf(act),kind:"scene",windup:0,active:end,recovery:0}}
     const parts = humanoidPose(w,command,style)

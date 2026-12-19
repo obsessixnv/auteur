@@ -19,18 +19,22 @@ import music
 import feedback
 import front
 import inscriptions
-from castle import path, site
+from castle import path, site, winter
 from authoring import combat, followcam, impact, templates
 from authoring.project import Project, destination
 
 TITLE = "The Sable Orchard"
 WARDEN = dict(kind="warden",base=200,at=(1.03,site.LANDING,1.81),yaw=math.pi)
-CAST = (actors.GRAFTER, WARDEN)
+CAST = (actors.GRAFTER, WARDEN,
+        dict(kind="cutter",base=300,at=(17.917,winter.Y,-18.919),yaw=-1.349),
+        dict(kind="cutter",base=400,at=(18.792,winter.Y,-28.792),yaw=2.733),
+        dict(kind="warden",base=500,at=(28.339,winter.Y,-30.077),yaw=-2.652))
 INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,
                dead=0,leave=0,clean=0,boom=0,fallen=0,returns=0,
                scene=1,cue=0,chapter=0,entered=0,bloom=0,charges=3,reach=0,ink=0,arrived=0,
                caption=0,said=0,process=0,choose=0,order=0,rested=0,pad=0,
-               bind=0,fruit_used=0,east_bud=0,west_bud=0,garden=0)
+               bind=0,fruit_used=0,east_bud=0,west_bud=0,garden=0,ratchet=0,latch=0,lift_catch=0,press_hit=0,
+               press_deflect=0,crossed=0)
 KEYS = HERE/"play.keys"
 
 
@@ -93,6 +97,7 @@ def assemble(root, stage, *, attire=None, draft=True):
     scene += compose.camera("stair",1)+compose.camera("stair",2)
     scene += enemy_declarations(CAST)
     scene += "".join(f"value.{key} {value}\n" for key,value in INITIAL.items())
+    scene += "".join(f"value.arm{a['base']} 0\n" for a in CAST)
     scene += "world.particles soft impacts\n"
     scene += impact.sounds(root)
     scene += music.bake(root,draft=draft)
@@ -112,6 +117,7 @@ def assemble(root, stage, *, attire=None, draft=True):
             ("return",1010,"returns",["hotmetal"]),
             ("rest",1260,"rested",["parry","blood"]),
             ("mend",450,"fruit_used",["hotmetal"]),
+            ("press",2640,"crossed",["parry","blood","hotmetal"]),
             ("stone",160,"unfinished",["chips"])):
         take = templates.case(name,ticks,outcome)
         shutil.copy2(HERE/take["inputs"],root/take["inputs"])
@@ -120,7 +126,9 @@ def assemble(root, stage, *, attire=None, draft=True):
             required.append("ilex_heal")
         if name=="rest":
             required.append("ilex_bind")
-        take.update(outcomes=["rested","arrived","fallen","returns","fruit_used"],require=required,
+        if name=="press":
+            required.extend(["ilex_unlock","ilex_gate","ilex_break"])
+        take.update(outcomes=["crossed","rested","arrived","fallen","returns","fruit_used","latch","press_hit"],require=required,
                     measure=["cb100_stun","cb200_stun","boom"])
         project.cases[name] = take
     templates.write_json(root/"auteur.json",project.data)

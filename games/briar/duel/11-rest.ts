@@ -92,7 +92,8 @@ function briarLay(w: World,f: CombatView,kind: BriarKind,parts: MotionPart[],gro
     const t = f.fallen
     if (t < 18) return
     const size = f.actor.height/humanoidBlock.height
-    const suit = briarCast[kind]
+    const contour = briarBlade(kind,f.actor)
+    const steel = briarCast[kind].steel
     const settle = motionSmooth(t,39,54)
     const slope = briarSlope(f,ground,size)
     for (const p of parts) {
@@ -126,7 +127,7 @@ function briarLay(w: World,f: CombatView,kind: BriarKind,parts: MotionPart[],gro
         if (caught > .001) briarLimb(w,f,parts,slot,ground,caught,0)
     }
     const guard = parts[17], blade = parts[16]
-    const both = kind === "regent" ? -.38 : 0
+    const both = briarSecondGrip(kind)
     let left = Math.max(-.141*settle,under(guard.position,.064*size))
     if (kind === "warden") {
         for (const [x,y] of [[0,-.59],[0,.58],[-.332,-.33],[.332,-.33],
@@ -136,13 +137,18 @@ function briarLay(w: World,f: CombatView,kind: BriarKind,parts: MotionPart[],gro
         }
     }
     let right = Math.max(-.124*settle,under(blade.position,.081*size))
-    if (both) right = Math.max(left,right,under(motionLocal(blade,motionVec(0,-.625)),.071))
-    for (let i=1;i<suit.blade.length;++i) {
-        const from = motionLocal(blade,motionVec(...suit.blade[i-1]))
-        const to = motionLocal(blade,motionVec(...suit.blade[i]))
+    if (kind === "regent") right = Math.max(left,right,under(motionLocal(blade,motionVec(0,-.625)),.071))
+    if (kind === "sealer") {
+        right = Math.max(left,right)
+        for (const [x,y] of [[0,-.266],[-.086,-.165],[.086,-.165]])
+            right = Math.max(right,under(motionLocal(blade,motionVec(x,y)),.021))
+    }
+    for (let i=1;i<contour.length;++i) {
+        const from = motionLocal(blade,motionVec(...contour[i-1]))
+        const to = motionLocal(blade,motionVec(...contour[i]))
         const samples = Math.ceil(32*motionLength(motionSub(from,to)))
         for (let j=0;j<=samples;++j)
-            right = Math.max(right,under(motionBlend(from,to,j/samples),suit.steel+.024))
+            right = Math.max(right,under(motionBlend(from,to,j/samples),steel+.024))
     }
     if (both) for (const slot of [4,7]) {
         const v = motionSub(parts[slot+2].position,parts[slot].position)

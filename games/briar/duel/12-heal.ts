@@ -21,7 +21,7 @@ function briarSip(w: World,f: CombatView,parts: MotionPart[],lift: number): void
     const offer = motionRotate(head.rotation,motionVec(.18,.09,.98))
     const palm = motionUnit(motionBlend(motionBlend(roll,normal,motionSmooth(age,15,25)),
                                offer,motionSmooth(age,26,40)*motionSmooth(age,59,48)))
-    const contact = pick ? motionLocal(belt,motionVec(-.093,.031,.199)) :
+    const contact = pick ? motionLocal(belt,motionVec(-.125,.01,.187)) :
                            motionLocal(head,motionVec(-.023,-.05,-.164))
     const wrist = parts[6]
     const arm = (hand: MotionFrame, elbow: MotionFrame) => {

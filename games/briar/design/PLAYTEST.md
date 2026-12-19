@@ -84,3 +84,29 @@ sets a checkpoint. Test skipping the bench on either side of tick 1,126.
 On an unskipped take and skips at inputs 1,061 and 1,140, the checkpoint
 activated once per run and the bench sounded once. All three returned
 control with the same caption and the same three fruit.
+
+## 19 December 2026 · A third fighter in the mill
+
+The first packaged run to the bench verified all 1,601 states in a new
+directory. Its native 720p player took 16.66 ms at the median, 18.97 ms
+at the 95th percentile and skipped nine poses. A cold start took 17 s.
+This was a recorded run inside a virtual KWin display on an RTX 3060
+with audio and the gamepad disabled. Rendering the 1600 × 900 review
+film offline took 44.2 ms per frame.
+
+The first version of `press` extends the input log from the same spawn
+through the court and into the Winter Press. It takes 2,640 ticks
+including an immediate skip of the arrival. Both Cutters fall. The
+turning arm hits the Grafter and the remaining Warden. The player pulls
+the catch with the Warden still alive, escapes up eight risers and
+stops on the bridge with 41 health. A second run without the second
+parry let the arm strike the Cutter for 12. The moving lamp is attached
+to the beam. The brass rings on the floor tell you how far it reaches.
+
+This pass tested the moving crank and grille. The hand still needs to
+operate the crank. A sword briefly crossed the near lens as the player
+escaped. The tower ahead is the limit of this pass. Eight cases ran
+from staged sources. The initial result reader returned `rested` after
+the crossing. Both flags were set and it took the first. Checking
+`crossed` first returned the later milestone with the identical final
+state, `00a1a28c4fe0c18c`.

@@ -24,7 +24,13 @@ def furrow(p, ring, theta, t):
     # Where the graft was lost there is a second, deeper cavity.
     b = theta - tau*(face_angle(ring)-.062)
     extension -= .87*exp(8*(cos(b)-1)-((h-11.07)/.95)**2)
-    return add(p, mul(ring.spoke(theta), extension*min(1,ring.radius*2)))
+    x, y, z = add(p, mul(ring.spoke(theta), extension*min(1,ring.radius*2)))
+    # The return wall of the mill flattens the south face of the bole.
+    # At the paving the exposed ridges still need room for their scales.
+    shoulder = 1.26 + .18*max(0., y-1.42)**2
+    if z > shoulder:
+        z = shoulder + .653*(1-exp((shoulder-z)/.653))
+    return x, y, z
 
 
 def roots(yard, seed):
@@ -38,7 +44,11 @@ def roots(yard, seed):
         turn = rng.uniform(-.91, .91)
         def node(t, y, d, r):
             point = add(mul(bearing, t*reach), mul(side, d))
-            return (point[0], y, point[2], radius*r)
+            # The root dives under the elevated floor on the mill side.
+            # Keep its tips under the paving all the way to the doorway.
+            drop = min(3.21, max(0., point[2]-.502)*2.34)
+            shoulder = min(1., max(0., 1.91-point[2]))
+            return (point[0], y-drop, point[2]*(1-.274*shoulder), radius*r)
         path = [
             (-.29, height, .03, radius*.28),
             node(.156, height*.71, -.175, .76),

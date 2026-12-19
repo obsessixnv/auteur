@@ -1,6 +1,8 @@
 // The score and location titles share the same room transitions.
 const orchardZones: OrchardZone[] = ["stair","court","press","walk","wax","root","garden","shrine"]
 function orchardRoom(p: Vec3): number {
+    if (p.x>31.16) return 4
+    if (p.x>10.918) return 3
     return p.z < -7.426 ? 2 : 1
 }
 
@@ -10,6 +12,8 @@ function orchardListen(w: World, battle: CombatResult, take: OrchardTake, reset:
     const place = orchardRoom(p)
     if (!w.value("arrived") && w.value("fallen") && place===2 &&
         motionLength(motionSub(p,motionVec(...orchardMarks.bench.at)))<.524) w.set("arrived",1)
+    if (!w.value("crossed") && place===4 && p.x>=41.425 && w.value("latch") && hero.health>0)
+        w.set("crossed",1)
     const foes = battle.actors.slice(1).filter(f => f.health>0 &&
         motionLength(motionSub(f.position,p))<6.57)
     const zone = orchardZones[place-1]

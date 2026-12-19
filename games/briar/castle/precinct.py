@@ -93,7 +93,7 @@ def parapet(length, bays, join=False):
     return parts
 
 
-def viaduct(start, end, deck, count, rise, width=3.62, join=False):
+def viaduct(start, end, deck, count, rise, width=3.62, join=False, exposed=None):
     pitch = (end-start)/count
     gap = pitch*.827
     support = pitch-gap
@@ -118,6 +118,7 @@ def viaduct(start, end, deck, count, rise, width=3.62, join=False):
                                                  (.303, rise+1.123)], sides=8, smooth=False),
             taper((cx, deck+1.011, width/2), 1.388, .733)
         ]
+    start = exposed if exposed is not None else start
     span = end-start
     mid = start+span/2
     for side in (-1,1):
@@ -129,7 +130,7 @@ def viaduct(start, end, deck, count, rise, width=3.62, join=False):
 def chapter():
     # The long gallery closes the near edge of the inner garden.
     result = []
-    for start, count, z in ((0, 5, -.78), (-21.24, 4, -2.691)):
+    for start, count, z in ((0, 4, -.78), (-21.24, 4, -2.691)):
         side = []
         width = count*4.344
         x = start+width/2
@@ -157,12 +158,12 @@ def chapter():
 def skyline():
     return [lantern(4.699, -10.49, 5.83, 14.173, 1.96, 2),
             lantern(-3.92, -7.919, 6.12, 16.672, 1.491, 0),
-            lantern(22.73, -15.62, 5.138, 12.393, 2.509, 1),
+            lantern(24.068, -14.324, 5.138, 12.393, 1.496, 1),
             lantern(46.75, -15.62, 5.138, 14.81, 3.124, 1),
             lantern(-8.67, -29.8, 8.63, 23.01, 2.763, 0),
             lantern(24.34, -35.6, 11.76, 18.163, 2.036, 1),
             lantern(50.6, -35.6, 11.76, 16.301, 1.81, 0),
-            group((0, 0, -15.62), viaduct(22.73, 46.75, 5.138, 1, 10.112, 4.71)),
+            group((0, 0, -15.62), viaduct(22.73, 46.75, 5.138, 1, 10.112, 4.71, exposed=31.263)),
             group((0, 0, -35.6), viaduct(24.34, 50.6, 11.76, 3, 5.49)),
             group((0, 0, -35.6), viaduct(-2, 24.34, 11.76, 3, 5.49, join=True)),
             block("courses", (4.11, .958, -24.07), (34.96, 5.175, 21.67), .043)]

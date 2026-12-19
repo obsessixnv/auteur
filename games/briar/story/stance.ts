@@ -18,14 +18,34 @@ function orchardFloor(p: Vec3): MotionSurface | undefined {
     return best && {point:motionVec(p.x,best.y,p.z),normal:motionVec(0,1,0)}
 }
 
-function orchardSolids(w: World, cast: readonly CombatActor[]) {
+// The whole castle is present. Distant sleepers keep their last committed
+// pose. Enter an encounter from either end without reinitialising anyone.
+function orchardFeet(w: World, c: OrchardPerson): Vec3 {
+    const name = combatPrefix(c.base)
+    return w.value(name+"ready") ? motionVec(w.value(name+"x"),w.value(name+"y"),w.value(name+"z")) :
+        motionVec(...c.at)
+}
+
+function orchardRoster(w: World) {
+    const hero = orchardFeet(w,orchardCast[0])
+    return orchardCast.filter(c=>{
+        if (c.base<=200 || w.value("dead")) return true
+        const part = combatPrefix(c.base)
+        if (w.value(part+"fallen")>85) return false
+        return motionLength(motionSub(orchardFeet(w,c),hero)) < 14.45
+    }).map(c=>briarActor(c.kind,c.base,motionVec(...c.at),c.yaw,c.base===100 ? w.value("reach") : 0))
+}
+
+function orchardSolids(w: World, cast: readonly CombatActor[], press: CombatObstacle): CombatObstacle[] {
     const feet = cast.map(a => {
         const name = combatPrefix(a.id)
         return w.value(name+"ready") ? {x:w.value(name+"x"),z:w.value(name+"z")} : a.spawn
     })
     // Crop only very distant walls. Keep a full scythe swing in the query.
-    return orchardWalls.filter(s => feet.some(p =>
+    const near: CombatObstacle[] = orchardWalls.filter(s => s.body!==press.body && feet.some(p =>
         Math.abs(p.x-s.x) < s.rx+6.6 && Math.abs(p.z-s.z) < s.rz+6.6))
+    near.push(press)
+    return near
 }
 
 function orchardAction(p: Player, f: CombatView): number {
@@ -56,6 +76,8 @@ function orchardDefend(w: World,f: CombatView,all: readonly CombatView[]): Comba
     if (f.health<=0 || all[0].health<=0) return {}
     const d = motionLength(motionSub(all[0].position, f.position))
     if (d>6.36) return {}
+    if (f.actor.id>200 && w.raycast(motionAdd(f.position,motionVec(0,1.31)),
+        motionAdd(all[0].position,motionVec(0,1.31)))) return {}
     const kind = orchardCast.find(c => c.base===f.actor.id)!.kind
     return briarEnemy(w,f,kind,all[0],all)
 }
