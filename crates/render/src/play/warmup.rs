@@ -50,17 +50,17 @@ struct Owner {
     dithered: bool,
 }
 
+type VisibleMesh<'a> = (
+    &'a Mesh3d,
+    &'a MeshMaterial3d<StandardMaterial>,
+    Has<bevy::light::NotShadowCaster>,
+    Option<&'a VisibilityRange>,
+);
+
 fn collect(
     mut samples: ResMut<Samples>,
     materials: Extract<Res<Assets<StandardMaterial>>>,
-    meshes: Extract<
-        Query<(
-            &Mesh3d,
-            &MeshMaterial3d<StandardMaterial>,
-            Has<bevy::light::NotShadowCaster>,
-            Option<&VisibilityRange>,
-        )>,
-    >,
+    meshes: Extract<Query<VisibleMesh<'_>>>,
 ) {
     for (mesh, paint, shadowless, range) in meshes.iter() {
         if materials.get(paint.id()).is_some_and(|p| {

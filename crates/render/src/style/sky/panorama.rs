@@ -22,7 +22,9 @@ impl<'a> Panorama<'a> {
             let row = &image.rgba[(y * image.width * 4) as usize..];
             std::array::from_fn(|i| {
                 let sum: u32 = row
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .take(image.width as usize)
                     .map(|px| u32::from(px[i]))
                     .sum();

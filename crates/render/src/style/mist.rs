@@ -284,14 +284,12 @@ fn draw(
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
     mut saved: Local<Option<Pass>>,
-    mut projectors: Local<Option<projector::Pass>>,
-    mut decals: Local<Option<projector::Pass>>,
+    mut layers: Local<[Option<projector::Pass>; 2]>,
     mut ctx: RenderContext,
 ) {
     let Some(air) = air else { return };
     if air.camera.is_none() {
-        *projectors = None;
-        *decals = None;
+        *layers = [None, None];
         return;
     }
     let (camera, target, depth) = view.into_inner();
@@ -327,10 +325,10 @@ fn draw(
     };
     // Surface paint is part of the receiver. The window light and haze
     // can cross it, but never colour subtitles or transparent trails.
-    for (slides, slot) in [
-        (&air.decals, &mut *decals),
-        (&air.projected, &mut *projectors),
-    ] {
+    for (slides, slot) in [&air.decals, &air.projected]
+        .into_iter()
+        .zip(layers.iter_mut())
+    {
         if let Some(slides) = slides {
             frame.draw(slot, slides, &mut ctx);
         } else {

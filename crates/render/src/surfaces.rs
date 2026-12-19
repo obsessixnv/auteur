@@ -113,12 +113,14 @@ struct Source {
     image: Weak<StrongHandle>,
 }
 
+type MaskedImage = (Mask<Weak<[u8]>>, Weak<StrongHandle>);
+
 /// A cut often replaces the meshes but keeps the same material library.
 /// Keep neither the authored pixels nor their GPU resources alive here.
 #[derive(Default)]
 pub(super) struct LiveImages {
     sources: Vec<Source>,
-    masked: Vec<(Mask<Weak<[u8]>>, Weak<StrongHandle>)>,
+    masked: Vec<MaskedImage>,
 }
 
 impl LiveImages {
@@ -448,7 +450,12 @@ fn masked_pixels(colour: &[u8], finish: &[u8]) -> Vec<u8> {
 }
 
 fn apply_mask(pixels: &mut [u8], finish: &[u8]) {
-    for (p, mask) in pixels.chunks_exact_mut(4).zip(finish.chunks_exact(4)) {
+    for (p, mask) in pixels
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(finish.as_chunks::<4>().0)
+    {
         for c in &mut p[..3] {
             *c = ((u16::from(*c) * u16::from(mask[0]) + 127) / 255) as u8;
         }

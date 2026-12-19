@@ -41,21 +41,18 @@ pub(super) fn install(app: &mut App) {
     }
 }
 
+type LightViews<'a> = (
+    Entity,
+    &'a PointAndSpotLightViewEntities,
+    Option<&'a ExtractedPointLight>,
+);
+type WithoutCasters = (With<Lamp>, Without<RenderShadowMapVisibleEntities>);
+
 // After a lamp leaves the frustum, Bevy 0.20.1 can retain its extracted
 // light or its cube views for longer than the six caster lists. Retire
 // both together so prepare_lights cannot recreate a cube without lists.
 // Bevy recreates them when the lamp is next visible.
-fn retire_shadow_views(
-    mut commands: Commands,
-    stale: Query<
-        (
-            Entity,
-            &PointAndSpotLightViewEntities,
-            Option<&ExtractedPointLight>,
-        ),
-        (With<Lamp>, Without<RenderShadowMapVisibleEntities>),
-    >,
-) {
+fn retire_shadow_views(mut commands: Commands, stale: Query<LightViews<'_>, WithoutCasters>) {
     for (entity, views, light) in &stale {
         if light.is_some_and(|light| light.shadow_maps_enabled)
             || (light.is_none() && !views.is_empty())
