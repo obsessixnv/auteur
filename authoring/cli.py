@@ -710,6 +710,13 @@ def parser():
                              help=f"Record a visual campaign for verify-journey, up to 216000 ticks and {JOURNEY_MOVES} moves")
     participant.add_argument("--moves",type=int,
                              help=f"Visual replies including the handoff, normally 1–{MAX_MOVES} (default {DEFAULT_MOVES})")
+    pilot = command("drive","Author a recording headlessly from a local Python policy that reads the game state")
+    pilot.add_argument("--policy",type=Path,required=True,help="Python file defining policy(state), returning the controls to hold")
+    pilot.add_argument("--ticks",type=int,required=True,help="Simulated ticks to record, up to 36000")
+    pilot.add_argument("--out",type=Path,help="New input log, for example takes/route.log. Omit for a trial run")
+    pilot.add_argument("--watch",help="Values or dynamic bodies the policy receives, e.g. speed,body:2 (default every value)")
+    pilot.add_argument("--every",type=int,default=1,help="Ask the policy every 1–600 ticks (default 1)")
+    pilot.add_argument("--timeout",type=float,default=5.0,help="Seconds allowed for each policy decision (default 5)")
     server=command("mcp","Expose project tools over MCP stdio")
     server.add_argument("--note",type=Path,help="Attach one exported director comment for this session")
     server.add_argument("--reel",type=Path,help="Original film directory for --note")
@@ -768,6 +775,11 @@ def execute(args):
             serve(path,participant)
         finally:
             participant.close()
+        return
+    if action=="drive":
+        from .drive import drive
+        print(json.dumps(drive(Project(path),args.policy,args.ticks,args.out,watch=args.watch,
+                               every=args.every,timeout=args.timeout),indent=2))
         return
     if action=="mcp":
         note=None

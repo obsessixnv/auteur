@@ -65,6 +65,43 @@ Use `./game player-mcp ../drive --keyboard --ticks 3600 --watch speed,body:2` fo
 
 Leave off `--watch` for a visual playtest. Only the screen and optional audio are available to that player. Both modes support `--case NAME --at PICTURE` to take over, `--player N` for a single seat during takeover, `--pause-at-exit`, `--mouse` and `--audio`.
 
+## Author a recording from a policy
+
+Use `./game drive` to write a take without a window. A local Python file decides the controls from the running game. The real engine and rules play every tick. Run it from the project directory with a policy you trust. It runs with the same permissions as your other local Python programs.
+
+```python
+# tools/walk.py · steer a walker along waypoints from its measured pose
+import math
+LEGS = [(-38, 33), (18.6, 33.2), (18.6, 34.9), (1.2, 21.5), (0, 18.6), (0, -9), (0, -38),
+        (0, -48), (-15, -48), (-28.4, -48)]        # x, z in metres
+leg = 0
+
+def policy(state):
+    global leg
+    x, _, z = state["readings"]["body:100"]["position"]
+    while leg < len(LEGS) and math.hypot(LEGS[leg][0]-x, LEGS[leg][1]-z) < 0.4:
+        leg += 1
+    if leg == len(LEGS) or state["outcome"]:
+        return []                                  # release everything
+    want = math.atan2(LEGS[leg][0]-x, z-LEGS[leg][1])
+    error = (want-state["readings"]["heading"]+math.pi) % math.tau-math.pi
+    turn = max(-60, min(60, round(1000*error)))    # the rule reads turn in milliradians per tick
+    return [f"turn={turn}"] if abs(turn) > 20 else [f"turn={turn}", "fwd"]
+```
+
+```sh
+./game drive --policy tools/walk.py --ticks 3700 --watch heading,body:100               # trial run, writes nothing
+./game drive --policy tools/walk.py --ticks 3700 --watch heading,body:100 --out takes/walk.log
+```
+
+`policy(state)` runs before each tick. `state` has `tick`, `remaining`, `hash`, `stage`, `local`, `event`, `outcome` and `readings`. Readings hold every named value by default. With `--watch` they hold only the 1–64 values and dynamic bodies you list. A body gives `position` and `rotation`. A name the game lacks reads as null. Return the controls to hold for the next tick as a list. Use `"jump"`, `"turn=-40"` for a whole-number value or `"2:grab"` for another player. An empty list releases everything. Anything you leave out is released. Return `None` to end the recording early. For a one-tick press, return the action once and omit it on the next call.
+
+Action names come from your rules and `play.keys`. They do not need a key binding. A name that no rule reads stops the run and lists the known actions. If a rule assembles a name while running, such as `"pick"+n`, declare `ACTIONS = ["pick1", "pick2"]` in the policy file. The file keeps its own variables between calls. It starts in the project directory, so it can read your data files. Anything it prints goes to stderr. Use `--every 10` to decide every tenth tick and hold each answer in between. A decision may take five seconds unless you change `--timeout`. An exception, a timeout or an invalid reply fails with the tick and leaves no file.
+
+The report gives `result`, `score`, final `hash`, `ticks_per_second` and the `seconds` spent. Before writing `--out`, the launcher replays the log in a fresh engine and requires every state hash to match the driven run. The file is an ordinary recording. Add the reported `case` object to `cases` in `auteur.json` and run `./game check --case walk`. Choose a new `--out` name, or delete the old file first. The first header line records the policy digest.
+
+The same policy file gives the same log. Seed any random numbers and avoid the clock. A recording can last 36,000 ticks. At most 12 digital controls can be held together. `name=0` releases a control. The first use of a valued control or of another player's seat restarts the engine once and repeats the earlier ticks. Two valued actions can then take any value. Each further distinct value restarts once more. See [the decision](../docs/decisions/0269-policy-recordings.md).
+
 ## Measure the window
 
 Use `./game demo --case clean --render balanced --size 1920x1080 --pacing` to replay a take and print update intervals on exit. Use `./game play --fresh --pacing` for a live run. Full `pbr` is the default. `balanced` reduces shadow resolution and the number of ambient occlusion and reflection samples. `judge` gives a simple inspection view.
