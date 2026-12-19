@@ -385,3 +385,54 @@ fn reject_ambiguous_bindings_overflows_and_empty_cells() {
         );
     }
 }
+
+#[test]
+fn right_aligned_digits_drop_leading_zeros_and_keep_their_cells() {
+    let flag = fixture("trimmed_digits");
+    let padded = store::load(&flag.file()).unwrap();
+    assert!(!store::to_text(&padded).contains("right"));
+    let src = HUD.replace("4.digits rpm 3", "4.digits rpm 3 right");
+    let mut w = store::parse_in(&flag.dir, &src, "").unwrap();
+    let canonical = store::to_text(&w);
+    assert!(canonical.contains("4.digits rpm 3 right\n"));
+    assert_eq!(store::parse_in(&flag.dir, &canonical, "").unwrap(), w);
+    assert_ne!(w, padded);
+    // Screen artwork is outside the simulation.
+    assert_eq!(w.scene, padded.scene);
+    assert_eq!(
+        Kernel::new(&w.scene).state_hash(),
+        Kernel::new(&padded.scene).state_hash()
+    );
+
+    // 18 keeps the tens and units cells of 018.
+    assert_eq!(draw(&w, 4), draw(&padded, 4)[1..]);
+    let mut cells = |v: f64| {
+        w.scene.values.insert("rpm".into(), v);
+        draw(&w, 4)
+            .iter()
+            .map(|q| (q.rect[0], q.crop[0]))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(cells(0.), [(128., 0.)]);
+    assert_eq!(cells(-3.), [(128., 0.)]);
+    assert_eq!(cells(7.), [(128., 14.)]);
+    assert_eq!(cells(9.5), [(114., 2.), (128., 0.)]);
+    assert_eq!(cells(100.), [(100., 2.), (114., 0.), (128., 0.)]);
+    assert_eq!(cells(1e20), [(100., 18.), (114., 18.), (128., 18.)]);
+    w.scene.values.remove("rpm");
+    assert!(draw(&w, 4).is_empty());
+
+    for (line, bad) in [
+        ("4.digits rpm 3", "4.digits rpm 3 left"),
+        ("4.digits rpm 3", "4.digits rpm 3 right right"),
+        ("4.digits rpm 3", "4.digits rpm right"),
+        ("6.frame gear 3", "6.frame gear 3 right"),
+        ("5.fill heat y", "5.fill heat y right"),
+    ] {
+        let error = store::parse_in(&flag.dir, &HUD.replace(line, bad), "")
+            .unwrap_err()
+            .to_string();
+        let field = bad.split(' ').next().unwrap();
+        assert!(error.contains(&format!("{field} needs")), "{bad}: {error}");
+    }
+}

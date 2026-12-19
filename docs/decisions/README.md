@@ -268,3 +268,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0265](0265-shoulder-camera.md) | Let a deliberate turn shorten the camera arm in tight quarters. |
 | [0266](0266-skyline.md) | Build a layered skyline with cloud light, distant silhouettes and fitted roofs. |
 | [0267](0267-clearance.md) | Bake stationary art into an immutable sight mask for headless camera queries. |
+| [0270](0270-trimmed-digits.md) | `digits NAME N right` drops leading zeros and keeps each digit in its cell. |

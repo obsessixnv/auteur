@@ -41,7 +41,8 @@ impl Atlas {
 enum Source {
     Still,
     Frame(String, u32),
-    Digits(String, u32),
+    /// The flag drops leading zeros and leaves their cells empty.
+    Digits(String, u32, bool),
     Fill(String, usize),
 }
 
@@ -194,16 +195,20 @@ impl Panel {
                     "line {n}: {id}.{key} needs a value name followed by {}",
                     match key {
                         "frame" => "a positive frame count",
-                        "digits" => "a digit count from 1 to 9",
+                        "digits" => "a digit count from 1 to 9 and optionally `right`",
                         _ => "x or y",
                     }
                 )
             };
             let binding = name(args.next().ok_or_else(usage)?, n)?;
             let arg = args.next().ok_or_else(usage)?;
-            if args.next().is_some() {
-                return Err(usage().into());
-            }
+            // Only digits take a third word. It keeps each digit in its
+            // padded cell, so the number is right aligned in the panel.
+            let trim = match args.next() {
+                None => false,
+                Some("right") if key == "digits" && args.next().is_none() => true,
+                Some(_) => return Err(usage().into()),
+            };
             source = match key {
                 "frame" => {
                     frames = arg
@@ -221,6 +226,7 @@ impl Panel {
                             .ok()
                             .filter(|v| (1..=9).contains(v))
                             .ok_or_else(usage)?,
+                        trim,
                     )
                 }
                 _ => Source::Fill(
@@ -274,7 +280,11 @@ impl Panel {
         match &self.source {
             Source::Still => {}
             Source::Frame(key, n) => put(id, "frame", format!("{key} {n}")),
-            Source::Digits(key, n) => put(id, "digits", format!("{key} {n}")),
+            Source::Digits(key, n, trim) => put(
+                id,
+                "digits",
+                format!("{key} {n}{}", if *trim { " right" } else { "" }),
+            ),
             Source::Fill(key, axis) => put(id, "fill", format!("{key} {}", ["x", "y"][*axis])),
         }
     }
@@ -325,12 +335,17 @@ impl Panel {
                 let index = v.floor().clamp(0., f64::from(count - 1));
                 q.crop[0] += index as f32 * q.crop[2];
             }
-            Source::Digits(key, count) => {
+            Source::Digits(key, count, trim) => {
                 let Some(v) = values.get(key) else { return };
                 let number = v.round().clamp(0., f64::from(10_u32.pow(*count) - 1)) as u32;
                 q.rect[2] /= *count as f32;
                 for i in 0..*count {
-                    let digit = (number / 10_u32.pow(count - 1 - i)) % 10;
+                    let place = 10_u32.pow(count - 1 - i);
+                    // Zero itself still shows its units digit.
+                    if *trim && number < place && place > 1 {
+                        continue;
+                    }
+                    let digit = (number / place) % 10;
                     q.rect[0] = self.rect[0] + i as f32 * q.rect[2];
                     q.crop[0] = self.crop[0] as f32 + digit as f32 * q.crop[2];
                     emit(q, q.crop);

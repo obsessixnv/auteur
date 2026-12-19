@@ -531,6 +531,7 @@ Without a modifier, a panel draws one crop. Choose at most one of the following 
 | Record | Display |
 | --- | --- |
 | `810.digits speed 3` | Round to the nearest integer, clamp to 0–999 and show three digits including leading zeros. Each digit takes one third of the destination width. Choose 1–9 digits. |
+| `810.digits speed 3 right` | The same cells [without leading zeros](decisions/0270-trimmed-digits.md). 7 shows one digit in the right-hand third and leaves the other two thirds empty, so the number is right aligned in the panel. Zero shows a single `0`. `right` is the only alignment. |
 | `810.frame gear 5` | Select a zero-based frame in a horizontal strip of five equal crops. Round down and clamp to 0–4. |
 | `811.fill charge x` | Reveal the left fraction of both rectangles. Use `y` to fill from the bottom. Clamp the value to 0–1. |
 

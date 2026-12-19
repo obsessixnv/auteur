@@ -2,6 +2,10 @@
 
 Follow the [engine plan](../plan.md). This log records evidence and unfinished work. The initial local base was `a7e335b` on 14 December 2026.
 
+## Handover · 19 December
+
+- [Right-aligned digits](../decisions/0270-trimmed-digits.md) let a gauge drop its leading zeros while keeping units in the same position. The local release run passed 44 texture checks and three rendered panel checks, including the original padded format.
+
 ## Handover · 18 December
 
 - [Clearance](../decisions/0267-clearance.md) lets a camera test scenery with collision disabled. The junction checks pass with either kind of wall. Compare the [scripted probes](../../authoring/clearance/README.md) with native survey frames, especially on close turns and strikes.
