@@ -280,3 +280,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0275](0275-pitch.md) | Control the opening and target angles independently in a shoulder camera. |
 | [0276](0276-sun-wheel.md) | Draw measured gauges and switch a named opponent strip from world values. |
 | [0277](0277-screen-review.md) | Label the pictured revision and render a selection at the requested resolution. |
+| [0278](0278-scenery.md) | Mount static art under an existing stationary body while preserving recorded play. |

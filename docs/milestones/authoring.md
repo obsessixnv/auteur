@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Scenery](../decisions/0278-scenery.md) keeps the original poses and IDs during a scenery pass. An independent native replay preserved 121 states with identical first and last pictures against direct placement.
+
 - [Gauge tools](../decisions/0276-sun-wheel.md) matched 241 states and ten measured fill lengths at 640×360. Small lettering now retains its horizontal strokes.
 
 - [Independent camera angles](../decisions/0275-pitch.md) keep both subjects in view for 228 locked frames in the cover test. Check moving props and limbs separately in the actual level.
