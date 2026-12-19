@@ -33,14 +33,15 @@ rule("duel", w => {
                                        edges:[tip], damage:21, cancel:undefined}
         const plate = {...joint, body: id + 2, material: "plate"}
         const physical = test === 10 || test === 11
-        const z = test >= 19 && side < 0 ? -1.18 : side
+        const z = (test === 19 || test === 20) && side < 0 ? -1.18 : side
         return {id, spawn: motionVec(0, 0, z), yaw: side < 0 && test !== 7 ? Math.PI : 0,
             radius: .3, height: 1.8, mass: 75, speed: 5, turn: 3, health: test === 12 ? 30 : 100,
             stamina: test === 6 ? 14 : test === 9 ? 18 : 100, poise: test === 1 ? 40 : 20,
             guard: {angle: 2.2, material: "mail", surfaces: physical ? [plate] : undefined},
             moves: [attack, variant, {...attack, id:2, cost:20, advance:.5},
                     {id: 3, kind:"evade", windup: 2, active: 4, recovery: 3, cost: 12},
-                    {id: 4, kind:"parry", windup: 2, active: 4, recovery: 3, cost: 9, stagger: 11}],
+                    {id: 4, kind:"parry", windup: 2, active: 4, recovery: 3, cost: 9, stagger: 11},
+                    {id: 6, kind:"action", windup: 2, active: 4, recovery: 3, cost: 9}],
             hurt: [{...joint, material: "flesh"}]}
     }
     const a = actor(10, 1), b = actor(20, -1)
@@ -48,6 +49,8 @@ rule("duel", w => {
         const first = self.actor.id === 10
         if (test === 13) return {reset, move: motionVec(0,0,first ? -1 : 1)}
         if (test === 14) return {reset, move: first ? motionVec(1) : motionVec()}
+        if (test === 21) return {reset, action: first && t === 1 ? 6 : 0}
+        if (test === 22) return {reset, action: t === 1 ? (first ? 1 : 6) : 0, guard: !first}
         if (test >= 19) return {reset, action: first && t === 1 ? 5 : 0}
         if (first) return {reset, action: t === 1 ? 1 : test === 8 && t === 7 ? 2 : 0}
         if (crossing) return {reset, action: t === 1 ? 1 : 0}
@@ -73,9 +76,9 @@ rule("duel", w => {
     const [left, right] = result.actors, contacts = result.contacts
     const c = contacts[0]
     const must = (ok: boolean, message: string) => expectCombat(ok, w.tick, message)
-    const expected = test === 6 || test === 13 || test === 14 || test === 20 ? 0 :
+    const expected = test === 6 || test === 13 || test === 14 || test === 20 || test === 21 ? 0 :
                      test === 4 || test === 12 ? 2 : 1
-    const contactAge = test >= 19 ? 9 : 5
+    const contactAge = test === 19 || test === 20 ? 9 : 5
     must(contacts.length === (t === contactAge ? expected : 0), "contact count " + contacts.length)
     if (test < 19 && t === 5 && expected) {
         must(c.tick === w.tick + 1 && c.attacker === 10 && c.move === 1 &&
@@ -108,6 +111,14 @@ rule("duel", w => {
     if (test === 19 && t === 9) must(c.move === 5 && c.damage === 21 &&
                                     right.health === 79, "data-defined reach and timing")
     if (test === 20 && t === 31) must(right.health === 100, "20 mm short")
+    if (test === 21 && t >= 1 && t <= 9) {
+        must(left.move?.kind === "action" && left.age === t-1 &&
+             left.active === (t >= 3 && t < 7) && left.stamina === 91, "action timing and cost")
+    }
+    if (test === 21 && t === 10) must(!left.move && right.health === 100, "action recovers")
+    if (test === 22 && t === 5) must(right.active && !right.guard && c.kind === "hit" &&
+        right.health === 65 && right.stagger === 8, "timed action remains vulnerable")
+    if (test === 22 && t === 8) must(!right.move && right.stagger === 7, "action interrupted")
     if (test === 0) {
         if (t === 1) must(left.stamina === 85 && left.age === 0, "single stamina debit")
         if (t >= 1 && t <= 4) must(!left.active && left.phase <= 1, "windup")
@@ -152,7 +163,7 @@ class Timing(unittest.TestCase):
             self.assertEqual(list(game.components), ["motion", "combat", "humanoid"])
             world = game.worlds[game.first]
             world.write_text(self.world() + world.read_text())
-            ticks = 21 * 32
+            ticks = 23 * 32
             for name in ("normal", "reversed"):
                 order = str(name == "reversed").lower()
                 (game.root/"rules"/"main.ts").write_text(RULE.replace("REVERSE_ORDER", order))

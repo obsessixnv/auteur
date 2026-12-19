@@ -282,3 +282,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0277](0277-screen-review.md) | Label the pictured revision and render a selection at the requested resolution. |
 | [0278](0278-scenery.md) | Mount static art under an existing stationary body while preserving recorded play. |
 | [0279](0279-architecture-cache.md) | Reuse unchanged assemblies and generated maps during architecture edits. |
+| [0280](0280-timed-actions.md) | Let a fighter make a timed, interruptible action with no attack or defence. |

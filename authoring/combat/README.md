@@ -93,6 +93,13 @@ array for that actor.
    active sweep starts at the last windup pose. `phase` gives the end of the
    current sample in three consecutive unit intervals. A recovery cancel
    names the eligible next move IDs and a zero-based recovery age.
+   Use `kind: "action"` for a committed movement such as drinking a potion
+   or reloading. It uses the same timing, stamina, movement and interruption
+   rules. It has no attack edge, parry or protection. The project chooses
+   the effect. For a single payment at the start of the active window,
+   check the returned frame for the move ID, `age === move.windup`, nonempty
+   `parts`, positive health and zero stagger. A frozen frame repeats its
+   age with empty parts. A hit can stagger the actor on the payment tick.
 4. An action spends stamina once. Holding guard slows regeneration. A block
    spends stamina and can pass chip damage. Exhausting it breaks the guard.
    A held guard stops the attack for its recovery budget. A strike drains

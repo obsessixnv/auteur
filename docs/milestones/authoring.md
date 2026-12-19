@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Timed actions](../decisions/0280-timed-actions.md) use the combat clock for a vulnerable hold, including a real attack and interruption during the active window. All ten combat, humanoid, roster and motion tests passed locally.
+
 - [Architecture builds](../decisions/0279-architecture-cache.md) can use a local scratch folder during iteration. The first 801,275-triangle Castle Ilex pass produced byte-identical cold and warm outputs. Rebuild without the option for independent release evidence.
 
 - [Scenery](../decisions/0278-scenery.md) keeps the original poses and IDs during a scenery pass. An independent native replay preserved 121 states with identical first and last pictures against direct placement.

@@ -52,7 +52,9 @@ interface CombatStrike extends CombatTiming {
 }
 interface CombatEvade extends CombatTiming { kind: "evade" }
 interface CombatParry extends CombatTiming { kind: "parry"; stagger: number }
-type CombatMove = CombatStrike | CombatEvade | CombatParry
+/** A timed, interruptible action. The project owns its effect. */
+interface CombatAction extends CombatTiming { kind: "action" }
+type CombatMove = CombatStrike | CombatEvade | CombatParry | CombatAction
 
 interface CombatActor {
     /** Stable positive ID. Independent of body order and of control source. */
@@ -223,7 +225,8 @@ function combatValidate(actor: CombatActor): void {
             || (m.kind === "strike" && (!m.edges.length || !m.edges.every(volume)
                 || !positive(m.effectiveMass ?? 1) || !amount(m.impulse) || !amount(m.damage)
                 || !amount(m.poise) || !amount(m.guardCost) || !valid((m.stop ?? 0) + 1)))
-            || (m.kind !== "evade" && !valid(m.stagger))) {
+            || (m.kind !== "evade" && m.kind !== "action" &&
+                ((m.kind !== "parry" && m.kind !== "strike") || !valid(m.stagger)))) {
             throw Error("Invalid or duplicate combat move " + m.id + " on actor " + actor.id)
         }
         ids.add(m.id)
