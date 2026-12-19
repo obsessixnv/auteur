@@ -286,3 +286,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0281](0281-moving-barriers.md) | Sweep a moving or hinged box against weapons and push fighters along its path. |
 | [0282](0282-combat-interception.md) | Test a free projectile against the moving surfaces of a melee exchange. |
 | [0283](0283-shoulder-angle.md) | Choose the free camera shoulder in a rule |
+| [0284](0284-support-shift.md) | Carry both planted feet on a shared translating surface |

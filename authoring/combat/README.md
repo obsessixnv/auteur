@@ -265,6 +265,15 @@ predicts remaining travel and reduces steering as the foot descends. A
 late interruption or blocked root can change the mark. An empty list
 requests both feet stay down. Omit the list for the default steps.
 
+On a translating platform, pass `style.supportDelta` in world metres
+since this actor's last pose. The root must already ride the support.
+Use velocity relative to it for stride. The solver carries both feet
+and their landing goals before stepping. A fresh spawn on a moving
+deck starts at the current marks. Omit the field for fixed terrain.
+The [platform test](test_support.py) measures a descent, restart and
+return against the rendered joints in deck space. Rotation and separate
+supports beneath the two feet require their own contact model.
+
 The independent [glTF importer](../motionclips/README.md) supplies these
 controls in the [keyed point](../../scenes/combat/lunge.ts). Both bare
 rules and generated projects can share the same motion extension.

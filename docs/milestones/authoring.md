@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- A translating support can carry the pose solver’s foot anchors. Pass the displacement since the last pose in `style.supportDelta` and supply root velocity relative to the deck. [0284](../decisions/0284-support-shift.md) records the descending platform, restart and return test. All 15 native combat library cases passed.
+
 - An unlocked camera can uncover a distant opponent on either side. Ease `shoulderAngle` through zero to move the arm and the aim together. Seven tests passed, including a native crossing with independent projection. See [0283](../decisions/0283-shoulder-angle.md).
 
 - The [combat callback](../decisions/0282-combat-interception.md) now offers a capsule cast against moving fighters, guards and the supplied obstacles. A native test includes a between-picture interception, parry, exposed ribs beside a shield and a wound. All 14 combat tests passed locally.

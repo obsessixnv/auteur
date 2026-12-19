@@ -52,6 +52,9 @@ interface HumanoidStyle {
     /** Stable body ID of the pelvis. Defaults to actor.id. */
     base?: number
     ground?: MotionGround
+    /** Translation of a shared support since the last pose, in world metres.
+     * The owner supplies a carried root and a velocity relative to the deck. */
+    supportDelta?: Vec3
     stroke?: HumanoidStroke
     /** Signed distance from the dominant hand along the shaft, in metres. */
     secondGrip?: number
@@ -190,6 +193,14 @@ function humanoidStep(f: HumanoidDrive, mem: HumanoidMemory, style: HumanoidStyl
     const cadence = 60 / (2.12 + Math.min(2.42, speed * .42 + Math.abs(turn)*28))
     const period = Math.min(25, Math.max(9, Math.round(cadence)))
     const feet = [humanoidFootState(mem, -1), humanoidFootState(mem, 1)]
+    if (style.supportDelta && !f.fresh) {
+        const shift = style.supportDelta
+        if (!Number.isFinite(motionLength(shift))) throw Error("Invalid support translation")
+        for (const foot of feet) {
+            foot.position = motionAdd(foot.position,shift)
+            foot.goal = motionAdd(foot.goal,shift)
+        }
+    }
     const lead = style.stroke === "return" ? -1 : 1
     const surface = (at: Vec3): MotionSurface => style.ground?.(at)
                     ?? {point: motionVec(at.x, f.position.y, at.z), normal: motionVec(0, 1)}
