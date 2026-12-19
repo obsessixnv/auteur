@@ -1,0 +1,240 @@
+"""Drawing the three cuttings and their leaded windows in Castle Ilex."""
+
+from math import cos, radians, sin, tau
+
+from authoring.architecture import Cartoon
+
+from . import site
+from .carving import leaf, pear, relief
+from .mason import along, block, bond, group, line, piece, turn
+
+LEAD = "16121b"
+HONEY = "f9c978"
+CLARET = "940f30"
+SMOKE = "232747"
+RIM = "c0985b"
+OUTLINE = [(64, 0), (89, 20), (109, 46), (122, 76), (128, 113),
+           (128, 390), (0, 390), (0, 113), (6, 76), (19, 46), (39, 20)]
+
+
+def radial(x, y, i, count, radius, phase=0):
+    a = tau*(i/count+phase)
+    return (x+sin(a)*radius, y-cos(a)*radius)
+
+
+def enclosed(c, points, colour, width=2):
+    c.fill(colour, points)
+    c.stroke(LEAD, width, [*points, points[0]], raised=True)
+
+
+def circle(c, x, y, radius, colour, width=2, count=18):
+    enclosed(c, [radial(x, y, i, count, radius) for i in range(count)], colour, width)
+
+
+def sprig(c, x, y, radius, colour, turned=0):
+    for i in range(3):
+        pts = [radial(x, y, i, 3, radius*r, turned+d) for r, d in
+               ((.12, 0), (.38, -.111), (.599, -.088), (.84, -.048), (1, 0),
+                (.827, .043), (.612, .099), (.361, .107))]
+        enclosed(c, pts, colour)
+        c.stroke(RIM, 1.8, [(x, y), radial(x, y, i, 3, radius*.77, turned)])
+    circle(c, x, y, radius*.149, "ffd797")
+
+
+def cutting(index):
+    """Three full-size drawings, from planting to bearing to cutting."""
+    c = Cartoon((128, 390), (.015+.33*index, .017, .3072, .936), OUTLINE, SMOKE)
+    enclosed(c, [(64, 10), (94, 40), (114, 81), (119, 111), (119, 379),
+                 (9, 379), (9, 111), (14, 81), (34, 40)], CLARET, 3.2)
+    for s in (-1, 1):
+        for x in (13, 46):
+            a = 64+x*s
+            c.stroke(RIM, 1.8, [(a, 117), (a, 365)])
+        for k in range(5):
+            cy = 148+42*k
+            x = 64+s*31
+            enclosed(c, [(x, cy-28), (x+19, cy), (x, cy+28), (x-19, cy)],
+                     ("491631", "381d35", "1f2648")[(index+k)%3], 2.4)
+            circle(c, x, cy, 5, "a14643", 1.5, 6)
+    for cy in [28, 334]:
+        enclosed(c, [(64, cy-10), (73, cy+3), (64, cy+24), (55, cy+3)], HONEY)
+    circle(c, 64, 94, 51, RIM)
+    circle(c, 64, 94, 46, "3d1c30")
+    sprig(c, 64, 94, 42, HONEY)
+    c.stroke(LEAD, 8, [(32, 362), (81, 280), (47, 213), (64, 150)], raised=True)
+    c.stroke("f0b467", 3, [(32, 362), (81, 280), (47, 213), (64, 150)])
+    circles = ([(52, 244)], [(62, 187), (76, 294)], [(53, 185), (68, 242), (53, 303)])
+    for x, y in circles[index]:
+        circle(c, x, y, 29, CLARET, 3)
+        circle(c, x, y, 25, "542338", 2)
+        sprig(c, x, y, 23, ("a07251","cc915e","cd724e")[index], .07*index)
+    for y in [57.35, 136.7, 208.3, 283.9, 357.1]:
+        c.score((-2, y), (130, y), 2)
+    c.score((64, -2), (64, 392), 2.8)
+    return c.data
+
+
+def flower():
+    c = Cartoon((250, 250), (.02, .02, .96, .96),
+                [radial(125, 125, i, 36, 124) for i in range(36)], "5f3428")
+    circle(c, 125, 125, 116, HONEY, 6, 32)
+    for i in range(12):
+        points = [radial(125, 125, i+d, 12, r) for d, r in
+                  ((0, 35), (-.438, 83), (-.32, 102), (0, 107), (.32, 102), (.438, 83))]
+        enclosed(c, points, ("ffdfa0", "ddb46a")[i%2], 3.8)
+    circle(c, 125, 125, 55, "774634", 3.7)
+    sprig(c, 125, 125, 52, "ffda9d")
+    for i in range(6):
+        c.score(radial(125, 125, i, 12, 132, .5/12),
+                radial(125, 125, i+6, 12, 132, .5/12), 3.1)
+    return c.data
+
+
+def stocks():
+    return dict(
+        glass=dict(slot=19, kind="stained", panes={f"vine{i}": cutting(i) for i in range(3)},
+                   resolution=2048, span=4.1666667, roughness=.294, depth=.004,
+                   emission=[2.5, 1.972, 1.665]),
+        lumen=dict(slot=20, kind="stained", panes={"flower": flower()}, resolution=512,
+                   span=.693, roughness=.257, depth=.003, emission=[5.87, 4.192, 2.16]))
+
+
+def lancet(at, index, scale=1, plain=False):
+    """Leaded sections bedded in the wall behind an outer rib and two colonettes."""
+    f = scale
+    frame = [((x-64)*.01*f, (390-y)*.01*f) for x, y in OUTLINE]
+    points = [(x,y,.046) for x,y in frame]
+    parts = [piece("panel", "shade", (0, 0, -.024), points=frame[::-1], depth=.072),
+             piece("glazing", "glass", (0, 1.95*f, .031), pane=f"vine{index%3}",
+                   width=1.28*f, height=3.9*f, depth=.024, came=.009),
+             line("iron", (0, 0, .021), [*points, points[0]], .042, 7),
+             block("calcite", (0, -.06, 0), (1.72*f, .141, .49), .025),
+             block("plinth", (0, -.181, -.032), (1.599*f, .102, .314), .02),
+             block("iron", (0, .78*f, .073), (1.36*f, .035, .031), .006,
+                   repeat=along(3, 0, .749*f))]
+    for m, g, depth, width in [("plinth",1.08,-.013,.11), ("calcite",1.28,.031,.071)]:
+        path = [(x*g, 2.77*f+(y-2.77*f)*g, .034) for x, y in frame]
+        parts.append(line(m, (0, 0, depth), path[7:]+path[:6], width, 9))
+    for s in (-1, 1):
+        parts += [
+            turn("nosing", (.733*s*f, 0, .078), [(.142, 0), (.145, .143), (.115, .193),
+                  (.087, .228), (.081, 2.52*f), (.119, 2.58*f), (.156, 2.684*f),
+                  (.142, 2.697*f), (.154, 2.731*f), (.155, 2.78*f)], 9),
+            block("plinth", (.725*s*f, 1.38*f, -.022), (.28, 2.774*f, .145)),
+        ]
+    if plain:
+        return group(at, parts)
+    parts += [turn("plinth", (0, 4.103*f, 0),
+                   [(.105, -.038), (.156, .057), (.089, .124), (.048, .322)], 7),
+              relief("calcite", (0, 4.218*f, .038), .387*f, carved=False)]
+    return group(at, parts)
+
+
+def outer():
+    wall = []
+    for k in range(5):
+        x = 4.344*k
+        wall.extend([lancet((x+2.172, site.LANDING+.636, -.133), k),
+                     turn("plinth", (x+.339, site.LANDING-.39, .741),
+                          [(.157, -.686), (.141, .431), (.111, .688), (.103, 5.79),
+                           (.167, 5.89), (.183, 5.918)], 10)])
+    return [group((4, 0, -.68), wall, 45),
+            group((site.LEFT+.009, 0, 4.882), [
+                lancet((-2.534, site.LANDING+.96, 0), 2, 1.031),
+                lancet((1.278, site.LANDING+1.528, 0), 1, .923),
+                block("nosing", (0, 2.462, .086), (9.89, .153, .219), .025),
+                block("plinth", (0, 8.361, .088), (9.99, .309, .182), .019),
+            ], 90)]
+
+
+def bloom(at, radius=.336):
+    r = radius
+    return group(at, [
+        piece("glazing", "lumen", (0,0,.026), pane="flower", width=2*r, height=2*r,
+              depth=.036, came=.013),
+        piece("rim", "plinth", (0,0,0), orbit=r*1.07, radius=r*.143, sides=9, segments=32),
+        piece("rim", "gilt", (0,0,.061), orbit=r, radius=r*.049, sides=8, segments=32),
+        piece("rim", "calcite", (0,0,.047), orbit=r*1.18, radius=r*.114, sides=9, segments=32),
+    ])
+
+
+def triple():
+    """The three illuminated seals sit in the tympanum above the springers."""
+    w, h = site.PASSAGE, site.PORTAL_HEIGHT
+    rise = 1.733
+    # Lower the inner arch by a little over a metre. The outer profile and barrel
+    # stay visible as hollows above the seals when viewed from the lower stair.
+    w = 3.96
+    groups = [
+        piece("arch", "plinth", (0,0,.018), span=w, rise=rise+.4, thickness=.139, depth=.226,
+              joint=.007),
+        piece("arch_rail","nosing", (0,0,.161), span=w, rise=rise+.4, offset=.01, radius=.053),
+        piece("arch_rail","calcite", (0,0,.11), span=w, rise=rise+.4, offset=.127, radius=.062),
+        piece("arch_rail","iron", (0,0,.127), span=w, rise=rise+.4, offset=.2, radius=.035),
+        piece("arch","plinth", (0,0,.034), span=4.334, rise=2.908, depth=.29,
+              thickness=.087, bevel=.01, joint=.005, wear=.719),
+        piece("arch_rail","calcite",(0,0,.147), span=4.311, rise=2.941, offset=.039, radius=.043),
+    ]
+    for s in (-1, 1):
+        cx = s*1.992
+        groups.extend([
+            line("plinth", (0, 0, .057), [(s*2.08,.12,0),(s*1.85,.873,0),
+                 (s*.9,1.969,0),(0,2.127,0)], .039, cubic=7),
+            line("iron",(0,0,.114), [(s*2.027,.61,0),(s*1.817,1.431,0),
+                 (s*1.568,1.619,0),(s*1.392,1.517,0),(s*1.321,1.394,0),(s*1.509,1.376,0),(s*1.558,1.46,0)], .019,
+                 cubic=6, end_radius=.009),
+            turn("nosing", (cx,-h,0), [(.213,0),(.225,.244),(.183,.333),(.148,.449),(.15,.487),
+                 (.097,.553),(.098,h-.453),(.137,h-.348),(.164,h-.139),(.214,h-.103),(.208,h)],
+                 14),
+            bloom((s*.519, 2.023, .079), .244),
+            bloom((s*1.105, 1.639, .079), .185),
+        ])
+    groups.extend([bloom((0,2.53,.057), .303),
+                   pear((0,1.788,.225), "gilt", .367, (172,0,0))])
+    return group((0, site.LANDING+h, .279), groups)
+
+
+def gateway():
+    """Deep reveal and clerestory. Vertical members rise out of the landing."""
+    from .carving import capital, archivolt, droplight
+    y, h = site.LANDING, site.PORTAL_HEIGHT
+    span, rise = site.PASSAGE, site.PORTAL_RISE
+    records = [triple(), group((0, y+h, 1.062), archivolt(span, rise, elaborate=True)),
+               lancet((0, y+7.204, .922), 1, .568, plain=True)]
+    for s in (-1,1):
+        parts = [
+            group((s*2.451, h, 1.092), capital(.487)),
+            turn("nosing", (s*2.451,0,1.092),
+                 [(.278,0),(.282,.11),(.273,.31),(.213,.363),(.156,.397),(.139,.509),
+                  (.149,h-.596),(.194,h-.55)], 12),
+            turn("calcite", (s*2.718,0,.987),
+                 [(.169,0),(.172,.201),(.129,.423),(.081,.494),(.081,h-.27),(.153,h)], 10),
+            block("nosing", (s*2.574, h-.091, 1.078), (.896,.227,.793), .034),
+            group((s*2.983, 2.155, 2.043), droplight()),
+            block("iron", (s*2.983, 2.163, 1.734), (.166,.09,.699), .023),
+            line("iron", (s*2.983, 1.391, 1.273), [(0,0,0), (0,.195,.211),
+                 (0,.685,.693), (0,.828,.868)], .043, 8, cubic=4),
+            turn("calcite", (s*3.377, 6.728, 1.147),
+                 [(.592,0),(.602,.21),(.39,.357),(.34,1.072),(.369,1.163),(.413,1.222),
+                  (.355,1.291),(.294,1.397),(.069,2.764)], 4, smooth=False, rotate=(0,45,0)),
+            turn("iron", (s*3.377,9.491,1.147), [(.067,-.355),(.102,-.019),(.082,.069),
+                 (.026,.231),(.016,.518)], 7),
+            relief("nosing",(s*3.377,7.049,1.385), .787),
+            line("plinth", (0, 6.99, 1.049),
+                 [(s*4.479, -.259, 0), (s*1.683, 1.787, 0), (0,3.015,0)], .154,10),
+        ]
+        for k in range(7):
+            x = .507*k+.58
+            parts.append(leaf("calcite", (s*x, 10.221-.733*x, 1.028), .291, -s*38, .082))
+        for z in (-.99, -4.133, -7.344):
+            parts.extend([
+                turn("calcite", (s*2.118,0,z), [(.233,0),(.251,.22),(.191,.313),(.178,.409),
+                     (.131,.45),(.129,h-.413),(.197,h-.341),(.225,h-.182),(.224,h)], 12),
+                group((s*2.124,h,z),capital(.421, carved=False))])
+        records.append(group((0,y,0),parts))
+    for k in range(3):
+        z = -1.019-3.151*k
+        records += [group((0,y+h,z),archivolt(4.181, 2.771, 9, False)),
+                    line("iron",(0,y+4.254,z), [(0,0,0), (0,2.194,0)], .017, 6),
+                    group((0,y+4.235,z),droplight())]
+    return records

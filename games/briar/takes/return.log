@@ -1,0 +1,6 @@
+0 1 +forward +run +accept
+1 1 -accept
+25 1 +focus
+26 1 -focus
+168 1 -run
+180 1 -forward

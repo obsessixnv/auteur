@@ -1,0 +1,74 @@
+// View 2 keeps its bearings while the main lens moves independently through a cut.
+function orchardPlan(w: World, hero: CombatView, cast: readonly CombatView[], controls: FollowInput) {
+    return followPlan(w,2,followSubject(hero),cast.slice(1).map(followSubject),
+                      controls,{distance:4.19,fov:orchardFrame.lens,initialPitch:.109,
+                                lockPitch:.178,range:19.2,grace:24,framing:"shoulder"})
+}
+
+// The shoulder can see both helmets across a low wall and still lose the feet.
+// Project the top of each coping stone to the arm and keep the near boot visible.
+function orchardElevation(w: World, cast: CombatFrame[], shot: FollowShot, reset: boolean) {
+    const eye = shot.eye
+    let need = 0
+    for (const f of cast) {
+        if (f!==cast[0] && f.actor.id!==shot.lock) continue
+        const p = f.position
+        if (eye.x<=p.x || p.z<0 || p.z>orchardFrame.south+1) continue
+        for (const c of orchardCrests) {
+            if (eye.x<c.x-.65 || p.x>=c.x) continue
+            const t = (c.x-p.x)/(eye.x-p.x)
+            const z = p.z + t*(eye.z-p.z)
+            const at = p.y+.074
+            const cover = motionSmooth(eye.x-c.x,-.65,.21) *
+                          motionSmooth(Math.min(c.s-z,z-c.n),-.31,.14)
+            const lift = (c.y+.065-at)/Math.max(t,.31)+at-eye.y
+            need = Math.max(need,Math.min(lift,1.824)*cover)
+        }
+    }
+    const before = reset ? 0 : w.value("boom")
+    const gain = need>before ? .216 : .118
+    let offset = before + motionClamp((need-before)*gain,-.081,.127)
+    if (offset>.002 && !reset) {
+        const roof = w.raycast(eye,motionAdd(eye,motionVec(0,offset+.184)))
+        if (roof) offset = Math.max(0,roof.distance-.184)
+    } else offset = 0
+    if (offset!==w.value("boom")) w.set("boom",offset)
+    return offset
+}
+
+function orchardCamera(w: World, plan: FollowPlan, result: CombatResult, reset: boolean) {
+    const [hero,...company] = result.actors
+    const shot = followCamera(w,plan,followSubject(hero),company.map(followSubject))
+    const {lens, eye, rise} = orchardFrame
+    const old = reset ? 0 : w.value("leave")
+    const keys = w.player(1)
+    const active = motionLength(hero.velocity)>.01 || plan.target || hero.move ||
+        keys.actions.some(a=>a!=="blood" && a!=="accept")
+    const tick = reset ? 0 : active || old ? Math.min(42,old+1) : 0
+    if (tick!==w.value("leave")) w.set("leave",tick)
+    const blend = motionSmooth(tick,0,42)
+    const start = motionAdd(hero.position,motionVec(...eye))
+    const delta = motionUnit(motionSub(shot.target,shot.eye))
+    const axis = motionUnit(motionVec(0,rise,-1))
+    const lift = orchardElevation(w,result.actors,shot,reset)
+    const raised = motionAdd(shot.eye,motionVec(0,lift))
+    const point = motionAlong(start,motionSub(raised,start),blend)
+    const arm = Math.max(1.45,motionLength(motionSub(shot.eye,hero.position)))
+    const aim = motionUnit(motionAdd(delta,motionVec(0,-lift/arm)))
+    const direction = motionAlong(axis,motionSub(aim,axis),blend)
+    w.view(1)!.look(point,motionAlong(point,direction,6),lens+(shot.fov-lens)*blend)
+    return shot
+}
+
+function orchardVitals(w: World, result: CombatResult, shot: FollowShot) {
+    const hero = result.actors[0]
+    const foe = result.actors.find(f => f.actor.id===shot.lock && f.health>0)
+    const life = hero.health/hero.actor.health
+    const display = foe || hero.move || hero.guard || life<1 || hero.stamina<hero.actor.stamina
+    w.set("life",life)
+    w.set("breath",hero.stamina/hero.actor.stamina)
+    w.set("watch",Number(hero.guard))
+    w.set("locked",foe ? foe.actor.id : 0)
+    w.set("threat",foe ? foe.health/foe.actor.health : 0)
+    w.set("display",motionClamp(w.value("display")+(display ? .109 : -.018),0,1))
+}

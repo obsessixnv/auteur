@@ -1,0 +1,23 @@
+# The Sable Orchard
+
+Start with `./game play --fresh`. Press Escape to close the game. This
+development scene covers the Graft Stair and the Warden at the gate.
+
+| Action | Keyboard and mouse | Controller |
+| --- | --- | --- |
+| Walk, run | WASD, hold left Shift | Left stick, hold stick click |
+| Look | Mouse or arrow keys | Right stick |
+| Face, change target | Middle click or Q, Z / X | Right stick click, D-pad left / right |
+| Recenter | C | D-pad down |
+| Cut, returning cut | Left click or J, then repeat | Right shoulder |
+| Heavy cut | R or K | Right trigger |
+| Thrust | F or L | North |
+| Evade in the direction of travel | Space | South |
+| Hold guard | Right click or I | Left shoulder |
+| Parry | V | Left trigger |
+| Reduce blood | B | D-pad up |
+| Return after a fall | Enter | Start |
+
+Watch the shield. Try a thrust while the sword arm recovers, turn aside
+the edge at the last instant, or circle around the pavise. Give yourself
+enough space to recover after a cut.

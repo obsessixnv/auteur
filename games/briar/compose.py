@@ -1,0 +1,203 @@
+"""Generate and inspect Castle Ilex with the same meshes that ship in play."""
+
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from authoring import architecture, scenery
+from authoring.architecture.materials import png
+from castle import site, mason, precinct, joinery, figures, crown
+
+OPENING_EYE = (1.22, 1.375, 23.127)
+ELEVATION = 5
+LENS = 52
+MOON = (.545, .394, -.74)
+HOST = 9000
+MOTHER = dict(kind="mother", at=(12.64, 3.81, -23), yaw=0, seed=1637, scale=1.12)
+CAMERAS = {
+    "stair": (OPENING_EYE, (OPENING_EYE[0], OPENING_EYE[1]+20*math.tan(math.radians(ELEVATION)),
+                            OPENING_EYE[2]-20), LENS),
+    "passage": ((.57, 4.07, 6.43), (-.34, 5.841, -4.275), 57),
+    "shrine": ((1.38, 1.51, 18.27), (4.11, 1.493, 16.58), 44),
+    "porch": ((-.46, 1.63, 18.76), (-3.76, 2.162, 16.435), 55),
+    "return": ((-.6, 4.15, -.584), (.919, 3.185, 11.736), 54),
+    "stone": ((-.279, .674, 12.06), (-.3, .219, 10.539), 51),
+}
+
+
+def row(data):
+    return " ".join(f"{n:.10g}" for n in data)
+
+
+def camera(which, index=1):
+    eye, target, lens = CAMERAS[which]
+    return (f"{index}.view {lens}\n{index}.position {row(eye)}\n"
+            f"{index}.target {row(target)}\n")
+
+
+def weather(dest, width):
+    pixels = subprocess.check_output(["node", Path(__file__).parent/"castle"/"air.mjs", str(width)])
+    if len(pixels) != 3*width*width//2:
+        raise ValueError("Incomplete sky")
+    (dest/"air.png").write_bytes(png(width, width//2, pixels))
+
+
+def spot(i, xyz, aim, colour, power, reach, cone, inner, size, shadow=False):
+    shadow = " shadow .097" if shadow else ""
+    return (f"{i}.spot {row(colour)} {power} {reach} {inner} {cone} {size}{shadow}\n"
+            f"{i}.position {row(xyz)}\n{i}.target {row(aim)}\n")
+
+
+def lighting():
+    silver = (.793, .876, 1)
+    gold = (1, .717, .408)
+    light = f"""world.sun {row((*MOON, *silver, 6950))}
+world.ambient .948 .941 1 848
+world.skylight .752
+world.fog .586 .631 .714 .0103
+world.mist .646 .701 .773 .044 -3.1 3.163 .44 -.186
+world.halos 1.14
+world.reflections stable
+world.horizon air.png 360 .5 0
+"""
+    for index, (x, y, z) in enumerate(joinery.LAMPS):
+        light += spot(8010+2*index, (x+.213, y-.141, z+.109), (-1.231, .173, z+2.706),
+                      (1, .631, .286), 73940, 10.71, 66, 12, .238, index == 0)
+        light += spot(8011+2*index, (x-.174, y+.141, z-.02), (-3.713, 3.02, z+.441),
+                      gold, 28540, 6.19, 71, 17, .237)
+        light += (f"{8020+index}.body static\n{8020+index}.shape ball .01\n"
+                  f"{8020+index}.collision off\n{8020+index}.position {row((x,y,z))}\n"
+                  f"{8020+index}.light 1 .702 .382 3361 3.91\n")
+    light += spot(8001, (0, 7.24, -2.332), (0, 3, 2.1), gold, 125000, 12, 47, 21, .321, True)
+    light += spot(8002, (-1.44, 5.84, -5.69), (1.478, 6.74, -.453), gold, 92100, 8, 61, 22, .151)
+    light += spot(8003, (-.933, 5.28, 2.67), (.947, 4.1, 6.436), silver, 86200, 10, 52, 23, .228)
+    light += spot(8004, (3.569, 8.846, 5.438), (-1.22, 1.84, 15.88), silver, 171800, 22, 51, 15, .55)
+    light += spot(8005, (-1.311, 7.624, 17.106), (.58, 2.406, 6.882), (.989, .913, .822),
+                  151900, 20, 33, 17, .448)
+    vigil = figures.reliquary_light()
+    light += spot(8006, vigil, (3.919, 1.816, 16.83), (1, .637, .287),
+                  6408, 2.64, 57, 24, .117)
+    light += spot(8007, vigil, (2.491, .126, 16.99), (1, .58, .297),
+                  12538, 4.358, 66, 24, .228)
+    light += spot(8008, (12.8, 24, -15.5), (15.3,17,-22), (.818,.887,1),
+                  155000, 25, 66, 26, .39)
+    for i, s in enumerate((-1,1)):
+        light += spot(8030+i, (s*2.962, 5.013, 2.167), (s*2.241, 4.77, .246),
+                      (1, .694, .331), 12878, 4.8, 74, 22, .199)
+        light += spot(8032+i, (s*2.911, 5.152, 2.209), (s*1.883, 2.669, 3.706),
+                      (1, .621, .339), 24296, 7.59, 66, 21, .316)
+    return light
+
+
+def foundation():
+    return (f"{HOST}.body static\n{HOST}.position 0 0 0\n"
+            f"{HOST}.shape ball .01\n{HOST}.collision off\n")
+
+
+DOORS = ((21000, 9100, 1), (21600, 9101, -1))
+
+
+def hinged_door(world, source):
+    partitions = {key: [] for key in [HOST, *(hinge for _,hinge,_ in DOORS)]}
+    for _, hinge, side in DOORS:
+        world += (f"{hinge}.body static\n{hinge}.shape ball .01\n{hinge}.collision off\n"
+                  f"{hinge}.position {row(joinery.pivot(side))}\n")
+    for record in source.read_text(encoding="utf-8").splitlines(keepends=True):
+        identity = int(record.split(".", 1)[0])
+        root = next((hinge for start,hinge,_ in DOORS if start<=identity<start+512),HOST)
+        partitions[root].append(record)
+    text = world+"world.complete\n"
+    for parent, partition in partitions.items():
+        text = scenery.attach(text, "".join(partition), parent=parent)
+    return text
+
+
+def planting():
+    plants = [MOTHER.copy(),
+              dict(kind="espalier", at=(4.084, .793, 13.424), scale=1.073, yaw=12, seed=136),
+              dict(kind="thorn", at=(site.LEFT+.016, 1.774, 5.224), yaw=90, seed=64),
+              dict(kind="thorn", at=(9.012, 2.81, -5.38), yaw=45, seed=115)]
+    for i, x in enumerate((-3.082, 3.411)):
+        for k in range(8):
+            seed = 1200+i*40+k
+            z = 10.942+2.046*k
+            plants.append(dict(kind="litter",at=(x,.006,z),yaw=91 if i else -95,seed=seed))
+            if k%3 == i:
+                plants.append(dict(kind="grass",at=(x,.013,z),yaw=90,scale=.7,seed=seed+71))
+    return plants
+
+
+def drawing():
+    pairs = [("walk", site.approach()), ("guard", site.guard_wall()),
+             ("west", site.arcade()), ("entrance", site.gate()),
+             ("gallery", precinct.chapter()), ("towers", precinct.skyline()),
+             ("porch", joinery.porch()), ("orrisshrine", figures.shrine()),
+             ("glasshouse", crown.outer()), ("tympanum", crown.gateway())]
+    return dict(name="ilex", version=1, seed=81531, materials=mason.masonry(), budget=4_000_000,
+                assemblies=[dict(name=name, id=10000+i*512, material="bed", items=parts)
+                            for i, (name, parts) in enumerate(pairs)] +
+                           [dict(name=f"leaf_{i}", id=start, material="oak",
+                                 at=joinery.pivot(side), items=[joinery.half(side)])
+                            for i,(start,_,side) in enumerate(DOORS)])
+
+
+def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=None):
+    started = time.monotonic()
+    report = architecture.build(drawing(), dest, resolution=resolution, jobs=jobs, blockout=flat,
+                                cache=cache)
+    print(f"{report['items']:,} parts, {len(report['models'])} batches, {report['triangles']:,} "
+          f"triangles in {time.monotonic()-started:.1f} s", flush=True)
+    weather(dest, 2880 if resolution >= 1024 else 2048)
+    base = foundation() + lighting()
+    if tree:
+        import grove
+        base += grove.build(dest, planting(), draft=resolution < 1024)
+        base += grove.cliffs(dest, draft=resolution < 1024)
+    base = hinged_door(base, dest/"ilex.fragment")
+    stem = base.removesuffix("world.complete\n")
+    (dest/"site.fragment").write_text(stem, encoding="utf-8")
+    views = "".join(camera(name, i) for i, name in enumerate(CAMERAS, 1))
+    (dest/"scene.world").write_text(stem + views + "world.complete\n", encoding="utf-8")
+    return stem
+
+
+def survey(dest, views, engine, size="1280x720"):
+    for name in views:
+        if name not in CAMERAS:
+            raise ValueError(f"Unknown camera {name!r}")
+        where = dest/"pictures"/name
+        where.parent.mkdir(exist_ok=True)
+        args = [engine, "survey", dest/"scene.world", "--view", str(1+list(CAMERAS).index(name)),
+                "--step", "9", "--render", "pbr", "--pictures", "0", "--out", where, "--size", size]
+        subprocess.run(args, check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("dest", type=Path)
+    parser.add_argument("--resolution", type=int, default=256, choices=(128, 256, 512, 1024, 2048))
+    parser.add_argument("--jobs", type=int, default=4, choices=range(1, 9))
+    parser.add_argument("--flat", action="store_true")
+    parser.add_argument("--tree", action="store_true")
+    parser.add_argument("--cache", type=Path, help="Reuse unchanged architectural assets between edits")
+    parser.add_argument("--inspect", action="store_true")
+    parser.add_argument("--views", nargs="+", choices=CAMERAS, default=[])
+    parser.add_argument("--size", default="1280x720")
+    args = parser.parse_args()
+    if not args.inspect:
+        build_stage(args.dest, resolution=args.resolution, jobs=args.jobs, flat=args.flat,
+                    tree=args.tree, cache=args.cache)
+    if args.views:
+        survey(args.dest, args.views, os.environ.get("AUTEUR_ENGINE", "eng"), args.size)
+
+
+if __name__ == "__main__":
+    main()

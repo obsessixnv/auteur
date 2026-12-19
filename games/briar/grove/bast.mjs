@@ -1,0 +1,276 @@
+/**
+ * Tileable, metric surface study of a pear's dead outer bark.
+ * In sheltered patches one sees the last flakes of pale cork. A second,
+ * finer set of faults runs under them in the course of the fibres.
+ */
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
+
+const [dest, definition, ...wanted] = process.argv.slice(2);
+const draft = definition === 'draft';
+
+function png(file, n, data, channels) {
+  const word = v => {
+    const b = Buffer.alloc(4);
+    b.writeUInt32BE(v);
+    return b;
+  };
+  function chunk(name, body) {
+    const text = Buffer.from(name);
+    return Buffer.concat([word(body.length), text, body, word(crc32(body, crc32(text)))]);
+  }
+  const header = Buffer.concat([word(n), word(n), Buffer.from([8, channels === 1 ? 0 : 2, 0, 0, 0])]);
+  const stride = n * channels;
+  const rows = Buffer.alloc(n * (1 + stride));
+  for (let y = 0; y < n; y++) {
+    rows[y * (stride + 1)] = 1;
+    for (let x = 0; x < stride; x++) {
+      const i = y * stride + x;
+      rows[y * (stride + 1) + x + 1] = data[i] - (x < channels ? 0 : data[i - channels]);
+    }
+  }
+  writeFileSync(join(dest, file), Buffer.concat([
+    Buffer.from([137,80,78,71,13,10,26,10]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows, {level: 2})),
+    chunk('IEND', Buffer.alloc(0)),
+  ]));
+}
+
+const { abs, floor, max, min, sqrt, imul } = Math;
+const mix = (a, b, t) => a + (b - a) * t;
+const fade = t => t * t * (3 - 2 * t);
+const sat = x => min(1, max(x, 0));
+const gate = (x, a, b) => fade(sat((x - a) / (b - a)));
+function hash(x, y, seed) {
+  let h = imul(x, 0x75ac913d) ^ imul(y, 0x197e59cb) ^ imul(seed, 0x725be421);
+  h = imul(h ^ h >>> 16, 0x13baab21);
+  h = imul(h ^ h >>> 11, 0xf14903eb);
+  return ((h ^ h >>> 16) >>> 0) * (1 / 4294967296);
+}
+function noise(u, v, w, h, seed) {
+  const px = u * w, py = v * h;
+  const x = floor(px), y = floor(py), a = fade(px - x), b = fade(py - y);
+  const x0 = (x + w) % w, y0 = (y + h) % h, x1 = x0 + 1 === w ? 0 : x0 + 1, y1 = y0 + 1 === h ? 0 : y0 + 1;
+  return mix(mix(hash(x0, y0, seed), hash(x1, y0, seed), a),
+             mix(hash(x0, y1, seed), hash(x1, y1, seed), a), b) * 2 - 1;
+}
+
+// Return proximity to a fault and the age of the adjacent plate. Inputs
+// are distorted beforehand, so cracks have substructure at several scales.
+function plates(u, v, w, h, seed) {
+  const px = u * w, py = v * h, x = floor(px), y = floor(py);
+  let nearest = 100, next = 100, age = 0;
+  for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) {
+    const ix = (i + w) % w, iy = (j + h) % h;
+    const dx = i + .05 + .9 * hash(ix, iy, seed) - px, dy = j + .05 + .9 * hash(ix, iy, seed + 1) - py;
+    const d = dx * dx + dy * dy;
+    if (d < nearest) {
+      next = nearest;
+      nearest = d;
+      age = hash(ix, iy, seed + 2);
+    } else if (d < next) {
+      next = d;
+    }
+  }
+  return [sqrt(next) - sqrt(nearest), age];
+}
+
+function bark(u, v, grit) {
+  const stain = noise(u, v, 4, 5, 23), wash = noise(u, v, 10, 8, 24), vein = noise(u, v, 17, 7, 25);
+  const rough = noise(u, v, 41, 31, 31), pock = noise(u, v, 134, 93, 32);
+  const dust = noise(u, v, 341, 357, 33), sand = noise(u, v, 707, 631, 30);
+  const x = u + .027 * noise(u, v, 3, 5, 11) + .009 * vein + .0036 * rough + .0013 * pock + .0005 * dust;
+  const y = v + .026 * noise(u, v, 8, 5, 12) + .007 * noise(u, v, 26, 19, 13) + .0021 * pock + .0008 * dust;
+  const bundle = noise(x, y, 44, 9, 37), slip = noise(x, y, 63, 24, 21);
+  const thin = noise(x, y, 148, 31, 27), hair = noise(x, y, 466, 40, 28);
+  const grain = .44 * hair + .22 * noise(x, y, 889, 171, 29) + .18 * grit + .16 * sand;
+  const [cut, age] = plates(x + .0021 * thin, y, 36, 10, 43);
+  const [chip, layer] = plates(x, y, 91, 34, 48);
+
+  // The finest grain passes through a scale. Wider breaks start and
+  // stop as their course passes under sound plates of bark.
+  const exposed = gate(.54 * wash + .27 * vein + .17 * rough + .14 * thin + .10 * dust, -.28, .53);
+  const split = (1 - gate(cut, 0, .087 + .048 * slip)) * (.76 - .28 * bundle - .22 * exposed);
+  const crack = (1 - gate(chip, .01, .126)) * gate(.6 * slip - .36 * pock + .24 * rough, -.44, .42);
+  const rim = (1 - gate(cut, .04, .26)) * gate(cut, .015, .096);
+  const fibre = gate(-thin * .54 - bundle * .47 - grain * .3, .25, .71);
+  const pin = gate(-grain - sand * .46 - dust * .21, .5, .82);
+  const lenticel = gate(noise(x + .001 * slip, v + .001 * rough, 137, 909, 90)
+                        + .31 * pock - .18 * grit, .81, 1.07);
+  const cork = .53 * bundle + .31 * slip + .22 * thin + .19 * rough + .14 * pock + .14 * age;
+  const coat = gate(.43 * age + .38 * layer + .21 * pock + .20 * dust + .14 * grain + .30 * stain, .36, .51);
+  const raw = gate(-exposed + .25 * bundle - .24 * age - .13 * slip - .20 * dust, -.26, .21);
+  const lichen = gate(.81 * noise(x, y, 18, 19, 93) + .28 * rough + .23 * dust + .18 * sand, .64, .88);
+  const wound = sat(.86 * split + .32 * crack + .50 * fibre + .27 * pin + .58 * lenticel);
+  const b = 182 + 18 * wash + 39 * cork + 29 * coat + 31 * exposed + 17 * (age - .5)
+            + 25 * grain + 13 * dust + 19 * rim - 32 * raw - 15 * lichen;
+  const clay = 3 + 14 * raw + 4 * wash - 3 * coat;
+  const r = mix(b + clay - 16 * lichen, 50, wound);
+  const g = mix(b + 1, 39, wound);
+  const bl = mix(b + 3 - 21 * raw - 4 * lichen + 3 * stain, 35, wound);
+  const h = .60 + .19 * cork + .046 * coat - .050 * exposed + .042 * rim + .045 * (age - .5)
+            + .024 * grain + .009 * sand - .29 * split - .073 * crack - .065 * fibre - .025 * pin - .047 * lenticel;
+  const chalk = .615 + .07 * pock + .052 * coat + .12 * wound + .09 * grain - .105 * exposed;
+  return [r, g, bl, sat(h), chalk, 0];
+}
+
+function gilt(u, v, grit) {
+  const blot = noise(u, v, 5, 6, 73), stroke = noise(u, v, 37, 8, 74);
+  const ding = noise(u, v, 47, 42, 75), fine = noise(u, v, 167, 193, 76);
+  const line = noise(u, v, 245, 16, 77);
+  const green = gate(.6 * blot + .21 * stroke + .28 * ding - .22 * grit + .25 * fine, .12, .48);
+  const flash = gate(.27 * stroke + .31 * line + .28 * grit - .25 * blot, 0, .59);
+  const level = 155 + 24 * stroke + 27 * ding + 16 * grit - 19 * blot + 82 * flash;
+  return [mix(level, 44, green), mix(level * .7, 49, green), mix(level * .35, 44, green),
+          .53 + .11 * ding + .04 * line + .048 * grit - .18 * green,
+          .46 + .25 * green - .2 * flash, .94 - .60 * green];
+}
+
+function wax(u, v, grit) {
+  const blot = noise(u, v, 4, 3, 38), soot = noise(u, v, 13, 9, 39);
+  const run = noise(u + .01 * soot, v, 37, 6, 40);
+  const b = 102 + 27 * blot + 18 * soot + 24 * run + 7 * grit;
+  return [b, 10 + 3 * run, 13 + 6 * blot, .57 + .08 * run + .014 * grit, .27 + .06 * blot, 0];
+}
+
+function leaf(u, v, grit) {
+  const dx = abs(u - .5), curl = noise(u, v, 7, 6, 54);
+  const vein = v + dx * (.38 + .29 * v) - .16 * dx * dx + .025 * curl;
+  const fault = 1 - gate(abs(vein * 8 - Math.round(vein * 8)), .008, .059);
+  const rib = 1 - gate(dx, .003, .026 * (1 - v) + .008);
+  const spot = gate(noise(u, v, 21, 33, 55) + .25 * grit, .51, .77);
+  const gold = max(rib, fault * .45);
+  const level = 139 + 51 * curl + 23 * v - 61 * spot + 12 * grit + 38 * gold;
+  return [level, 14 + 12 * v + 32 * gold, 20 + 9 * curl + 7 * gold,
+          .43 + .19 * gold - .08 * spot + .02 * grit, .51 + .16 * spot, 0];
+}
+
+function autumn(u,v,grit) {
+  const [red, , , relief, rough] = leaf(u,v,grit);
+  const mottle = noise(u, v, 14, 11, 72);
+  const stain = noise(u, v, 5, 6, 73);
+  const fold = noise(u, v, 21, 33, 75);
+  const rime = gate(abs(u-.5) + .11*grit + .05*mottle + .06*stain + .07*fold, .393, .56);
+  const b = 24 + .43*red + 17*mottle + 31*stain + 8*grit;
+  return [mix(b,184,rime),mix(.69*b,182,rime),mix(.51*b,186,rime),
+          relief + .085*fold + .12*rime, rough*.79+.32*rime,0];
+}
+
+function mould(u,v,grit) {
+  const sponge = noise(u,v,11,13,51);
+  const pebble = noise(u,v,53,56,52);
+  const damp = noise(u,v,4,7,53);
+  const dust = noise(u,v,171,161,54);
+  const ice = gate(.63*sponge + .29*pebble + .38*dust + .21*grit,.42,.87);
+  const b = 42 + 14*damp + 13*pebble + 11*grit + 14*dust + 13*sponge;
+  return [mix(b+9,181,ice),mix(b+1,174,ice),mix(b-2,183,ice),
+          .42 + .17*sponge + .13*pebble + .09*dust + .08*grit + .11*ice,
+          .52 + .16*damp + .21*ice + .18*dust,0];
+}
+
+function straw(u,v,grit) {
+  const dry = noise(u,v,33,5,44);
+  const midrib = noise(u,v,129,8,45);
+  const hair = noise(u,v,193,68,46);
+  const ice = gate(.53*dry + .37*hair + .31*grit + .12*midrib,.38,.76);
+  const b = 117 + 27*dry + 19*midrib + 13*grit;
+  return [mix(b+7,205,ice),mix(.84*b,198,ice),mix(.61*b,188,ice),
+          .43 + .12*midrib + .04*hair + .06*grit, .69 + .17*grit,0];
+}
+
+// Limestone cut along the bedding planes. The three deposits use the same
+// fault field, with frost first settling on the lips and in the hollows.
+function limestone(u,v,grit,snow) {
+  const pressure = noise(u,v,4,3,121);
+  const iron = noise(u,v,16,7,122);
+  const crush = noise(u,v,49,53,123);
+  const grit2 = noise(u,v,177,163,124);
+  const sand = noise(u,v,409,473,125);
+  const x = u + .027*pressure + .006*iron + .002*crush + .0013*grit2;
+  const y = v + .043*noise(u,v,3,4,144) + .008*noise(u,v,10,9,145)
+              + .0034*crush + .0014*grit2 + .00048*sand;
+  const matrix = noise(x,y,7,27,128);
+  const bedding = noise(x,y,18,74,129);
+  const flake = noise(x,y,69,235,130);
+  const [cut, age] = plates(x+.024*pressure, y, 5, 14, 131);
+  const [seam, crust] = plates(x, y, 19, 9, 137);
+  const [vein] = plates(x, y, 8, 24, 150);
+  const weather = .51*pressure + .22*iron + .31*matrix + .15*grit2;
+  const fissure = 1-gate(cut,.02,.146+.05*weather);
+  const split = (1-gate(seam,.008,.075))*gate(iron-.24*crush,-.61,.3);
+  const calcite = (1-gate(vein,.003,.041))*gate(.68*matrix-.56*bedding,-.33,.46);
+  const strata = (.25*matrix + .23*bedding + .12*flake + .13*crush + .07*sand
+                      + .1*grit2 + .13*grit + .23*(age-.5) + .12*(crust-.5));
+  const horizon = .53*noise(x,y,7,8,157) - .31*matrix + .15*iron + .22*crush
+                 + .22*grit2 + .12*sand - .43*fissure + .13*grit;
+  const snowpack = gate(horizon+snow, .41,.71);
+  const cold = 189 + 19*pressure + 24*crush + 11*grit2 + 11*grit;
+  const level = 66 + 67*strata + 29*weather + 38*calcite - 24*fissure - 22*split;
+  const r = mix(level + 4*iron,cold-3,snowpack);
+  const g = mix(level+2,cold+4,snowpack);
+  const b = mix(level+5-7*iron,cold+13,snowpack);
+  const rock = .57 + .48*strata + .13*matrix - .21*fissure - .11*split + .017*calcite;
+  const height = mix(rock,.69+.061*matrix+.035*strata+.019*crush+.015*grit2,snowpack);
+  return [r,g,b,sat(height),.63+.12*bedding+.12*grit+.13*snowpack-.11*fissure,0];
+}
+
+function paint(name, n, surface, slope, relief = false) {
+  const m = n * n;
+  const colour = new Uint8ClampedArray(m * 3);
+  const normal = new Uint8ClampedArray(m * 3);
+  const finish = new Uint8ClampedArray(m * 3);
+  const cavity = new Uint8ClampedArray(m);
+  const height = new Float32Array(m);
+  for (let j = 0, i = 0; j < n; j++) for (let k = 0; k < n; k++, i++) {
+    const [r, g, b, h, rough, metal] = surface((k + .5) / n, (j + .5) / n, hash(k, j, 194) * 2 - 1);
+    colour[i*3] = r;
+    colour[i*3+1] = g;
+    colour[i*3+2] = b;
+    height[i] = h;
+    finish[i*3+1] = 255 * rough;
+    finish[i*3+2] = 255 * metal;
+  }
+  const mask = n - 1;
+  const sample = (x, y) => height[(y & mask) * n + (x & mask)];
+  for (let j = 0, i = 0; j < n; j++) for (let k = 0; k < n; k++, i++) {
+    const x = .5 * n * slope * (sample(k - 1, j) - sample(k + 1, j));
+    const y = .5 * n * slope * (sample(k, j + 1) - sample(k, j - 1));
+    const f = 127.5 / sqrt(1 + x * x + y * y);
+    normal[i*3] = 127.5 + x * f;
+    normal[i*3+1] = 127.5 + y * f;
+    normal[i*3+2] = 127.5 + f;
+    // Bent horizons in four directions. The mean transmits ambient
+    // illumination to the bottom of a fissure but catches no direct sun.
+    let occ = 0;
+    for (let a = 0; a < 4; a++) {
+      const dx = a < 2 ? a * 2 - 1 : 0, dy = a < 2 ? 0 : a * 2 - 5;
+      const h = height[i];
+      const rise = n * slope * max(0, sample(k + dx, j + dy) - h,
+                                      (sample(k + 3*dx, j + 3*dy) - h) / 3,
+                                      (sample(k + 8*dx, j + 8*dy) - h) / 8);
+      occ += rise / sqrt(1 + rise * rise);
+    }
+    cavity[i] = 255 * (1 - occ * .215);
+    finish[i*3] = relief ? 255 * (1 - height[i]) : cavity[i];
+  }
+  png(name + '-albedo.png', n, colour, 3);
+  png(name + '-normal.png', n, normal, 3);
+  png(name + '-finish.png', n, finish, 3);
+  if (relief) png(name + '-cavity.png', n, cavity, 1);
+}
+
+if (wanted.includes('bark')) paint('bark', draft ? 512 : 2048, bark, .008, true);
+if (wanted.includes('gilt')) paint('gilt', draft ? 128 : 512, gilt, .004);
+if (wanted.includes('lac')) paint('lac', draft ? 64 : 256, wax, .004);
+if (wanted.includes('leaf')) paint('leaf', draft ? 128 : 512, leaf, .003);
+if (wanted.includes('autumn')) paint('autumn', draft ? 128 : 512, autumn, .003);
+if (wanted.includes('mould')) paint('mould', draft ? 128 : 512, mould, .007);
+if (wanted.includes('straw')) paint('straw', draft ? 64 : 256, straw, .002);
+if (wanted.includes('scree')) paint('scree',draft ? 512 : 1024,
+                                    (u,v,g) => limestone(u,v,g,-.36), .009);
+if (wanted.includes('rime')) paint('rime',draft ? 256 : 1024,
+                                   (u,v,g) => limestone(u,v,g,.4), .009);
+if (wanted.includes('drift')) paint('drift',draft ? 256 : 512,
+                                    (u,v,g) => limestone(u,v,g,1.11), .006);

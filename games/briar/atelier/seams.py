@@ -1,0 +1,112 @@
+"""Weighted undergarments and boots' flexible ankle and wrist closures."""
+from math import cos, sin, pi
+from .cut import add, arc, mesh, pair, pulse, smooth, lin, mul
+from .palette import WIRE, CINDER, GLOVE, HIDE, LINING, VOID, filets, stroke, dash
+
+
+def foundation(b):
+    def core(p):
+        x, y, z = p
+        return pair(0, 1, smooth(y, 30, 180)) if y < 201 else pair(1, 2, smooth(y, 201, 321))
+    torso = b.seam(0, core)
+    torso.loft(CINDER, [(-108, 102, 82), (-79, 143, 104), (-29, 162, 119),
+                       (36, 159, 110), (107, 145, 105), (164, 135, 98),
+                       (211, 135, 97), (273, 144, 106), (332, 155, 110),
+                       (384, 163, 115), (434, 172, 113), (479, 185, 103),
+                       (506, 181, 92), (535, 151, 81), (552, 89, 73)], 24,
+               power=.93, caps="lh", density=.68)
+    coif = b.seam(2, lambda p: pair(2, 3, smooth(p[1], 154, 299)))
+    coif.loft(WIRE, [(85, 91, 80), (132, 85, 74), (166, 78, 70), (197, 73, 71),
+                     (229, 70, 72, 0, -4), (261, 79, 81, 0, -11), (295, 76, 80, 0, -15)],
+              20, density=1.2)
+    for side in (-1, 1):
+        sleeve(b, side)
+        hose(b, side)
+
+
+def sleeve(b, side):
+    top = 4 if side < 0 else 7
+    end = top+2
+    shaft = 17 if side < 0 else 16
+    def weight(p):
+        x, y, z = p
+        if y > -160:
+            return pair(top, 2, smooth(y, -62, 67)*(.22+.46*smooth(x*side, 8, -49)))
+        if y < -572:
+            return pair(top+1, end, .3*smooth(y, -589, -667))
+        return pair(top, top+1, smooth(y, -267, -374))
+    arm = b.seam(top, weight)
+    shape = [(-654, 30, 28), (-617, 34, 32), (-579, 34, 34), (-547, 36, 35),
+             (-505, 40, 35), (-464, 45, 37), (-421, 51, 43), (-388, 52, 48),
+             (-354, 53, 47), (-341, 53, 50), (-327, 50, 49), (-315, 51, 51),
+             (-292, 52, 50), (-271, 57, 54), (-242, 59, 59), (-208, 64, 63),
+             (-165, 66, 66), (-111, 63, 66), (-51, 67, 68), (-15, 74, 73),
+             (18, 68, 65), (45, 59, 58, -16*side, 0), (59, 27, 38, -21*side, 0)]
+    def fold(p, a, t):
+        x, y, z = p
+        k = (.007+.023*pulse(t, .36, .44, .62, .79))*sin(7*a+4*t)
+        return x*(1+k), y+5*sin(2*a+t*7), z*(1+k)
+    sleeve_mat = WIRE if not b.cutter else CINDER
+    arm.loft(sleeve_mat, shape, 18, warp=fold, caps="lh", density=1.09)
+    # The middle of the gripping palm and the shaft turn around the same
+    # axis. Keep the glove's friction pad in slight contact when the thumb
+    # rolls under a turn of the wrist.
+    def pad(p):
+        x, y, z = p
+        return pair(end, shaft, .16*smooth(x, -32, 3))
+    glove = b.seam(end, pad)
+    glove.loft(GLOVE, [(-39, 21, 20, -14), (-28, 27, 26, -16), (0, 29, 30, -17),
+                       (29, 26, 28, -15), (43, 20, 22, -13)], 12, caps="lh", density=.63)
+
+
+def hose(b, side):
+    top = 10 if side < 0 else 13
+    def weight(p):
+        x, y, z = p
+        if y > -240:
+            return pair(top, 0, smooth(y, -112, 62)*.79)
+        if y < -669:
+            return pair(top+1, top+2, smooth(y, -789, -915))
+        return pair(top, top+1, smooth(y, -384, -492))
+    leg = b.seam(top, weight)
+    # Full sections over the hinges prevent a slit appearing in the mail
+    # when a knee bends or the ankle turns above a planted boot.
+    mesh = leg.loft(GLOVE, [(-907, 46, 58, 0, -19), (-884, 47, 55, 0, -10),
+                            (-861, 46, 48), (-835, 43, 45), (-808, 41, 46),
+                            (-760, 42, 43), (-711, 46, 48), (-661, 51, 52, 0, 5),
+                            (-602, 56, 61, 0, 9), (-568, 58, 65, 0, 9), (-513, 56, 60, 0, 5),
+                            (-478, 56, 55), (-461, 59, 58), (-441, 62, 61), (-418, 62, 62),
+                            (-399, 62, 62), (-376, 64, 63), (-344, 67, 68),
+                            (-294, 72, 75), (-229, 81, 81), (-168, 85, 89), (-110, 93, 94),
+                            (-68, 95, 107), (0, 95, 115), (43, 80, 99)],
+                    18, caps="lh", density=.72)
+    mesh.zone(CINDER, v0=.55, v1=1., h=.0012)
+    mesh.zone(WIRE, v0=.647, v1=.91, h=.002)
+
+
+def hanging_mail(b, short=False):
+    """A closed-seam skirt with two riding vents cut into the lowest rows."""
+    def weight(p):
+        x, y, z = p
+        thigh = 10 if x < 0 else 13
+        t = smooth(y, 0, -321)*(.74+.26*smooth(abs(x), 0, 48))
+        return [(0, 1-t), (thigh, t)]
+    skirt = b.seam(0, weight)
+    def drape(p, a, t):
+        x, y, z = p
+        d = ((32.-y)/(383.-extra))**.93
+        wave = d*(.029*sin(12*a+t*.9)+.012*sin(18*a-.47)+.008*cos(29*a+1.325))
+        vent = abs(cos(a))**22
+        return x*(1+wave), y+d*(123*vent+13*cos(3*a)+5*sin(13*a)), z*(1+wave)
+    extra = 67 if short else 0
+    skirt_rows = [(-351+extra, 220, 159), (-345+extra, 219, 158), (-315+extra, 217, 155),
+                  (-276+extra, 214, 150), (-220+extra, 209, 146), (-162+extra, 204, 144),
+                  (-105+extra, 191, 142), (-18, 182, 138), (32, 158, 118)]
+    outer = skirt.loft(WIRE, skirt_rows, 52, warp=drape, density=1.17, free="v0")
+    outer.zone(HIDE, v0=0., v1=.061, h=.0011)
+    stroke(outer, [(0., .028), (1., .028)], 1.35, (144, 105, 75), dash=.0063)
+    # The inner and outer faces meet on the turned hem.
+    rows = [[tuple(t*1000 for t in p) for p in outer.points[j*outer.cols:(j+1)*outer.cols]]
+            for j in range(outer.rows)]
+    skirt.sheet([[tuple(p[i]-skirt.center[i] for i in range(3)) for p in row] for row in rows],
+                LINING, wrap=True, density=.45)

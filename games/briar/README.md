@@ -1,0 +1,56 @@
+# The Sable Orchard
+
+A Grafter returns to a mountain castle where the dead bear fruit. In
+the opening encounter the Warden guards a narrow landing. Test what
+happens when a sword reaches her shield, her coat or the wall beside it.
+
+[Production brief](design/BRIEF.md) · [Test record](design/PLAYTEST.md) · [Controls](PLAY.md)
+
+## Play the gate
+
+Prepare the [Auteur toolchain](../../BUILD.md), then start in the checkout.
+
+```sh
+python3 -B games/briar/assemble.py projects/orchard --draft
+cd projects/orchard
+./game check --case gate
+./game play --fresh
+```
+
+Choose a fresh project directory for each build. Omit `--draft` to bake full
+textures and denser models. For a movable build run
+`./game build ../../dist/orchard --size 1280x720` and start the executable
+under the resulting platform directory.
+
+## Direct a change
+
+Each project starts with Auteur's empty template. The scene generator
+assembles the castle in metres. The same dimensions drive its treads
+and collision volumes. The initial pose comes from the same functions
+that animate the fight. Every actor has its own articulated skeleton,
+collision zones, attached equipment and authored motion.
+
+| Change | Source |
+| --- | --- |
+| Stone, metal, wood, glass and ornament | [Castle](castle/) |
+| Court trees, thorn training and cliffs | [Grove](grove/) |
+| Armour, clothing, weapons and binding | [Atelier](atelier/) |
+| Choreography, damage and enemy decisions | [Duel](duel/) |
+| Controls, camera, contact cues and retry | [Rules](story/) |
+| Geometric layout, atmosphere and views | [Scene](compose.py) |
+| Project, rules, input cases and sound | [Assembly](assemble.py) |
+
+Edit a source here to change subsequent builds. Edit the generated
+project to make a one-off experiment. To inspect the lighting quickly,
+bake the environment once. Reuse its cache with a **new output path**
+after moving a lamp or changing a prop.
+
+```sh
+python3 -B games/briar/compose.py target/stair-a --tree --resolution 512 \
+  --cache target/stone-cache --views stair shrine porch passage stone return
+python3 -B games/briar/assemble.py projects/warden --draft --stage target/stair-a
+```
+
+The views from `compose.py` show the environment. The generated project
+includes the performers, gameplay, cameras and tests. The concept drawing
+is never used as a model, surface or backdrop.

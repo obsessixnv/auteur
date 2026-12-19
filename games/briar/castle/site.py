@@ -1,0 +1,115 @@
+"""A west arcade, the Graft Stair and the first passage into the court."""
+
+from .mason import along, block, bond, cap, group, line, opening, piece, turn
+
+# World axes at the threshold. Metres measured from the lower walk.
+RISERS = 16
+STEP = .165
+RUN = .425
+FOOT = 10.0
+HEAD = FOOT - RISERS*RUN
+LANDING = STEP*RISERS
+LEFT = -3.72
+RIGHT = 4.1
+SOUTH = 27.0
+PASSAGE = 4.5
+PORTAL_HEIGHT = 3.319
+PORTAL_RISE = 3.001
+
+# The forecourt is the only approach. There is no hole in the navigation mesh
+# between the stair and the door. Shells here contribute surfaces for sight.
+def approach():
+    x = (LEFT+RIGHT)*.5
+    width = RIGHT-LEFT
+    a = [bond("walk", (x, -.121, (FOOT+SOUTH)*.5), (width, SOUTH-FOOT, .24), 24, 9,
+              .012, joint=.009, wear=.836, rotate=(-90, 0, 0), flush=True,
+              recess=.003, traffic=[(-.9, -8.5, 0, 8.5, 1.74), (-3.82, -4, .14, -2, .86)]),
+         bond("walk", (x, LANDING-.121, (HEAD-13)*.5), (width, HEAD+13, .24), 22, 8,
+              .011, joint=.01, rotate=(-90, 0, 0), flush=True, recess=.004),
+         block("basalt", (x, -2.54, (SOUTH-13)/2), (width, 4.59, SOUTH+13)),
+         block("basalt", (x, (LANDING-.24)/2-.2, (HEAD-13)/2), (width, LANDING+.162, HEAD+13))]
+    for i in range(RISERS):
+        top = (i+1)*STEP
+        z = FOOT - (i+.5)*RUN
+        a += [bond("nosing", (x, top-STEP/2, z), (width, STEP, RUN+.014), 1, 6, .013,
+                   joint=.006, wear=.926, variation=.421, flush=False, recess=.008,
+                   name=f"tread_{i}"),
+              block("basalt", (x, (top-.4)/2, z), (width, top+.04, RUN-.042))]
+    return a
+
+
+def guard_wall():
+    # The low wall on the gorge is broken into a series of slow steps.
+    a = []
+    for section, (near, far, level) in enumerate([(SOUTH, FOOT, 0)] +
+            [(FOOT-i*RUN, FOOT-(i+4)*RUN, STEP*(i+3)) for i in range(0, RISERS, 4)] +
+            [(HEAD, -.63, LANDING)]):
+        centre = (near+far)/2
+        span = near-far
+        a.append(group((RIGHT, level, centre), [
+            bond("plinth", (0, .151, 0), (span, 1.07, .574), 4, round(span/.61),
+                 bevel=.024, wear=.832),
+            bond("nosing", (0, .755, 0), (span, .144, .747), 1, round(span/1.03),
+                 .027, joint=.012),
+            block("basalt", (0, .071, 0), (span, .173, .631), .017),
+            block("basalt", (0, -4-level/2, 0), (span, 7.61+level, .64), .012)
+        ], -90, name=f"ledge_{section}"))
+    return a
+
+
+def arcade():
+    # Flat inner spandrels terminate against the old gallery.
+    a = []
+    for i in range(4):
+        z = 12.12 + i*4.324
+        parts = opening(3.55, 3.771, 2.43, 4.324, .297, .795, "courses", 7)
+        parts += [
+            bond("courses", (0, 7.609, 0), (4.324, 2.267, .794), 6, 6),
+            block("plinth", (0, 6.615, .14), (4.329, .232, .79), .028),
+            block("calcite", (0, 6.773, .14), (4.334, .124, .96), .024),
+            bond("basalt", (0, 5.124, -1.215), (4.322, 2.968, .339), 6, 5),
+            block("plinth", (0, -.14, -.59), (4.329, .275, 1.824), .024),
+            piece("vault", "basalt", (0, 3.831, -.455), span=3.55, depth=2.06, rise=2.17,
+                  shell=.28, ribs=dict(radius=.072, material="calcite")),
+        ]
+        if i != 1:
+            parts.append(bond("basalt", (0,1.799,-1.215), (4.324,3.682,.344), 7,5))
+        a.append(group((LEFT-.32, 0, z), parts, 90, name=f"west_{i}"))
+    a.extend([bond("courses", (LEFT-.5, 4.332, 4.919), (10.02, 8.69, 1.02), 18, 12,
+                   rotate=(0, 90, 0)),
+              block("nosing", (LEFT-.3, 8.627, 4.919), (.941, .24, 10.123), .034),
+              block("basalt", (LEFT-.232, 2.175, 26.83), (1.11, 4.35, 1.04), .037)])
+    a.append(block("plinth", (LEFT-.64, 3.053, 10.01), (2.31, 6.42, .442), .03))
+    return a
+
+
+def gate():
+    y = LANDING
+    parts = opening(PASSAGE, PORTAL_HEIGHT, PORTAL_RISE, 8.3, .641, 1.676)
+    parts += [
+        piece("panel", "courses", (0, 6.817, 0), points=((-4.158, 0), (4.158, 0), (0, 3.196)),
+              depth=1.752, bevel=.022, wear=.684),
+        block("plinth", (0, 6.90, .62), (8.58, .326, .754), .086),
+        block("calcite", (0, 7.128, .62), (8.74, .146, .91), .036),
+        piece("arch_rail", "calcite", (0, PORTAL_HEIGHT, .847), span=PASSAGE, rise=PORTAL_RISE,
+              offset=.18, radius=.093),
+        piece("arch_rail", "nosing", (0, PORTAL_HEIGHT, .931), span=PASSAGE, rise=PORTAL_RISE,
+              offset=.535, radius=.117),
+        line("nosing", (0, 6.99, .968), [(-4.479, -.071, 0), (0, 3.216, 0), (4.479, -.071, 0)],
+             .109, 10)
+    ]
+    parts += cap("slate", (0, 7.044, -3.522), 8.841, 3.215, 9.036, .233, .26)
+    for s in (-1, 1):
+        parts += [
+            bond("courses", (s*3.377, 3.389, .783), (.848, 6.778, 1.336), 16, 1),
+            block("calcite", (s*3.377, .249, .783), (1.24, .498, 1.648), .067),
+            block("calcite", (s*3.377, 6.707, .783), (1.145, .247, 1.588), .036),
+            bond("courses", (s*2.636, 3.514, -4.121), (.817, 7.05, 6.668), 15, 8),
+            turn("calcite", (s*2.479, 0, .819),
+                 [(.323, 0), (.312, .28), (.271, .417), (.282, .532), (.167, .65),
+                  (.162, 3.098), (.194, 3.154), (.23, 3.322)], sides=12, smooth=False)]
+    for k in range(2):
+        parts.append(piece("vault", "nosing", (0, PORTAL_HEIGHT, -2.473-3.292*k), span=PASSAGE,
+                           depth=3.283, rise=PORTAL_RISE, shell=.31, segments=14,
+                           ribs=dict(material="calcite", radius=.138, sides=10)))
+    return [group((0, y, 0), parts)]

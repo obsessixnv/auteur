@@ -1,0 +1,143 @@
+"""Gorgets, breastplates and the articulation below the floating ribs."""
+from math import pi, sin, cos, sqrt
+from .cut import (O, X, Y, Z, add, sub, mul, along, frame, band, hoop, pulse,
+                  smooth, arc, lin, locus, mesh, compose, rx, ry, rz)
+from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, WINE, CINDER, INK,
+                      GILT, SLATE, EDGE, WHEAT, filets, dash, stroke, nail, score, chase)
+from .portrait import boss
+
+
+def _flute(c, side):
+    """Nested palm branches chased into the sternum."""
+    def uv(x, y):
+        return .5+side*x, y
+    branch = [uv(x, y) for x, y in ((.009, .137), (.036, .258), (.063, .348),
+                                    (.091, .487), (.108, .576), (.155, .646))]
+    stroke(c, branch, 2.4, WHEAT, smooth=16, depth=-.00038, taper=.011, rough=.4)
+    for a, d, w in [((.025, .219), (.065, .222), 15.), ((.042, .283), (.036, .383), 15.),
+                    ((.062, .353), (.105, .351), 18.), ((.075, .407), (.071, .532), 16.),
+                    ((.09, .476), (.135, .479), 19.), ((.106, .561), (.098, .671), 12.),
+                    ((.116, .59), (.155, .646), 16.)]:
+        chase(c, uv(*a), uv(*d), w, WHEAT)
+
+
+def _breast(form):
+    def flute(p, a, t):
+        x, y, z = p
+        front, back = max(0., cos(a)), max(0., -cos(a))
+        mid = front**31
+        ridge = (18*mid+9*front**6)*pulse(t, 0., .32, .64, .945)+5*mid
+        # The lower point of the plackart tapers into the waist, and the
+        # upper cut falls beneath the throat, leaving the shoulders free.
+        return (x, y-(front**7*39+back**6*16)*(1.-smooth(t, 0., .48))
+                -32*(front**4)*smooth(t, .63, 1.), z-ridge+5*back**12)
+    chest = form.loft(BLUE, [(-169, 147, 110), (-164, 153, 114), (-152, 155, 115),
+                             (-116, 161, 121, 0, -5), (-73, 174, 133, 0, -8),
+                             (-34, 183, 142, 0, -10), (6, 185, 144, 0, -12),
+                             (36, 181, 139, 0, -10), (66, 176, 127, 0, -7),
+                             (97, 168, 109), (125, 162, 94), (141, 151, 84),
+                             (153, 122, 76), (154, 116, 71)], 48,
+                      warp=flute, density=1.17, free="v0 v1")
+    filets(chest, count=24)
+    form.trim(chest, OLD, v=.015, r=2.7, n=7)
+    form.trim(chest, SABLE, u=.5, samples=23, r=4., lift=.4, n=7, interval=(.02, .885))
+    for side in (-1, 1):
+        _flute(chest, side)
+        pos = .5+side*.189
+        form.trim(chest, OLD, u=pos, r=2.1, interval=(.081, .84), samples=17)
+        for t in (.144, .335, .565, .795):
+            form.pin(chest, BRASS, pos+side*.012, t, 3.4)
+        for d in (.145, .167, .183):
+            stroke(chest, [(.5+side*(d-.11), .084), (.5+side*(d-.065), .195),
+                           (.5+side*d, .245+d*.27)], 1.6, INK, depth=-.0004,
+                   taper=.013, smooth=8)
+        # Armor padded at the shoulder socket under the moving spaulder.
+        socket = form.turn((177*side, 91, 0))
+        socket.bead(HIDE, (0, 0, 0), (66, 81, 82), n=14, steps=7)
+    score(chest, (.608, .181), (.544, .369), 2.7)
+    score(chest, (.61, .203), (.572, .299), 1.1)
+    score(chest, (.393, .733), (.408, .598), 1.5)
+    score(chest, (.681, .71), (.613, .52), 1.2)
+    return chest
+
+
+def _gorget(form):
+    # The high rear edge covers the lower helmet at the nape, but stays
+    # clear at the chin. A folded rim hides the dark inner padding.
+    def shape(p, a, t):
+        x, y, z = p
+        front = max(0., cos(a))
+        return x, y-front**6*(36+24*(1-t))+(1-front)*12*t, z-front**2*(7+47*(1-smooth(t, .12, .65)))
+    plate = form.loft(SABLE, [(115, 145, 129), (119, 150, 131), (125, 151, 130),
+                              (141, 138, 119), (153, 126, 112), (168, 116, 108),
+                              (183, 111, 106), (196, 114, 110), (208, 121, 114),
+                              (212, 122, 115)], 40, warp=shape, free="v0 v1", density=1.38)
+    form.lining(plate, HIDE)
+    form.trim(plate, BRASS, v=.01, r=2.6, lift=.35)
+    form.trim(plate, OLD, v=1., r=3.35)
+    filets(plate, border="v1", count=19, width=1.4)
+    filets(plate, count=12)
+    band(form, HIDE, 174, 100, 100, 53, n=26, lip=3.)
+    for sign in (-1, 1):
+        # Paired pear leaves surround a die-struck disc above the keel.
+        for center in (.5, .25, .75):
+            for d in (.017, .062):
+                u = center+sign*d
+                chase(plate, (u, .395), (u+sign*.044, .614), 17.)
+                chase(plate, (u, .395), (u+sign*.038, .258), 13., WHEAT)
+        stroke(plate, [(.5+sign*d, v) for d, v in ((.0, .45), (.035, .363), (.091, .416),
+                                                    (.188, .48), (.25, .401), (.37, .426),
+                                                    (.5, .366))], 2., WHEAT, smooth=19, depth=.00014)
+        for k in range(3):
+            chase(plate, (.5+sign*(.483-.041*k), .371),
+                  (.5+sign*(.452-.041*k), .613), 15.5)
+    p, normal = form.place(plate, .5, .432, 1.5)
+    boss(form, p, normal, 16., gem=True)
+    # The narrow line of lining is also visible at the back under the rim.
+    rows = [[form.place(plate, u, 1.)[0] for u in plate.us]]
+    rows.append([(x*.78, y-7, z*.8) for x, y, z in rows[0]])
+    rows.append([(x*.76, y-27, z*.79) for x, y, z in rows[0]])
+    form.sheet(rows, HIDE, wrap=True, flip=True, density=.57)
+
+
+def _fauld(form):
+    for i in range(3):
+        y = 11+44*i
+        w, d = (149, 109) if i == 0 else (148+5*i, 110+3*i)
+        def hang(p, a, t):
+            return p[0], p[1]-22*max(0., cos(a))**7, p[2]
+        plate = form.loft(SABLE if i < 2 else BLUE,
+                          [(y, w+1, d+1), (y+4, w+3, d+2), (y+16, w+2, d+1),
+                           (y+44, w, d), (y+69, w, d)],
+                          32, warp=hang, free="v0")
+        filets(plate, count=21, tint=WHEAT, width=1.3)
+        form.trim(plate, OLD, v=.054, r=1.6, n=5)
+        for u in (.15, .331, .669, .85):
+            form.pin(plate, BRASS, u, .436, 3.)
+        score(plate, (.38+i*.017, .01), (.415+i*.016, .347), 2.1)
+        score(plate, (.453+i*.025, .013), (.465+i*.024, .142), 1.2)
+    hem = band(form, HIDE, 11, 156, 118, 52, n=32)
+    dash(hem)
+    for u in (.111, .224, .447, .553, .776, .889):
+        form.pin(hem, OLD, u, .44, 5.8)
+
+
+def _clasp(form, side):
+    # Two enormous clasps, intentionally asymmetrical in the bind pose.
+    # The cape starts inside their turned bases.
+    p = (128*side, 102+side*2, 143)
+    normal = (.34*side, .19, .97)
+    mount = form.turn(p, frame(normal))
+    mount.loft(HIDE, [(-59, 39, 37), (-18, 35, 33), (-3, 34, 34)],
+               18, caps="lh", free="v1")
+    boss(form, p, normal, 32.5)
+    hoop(mount, OLD, (0, 4, 0), (31, 31), 1.55, normal=Y, n=20, k=5)
+
+
+def grafter(b):
+    form = b.form(2)
+    _breast(form)
+    _gorget(form)
+    for side in (-1, 1):
+        _clasp(form, side)
+    _fauld(b.form(1))

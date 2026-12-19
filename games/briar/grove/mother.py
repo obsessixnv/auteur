@@ -1,0 +1,157 @@
+"""One ancient fruit tree. The trunk rolls around an open graft wound."""
+
+from math import cos, exp, sin, tau
+from random import Random
+
+from authoring.architecture.space import X, Y, Z, add, cross, length, mul, seed_for, sub, unit
+from .boughs import ARMS, HEART, OFFERINGS
+from .carve import LAC, PIT, RAW, RIND, SHOOT, WOOD, lerp, orthogonal, radial, stem
+from .spurs import pear, sprig
+from .shell import face_angle, graft, scales, splinter, strips, wax
+
+
+def furrow(p, ring, theta, t):
+    h = ring.p[1]
+    # The outer lips of the hollow swollen round a dead scion. Recess
+    # their centre. The thorny split curls into the grain at the root.
+    a = theta + ring.run * .095 + 1.47 + .18 * sin(.58*h)
+    g = exp(-((h-5.31)/1.44)**2)
+    d = exp(14 * (cos(a)-1))
+    flank = exp(7 * (cos(a)-1)) - d
+    lower = exp(-((h-.72)/1.7)**2)
+    extension = (-1.02*g*d + 1.08*g*flank + .143*lower*cos(theta*7 + .25*h)
+                 + .025*sin(theta*25 + 2.6*t) + .019*sin(theta*37 + h))
+    # Where the graft was lost there is a second, deeper cavity.
+    b = theta - tau*(face_angle(ring)-.062)
+    extension -= .87*exp(8*(cos(b)-1)-((h-11.07)/.95)**2)
+    return add(p, mul(ring.spoke(theta), extension*min(1,ring.radius*2)))
+
+
+def roots(yard, seed):
+    for i in range(10):
+        rng = Random(seed_for(seed, f'root{i}'))
+        theta = (i + rng.uniform(-.22, .2)) * tau/10
+        bearing, side = radial(X, Z, theta), radial(Z, X, -theta)
+        radius = rng.uniform(.68, .99)
+        reach = rng.uniform(5.41, 6.05)
+        height = rng.uniform(2.84, 4.93)
+        turn = rng.uniform(-.91, .91)
+        def node(t, y, d, r):
+            point = add(mul(bearing, t*reach), mul(side, d))
+            return (point[0], y, point[2], radius*r)
+        path = [
+            (-.29, height, .03, radius*.28),
+            node(.156, height*.71, -.175, .76),
+            node(.265, 1.44, .09, 1),
+            node(.4, .72, .29, .79),
+            node(.54, .344, .13, .57),
+            node(.67, rng.uniform(.17,.37), -.15, .41),
+            node(.81, rng.uniform(.04,.23), turn*.45, .29),
+            node(.92, -.031, turn * .76, .19),
+            node(1, -.241, turn, .073),
+        ]
+        root = stem(yard, path, 13 if yard.draft else 19, WOOD, 'buttress',
+                    step=.42 if yard.draft else .271, twist=.22, flutes=1.09, phase=rng.random())
+        if not yard.draft:
+            accents = Random(seed_for(seed, f'bark{i}'))
+            strips(yard, root, accents, 4, .08, .9)
+            scales(yard, root, accents, 7, .18, .67)
+        for j in range(3):
+            start = path[3+j]
+            t = (1 if j % 2 == 0 else -1) * rng.uniform(.42, 1.11)
+            offset = .115*j
+            slip = [
+                start[:3] + (radius*(.29-.042*j),),
+                node(.52+offset, .34-.071*j, t*.42, .24-.036*j),
+                node(.58+offset, .121, t*.73, .186-.03*j),
+                node(.674+offset, .063, t, .111-.013*j),
+                node(.725+offset, .026, 1.42*t, .074-.015*j),
+                node(.79+offset, -.18, t*1.61, .032),
+            ]
+            stem(yard, slip, 7, RIND, 'rootlet', step=.317,
+                 flutes=.94, phase=rng.random())
+
+
+def buds(yard, name, path, seed):
+    rng = Random(seed_for(seed, name + '-sprouts'))
+    angle = rng.uniform(0, tau)
+    for i in range(2, len(path)):
+        p = path[i]
+        last = i == len(path)-1
+        if not last and (p[3] > .53 or rng.random() < .32):
+            continue
+        vector = unit(sub(p, path[i-1]))
+        axis = orthogonal(vector)
+        side = radial(axis, cross(vector, axis), angle)
+        angle += rng.uniform(1.7, 3.28)
+        extent = rng.uniform(1.13, 1.978)
+        thick = min(.098, p[3] * .64)
+        if last:
+            direction = vector
+            extent *= .73
+            forks = 2
+        else:
+            direction = add(add(mul(vector, .56), side), (0,.29,0))
+            forks = rng.choice((0, 1, 1, 1, 2, 2))
+            if forks < 2:
+                extent *= .68
+            if forks == 0:
+                extent *= .64
+        if p[1] > 21.3:
+            extent *= .42
+        sprig(yard, rng, p[:3], direction, extent, thick, forks, red=.66, size=1.21, lean=.072)
+
+    # Uppermost twigs exposed to the light bear the reddest clusters.
+    # These branchlets leave an open pocket under the long arm for the lamps.
+    extra = {'stair': (4, 6, 8, 11, 14), 'upper': (4,6,9), 'third': (3,),
+             'lower': (4,7), 'crown': (5,8), 'cradle': (5,), 'heart': (16,18,20),
+             'palm': (7,), 'grasp': (5,7,9), 'balcony': (9,12), 'apse': (8,),
+             'reach': (4,6), 'choir': (6,8), 'consecration': (4,6)}
+    for i in extra.get(name, ()):
+        p = path[i]
+        vector = unit(sub(p, path[i-1]))
+        up = (rng.uniform(-.67,.67), rng.uniform(.5,1.31), rng.uniform(-1,1))
+        direction = unit(add(mul(vector,.56),up))
+        sprig(yard, rng, p[:3], direction, rng.uniform(.9,1.57), min(.113,.41*p[3]),
+              rng.choice((1,2)), red=.78, size=1.22, lean=.038)
+
+
+def mother(yard, seed):
+    trunk = stem(yard, HEART, 48 if yard.draft else 72, WOOD, 'heartwood',
+                 step=.44 if yard.draft else .284, twist=.095, flutes=1.04, phase=.052, profile=furrow)
+    graft(yard, trunk, 11.07, -.062, .116, 1.27)
+    graft(yard, trunk, 4.65, .041, .073, .93)
+    graft(yard, trunk, 3.28, .36, .054, .82)
+    graft(yard, trunk, 7.87, -.38, .083, 1.42)
+    detail = Random(seed_for(seed, 'markings'))
+    wax(yard, trunk, detail, 3.58, .048, 1.36)
+    wax(yard, trunk, detail, 2.17, .158)
+    wax(yard, trunk, detail, 2.33, -.21)
+    if not yard.draft:
+        strips(yard, trunk, detail, 20, .04, .85, large=True)
+        scales(yard, trunk, detail, 91, .062, .66)
+    for t, a in ((.22, .39),(.55, -.64),(.73, 1.05),(.58, -1.32)):
+        splinter(yard, trunk, detail, t, a, .79)
+    roots(yard, seed)
+    buds(yard, 'heart', HEART, seed)
+    for name, arm in ARMS.items():
+        rng = Random(seed_for(seed, name))
+        heavy = max(p[3] for p in arm) > .57
+        n = (12 if heavy else 8) if yard.draft else (17 if heavy else 11)
+        # A narrow start keeps the hidden end of each arm in the parent.
+        grafted = [(*arm[0][:3], .44*arm[0][3]), *arm[1:]]
+        limb = stem(yard, grafted, n, WOOD if heavy else RIND, name,
+                    step=.63 if yard.draft else .39, twist=rng.uniform(-.18, .19),
+                    flutes=1.06, phase=rng.random(), cap=True)
+        if not yard.draft and heavy:
+            strips(yard, limb, rng, 6, .09, .85, large=True)
+            scales(yard, limb, rng, 5, .1, .61)
+        if heavy:
+            broken = Random(seed_for(seed, name + '-broken'))
+            for _ in range(2):
+                splinter(yard, limb, broken, broken.uniform(.21, .79),
+                         broken.uniform(0, tau), broken.uniform(.26,.9))
+        buds(yard, name, arm, seed)
+    for i, (name, index, drop, size) in enumerate(OFFERINGS):
+        a = ARMS[name][index]
+        pear(yard, a[:3], drop, size, phase=i*1.31)
