@@ -261,8 +261,7 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         # meshes in that case, but still reuse generated PBR maps.
         if store and not rays and not route:
             entry = store.file("assembly", [name, seed, blockout, assembly,
-                                            drawing.get("definitions", {}), drawing["materials"],
-                                            resolution])
+                                            reuse.dependencies(assembly, drawing), resolution])
             saved = reuse.load(entry, art)
             if saved is not None:
                 _expand(state, saved["items"])

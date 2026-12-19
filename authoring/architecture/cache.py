@@ -18,6 +18,38 @@ def _bytes(value):
     return json.dumps(value, separators=(",", ":"), allow_nan=False).encode()
 
 
+def dependencies(assembly, drawing):
+    """Select the part of the drawing that can affect this assembly.
+
+    A stock is always addressed by name, including mortar, ribs, nested
+    finishes and swap keys. Collect all strings conservatively so a new
+    operation doesn't need its own special case. Follow 'use' through
+    definitions without expanding repeats. Validation stays in the builder.
+    """
+    definitions = drawing.get("definitions", {})
+    stack = [assembly]
+    expanded, names, seen = set(), set(), set()
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            names.add(item)
+        elif isinstance(item, (dict, list, tuple)) and id(item) not in seen:
+            seen.add(id(item))
+            if isinstance(item, dict):
+                key = item.get("use")
+                if isinstance(key, str) and key in definitions and key not in expanded:
+                    expanded.add(key)
+                    stack.append(definitions[key])
+                stack.extend(item.keys())
+                stack.extend(item.values())
+            else:
+                stack.extend(item)
+
+    # Keep declaration order. It determines the order of mesh flushes.
+    return [{k: v for k, v in definitions.items() if k in expanded},
+            {k: v for k, v in drawing["materials"].items() if k in names}]
+
+
 class Store:
     def __init__(self, path, output):
         self.path = Path(path).resolve()

@@ -69,6 +69,50 @@ class ArchitecturalCache(unittest.TestCase):
         self.assertEqual(self.bake("first"), expected)
         self.assertEqual(self.bake("again"), expected)
 
+    def test_only_the_assemblies_using_a_name_rebuild(self):
+        # Trace through a nested definition. A finish used as a bed or
+        # through a substitution counts, even when no item names it directly.
+        doc = self.doc
+        doc["definitions"]["frame"] = [dict(items=[dict(use="pier")])]
+        doc["assemblies"][0]["items"][0]["use"] = "frame"
+        self.bake("base")
+        doc["materials"]["oak"] = dict(slot=3, span=2.1, resolution=32, kind="timber")
+        doc["definitions"]["rosette"] = [dict(op="block", size=(1, 1, 1))]
+        with patch("authoring.architecture.project._run_items", side_effect=AssertionError):
+            same = self.bake("larger")
+        self.assertEqual(same, self.bake("same",False))
+
+        def compare(name, extra=1):
+            before = len(list(self.cache.glob("assembly-*")))
+            result = self.bake(name)
+            self.assertEqual(len(list(self.cache.glob("assembly-*"))), before+extra)
+            self.assertEqual(result, self.bake(name+"-cold",False))
+
+        doc["definitions"]["pier"][0]["rows"] = 5
+        compare("taller")
+        doc["materials"]["copper"]["span"] = 1.15
+        compare("larger-tiles")
+        doc["assemblies"][1]["items"][0]["bed"] = "oak"
+        compare("bed")
+        doc["assemblies"][0]["finishes"] = {"copper": "oak"}
+        compare("swap")
+        doc["materials"]["oak"]["span"] = 1.2
+        compare("new-oak",2)
+        del doc["materials"]["oak"]
+        with self.assertRaisesRegex(ValueError, "finish|material"):
+            self.bake("missing-oak")
+
+    def test_order_and_recursive_definitions(self):
+        self.bake("before")
+        table = self.doc["materials"]
+        self.doc["materials"] = dict(reversed(list(table.items())))
+        after = self.bake("after")
+        self.assertEqual(after, self.bake("plain",False))
+        self.assertEqual(len(list(self.cache.glob("assembly-*"))),3)
+        self.doc["definitions"]["pier"] = [dict(use="pier")]
+        with self.assertRaisesRegex(ValueError, "recursive definition"):
+            self.bake("recursive")
+
     def test_corruption_and_supplied_maps(self):
         expected = self.bake("start")
         for record in self.cache.iterdir():

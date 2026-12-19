@@ -77,8 +77,11 @@ python3 -B -m authoring.architecture build porch.json target/porch-b --cache tar
 
 In Python pass `cache=Path("target/bakes")` to `build`. The [cache](../../docs/decisions/0279-architecture-cache.md)
 stores generated maps and each assembly separately. A camera edit can reuse
-both. A changed definition, material table, seed or resolution invalidates
-the assemblies. Each generated surface depends on its own settings.
+both. [The assembly key](../../docs/decisions/0285-assembly-inputs.md) includes
+definitions reached through `use` and the materials named in the assembly
+or those definitions. Edits to unrelated entries can reuse the same
+meshes. Changing the seed or resolution rebuilds all assemblies.
+Each generated surface depends on its own settings.
 Drawings with probes or navigation still inspect the geometry each time.
 Supplied PNGs are read and validated on every build.
 
