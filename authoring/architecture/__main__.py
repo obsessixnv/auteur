@@ -20,6 +20,7 @@ def main():
     source.add_argument("--jobs", type=int, default=1, help="Bake up to 8 maps in parallel")
     command = commands.add_parser("build", parents=[source], help="Write local assets, world and measurements")
     command.add_argument("--blockout", action="store_true", help="Plain layout pass")
+    command.add_argument("--cache", type=Path, help="Reuse unchanged meshes and generated maps here")
     pair = commands.add_parser("compare", parents=[source], help="Capture matching native PBR views")
     pair.add_argument("--views", type=int, nargs="+", help="Use these IDs, or all authored views")
     pair.add_argument("--size", default="1280x720")
@@ -43,7 +44,7 @@ def main():
                 raise SystemExit(1)
             return
         report = build(args.drawing, args.out, blockout=args.blockout,
-                       resolution=args.resolution, jobs=args.jobs)
+                       resolution=args.resolution, jobs=args.jobs, cache=args.cache)
     except (OSError, ValueError, TypeError, KeyError, TimeoutExpired) as err:
         parser.error(str(err))
     print(f"{args.out / 'scene.world'}  {len(report['models'])} batches  "

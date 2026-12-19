@@ -7,6 +7,7 @@ from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
 
+from . import cache as reuse
 from .details import DETAILS
 from .glazing import glazing
 from .materials import Material, image_name, paint
@@ -77,6 +78,12 @@ def _body(identity, at, size=None):
         yield f"{identity}.collision off"
 
 
+def _expand(state, count):
+    state["items"] += count
+    if state["items"] > 100_000:
+        raise ValueError("drawing exceeds 100,000 expanded items")
+
+
 def _run_items(items, parent, frame, inherited, stocks, drawing, blockout, state, chain=()):
     if not isinstance(items, (list, tuple)) or not items:
         raise ValueError(f"{parent} needs at least one item")
@@ -119,9 +126,7 @@ def _run_items(items, parent, frame, inherited, stocks, drawing, blockout, state
         if kind != "op" and args:
             raise ValueError(f"{path} unknown group fields {sorted(args)}")
         for i in range(copies):
-            state["items"] += 1
-            if state["items"] > 100_000:
-                raise ValueError("drawing exceeds 100,000 expanded items")
+            _expand(state, 1)
             here = path if copies == 1 else f"{path}[{i}]"
             if "arch" in repeat:
                 station = arch_station(frame, repeat["arch"], i, copies)
@@ -151,7 +156,7 @@ def _run_items(items, parent, frame, inherited, stocks, drawing, blockout, state
                            chain + (action if kind == "use" else None,))
 
 
-def _build(drawing, dest, root, blockout, resolution, jobs):
+def _build(drawing, dest, root, blockout, resolution, jobs, store):
     fields(drawing, ("version", "name", "seed", "materials", "assemblies"),
            ("definitions", "lights", "views", "probes", "budget", "lamps", "sky", "navigation"))
     count(drawing["version"], 1, 1)
@@ -201,6 +206,12 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
     state = dict(items=0, triangles=0)
     ids, groups, used = set(), set(), set()
 
+    def account(group, material, triangles):
+        used.add(material)
+        state["triangles"] += triangles
+        if state["triangles"] > budget:
+            raise ValueError(f"{group} exceeds drawing budget of {budget} triangles")
+
     def reserve(key):
         identity = count(key, 1, 2**32-1)
         if identity in ids:
@@ -210,10 +221,7 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
 
     def emit(batch, spec, group, at, box=None, pose=None):
         identity = reserve(batch.identity)
-        used.add(batch.material)
-        state["triangles"] += len(batch.indices)//3
-        if state["triangles"] > budget:
-            raise ValueError(f"{group} exceeds drawing budget of {budget} triangles")
+        account(group, batch.material, len(batch.indices)//3)
         images = [image_name(batch.material, kind) for kind in spec.channels()]
         report = batch.write(art, seed, spec, images)
         frame = pose.frame if pose is not None else None
@@ -247,6 +255,23 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
         if "box" in assembly and specs[default].slot != 0:
             raise ValueError(f"{group} box needs default material in slot 0")
         before = len(models)
+        previous, start = state["items"], len(lines)
+        entry = None
+        # A probe or navigation test consumes the vertices. Rebuild the
+        # meshes in that case, but still reuse generated PBR maps.
+        if store and not rays and not route:
+            entry = store.file("assembly", [name, seed, blockout, assembly,
+                                            drawing.get("definitions", {}), drawing["materials"],
+                                            resolution])
+            saved = reuse.load(entry, art)
+            if saved is not None:
+                _expand(state, saved["items"])
+                for model in saved["models"]:
+                    reserve(model["id"])
+                    account(group, model["material"], model["triangles"])
+                    models.append(dict(model, at=at))
+                lines.extend(saved["lines"])
+                continue
 
         def write(batch, spec):
             emit(batch, spec, group, at, assembly.get("box") if batch.identity == base else None)
@@ -267,6 +292,9 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
             stock.finish()
         if "box" in assembly and not any(m["id"] == base for m in models[before:]):
             raise ValueError(f"{group} box needs geometry in the base material")
+        if entry:
+            reuse.save(entry, art, dict(items=state["items"]-previous, models=models[before:],
+                                        lines=lines[start:]))
     if route:
         for batch, spec, pose in route.render(groups, blockout):
             state["items"] += 1
@@ -293,15 +321,26 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
             raise ValueError(f"{identity} coincident eye and target")
         cameras.extend([f"{identity}.view {scalar(view['fov'], 1, 170):.10g}",
                         f"{identity}.position {_line(at)}", f"{identity}.target {_line(target)}"])
-    tasks = [(art, key, specs[key], seed_for(seed, key), root, blockout) for key in sorted(used)]
+    tasks, save = [], []
+    for key in sorted(used):
+        spec, tile_seed = specs[key], seed_for(seed, key)
+        if store and spec.kind != "maps" and not blockout:
+            tile = store.file("surface", [key, tile_seed, vars(spec)])
+            files = [image_name(key, channel) for channel in (*spec.channels(), "height")]
+            if reuse.load(tile, art, files) is not None:
+                continue
+            save.append((tile, files))
+        tasks.append((art, key, spec, tile_seed, root, blockout))
     if jobs == 1:
         for args in tasks:
             paint(*args)
-    else:
+    elif tasks:
         with ProcessPoolExecutor(max_workers=min(len(tasks), jobs)) as pool:
             pending = [pool.submit(paint, *args) for args in tasks]
             for future in pending:
                 future.result()
+    for tile, files in save:
+        reuse.save(tile, art, {}, files)
     if "sky" in drawing:
         from .sky import sky
         sky(art, drawing["sky"], drawing["lights"]["sun"], seed)
@@ -319,11 +358,13 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
     return report
 
 
-def build(source, out, *, root=None, blockout=False, resolution=None, jobs=1):
+def build(source, out, *, root=None, blockout=False, resolution=None, jobs=1, cache=None):
     """Build into a fresh directory, publishing only a complete result.
 
     Source can be a JSON path or an equivalent dictionary. In the latter case,
     root sets the directory relative to which supplied maps are read.
+    Pass a separate writable cache directory to reuse validated assemblies
+    and generated maps. Omit it for an independent build.
     """
     if not isinstance(source, dict):
         path = Path(source)
@@ -336,10 +377,11 @@ def build(source, out, *, root=None, blockout=False, resolution=None, jobs=1):
     if type(blockout) is not bool:
         raise ValueError("blockout must be a boolean")
     out.parent.mkdir(parents=True, exist_ok=True)
+    store = reuse.Store(cache, out) if cache is not None else None
     with TemporaryDirectory(dir=out.parent, prefix=".architecture-") as work:
         dest = Path(work)/"build"
         dest.mkdir()
-        result = _build(source, dest, Path(root or "."), blockout, resolution, jobs)
+        result = _build(source, dest, Path(root or "."), blockout, resolution, jobs, store)
         if out.exists() or out.is_symlink():
             raise FileExistsError(f"output appeared during build at {out}")
         dest.rename(out)

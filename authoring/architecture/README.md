@@ -66,6 +66,25 @@ if __name__ == "__main__":
 
 Keep the main guard for multiple workers. Use the default single worker for a notebook or standard input.
 
+### Rebuild after a local change
+
+Give successive builds a shared scratch directory and each result a new destination.
+
+```sh
+python3 -B -m authoring.architecture build porch.json target/porch-a --cache target/bakes
+python3 -B -m authoring.architecture build porch.json target/porch-b --cache target/bakes
+```
+
+In Python pass `cache=Path("target/bakes")` to `build`. The [cache](../../docs/decisions/0279-architecture-cache.md)
+stores generated maps and each assembly separately. A camera edit can reuse
+both. A changed definition, material table, seed or resolution invalidates
+the assemblies. Each generated surface depends on its own settings.
+Drawings with probes or navigation still inspect the geometry each time.
+Supplied PNGs are read and validated on every build.
+
+Use a private local folder, separate from the outputs. Delete it after a
+session to reclaim space. Omit the option for an independent release build.
+
 ## Lay out the large forms first
 
 Use +Y up, +Z toward the viewer, angles in degrees. Place the origin of each assembly near its geometry. Local coordinates must fit within ±100 m and the largest bounding-box dimension of a batch must be 0.01–100 m. Assembly world positions can reach ±10,000 m. Rotations apply X, Y, Z in that order, then translation in the parent frame. Distances use metres throughout.

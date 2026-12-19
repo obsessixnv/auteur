@@ -1,0 +1,91 @@
+"""A warm build is indistinguishable from an independent one."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from . import build
+from .materials import png
+from ..project import inventory
+from ..test_architecture import drawing
+
+
+class ArchitecturalCache(unittest.TestCase):
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        self.cache = self.root/"assets"
+        self.doc = drawing()
+        self.rays = self.doc.pop("probes")
+
+    def bake(self, name, cached=True, **options):
+        dest = self.root/name
+        report = build(self.doc, dest, cache=self.cache if cached else None, root=self.root, **options)
+        return report, inventory(dest)
+
+    def test_equal_and_reused(self):
+        first = self.bake("plain", False)
+        self.assertEqual(self.bake("write"), first)
+        with patch("authoring.architecture.project._run_items", side_effect=AssertionError), \
+             patch("authoring.architecture.project.paint", side_effect=AssertionError):
+            self.assertEqual(self.bake("read", jobs=2), first)
+        (self.root/"read/morrow/stone_height.png").write_bytes(b"edited")
+        self.assertEqual(self.bake("second"), first)
+
+    def test_changed_assembly_and_budgets(self):
+        first = self.bake("before")
+        self.doc["assemblies"][1]["items"][0]["rows"] = 4
+        revised = self.bake("after")
+        self.assertNotEqual(first, revised)
+        self.assertEqual(revised, self.bake("clean",False))
+        self.assertEqual(len(list(self.cache.glob("assembly-*"))),3)
+        self.assertEqual(len(list(self.cache.glob("surface-*"))),2)
+        self.doc["budget"] = revised[0]["triangles"]-1
+        with self.assertRaisesRegex(ValueError, "exceeds drawing budget"):
+            self.bake("tight")
+        self.assertFalse((self.root/"tight").exists())
+        self.doc.pop("budget")
+        self.doc["views"][0]["id"] = revised[0]["models"][0]["id"]
+        with self.assertRaisesRegex(ValueError, "overlapping stable ID"):
+            self.bake("duplicate")
+
+    def test_sources_and_probes(self):
+        self.bake("first")
+        self.doc["definitions"]["pier"][0]["rows"] = 5
+        self.assertEqual(self.bake("definition"),self.bake("independent",False))
+        self.doc["materials"]["stone"]["base"] = "726459"
+        self.assertEqual(self.bake("red",resolution=16),self.bake("plain",False,resolution=16))
+        self.assertEqual(self.bake("rough",blockout=True),self.bake("clay",False,blockout=True))
+        self.doc["probes"] = self.rays
+        self.doc["probes"][0]["expect"] = "hit"
+        with self.assertRaises(ValueError):
+            self.bake("occluded")
+
+    def test_substitute_in_original_slot(self):
+        self.doc["assemblies"][0]["finishes"] = {"stone":"copper"}
+        expected = self.bake("plain", False)
+        self.assertEqual(self.bake("first"), expected)
+        self.assertEqual(self.bake("again"), expected)
+
+    def test_corruption_and_supplied_maps(self):
+        expected = self.bake("start")
+        for record in self.cache.iterdir():
+            data = record.read_bytes()
+            record.write_bytes(data[:-1]+bytes([data[-1]^1]))
+        self.assertEqual(self.bake("repair"),expected)
+        self.assertEqual(self.bake("again"),expected)
+
+        maps = {key:f"{key}.png" for key in ["base","normal","finish"]}
+        self.doc["materials"]["copper"] = dict(slot=2,span=.7,kind="maps",resolution=32,maps=maps)
+        for file in maps.values():
+            (self.root/file).write_bytes(png(32,32,bytes(3*32*32)))
+        initial = self.bake("external")
+        (self.root/"base.png").write_bytes(png(32,32,bytes([7])*(3*32*32)))
+        self.assertNotEqual(initial,self.bake("painted"))
+        (self.root/"base.png").unlink()
+        with self.assertRaises(OSError):
+            self.bake("missing")
+        with self.assertRaisesRegex(ValueError,"outside"):
+            build(self.doc,self.root/"project",cache=self.root/"project/cache")
