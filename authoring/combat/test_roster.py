@@ -39,6 +39,8 @@ class Roster(unittest.TestCase):
         self.assertNotIn("value.cb20_", second)
 
     def test_partial_poses_external_joints_and_collisions_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "before fitting"):
+            roster.place(PIVOTS.replace("gltf 21", "gltf 21 90"), pose(20))
         for bad in [PIVOTS+"21.fade t\n", PIVOTS+"571.body static\n",
                     PIVOTS+"value.cb570_health 0\n", PIVOTS.replace("gltf 21", "gltf 22"),
                     PIVOTS.replace("21.body static", "21.body dynamic"),

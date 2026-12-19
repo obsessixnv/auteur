@@ -4,6 +4,10 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Cloth pivots](../decisions/0268-wardrobe-sway.md) kept all six contacts through 621 samples. Place actors before fitting. This fixed a 13.12 m stretch on the opening frame of the crossing and preserved the following 3,600 hashes. A failed fit and an attempted removal after a local edit both leave the input intact.
+
+- [Wardrobe](../decisions/0255-wardrobe.md) fits two original suits to the moving fighters. The full drill rebuilt 109 identical files. Both suits closed 15 joints over 130 poses each. Relocating the native package preserved all states, values and sounds.
+
 - [Runtime identity](../decisions/0274-runtime-identity.md) adds `eng --version` and `./game doctor`. The earlier equipment pin reports as unidentified. The current build matches a relocated source copy and flags a shader edit without switching the pin.
 
 - [Software DX12](../decisions/0273-warp-textures.md) needs another Windows run after the mapping failure on `19ff2b0b`. The two texture modes produced 195 identical readbacks locally. Verify all nine coverage sequences in the Windows camera job.

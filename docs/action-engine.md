@@ -76,6 +76,8 @@ Evaluate directional light, sky and local bounce, practical lamps, contact shado
 
 ### 5. Tie combat to the performance
 
+Test a change of [equipment](../authoring/wardrobe/README.md) on the same recorded encounter. Place the fighters first, then fit them. Compare reach, weapon attachment, exposed joints, silhouettes and the first frame after a spawn. Plain outfits preserve all state hashes. With [moving cloth](decisions/0268-wardrobe-sway.md), compare fight values, contacts and sound against the plain run, then check exact replay within the moving version.
+
 At a corner, test the [shoulder view](decisions/0265-shoulder-camera.md) with a stick turn followed by a lock. [Bake decorative surfaces](decisions/0267-clearance.md) for sight and camera queries. Look at the actual picture for obstructions from the player, weapons and moving props.
 
 Give the [fighters](decisions/0259-combat-instances.md) different [decisions](decisions/0257-opponent-decisions.md). Watch the shield guard commit after a delayed cue and the pursuer check an advance. Change a player's movement behind cover and require the guard's perception and decisions to stay identical until the player becomes visible.

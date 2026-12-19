@@ -59,7 +59,7 @@ def _rows(frame, source, pose, *, duplicate):
         elif field == "deform":
             path, *bones = arg.split()
             require(all(x.isdecimal() and int(x) in slots for x in bones),
-                    f"External pivot in {key}")
+                    f"External pivot in {key}. Place the fighter before fitting hanging cloth.")
             arg = " ".join([path, *(str(int(x)+shift) for x in bones)])
         elif duplicate:
             # Unknown references, including driven values and mounts, need

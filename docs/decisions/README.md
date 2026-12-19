@@ -258,6 +258,7 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0252](0252-follow-camera.md) | Keep free movement, eye clearance and a switchable opponent lock on a replayable third-person camera. |
 | [0253](0253-impact-vertex-uploads.md) | Pack projected deposits in a single pass and move complete impact meshes during extraction. |
 | [0254](0254-software-reflections.md) | Use the coherent reflection pass on Microsoft Basic Render Driver. |
+| [0255](0255-wardrobe.md) | Dress the combat humanoid with generated equipment and leave every state hash unchanged. |
 | [0257](0257-opponent-decisions.md) | Opponents observe visible cues after a delay and coordinate attack turns. |
 | [0258](0258-panel-offset.md) | Track a projected point with passive artwork and clip the displayed tile and the measured rectangle together. |
 | [0259](0259-combat-instances.md) | Give each copy of a combat rig independent body references and per-opponent hit history. |
@@ -269,6 +270,7 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0265](0265-shoulder-camera.md) | Let a deliberate turn shorten the camera arm in tight quarters. |
 | [0266](0266-skyline.md) | Build a layered skyline with cloud light, distant silhouettes and fitted roofs. |
 | [0267](0267-clearance.md) | Bake stationary art into an immutable sight mask for headless camera queries. |
+| [0268](0268-wardrobe-sway.md) | Opt-in hanging pivots let dressed cloth trail the body without changing the fight. |
 | [0269](0269-policy-recordings.md) | A local Python policy reads the running game and authors an ordinary recording without a window. |
 | [0270](0270-trimmed-digits.md) | `digits NAME N right` drops leading zeros and keeps each digit in its cell. |
 | [0271](0271-mount-colour.md) | A mounted part takes `colour` with the same meaning as a body. |
