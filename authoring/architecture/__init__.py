@@ -1,7 +1,8 @@
 """Design checked metric architecture and bake tileable PBR maps."""
 
 from .compare import compare
+from .glazing import Cartoon
 from .materials import Material, bake
 from .project import build, read
 
-__all__ = ["Material", "bake", "build", "compare", "read"]
+__all__ = ["Cartoon", "Material", "bake", "build", "compare", "read"]

@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Stained glass](../decisions/0272-glazing.md) adds raised lead and painted panes to both ends of the route. Two builds matched all 1,252 files, seven native views exposed the panes, and the 3,600-tick traversal kept every state. The glass uses opaque backlit artwork.
+
 - Use [drive](../decisions/0269-policy-recordings.md) to record a route from a local Python policy. The launcher checks every state in a separate replay before writing the take. For physical keyboard, mouse or controller tests, use the player interface.
 
 - [Stains on weighted cloth](../decisions/0264-deforming-stains.md) use the posed surface at contact. All four views of a moving sleeve matched their controls over 621 states and 71 sounds. The mark appears in close views and stays hidden at first over the shoulder. The 720p player test still exceeds 16.7 ms at p95.

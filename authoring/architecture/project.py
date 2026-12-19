@@ -8,6 +8,7 @@ from random import Random
 from tempfile import TemporaryDirectory
 
 from .details import DETAILS
+from .glazing import glazing
 from .materials import Material, image_name, paint
 from .mesh import Stock, Surface
 from .probes import probes
@@ -15,7 +16,7 @@ from .shapes import Cut, OPERATORS as SOLIDS, arch_station
 from .space import ZERO, Frame, count, fields, label, mul, scalar, seed_for, vector
 
 
-OPERATORS = SOLIDS | DETAILS
+OPERATORS = SOLIDS | DETAILS | {"glazing": glazing}
 
 
 def _unique(entries):
@@ -232,7 +233,7 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
             lines.append(f"{identity}.emission {_line(spec.emission)}")
 
     for assembly in drawing["assemblies"]:
-        fields(assembly, ("name", "id", "material", "items"), ("at", "box", "rotate"))
+        fields(assembly, ("name", "id", "material", "items"), ("at", "box", "rotate", "finishes"))
         group = label(assembly["name"])
         if group in groups:
             raise ValueError(f"duplicate assembly {group}")
@@ -250,7 +251,16 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
         def write(batch, spec):
             emit(batch, spec, group, at, assembly.get("box") if batch.identity == base else None)
 
+        # A local material substitution keeps the original slot, including
+        # the body used for contact if this is the assembly's first model.
+        swaps = assembly.get("finishes", {})
+        if not isinstance(swaps, dict) or any(
+                label(k) not in specs or label(v) not in specs for k, v in swaps.items()):
+            raise ValueError(f"{group} finishes must map material names to material names")
         stocks = {key: Stock(base, key, spec, write) for key, spec in specs.items()}
+        for key, finish in swaps.items():
+            spec = replace(specs[finish], slot=specs[key].slot)
+            stocks[key] = Stock(base, finish, spec, write)
         _run_items(assembly["items"], group, Frame().local(rotate=rotation), default,
                    stocks, drawing, blockout, state)
         for stock in stocks.values():

@@ -49,6 +49,8 @@ Make reusable metric construction tools for blockout, load-bearing forms and orn
 
 ### 3. Let surfaces carry small-scale detail
 
+Follow [a painted glass drawing](decisions/0272-glazing.md) from the rose on the far gate to the image of the bell inside the chapel. At each distance check what the player can recognise and which outlines survive a change of exposure.
+
 Compare [wet paving](decisions/0263-paving.md) under a moving lamp and at a low angle. Traffic changes the polish along the path. Bed the chipped edges in mortar and check the neighbouring drains for sharp points of light.
 
 Use the [material baker](../authoring/swatch/README.md) to compare physical scale, finish and wear under a moving camera. [Eleven measured bakes](decisions/0244-metric-swatches.md) cover stone, two bronze treatments, leather, cloth, a scan and reduced-detail controls. Check the [occlusion path](decisions/0236-baked-occlusion.md) separately from the height channel.

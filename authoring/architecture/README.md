@@ -84,6 +84,7 @@ Run `tools` for exact argument names and defaults. The function signatures defin
 | Operations | Construction |
 | --- | --- |
 | `block`, `panel` | A centred solid or strictly convex XY outline extruded equally along ±Z. `bevel` cuts real edges. Raise `wear` to vary corner loss. At 0.3 and above, substantial bevels on thick blocks also lose material along the front edge. |
+| `glazing` | Fit a named [stained glass cartoon](#cut-stained-glass) to a centred XY opening, facing +Z. `width`, `height`, `depth` and the height of the raised lead `came` are in metres. |
 | `courses` | A centred rectangle with rows numbered upwards from 0. Odd rows have an extra block for the stagger. `omit` lists [row, column] pairs. A named `bed` adds recessed mortar across the rectangle, including omitted blocks. Leave out the bed for a through hole. With a bed, `flush` true carries its edge to the nominal outline while retaining the recess below the stones. Rotate X by −90° for paving. |
 | `arch`, `haunch`, `arch_rail` | Place the origin at the centre of the spring line. `span` is clear width, `rise` is half the span for a semicircle and up to twice the span for a pointed opening. `offset` grows both radii. `stones` counts each half. `key` projects the crown pair. Fill outside it with two haunches using the original span and rise and an offset equal to the arch's outside offset. |
 | `vault` | Centre the opening at spring height. Use `span` on X, `depth` on Z and a `rise` from half the longer to twice the shorter dimension. The two barrels meet on both diagonals. `shell` adds vertical thickness, default 0.28 m. `segments` per half-arc defaults to 12. Optional `ribs` takes `material`, `radius` and optionally `sides`. |
@@ -124,6 +125,38 @@ To replace a generated material, keep its slot and span and supply local images 
     "occlusion": "maps/visibility.png"
   }
 }
+```
+
+### Cut stained glass
+
+Use a `stained` material with 1–32 named windows in `panes`. A `Cartoon` is a full-size drawing for a window. Paint from back to front in drawing units measured from its top left. Supply its `size`, its `box` as left, top, width and height in atlas fractions, a strictly convex clockwise `outline` on paper and a six-digit `ground` colour. Give each window a separate box and leave room around it for filtering.
+
+```python
+from authoring.architecture import Cartoon, build
+
+c = Cartoon((100, 160), (.2, .02, .6, .96),
+            [(50, 0), (100, 44), (100, 160), (0, 160), (0, 44)], "113c9c")
+c.fill("aa1a33", [(50, 20), (89, 80), (50, 144), (11, 80)])
+c.stroke("18121e", 4, [(50, 20), (89, 80), (50, 144), (11, 80), (50, 20)], raised=True)
+c.score((0, 80), (100, 80), 3)
+glass = dict(slot=0, kind="stained", panes={"east": c.data}, span=1.5,
+             roughness=.23, depth=.003, emission=[1.29, 1.12, 1.24])
+window = dict(op="glazing", pane="east", width=.9, height=1.44, depth=.022, came=.006)
+doc = dict(version=1, name="tower", seed=7, materials={"glass": glass},
+           assemblies=[dict(name="light", id=500, material="glass", items=[window])])
+report = build(doc, "target/tower")
+```
+
+`fill` colours a polygon. `stroke` paints a path, adding raised lead when `raised=True`. A straight `score` adds lead and divides each piece where the line reaches both edges. A second score can stop against the first. The limits are 128 scores and 1,024 pieces per window, with 65,000 path points per atlas. Complete pieces have a front, back and returns. Arrange a dark support behind the joints.
+
+The operation's `depth` measures the glass thickness. The material's `depth` controls surface texture. The `box` maps the full drawing onto the atlas. To keep the declared texel density, size the opening to `span` times the box width and height. The material uses opaque PBR maps. Colour and `emission` suggest backlighting. The panes block the view and cast opaque shadows. Rebuild any baked irradiance after a change.
+
+An assembly can set `"finishes": {"glass": "stained"}` to select the material named `stained` locally for every use of `glass`, preserving the original slot. Keep changed materials within their current batch counts if body IDs must match. Build the [district triptych](../../scenes/architecture/glaze.py) over the weathered paving and inspect [seven matched views](../../docs/decisions/0272-glazing.md) from the quay to the chapel.
+
+```sh
+python3 -B scenes/architecture/pave.py scenes/architecture/district.json target/paved --jobs 3
+python3 -B scenes/architecture/glaze.py scenes/architecture/district.json target/glazed --jobs 3
+python3 -B scenes/architecture/check_glazing.py target/paved target/glazed --pictures target/glazing-pairs
 ```
 
 ### Lay weathered paving

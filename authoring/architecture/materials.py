@@ -57,11 +57,12 @@ class Material:
     resolution: int = 512
     emission: tuple = (0., 0., 0.)
     maps: dict | None = None
+    panes: dict | None = None
 
     def __post_init__(self):
         count(self.slot, 0, 31)
         scalar(self.span, .02, 100)
-        if self.kind not in ("stone", "metal", "timber", "enamel", "maps", "flagstone"):
+        if self.kind not in ("stone", "metal", "timber", "enamel", "maps", "flagstone", "stained"):
             raise ValueError(f"unknown material kind {self.kind!r}")
         _colour(self.base)
         _colour(self.patina)
@@ -80,6 +81,11 @@ class Material:
             fields(self.maps, self.channels())
         elif self.maps is not None:
             raise ValueError("only a maps material accepts map filenames")
+        if self.kind == "stained":
+            from .glazing import validate
+            validate(self.panes)
+        elif self.panes is not None:
+            raise ValueError("only stained glass accepts panes")
 
     def channels(self):
         return ("base", "normal", "finish", "occlusion") if self.relief else ("base", "normal", "finish")
@@ -217,6 +223,9 @@ def bake(spec: Material, seed: int):
     """Return local PNG bytes by channel. The extra height map is white at the top."""
     if spec.kind == "maps":
         raise ValueError("use the supplied local maps directly")
+    if spec.kind == "stained":
+        from .glazing_atlas import bake_glass
+        return bake_glass(spec, seed)
     a, b = _colour(spec.base), _colour(spec.patina)
     dr, dg, db = (y-x for x, y in zip(a, b))
     height, colour, finish = bytearray(), bytearray(), bytearray()
