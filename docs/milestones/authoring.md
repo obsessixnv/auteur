@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Gauge tools](../decisions/0276-sun-wheel.md) matched 241 states and ten measured fill lengths at 640×360. Small lettering now retains its horizontal strokes.
+
 - [Independent camera angles](../decisions/0275-pitch.md) keep both subjects in view for 228 locked frames in the cover test. Check moving props and limbs separately in the actual level.
 
 - [Screen review](../decisions/0277-screen-review.md) records which revision was drawn, sorts distinct picture numbers in a single replay and accepts an explicit still size through the CLI and MCP. The default pictures and edge thresholds remain unchanged.
