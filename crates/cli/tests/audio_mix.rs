@@ -97,7 +97,12 @@ fn full_soundtrack_matches_the_mix_without_a_picture_list() {
             .unwrap()
     };
     let before = replay(8, &["--mix", "reference"]);
-    assert!(before.status.success());
+    assert!(
+        before.status.success(),
+        "reference mix exited with {}: {}",
+        before.status,
+        String::from_utf8_lossy(&before.stderr)
+    );
     let read = |file: &str| fs::read(root.join(file)).unwrap();
     let expected = read("hashes");
     let compare = replay(8, &["--soundtrack", "track"]);

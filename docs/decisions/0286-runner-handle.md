@@ -23,3 +23,12 @@ independent sessions. It now distinguishes launch and cleanup errors in
 case another sharing conflict remains. Keep Windows CI as the platform
 check. Run the package unit and integration tests and the CLI runner and
 level relocation tests on Linux too.
+
+The Windows packaging tests subsequently passed at 60172aa7. An
+[earlier level build](https://github.com/obsessixnv/auteur/actions/runs/50490204779/job/155790985004)
+identified a separate error 32 on the final removal of the temporary
+directory, after all child process and verification checks. Limit the
+wait there to two seconds and only to a Windows sharing violation. No
+builder, playback or assertion runs twice. The audio comparison also
+prints the exit status and diagnostics from the reference mix, which a
+failed Linux run previously discarded.

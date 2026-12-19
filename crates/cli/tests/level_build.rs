@@ -372,5 +372,18 @@ fn move_the_game_and_resume_at_the_next_level_without_the_source() {
     );
     assert!(!room.join("game.hashes").exists() && !room.join("game.tsv").exists());
     run(&mut verify(0), None);
-    fs::remove_dir_all(root).unwrap();
+    // The last child has exited, but Windows can still hold a sharing
+    // lock on its executable. Only cleanup may wait for that handle.
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        match fs::remove_dir_all(&root) {
+            Ok(()) => break,
+            Err(e)
+                if cfg!(windows) && e.raw_os_error() == Some(32) && Instant::now() < deadline =>
+            {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            Err(e) => panic!("clean up {}: {e}", root.display()),
+        }
+    }
 }
