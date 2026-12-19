@@ -1,9 +1,7 @@
 """Gorgets, breastplates and the articulation below the floating ribs."""
-from math import pi, sin, cos, sqrt
-from .cut import (O, X, Y, Z, add, sub, mul, along, frame, band, hoop, pulse,
-                  smooth, arc, lin, locus, mesh, compose, rx, ry, rz)
-from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, WINE, CINDER, INK,
-                      GILT, SLATE, EDGE, WHEAT, filets, dash, stroke, nail, score, chase)
+from math import cos
+from .cut import Y, frame, band, hoop, pulse, smooth
+from .palette import BLUE, SABLE, OLD, BRASS, HIDE, INK, WHEAT, filets, dash, stroke, score, chase
 from .portrait import boss
 
 

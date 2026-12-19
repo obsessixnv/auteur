@@ -1,8 +1,8 @@
 """Heads, masks and crests. All pieces originate at the pose's head pivot."""
 from math import cos, sin, pi
-from .cut import add, arc, frame, X, Y, Z, mul, along, lin, pulse, smooth, hoop, band, locus
-from .palette import (BLUE, SABLE, FROST, OLD, BRASS, VOID, HIDE, INK, SLATE, EDGE,
-                      WHEAT, GILT, GARNET, filets, chase, stroke, nail, score)
+from .cut import frame, Y, Z, smooth, hoop, band
+from .palette import (BLUE, SABLE, FROST, OLD, BRASS, VOID, HIDE, SLATE, WHEAT, GILT, GARNET,
+                      filets, chase, stroke, score)
 
 
 def boss(form, pos, normal, radius, *, gem=False, n=20):
@@ -31,7 +31,7 @@ def _crest(form):
             (0, 142, -31, 8), (0, 152, 15, 8), (0, 142, 60, 7),
             (0, 121, 88, 6), (0, 81, 110, 5), (0, 32, 118, 4), (0, 3, 117, 3)]
     def line(side):
-        return [(side*r*.9, y + 3*sin(pi*i/9), z-4*cos(pi*i/9)) for i,(x, y, z, r) in enumerate(seam)]
+        return [(side*r*.9, y + 3*sin(pi*i/9), z-4*cos(pi*i/9)) for i, (x, y, z, r) in enumerate(seam)]
     form.pipe(SABLE, seam, steps=42, n=9)
     for side in (-1, 1):
         form.pipe(OLD, line(side), 1.65, 5, steps=32)

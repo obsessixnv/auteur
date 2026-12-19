@@ -1,9 +1,8 @@
 """Working blades are charted in weapon space. +X cuts, +Y points up the grip."""
 from math import cos, sin, pi, tau
-from .cut import (X, Y, Z, O, add, sub, mul, along, frame, band, hoop, pulse,
-                  smooth, arc, lin, locus, mesh, compose, rx, ry, rz)
-from .palette import (BLUE, SABLE, FROST, HONE, OLD, BRASS, RUSSET, HIDE, INK,
-                      GILT, SLATE, EDGE, WHEAT, SOLE, GLOVE, filets, dash, stroke, nail, score, chase)
+from .cut import X, Z, band, hoop, lin
+from .palette import (BLUE, SABLE, FROST, HONE, OLD, BRASS, HIDE, INK, GILT, WHEAT, GLOVE, stroke,
+                      nail, score)
 from .portrait import boss, bud
 
 

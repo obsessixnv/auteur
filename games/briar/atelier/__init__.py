@@ -69,9 +69,9 @@ class Bench:
             if self.cutter:
                 # The combed pelt has many small UV islands. Give the
                 # mask and working edge space on quieter pages.
-                book = 1 if i in (2,4,7) else 0 if i in (3,5,8) else 2
+                book = 1 if i in (2, 4, 7) else 0 if i in (3, 5, 8) else 2
             if self.regent:
-                book = 0 if i in (3,18) else 1 if i in (1,2,4,5,7,8,16) else 2
+                book = 0 if i in (3, 18) else 1 if i in (1, 2, 4, 5, 7, 8, 16) else 2
             self.rigid[i] = mesh.Part(f"{kind}_{name}", f"Briar {kind} {name}",
                                       self.books[book], self.centers, bone=pivot)
 

@@ -217,6 +217,14 @@ function briarFallen(f: CombatView,kind: BriarKind): HumanoidLayer {
 }
 
 function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGround, look?: Vec3): MotionPart[] {
+    if (f.fallen > 84) {
+        const rest: MotionPart[] = []
+        for (let i=0; i<18; ++i) {
+            const {id,position,rotation} = w.body(f.actor.id+i)!
+            rest.push({id,position,rotation})
+        }
+        return rest
+    }
     const grip = kind === "regent" ? -.38 : 0
     const move = f.move
     const turn = kind === "regent" && move?.id === 4
@@ -246,10 +254,11 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     if (stair && stride === driver) briarFinishStep(w,driver,style)
     briarBoot(w,driver,parts,12,ground)
     briarBoot(w,driver,parts,15,ground)
-    if (!grip) {
+    if (!grip && f.fallen < 18) {
         briarGatherArm(w,driver,parts,4)
         briarGatherArm(w,driver,parts,7)
     }
+    if (f.fallen) briarLay(w,driver,kind,parts,ground)
     briarClearEdge(w,parts,f,kind,ground,grip,layer?.lift ?? 0)
     return parts
 }

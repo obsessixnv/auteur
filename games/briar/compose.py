@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from authoring import architecture, scenery
 from authoring.architecture.materials import png
-from castle import site, mason, precinct, joinery, figures, crown
+from castle import site, mason, precinct, joinery, figures, crown, court, path
 
 OPENING_EYE = (1.22, 1.375, 23.127)
 ELEVATION = 5
@@ -29,6 +29,13 @@ CAMERAS = {
     "shrine": ((1.38, 1.51, 18.27), (4.11, 1.493, 16.58), 44),
     "porch": ((-.46, 1.63, 18.76), (-3.76, 2.162, 16.435), 55),
     "return": ((-.6, 4.15, -.584), (.919, 3.185, 11.736), 54),
+    "court": ((-.53, 5.524, -13.996), (.12, 6.796, -24.71), 62),
+    "writ": ((6.746, 5.556, -16.492), (-6.283, 5.432, -21.52), 59),
+    "bench": ((1.112, 5.211, -17.88), (.075,4.612,-18.747), 40),
+    "scale": ((-3.464,6.26,-18.012),(-.571,6.587,-20.264),59),
+    "crown": ((-2.67, 5.113, -22.72), (.37, 6.857, -26.014), 65),
+    "rootward": ((.16, 5.491, -24.81), (3.611, 5.423, -13.542), 62),
+    "south": ((-.51, 1.46, 18.711), (-.114, 2.611, 26.134), 58),
     "stone": ((-.279, .674, 12.06), (-.3, .219, 10.539), 51),
 }
 
@@ -105,15 +112,22 @@ def foundation():
 DOORS = ((21000, 9100, 1), (21600, 9101, -1))
 
 
-def hinged_door(world, source):
+def hinged_door(world, source, plan, report):
     partitions = {key: [] for key in [HOST, *(hinge for _,hinge,_ in DOORS)]}
     for _, hinge, side in DOORS:
         world += (f"{hinge}.body static\n{hinge}.shape ball .01\n{hinge}.collision off\n"
                   f"{hinge}.position {row(joinery.pivot(side))}\n")
+    receivers = {m["id"] for m in report["models"] if m["assembly"] in plan.receivers}
+    grouped = {m["id"]: plan.parents[start] for start in plan.parents
+               for m in report["models"] if start <= m["id"] < start+512}
     for record in source.read_text(encoding="utf-8").splitlines(keepends=True):
         identity = int(record.split(".", 1)[0])
         root = next((hinge for start,hinge,_ in DOORS if start<=identity<start+512),HOST)
-        partitions[root].append(record)
+        if identity in receivers:
+            # Leave floors as actual surfaces so falling pigment can reach them.
+            world += record
+        else:
+            partitions.setdefault(grouped.get(identity,root), []).append(record)
     text = world+"world.complete\n"
     for parent, partition in partitions.items():
         text = scenery.attach(text, "".join(partition), parent=parent)
@@ -135,7 +149,7 @@ def planting():
     return plants
 
 
-def drawing():
+def drawing(plan):
     pairs = [("walk", site.approach()), ("guard", site.guard_wall()),
              ("west", site.arcade()), ("entrance", site.gate()),
              ("gallery", precinct.chapter()), ("towers", precinct.skyline()),
@@ -146,22 +160,25 @@ def drawing():
                             for i, (name, parts) in enumerate(pairs)] +
                            [dict(name=f"leaf_{i}", id=start, material="oak",
                                  at=joinery.pivot(side), items=[joinery.half(side)])
-                            for i,(start,_,side) in enumerate(DOORS)])
+                            for i,(start,_,side) in enumerate(DOORS)]+plan.assemblies)
 
 
 def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=None):
     started = time.monotonic()
-    report = architecture.build(drawing(), dest, resolution=resolution, jobs=jobs, blockout=flat,
+    plan = path.entrance()
+    court.build(plan)
+    report = architecture.build(drawing(plan), dest, resolution=resolution, jobs=jobs, blockout=flat,
                                 cache=cache)
     print(f"{report['items']:,} parts, {len(report['models'])} batches, {report['triangles']:,} "
           f"triangles in {time.monotonic()-started:.1f} s", flush=True)
     weather(dest, 2880 if resolution >= 1024 else 2048)
-    base = foundation() + lighting()
+    base = foundation() + lighting() + ''.join(plan.rows) + ''.join(plan.lights)
+    (dest/'walk.json').write_text(json.dumps(plan.controls(),allow_nan=False),encoding='utf-8')
     if tree:
         import grove
-        base += grove.build(dest, planting(), draft=resolution < 1024)
+        base += grove.build(dest, planting()+plan.plants, draft=resolution < 1024)
         base += grove.cliffs(dest, draft=resolution < 1024)
-    base = hinged_door(base, dest/"ilex.fragment")
+    base = hinged_door(base, dest/"ilex.fragment", plan, report)
     stem = base.removesuffix("world.complete\n")
     (dest/"site.fragment").write_text(stem, encoding="utf-8")
     views = "".join(camera(name, i) for i, name in enumerate(CAMERAS, 1))

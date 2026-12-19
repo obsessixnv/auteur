@@ -1,16 +1,14 @@
 """Belts, fastenings and field tools."""
 from math import cos, sin, pi
-from .cut import (X, Y, Z, O, add, sub, mul, along, frame, band, hoop, pulse,
-                  smooth, arc, lin, locus, mesh, compose, rx, ry, rz)
-from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, INK,
-                      GILT, SLATE, EDGE, WHEAT, SOLE, GLOVE, filets, dash, stroke, nail, score, chase)
+from .cut import Y, Z, sub, frame, band, hoop, locus, mesh, compose, ry, rz
+from .palette import OLD, BRASS, RUSSET, HIDE, INK, WHEAT, dash, stroke
 from .portrait import boss
 
 
 def buckle(h, w, d, r=3., mat=BRASS):
     """Frame in XY, tongue pointing to +X, face toward +Z."""
     corners = []
-    turn = max(2.6*r, .33*min(w,d))
+    turn = max(2.6*r, .33*min(w, d))
     for i, (x, y) in enumerate(((w, d), (-w, d), (-w, -d), (w, -d))):
         for a in locus(.5*pi*i, .5*pi*(i+1), 5):
             corners.append((x*(1-turn/w)+turn*cos(a), y*(1-turn/d)+turn*sin(a), r*.62))
@@ -57,12 +55,12 @@ def pouch(h, position, tilt, w, tall, thick, rich=True):
     dash(body, pitch=5.)
     bag.trim(body, HIDE, v=.052, r=2.3)
     for t in (.758, .242):
-        stroke(body, [(t,.042),(t,.94)], 2.2, INK, depth=-.00056)
+        stroke(body, [(t, .042), (t, .94)], 2.2, INK, depth=-.00056)
     flap = bag.loft(HIDE, [(-tall*.039, w*.96, thick+5), (0., w, thick+6),
                            (tall*.19, w+2, thick+5), (tall*.38, w+3, thick+3),
                            (tall*.47, w+2, thick*.81), (tall*.53, w-3, thick*.37),
                            (tall*.54, w-8, thick*.18)], 22,
-                    power=.53, warp=lambda p,a,t: (p[0],p[1]+13*cos(a)*(1-t),p[2]),
+                    power=.53, warp=lambda p, a, t: (p[0], p[1]+13*cos(a)*(1-t), p[2]),
                     free="v0", caps="h", density=1.31)
     dash(flap, pitch=4.8)
     bag.trim(flap, RUSSET, v=.011, r=2.)

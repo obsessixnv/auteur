@@ -1,0 +1,50 @@
+// No external movie or second set. An action continues to run the same
+// skeleton and solves for both feet against the floor on this picture.
+const orchardScenes: BriarAct[] = ["arrival","bench","graft","regent","cut","crown"]
+
+interface OrchardTake {
+    id: number
+    act?: BriarAct
+    age: number
+    length: number
+    skip: boolean
+}
+
+function orchardTake(w: World): OrchardTake {
+    const id = w.value("scene")
+    const act = orchardScenes[id-1]
+    const age = w.value("cue")
+    const length = act ? briarActLength(act) : 0
+    const skip = !!act && w.player(1).pressed("accept")
+    return {id,act:skip ? undefined : act,age,length,skip}
+}
+
+function orchardAdvance(w: World, take: OrchardTake) {
+    if (!take.id) return
+    if (take.skip || take.age+1>=take.length) {
+        w.set("scene",0)
+        if (take.age) w.set("cue",0)
+    } else w.set("cue",take.age+1)
+}
+
+function orchardLens(w: World, take: OrchardTake, hero: CombatFrame) {
+    if (take.act!=="arrival") return
+    const i = take.age
+    const {eye,rise,lens} = orchardFrame
+    const base = motionAdd(hero.position,motionVec(...eye))
+    const aim = motionAlong(base,motionUnit(motionVec(0,rise,-1)),6)
+    let at: Vec3, look: Vec3, fov: number
+    if (i<53) {
+        // The cage creaks. Look down over the shears to the votive flame.
+        const s = i/53
+        at = motionVec(2.789-s*.253,1.008+s*.572,17.119-s*.416)
+        look = motionVec(.119,1.284+s*.212,19.039)
+        fov = 34
+    } else {
+        const s = motionSmooth(i,53,140)
+        at = motionBlend(motionVec(-.741,.699,20.78),base,s)
+        look = motionBlend(motionVec(.086,1.358,19.031),aim,s)
+        fov = 42+(lens-42)*s
+    }
+    w.view(1)!.look(at,look,fov)
+}

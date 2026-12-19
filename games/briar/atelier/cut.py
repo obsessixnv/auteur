@@ -5,7 +5,7 @@ order of its cross sections. Cloth and rigid pieces share this convention,
 so an engraved seam can be followed by piping or by a row of actual rivets.
 """
 import importlib.util
-from math import cos, sin, sqrt, hypot, pi, tau
+from math import cos, sin, pi
 from pathlib import Path
 
 # Only the engine's low-level chart, vector and glTF machinery is needed.

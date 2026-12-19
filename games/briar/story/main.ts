@@ -4,23 +4,30 @@ rule("orchard",w=>{
     const player = w.player(1)
     const down = w.value("dead")
     const reset = down>29 && (player.pressed("accept") || player.pressed("use")) || down>221
-    const input = reset ? {reset:true} : orchardInput(player)
+    const take = orchardTake(w)
+    const input = reset ? {reset:true} : take.act ? {} : orchardInput(player)
     let plan!: FollowPlan
     const battle = combatStep(w, roster, (f,all)=>{
         if (f.actor.id===roster[0].id) {
             plan = orchardPlan(w,f,all,input)
+            if (take.act) return {}
             return reset ? {reset:true} : orchardFight(player,f,all,plan)
         }
+        if (take.act) return {}
         return reset ? {reset:true} : orchardDefend(w,f,all)
     }, f=>{
         const kind = orchardCast.find(c => c.base===f.actor.id)!.kind
-        const parts = briarPose(w,f,kind,orchardFloor)
+        const parts = take.act ? briarPerform(w,f,kind,orchardFloor,take.act,take.age) :
+            briarPose(w,f,kind,orchardFloor)
         briarCloth(w,kind,f.actor.id,parts)
         return parts
     }, {ground:orchardFloor,step:.257,buffer:12,obstacles:orchardSolids(w,roster)})
     orchardImpacts(w,battle)
-    const lens = orchardCamera(w,plan,battle,reset)
+    const lens = orchardCamera(w,plan,battle,reset,!!take.act)
+    orchardLens(w,take,battle.actors[0])
+    orchardListen(w,battle,take,reset)
     orchardVitals(w,battle,lens)
+    orchardAdvance(w,take)
     w.set("dead",battle.actors[0].health>0 ? 0 : down+1)
     w.set("fallen",Number(battle.actors[1].health<=0))
     if (reset) w.set("returns",w.value("returns")+1)

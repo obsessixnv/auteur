@@ -15,6 +15,10 @@ SOUTH = 27.0
 PASSAGE = 4.5
 PORTAL_HEIGHT = 3.319
 PORTAL_RISE = 3.001
+COURT_FOOT = -10.156
+COURT_STEPS = 7
+COURT_HEAD = COURT_FOOT-COURT_STEPS*.425
+COURT = LANDING + COURT_STEPS*.17
 
 # The forecourt is the only approach. There is no hole in the navigation mesh
 # between the stair and the door. Shells here contribute surfaces for sight.
@@ -24,10 +28,10 @@ def approach():
     a = [bond("walk", (x, -.121, (FOOT+SOUTH)*.5), (width, SOUTH-FOOT, .24), 24, 9,
               .012, joint=.009, wear=.836, rotate=(-90, 0, 0), flush=True,
               recess=.003, traffic=[(-.9, -8.5, 0, 8.5, 1.74), (-3.82, -4, .14, -2, .86)]),
-         bond("walk", (x, LANDING-.121, (HEAD-13)*.5), (width, HEAD+13, .24), 22, 8,
+         bond("walk", (x, LANDING-.121, (HEAD+COURT_FOOT)*.5), (width, HEAD-COURT_FOOT, .24), 22, 8,
               .011, joint=.01, rotate=(-90, 0, 0), flush=True, recess=.004),
-         block("basalt", (x, -2.54, (SOUTH-13)/2), (width, 4.59, SOUTH+13)),
-         block("basalt", (x, (LANDING-.24)/2-.2, (HEAD-13)/2), (width, LANDING+.162, HEAD+13))]
+         block("basalt", (x, -2.54, (SOUTH+COURT_FOOT)/2), (width, 4.59, SOUTH-COURT_FOOT)),
+         block("basalt", (x, (LANDING-.24)/2-.2, (HEAD+COURT_FOOT)/2), (width, LANDING+.162, HEAD-COURT_FOOT))]
     for i in range(RISERS):
         top = (i+1)*STEP
         z = FOOT - (i+.5)*RUN

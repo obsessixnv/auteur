@@ -48,3 +48,23 @@ RTX 3060. The first run took 16.34 s to be ready. Of 733 gameplay
 intervals the median was 16.67 ms, 95th percentile 19.38 ms and worst
 41.56 ms. Seven poses were skipped. These are local results with muted
 window audio. The sound cues are included in replay tests and films.
+
+## 19 December 2026 · Court of Names
+
+The passage opens into a second stepped approach, a closed garden and
+two empty scales over a grafting bench. The `court` take runs 1,055 ticks
+from spawn. It requires the material sounds, the Warden down and a live
+traversal to within 52.4 cm of the bench mark. The side wings still end
+at their thresholds. The original stair package predates this court.
+
+The opening performance uses the live skeleton, the local camera and
+the opening stair. Enter or Start skips to control. The original `smoke`
+case now checks the quiet opening. The other cases press Enter on their
+first tick. Offline sound captures include a new instrumental score,
+directional sounds and separate room ambience.
+
+The Regent, Cutter and their equipment have been built in the costume
+workshop. They have not yet entered the player's route. Checking falls
+on the stairs exposed the head intersecting the next tread. The pose
+now uses the surface under the head and shoulders as well as the feet.
+Some boot tips, pouches and cuff spurs still intersect stone at rest.

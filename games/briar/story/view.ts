@@ -36,7 +36,7 @@ function orchardElevation(w: World, cast: CombatFrame[], shot: FollowShot, reset
     return offset
 }
 
-function orchardCamera(w: World, plan: FollowPlan, result: CombatResult, reset: boolean) {
+function orchardCamera(w: World, plan: FollowPlan, result: CombatResult, reset: boolean, taking: boolean) {
     const [hero,...company] = result.actors
     const shot = followCamera(w,plan,followSubject(hero),company.map(followSubject))
     const {lens, eye, rise} = orchardFrame
@@ -44,7 +44,7 @@ function orchardCamera(w: World, plan: FollowPlan, result: CombatResult, reset: 
     const keys = w.player(1)
     const active = motionLength(hero.velocity)>.01 || plan.target || hero.move ||
         keys.actions.some(a=>a!=="blood" && a!=="accept")
-    const tick = reset ? 0 : active || old ? Math.min(42,old+1) : 0
+    const tick = reset ? 0 : taking ? old : active || old ? Math.min(42,old+1) : 0
     if (tick!==w.value("leave")) w.set("leave",tick)
     const blend = motionSmooth(tick,0,42)
     const start = motionAdd(hero.position,motionVec(...eye))

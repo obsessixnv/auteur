@@ -90,8 +90,26 @@ def flower():
     return c.data
 
 
+def gallery(index):
+    """Scenes in the west gallery were made from old bottle and candle glass."""
+    region = cutting(index)
+    tint = {
+        CLARET: ("365863", "3b4756", "5a535a")[index],
+        RIM: "927357", HONEY: "eddaae", "491631": "32403e",
+        "381d35": "65524a", "1f2648": "112a33", "a14643":"ab8c50",
+        "542338": "4e4b45", "3d1c30":"253d3c", "a07251":"c2985d",
+        "cc915e": "c0a376", "cd724e": "d0aa72", "f0b467":"dbc58b",
+    }
+    for p in region["paths"]:
+        p["colour"] = tint.get(p["colour"],p["colour"])
+    return region
+
+
 def stocks():
     return dict(
+        gallery=dict(slot=21, kind="stained", panes={f"vine{i}": gallery(i) for i in range(3)},
+                     resolution=2048, span=4.1666667, roughness=.393, depth=.004,
+                     emission=[1.91, 1.871, 1.213]),
         glass=dict(slot=19, kind="stained", panes={f"vine{i}": cutting(i) for i in range(3)},
                    resolution=2048, span=4.1666667, roughness=.294, depth=.004,
                    emission=[2.5, 1.972, 1.665]),
@@ -99,13 +117,13 @@ def stocks():
                    span=.693, roughness=.257, depth=.003, emission=[5.87, 4.192, 2.16]))
 
 
-def lancet(at, index, scale=1, plain=False):
+def lancet(at, index, scale=1, plain=False, material="glass"):
     """Leaded sections bedded in the wall behind an outer rib and two colonettes."""
     f = scale
     frame = [((x-64)*.01*f, (390-y)*.01*f) for x, y in OUTLINE]
     points = [(x,y,.046) for x,y in frame]
     parts = [piece("panel", "shade", (0, 0, -.024), points=frame[::-1], depth=.072),
-             piece("glazing", "glass", (0, 1.95*f, .031), pane=f"vine{index%3}",
+             piece("glazing", material, (0, 1.95*f, .031), pane=f"vine{index%3}",
                    width=1.28*f, height=3.9*f, depth=.024, came=.009),
              line("iron", (0, 0, .021), [*points, points[0]], .042, 7),
              block("calcite", (0, -.06, 0), (1.72*f, .141, .49), .025),

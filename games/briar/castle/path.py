@@ -17,6 +17,52 @@ class Terrain:
     obstacles: list = field(default_factory=list)
     rows: list = field(default_factory=lambda: ["value.unseen 0\n"])
 
+    # Each part has one parent, even when it is carried by a moving hinge.
+    assemblies: list = field(default_factory=list)
+    parents: dict = field(default_factory=dict)
+    receivers: set = field(default_factory=lambda: {"walk", "guard"})
+    lights: list = field(default_factory=list)
+    plants: list = field(default_factory=list)
+    named: dict = field(default_factory=dict)
+
+    def geometry(self, name, items, *, at=(0,0,0), parent=None, receives=False):
+        if not items:
+            return
+        start = 60000+len(self.assemblies)*512
+        self.assemblies.append(dict(name=name, id=start, material="bed", at=at, items=items))
+        if parent:
+            self.parents[start] = parent
+        if receives:
+            self.receivers.add(name)
+
+    def mark(self, name, at, **data):
+        if name in self.named:
+            raise ValueError(f"{name} already placed")
+        self.named[name] = dict(at=at, **data)
+
+    def controls(self):
+        return dict(floors=self.floors, crests=self.crests, obstacles=self.obstacles, named=self.named)
+
+    def hook(self, at, label=None, **data):
+        """A socket for movable decoration, with no collision or hit target."""
+        who = 50000 + len(self.rows)
+        self.rows.append(f"{who}.body static\n{who}.position {row(*at)}\n"
+                         f"{who}.shape ball .01\n{who}.collision off\n")
+        if label:
+            self.mark(label,at,body=who,**data)
+        return who
+
+    def light(self, at, rgb, power, reach, label=None):
+        who = 8100+len(self.lights)
+        if who >= 8800:
+            raise ValueError("Exceeded the court lamps")
+        self.lights.append(f"{who}.body static\n{who}.position {row(*at)}\n"
+                           f"{who}.shape ball .01\n{who}.collision off\n"
+                           f"{who}.light {row(*rgb)} {power} {reach}\n")
+        if label:
+            self.mark(label,at,body=who)
+        return who
+
     def box(self, at, size, material="stone", yaw=0, camera_only=False):
         if min(size) <= 0:
             raise ValueError(f"Bad solid at {at}")
@@ -52,7 +98,7 @@ def entrance():
         near = b-i*site.RUN
         top = (i+1)*site.STEP
         t.floor(x, u, near-site.RUN, near, top)
-    t.floor(x, u, -13, k, h)
+    t.floor(x, u, site.COURT_FOOT, k, h)
     t.wall(x-.3, u+.1, site.SOUTH-.141, site.SOUTH+.125, -.18, 3.73)
     t.wall(x-.877, x+.021, .37, b, -.21, 8.29)
     t.wall(x-1.6, joinery.PINTLE_X-.079, b, site.SOUTH, -.2, 6.71)
@@ -79,6 +125,5 @@ def entrance():
         a,b = sorted((2.72*sign, 3.92*sign))
         t.wall(a,b,1.236,1.577,h-.6,h+5.388)
         a,b = sorted(((u-.31)*sign, u*sign))
-        t.wall(a,b,-13,-7.42,h-.3,h+1.182)
-    t.wall(x,u,-13.21,-12.84,h-.3,h+1.18)
+        t.wall(a,b,site.COURT_FOOT,-7.42,h-.3,h+1.182)
     return t

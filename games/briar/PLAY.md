@@ -1,7 +1,9 @@
 # The Sable Orchard
 
 Start with `./game play --fresh`. Press Escape to close the game. This
-development scene covers the Graft Stair and the Warden at the gate.
+development scene covers the Graft Stair and the Court of Names beyond
+the first Warden. A rustc compiler with edition 2024 support builds the
+music when assembling a new game. The player runs without the compiler.
 
 | Action | Keyboard and mouse | Controller |
 | --- | --- | --- |
@@ -16,6 +18,7 @@ development scene covers the Graft Stair and the Warden at the gate.
 | Hold guard | Right click or I | Left shoulder |
 | Parry | V | Left trigger |
 | Reduce blood | B | D-pad up |
+| Skip the opening | Enter | Start |
 | Return after a fall | Enter | Start |
 
 Watch the shield. Try a thrust while the sword arm recovers, turn aside

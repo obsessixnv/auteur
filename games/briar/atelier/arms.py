@@ -1,9 +1,8 @@
 """The Grafter's pauldrons, couters and jointed finger plates."""
 from math import cos, sin, pi
-from .cut import (X, Y, Z, O, add, sub, mul, along, frame, band, hoop, pulse,
-                  smooth, arc, lin, locus, mesh, compose, rx, ry, rz)
-from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, WINE, CINDER, INK,
-                      GILT, SLATE, EDGE, WHEAT, GLOVE, filets, dash, stroke, nail, score, chase)
+from .cut import X, Y, Z, O, frame, band, hoop, lin, mesh
+from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, WHEAT, GLOVE, filets, dash,
+                      stroke, nail, score, chase)
 
 
 def returned(form, chart, mat, amount=9, at=0.):
@@ -194,10 +193,10 @@ def gauntlet(h, side, rich=True, bare=False, relax=False):
                 (9*reach, y+1, -s*25), (-1, y+2, -s*21)]
         if relax:
             opened = .96-.17*k
-            extend = [(2,26),(23,24),(41,19),(55,7),(61,-11),(56,-29),(43,-43),(27,-48)]
-            path = [(mesh.mix(x, dx*reach, opened), py+(1.5-k)*max(0,i-2)*.61,
+            extend = [(2, 26), (23, 24), (41, 19), (55, 7), (61, -11), (56, -29), (43, -43), (27, -48)]
+            path = [(mesh.mix(x, dx*reach, opened), py+(1.5-k)*max(0, i-2)*.61,
                      mesh.mix(z, s*dz, opened))
-                    for i,((x,py,z),(dx,dz)) in enumerate(zip(path, extend))]
+                    for i, ((x, py, z), (dx, dz)) in enumerate(zip(path, extend))]
         h.pipe(GLOVE, path, 11., n=8, guide=Y, caps="h")
         if not bare:
             # Three independent pieces draw across the knuckle, middle and

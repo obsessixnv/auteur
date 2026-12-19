@@ -1,7 +1,7 @@
 """Weighted undergarments and boots' flexible ankle and wrist closures."""
-from math import cos, sin, pi
-from .cut import add, arc, mesh, pair, pulse, smooth, lin, mul
-from .palette import WIRE, CINDER, GLOVE, HIDE, LINING, VOID, filets, stroke, dash
+from math import cos, sin
+from .cut import mesh, pair, pulse, smooth
+from .palette import WIRE, CINDER, GLOVE, HIDE, LINING, stroke
 
 
 def foundation(b):

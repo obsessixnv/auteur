@@ -1,9 +1,8 @@
 """Lasts, overlapping sabatons and the armor below the rider's belt."""
 from math import cos, sin, pi
-from .cut import (X, Y, Z, O, add, sub, mul, along, frame, band, hoop, pulse,
-                  smooth, arc, lin, locus, mesh, compose, rx, ry, rz)
-from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, WINE, CINDER, INK,
-                      GILT, SLATE, EDGE, WHEAT, SOLE, GLOVE, filets, dash, stroke, nail, score, chase)
+from .cut import X, Y, Z, O, frame, band, hoop
+from .palette import (BLUE, SABLE, OLD, BRASS, RUSSET, HIDE, SLATE, WHEAT, SOLE, GLOVE, filets,
+                      dash, stroke, nail, chase)
 from .arms import returned, scars
 
 
@@ -34,7 +33,7 @@ def last(h, side, armored=True):
             (-55, 53, 34, 2, -49), (-32, 52, 39, 3, -54), (-14, 48, 46, 3, -62),
             (8, 44, 49, 2, -69), (42, 44, 61, 0, -82), (79, 44, 58, 2, -80),
             (104, 37, 46, 2, -69), (118, 25, 33, 2, -57), (122, 18, 19, 2, -48)]
-    vamp = sole.loft(HIDE, [(z,w,d,x*side,y) for z,w,d,x,y in base],
+    vamp = sole.loft(HIDE, [(z, w, d, x*side, y) for z, w, d, x, y in base],
                      20, power=.78, caps="lh", density=1.04)
     for u in (.281, .719):
         stroke(vamp, [(u, .03), (u, .97)], 1.18, WHEAT, dash=.0051)
@@ -109,13 +108,13 @@ def greave(h, side, rich=True):
     for t in (.017, .975):
         h.trim(plate, OLD, v=t, n=5, r=2.)
     for sign in (-1, 1):
-        stroke(plate, [(.5+sign*d, t) for d,t in ((.043,.06),(.075,.35),(.088,.61),(.149,.94))],
+        stroke(plate, [(.5+sign*d, t) for d, t in ((.043, .06), (.075, .35), (.088, .61), (.149, .94))],
                1.54, WHEAT, depth=-.00023, taper=.011, smooth=9)
     scars(plate, .451)
     scars(plate, .62)
     for i, (y, r, d, z) in enumerate(((-302, 50, 53, 0.), (-101, 68, 73, 7.))):
         strap = band(h, HIDE, y, r, d, 24, shift=(0, z), n=26,
-                     warp=lambda p,a,t: (p[0],p[1],p[2]-11.7*max(0.,cos(a+side*.07))**17))
+                     warp=lambda p, a, t: (p[0], p[1], p[2]-11.7*max(0., cos(a+side*.07))**17))
         dash(strap, pitch=5.5)
         for t in (.26, .74):
             h.pin(strap, BRASS, t, .45, 3.1)
@@ -176,7 +175,7 @@ def tassets(h, side, rich=True):
                            density=1.)
             filets(plate, count=2, width=1.21)
             for u in (.113, .887):
-                stroke(plate, [(u,.071),(u,.963)], 1.23, WHEAT, depth=-.00019)
+                stroke(plate, [(u, .071), (u, .963)], 1.23, WHEAT, depth=-.00019)
                 nail(plate, u, .719, 3.35)
             h.lining(plate, HIDE)
             if rich:

@@ -1,5 +1,5 @@
 """The Grafter's finishes. Values for the engine's metric surface baker."""
-from math import sin, cos, pi
+from math import sin, pi
 from .cut import arc, lin
 
 GILT = (217, 171, 96)
@@ -125,17 +125,17 @@ def battle_wear(b):
                             y, up = c.h-y, -up
                         if i < 3:
                             c.mark("cut", x0=x, y0=y, x1=x+slope, y1=y+up,
-                                   width=rng.uniform(.00046,.0021), depth=.00046,
+                                   width=rng.uniform(.00046, .0021), depth=.00046,
                                    colour=EDGE, rough=.42, metal=.79)
                         else:
-                            c.mark("blot", x=x, y=y, r=rng.uniform(.001,.006),
-                                   run=rng.uniform(.47,1.66), colour=(101,51,27),
+                            c.mark("blot", x=x, y=y, r=rng.uniform(.001, .006),
+                                   run=rng.uniform(.47, 1.66), colour=(101, 51, 27),
                                    opacity=.49, rough=.76, metal=.21, h=.000043)
-            if slot in (11, 12, 14, 15) and c.material["name"] in ("metal","leather"):
+            if slot in (11, 12, 14, 15) and c.material["name"] in ("metal", "leather"):
                 bottom = min(point[1] for point in c.points)
                 spread = .91 if bottom < .076 else .68 if bottom < .198 else .33
                 for _ in range(round(4800*c.w*c.h*spread)):
                     c.mark("blot", x=rng.random()*c.w, y=rng.random()**1.7*c.h,
-                           r=rng.uniform(.00065, .0063), run=rng.uniform(.48,1.9),
-                           colour=rng.choice(((73,51,37),(114,92,68),(47,35,27))),
+                           r=rng.uniform(.00065, .0063), run=rng.uniform(.48, 1.9),
+                           colour=rng.choice(((73, 51, 37), (114, 92, 68), (47, 35, 27))),
                            opacity=.68, rough=.86, metal=.03, h=.0001)
