@@ -30,6 +30,10 @@ interface FollowOptions {
     distance?: number
     fov?: number
     aspect?: number
+    /** Preferred free pitch at spawn and recenter, in radians. Positive looks down. */
+    initialPitch?: number
+    /** Preferred pitch under lock. Clearance and keeping both subjects in frame take priority. */
+    lockPitch?: number
     /** In tight quarters let a deliberate turn bring the lens to the shoulder.
      * The default favours a full-length view with room for the player's feet. */
     framing?: "full" | "shoulder"
@@ -130,6 +134,20 @@ function followAt(s: FollowSubject, fraction: number): Vec3 {
 function followDistance(hero: FollowSubject, opt: FollowOptions): number {
     return opt.distance ?? followClamp(3.47*Math.sqrt(hero.height/1.82),2.6,5.2)
 }
+const followPivot=.62
+const followMinPitch=-.31
+const followMaxPitch=1.046
+const followWideFov=76
+function followFreePitch(hero: FollowSubject, opt: FollowOptions): number {
+    if (opt.initialPitch===undefined) return .267
+    // At spawn there are no rays yet. Leave a tenth of the standing height
+    // below the eye even with a long arm and an upward request.
+    const floor=(.1-followPivot)*hero.height/followDistance(hero,opt)
+    return Math.max(opt.initialPitch,Math.asin(Math.max(-1,floor)))
+}
+function followValidPitch(angle: number | undefined): boolean {
+    return angle===undefined || Number.isFinite(angle) && angle>=followMinPitch && angle<=followMaxPitch
+}
 function followValidate(hero: FollowSubject, others: readonly FollowSubject[], opt: FollowOptions): void {
     const seen = new Set<number>()
     for (const s of [hero,...others]) {
@@ -143,6 +161,7 @@ function followValidate(hero: FollowSubject, others: readonly FollowSubject[], o
     if (!(distance>0 && Number.isFinite(distance) && fov>=20 && fov<=85 &&
           (opt.aspect ?? 1)>0 && Number.isFinite(opt.aspect ?? 1) &&
           (opt.range ?? 1)>0 && Number.isFinite(opt.range ?? 1) &&
+          followValidPitch(opt.initialPitch) && followValidPitch(opt.lockPitch) &&
           Number.isSafeInteger(opt.grace ?? 0) && (opt.grace ?? 0)>=0 &&
           (opt.framing===undefined || opt.framing==="full" || opt.framing==="shoulder")))
         throw Error("Invalid camera options")
@@ -281,7 +300,7 @@ function followProject(shot: {eye: Vec3; target: Vec3; fov: number}, point: Vec3
 
 /** Clearance of a boom, with the last four probes covering the lens. */
 function followRoom(w: World, pivot: Vec3, azimuth: number, altitude: number,
-                    distance: number, options: FollowOptions, wide=false): number {
+                    distance: number, options: FollowOptions, width=0): number {
     const forward=followAxis(azimuth,altitude)
     let room = distance
     function probe(from: Vec3, skin: number) {
@@ -291,10 +310,10 @@ function followRoom(w: World, pivot: Vec3, azimuth: number, altitude: number,
         room=Math.min(room,Math.max(0,hit.distance-skin/incidence))
     }
     probe(pivot,.142)
-    if (wide) {
+    if (width) {
         const right=followRight(azimuth), up=followAxis(azimuth,altitude-Math.PI/2)
         for (const sign of [-1,1]) {
-            const edge=followOffset(pivot,right,sign*.138)
+            const edge=followOffset(pivot,right,sign*width)
             probe(followOffset(edge,up,.085),.075)
             probe(followOffset(edge,up,-.085),.075)
         }
@@ -304,13 +323,15 @@ function followRoom(w: World, pivot: Vec3, azimuth: number, altitude: number,
 
 // A centre ray can miss a column covering the blade and half the target.
 // Check the chest and both sides of the upper body, in screen order.
-function followCover(eye: Vec3, s: FollowSubject, opt: FollowOptions) {
-    if (!opt.occluder) return 0
+function followCover(w: World, eye: Vec3, s: FollowSubject, opt: FollowOptions) {
+    if (!opt.occluder && opt.lockPitch===undefined) return 0
     const right=followRight(followYaw(eye,s.position))
     const chest=followAt(s,.695)
     let covered=0
     for (const x of [-.1914,0,.1914]) {
-        if (opt.occluder(eye,followOffset(chest,right,x*s.height))) covered+=x ? .89 : 1.65
+        const point=followOffset(chest,right,x*s.height)
+        const hit=opt.lockPitch===undefined ? opt.occluder?.(eye,point) : followCast(w,eye,point,opt)
+        if (hit) covered+=x ? .89 : 1.65
     }
     return covered
 }
@@ -318,7 +339,7 @@ function followCover(eye: Vec3, s: FollowSubject, opt: FollowOptions) {
 interface FollowBoom { yaw:number; altitude:number; room:number; score:number }
 function followChoose(w: World, pivot: Vec3, predicted: Vec3, desired: number, rise: number,
                       radius: number, locked: FollowSubject | undefined, state: FollowMemory,
-                      options: FollowOptions): FollowBoom {
+                      options: FollowOptions, width:number): FollowBoom {
     const advance = followSize(followSub(predicted,pivot)) > .025
     const close = options.framing==="shoulder"
     // At a blind turn the cost of retracting can outweigh every reachable
@@ -330,7 +351,7 @@ function followChoose(w: World, pivot: Vec3, predicted: Vec3, desired: number, r
     const hold = !locked && state.arm>0 ? followClamp((2.29-state.arm)/.94)*.78 : 0
     const demand = close ? Math.max(hold,followClamp(Math.abs(state.turn)*33+Math.max(0,lag-.17)*3)) : 0
     function candidate(yaw: number, altitude: number, wide=false): FollowBoom {
-        const free = followRoom(w,pivot,yaw,altitude,radius,options,wide)
+        const free = followRoom(w,pivot,yaw,altitude,radius,options,wide ? width : 0)
         const future = advance ? followRoom(w,predicted,yaw,altitude,radius,options) : free
         const room = Math.min(free,followMix(free,future,.63))
         const cost = radius-room
@@ -344,8 +365,13 @@ function followChoose(w: World, pivot: Vec3, predicted: Vec3, desired: number, r
         const orbit = locked ?
             (close ? 1.24*deviation+.4*deviation*deviation : .88*deviation) :
             deviation*(1.12+1.89*deviation)
-        const score = compression + orbit + shift*.29 + Math.abs(altitude-rise)*(1.62+demand*.6) +
-                      (blind ? 3.8 : 0) + (locked ? followCover(eye,locked,options) : 0)
+        // A low view loses the vertical gap between the figures. Prefer a
+        // side view over stacking them or climbing to regain a long boom.
+        const angled = locked && options.lockPitch!==undefined
+        const climb = angled ? 6 : 1.62+demand*.6
+        const overlap = angled ? Math.max(0,.27-Math.abs(followAngle(followYaw(eye,locked.position)-yaw))) : 0
+        const score = compression + orbit + shift*.29 + Math.abs(altitude-rise)*climb + overlap*16 +
+                      (blind ? 3.8 : 0) + (locked ? followCover(w,eye,locked,options) : 0)
         return {yaw,altitude,room,score}
     }
     let best = candidate(desired,rise,true)
@@ -378,7 +404,7 @@ function followShoulder(arm:number, options:FollowOptions):number {
 }
 
 function followAim(hero: FollowSubject, lock: FollowSubject | undefined,
-                   eye: Vec3, options: FollowOptions, blend: number, previous?: View,
+                   eye: Vec3, boom: number, options: FollowOptions, blend: number, previous?: View,
                    closing=0, companion?: FollowSubject, bias=1): FollowShot {
     const aspect = options.aspect ?? 16/9
     const base = options.fov ?? 45
@@ -386,7 +412,7 @@ function followAim(hero: FollowSubject, lock: FollowSubject | undefined,
     const gap = lock ? followAngle(followYaw(eye,lock.position,heading)-heading) : 0
     const gap2 = companion ? followAngle(followYaw(eye,companion.position,heading)-heading) : 0
     const center = .5*(Math.min(0,gap,gap2)+Math.max(0,gap,gap2))
-    const offset = bias*followShoulder(followSize(followSub(eye,followAt(hero,.62))),options)
+    const offset = bias*followShoulder(followSize(followSub(eye,followAt(hero,followPivot))),options)
     const shift = followMix(offset,followClamp(center+.078*gap,-.61,.61),blend)
     let yaw=heading+shift
     if (previous) {
@@ -417,12 +443,18 @@ function followAim(hero: FollowSubject, lock: FollowSubject | undefined,
     const lateral = Math.tan(span)/(aspect*.85)
     const need = 360/Math.PI*Math.atan(Math.max(vertical,lateral))
     const preview=closing ? 360/Math.PI*Math.atan(.612*hero.height/Math.max(1.29,closing)) : 0
-    const preferred = Math.max(base,Math.min(76,Math.max(need,preview)))
+    const preferred = Math.max(base,Math.min(followWideFov,Math.max(need,preview)))
     let fov=preferred
     if (previous) fov=previous.fov+followClamp((preferred-previous.fov)*.24,-.56,1.92)
     const safe=Math.atan(.81*Math.tan(fov*Math.PI/360))
     const midpoint=(low+high)*.5
-    let pitch=followMix(Math.max(low-safe,midpoint-.128), midpoint-.021,blend)
+    // Track the resolved arm as the stick moves or a wall changes its
+    // elevation. Fit the group inside the lens before easing the sightline.
+    const free=options.initialPitch===undefined ? Math.max(low-safe,midpoint-.128) : boom
+    const locked=options.lockPitch===undefined ? midpoint-.021 : boom
+    let pitch=followMix(free,locked,blend)
+    if (lock && options.lockPitch!==undefined)
+        pitch=followClamp(pitch,Math.min(midpoint,low-safe),Math.max(midpoint,high+safe))
     // Keep the near subject in the picture even when the ceiling prevents
     // the preferred elevation. The near boot takes priority on descent.
     if (previous) {
@@ -435,7 +467,7 @@ function followAim(hero: FollowSubject, lock: FollowSubject | undefined,
     pitch=followClamp(pitch,Math.min(near,player.low-limit),Math.max(near,player.high+limit))
     const reach=other ? followMix(player.depth,other.depth,.47*blend) : player.depth
     let sight=followAxis(yaw,pitch)
-    if (previous && options.occluder) {
+    if (previous && (options.occluder || options.initialPitch!==undefined || lock && options.lockPitch!==undefined)) {
         // A quick evade can carry the pivot past a column. The near-body
         // constraint above can then exceed both spring rates in one step.
         const last=followUnit(followSub(previous.target,previous.position))
@@ -456,10 +488,11 @@ function followAim(hero: FollowSubject, lock: FollowSubject | undefined,
  * also checks the actual colliders and accepts a reset or a lock request. */
 function followStart(hero: FollowSubject, options: FollowOptions = {}): FollowShot {
     followValidate(hero,[],options)
-    const pivot=followAt(hero,.62)
+    const pivot=followAt(hero,followPivot)
     const distance=followDistance(hero,options)
-    const axis=followAxis((hero.yaw ?? 0)-followShoulder(distance,options),.267)
-    return followAim(hero,undefined,followOffset(pivot,axis,-distance),options,0)
+    const pitch=followFreePitch(hero,options)
+    const axis=followAxis((hero.yaw ?? 0)-followShoulder(distance,options),pitch)
+    return followAim(hero,undefined,followOffset(pivot,axis,-distance),pitch,options,0)
 }
 
 function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
@@ -480,7 +513,7 @@ function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
     m.grade=followMix(m.grade,slope,fresh ? 1 : .128)
     m.level=followMix(m.level,root.y,fresh ? 1 : .306)
     m.floorx=root.x; m.floory=root.y; m.floorz=root.z
-    const pivot=followVec(root.x,m.level+hero.height*.62,root.z)
+    const pivot=followVec(root.x,m.level+hero.height*followPivot,root.z)
     const shift=followOffset(followVec(),velocity,Math.min(.198,.86/Math.max(.1,speed)))
     const predicted=followOffset(pivot,shift,1)
     m.blend=followMix(m.blend,target ? 1 : 0,fresh ? 1 : .216)
@@ -488,12 +521,24 @@ function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
     const gap=target ? followSize(followSub(target.position,root)) : 0
     const separation=followClamp(.22+Math.atan2(1.76,Math.max(.8,gap)),.355,1.288)
     const lead=target ? followYaw(root,target.position,m.yaw) : m.yaw
+    // When the arm and aim diverge, a wide lens can sweep a corner
+    // of the near plane into a wall beside the eye. Allow for the
+    // full 0.1 m near distance and the widest compression field.
+    let width=.138
+    if (target && opt.lockPitch!==undefined) {
+        const tangent=Math.tan(Math.max(followWideFov,opt.fov ?? 45)*Math.PI/360)
+        width=Math.max(width,.1*Math.hypot(1,tangent,tangent*(opt.aspect ?? 16/9)))
+    }
     // At acquisition prefer the side with room for both the approaching
     // and close views. Keep that choice when the room estimates fluctuate.
-    if (opt.occluder && target && plan.previous.lock!==plan.target) {
-        const path=(s:number)=>followRoom(w,pivot,lead-s*separation,.385,3,opt,true)
-                  + .69*followRoom(w,pivot,lead-s*1.17,.48,3,opt,true)
-        if (path(-m.side)>path(m.side)+.24) m.side=-m.side
+    if ((opt.occluder || opt.lockPitch!==undefined) && target && plan.previous.lock!==plan.target) {
+        // A low lock can shorten the arm. Keep its current side when there
+        // is already room to approach without crossing the player.
+        const path=(s:number)=>followRoom(w,pivot,lead-s*separation,opt.lockPitch ?? .385,3,opt,width)
+                  + .69*followRoom(w,pivot,lead-s*1.17,opt.lockPitch ?? .48,3,opt,width)
+        const available=path(m.side)
+        if ((opt.lockPitch===undefined || available<3) && path(-m.side)>available+.24)
+            m.side=-m.side
     }
     // On a blind turn leave space on the side the player is turning
     // toward. A later lock can then settle without crossing the player.
@@ -532,11 +577,11 @@ function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
         }
     } else if (lock) azimuth=m.azimuth
     const distance=Math.max(followDistance(hero,opt)+reach,m.arm-.04)
-    const free=.267+m.pitch-.65*m.grade
-    const high=.331+.233*followClamp((3.45-gap)/2.75)-.46*m.grade
-    const altitude=followClamp(followMix(free,high,m.blend),-.31,1.046)
+    const free=followFreePitch(hero,opt)+m.pitch-.65*m.grade
+    const held=(opt.lockPitch ?? .331+.233*followClamp((3.45-gap)/2.75))-.46*m.grade
+    const altitude=followClamp(followMix(free,held,m.blend),followMinPitch,followMaxPitch)
     if (fresh) {m.azimuth=azimuth; m.altitude=altitude}
-    const best=followChoose(w,pivot,predicted,azimuth,altitude,distance,target,m,opt)
+    const best=followChoose(w,pivot,predicted,azimuth,altitude,distance,target,m,opt,width)
     if (fresh) {
         m.azimuth=best.yaw
         m.altitude=best.altitude
@@ -548,18 +593,25 @@ function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
         m.azimuth=followAngle(m.azimuth+m.spin)
         m.altitude+=m.swing
     }
-    let room=followRoom(w,pivot,m.azimuth,m.altitude,distance,opt,true)
+    let room=followRoom(w,pivot,m.azimuth,m.altitude,distance,opt,width)
     const advance=followSize(shift)>.03
-    const soon=advance ? followRoom(w,predicted,m.azimuth,m.altitude,distance,opt,true) : room
+    const soon=advance ? followRoom(w,predicted,m.azimuth,m.altitude,distance,opt,width) : room
     const ahead=!fresh && Math.abs(m.spin)>.012 ?
         followRoom(w,pivot,m.azimuth+5*m.spin,m.altitude,distance,opt) : room
     const minimum=opt.framing==="shoulder" ? (opt.occluder && !target ? .89 : 1.18) : 1.71
     let preferred=Math.max(minimum,Math.min(best.room,room,soon+.14,ahead+.28))
+    // During acquisition the current arm may still clear a corner the
+    // approaching lock cannot. Start drawing in before the turn reaches it.
+    const acquiring=target && !companion && opt.lockPitch!==undefined && advance && m.blend<.99
+    if (acquiring) {
+        const end=followRoom(w,predicted,lead-m.side*separation,altitude,distance,opt,width)
+        preferred=Math.max(minimum,Math.min(preferred,end))
+    }
     // An offset view can see the player while a buttress hides the opponent.
     // Test the next stretch of the boom and ease inward until both fit.
-    if (target && opt.occluder && preferred>minimum) {
+    if (target && (opt.occluder || opt.lockPitch!==undefined) && preferred>minimum) {
         const axis=followAxis(m.azimuth,m.altitude)
-        const covered=(d:number)=>followCover(followOffset(pivot,axis,-d),target,opt)
+        const covered=(d:number)=>followCover(w,followOffset(pivot,axis,-d),target,opt)
         const start=fresh ? preferred : Math.min(preferred,m.arm+.16)
         if (start>minimum && covered(start)) {
             let at=start-.21
@@ -574,7 +626,7 @@ function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
         const base=plan.previous.azimuth, pitch=plan.previous.altitude
         const side=m.spin>=0?1:-1
         function seek(yaw:number, altitude:number): boolean {
-            const available=followRoom(w,pivot,yaw,altitude,distance,opt,true)
+            const available=followRoom(w,pivot,yaw,altitude,distance,opt,width)
             if (available>room+.003) {
                 room=available
                 m.azimuth=followAngle(yaw)
@@ -596,13 +648,14 @@ function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
         if (preferred<m.arm-.02) m.hold=5
         else if (m.hold>0) --m.hold
         const delta=preferred-m.arm
-        const step=delta<0 ? Math.max(-.092,.235*delta) : m.hold ? 0 : Math.min(.058,.093*delta)
+        const step=delta<0 ? Math.max(acquiring ? -.15 : -.092,.235*delta)
+                          : m.hold ? 0 : Math.min(.058,.093*delta)
         m.arm=Math.min(room,m.arm+step)
     }
     m.arm=Math.max(.02,m.arm)
     const eye=followOffset(pivot,followAxis(m.azimuth,m.altitude),-m.arm)
     const closing=preferred<m.arm-.08 ? Math.max(preferred,m.arm-.885) : 0
-    const shot=followAim(hero,target,eye,opt,m.blend,fresh ? undefined : view,closing,companion,bias)
+    const shot=followAim(hero,target,eye,m.altitude,opt,m.blend,fresh ? undefined : view,closing,companion,bias)
     shot.blocked=m.arm<distance-.04 || Math.abs(followAngle(best.yaw-azimuth))>.08 ||
                  Math.abs(best.altitude-altitude)>.08
     shot.lock=plan.target

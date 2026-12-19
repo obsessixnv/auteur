@@ -81,12 +81,27 @@ forward approaches the selected subject and strafe circles it. Read `plan.yaw`,
 | `distance` | 3.47 m for a 1.82 m player | Preferred free boom length, adjusted for height |
 | `fov` | 45° | Preferred vertical field of view, 20–85°. Compression can widen it to 76° |
 | `aspect` | 16/9 | Width divided by height for framing and projection |
+| `initialPitch` | Automatic | Neutral free pitch at spawn, reset and recenter |
+| `lockPitch` | Automatic | Preferred pitch while framing the selected subject |
 | `framing` | `"full"` | Use `"shoulder"` for deliberate turns in confined spaces |
 | `range` | 12 m | Acquisition range. An existing lock can stretch to 122% |
 | `grace` | 18 ticks | Retain a selected but hidden subject for this duration |
 | `autoSwitch` | true | Acquire a visible alternative on loss |
 | `ignore` | empty | Body IDs skipped by all camera and visibility rays |
 | `occluder` | absent | An optional segment test for additional stationary scenery |
+
+Both pitches are in radians from −0.31 to 1.046, positive down. For example,
+`{initialPitch: 0, lockPitch: .14}` starts level and asks for about 8° down
+under lock. Supply the same options to `followcam.start` and `followPlan`.
+The free pitch follows the current neutral angle plus stick or mouse input.
+An upward request leaves at least a tenth of the standing height below the
+unobstructed starting eye. Omit either field for its automatic composition.
+
+While locked, a specified pitch favours a side view that separates the
+subjects. The arm can shorten to clear a corner. Slopes, obstacles, framing
+and easing can all change the resulting angle. Check turns and lock releases
+when editing a lens. A change to the visible heading can steer a recorded
+input along a different path after release.
 
 With shoulder framing, the arm can pull closer to complete a turn. A closer
 camera moves to the side to keep a lane open beside the player. Boots can
