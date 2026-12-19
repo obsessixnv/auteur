@@ -37,6 +37,8 @@ interface FollowOptions {
     /** In tight quarters let a deliberate turn bring the lens to the shoulder.
      * The default favours a full-length view with room for the player's feet. */
     framing?: "full" | "shoulder"
+    /** Lateral angle in radians between the subject and free aim at full boom. */
+    shoulderAngle?: number
     /** Acquisition range in metres and occlusion grace in ticks. */
     range?: number
     grace?: number
@@ -161,7 +163,8 @@ function followValidate(hero: FollowSubject, others: readonly FollowSubject[], o
     if (!(distance>0 && Number.isFinite(distance) && fov>=20 && fov<=85 &&
           (opt.aspect ?? 1)>0 && Number.isFinite(opt.aspect ?? 1) &&
           (opt.range ?? 1)>0 && Number.isFinite(opt.range ?? 1) &&
-          followValidPitch(opt.initialPitch) && followValidPitch(opt.lockPitch) &&
+          Number.isFinite(opt.shoulderAngle ?? 0) && (opt.shoulderAngle ?? 0)>=-.42 &&
+          (opt.shoulderAngle ?? 0)<=.42 && followValidPitch(opt.initialPitch) && followValidPitch(opt.lockPitch) &&
           Number.isSafeInteger(opt.grace ?? 0) && (opt.grace ?? 0)>=0 &&
           (opt.framing===undefined || opt.framing==="full" || opt.framing==="shoulder")))
         throw Error("Invalid camera options")
@@ -400,7 +403,10 @@ function followChoose(w: World, pivot: Vec3, predicted: Vec3, desired: number, r
 // Bias both the boom and the look direction by the same angle. When the
 // boom retracts, leave a lane beside the near shoulder for a distant subject.
 function followShoulder(arm:number, options:FollowOptions):number {
-    return options.framing==="shoulder" ? .157+.368*followClamp((2.77-arm)/1.63) : .157
+    const offset=options.shoulderAngle ?? .157
+    if (options.framing!=="shoulder") return offset
+    const close=.525*followClamp(offset/.157,-1,1)
+    return offset+(close-offset)*followClamp((2.77-arm)/1.63)
 }
 
 function followAim(hero: FollowSubject, lock: FollowSubject | undefined,

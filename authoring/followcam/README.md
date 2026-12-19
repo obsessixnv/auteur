@@ -84,6 +84,7 @@ forward approaches the selected subject and strafe circles it. Read `plan.yaw`,
 | `initialPitch` | Automatic | Neutral free pitch at spawn, reset and recenter |
 | `lockPitch` | Automatic | Preferred pitch while framing the selected subject |
 | `framing` | `"full"` | Use `"shoulder"` for deliberate turns in confined spaces |
+| `shoulderAngle` | 0.157 | Free camera offset in radians, from −0.42 through 0.42 |
 | `range` | 12 m | Acquisition range. An existing lock can stretch to 122% |
 | `grace` | 18 ticks | Retain a selected but hidden subject for this duration |
 | `autoSwitch` | true | Acquire a visible alternative on loss |
@@ -102,6 +103,13 @@ subjects. The arm can shorten to clear a corner. Slopes, obstacles, framing
 and easing can all change the resulting angle. Check turns and lock releases
 when editing a lens. A change to the visible heading can steer a recorded
 input along a different path after release.
+
+Positive shoulder angles put the camera on the right, and negative angles
+put it on the left. Zero centres the view. For an opponent approaching on
+the left, ease from 0.157 to −0.32 over several dozen ticks to uncover the
+windup. The arm and the aim use the same angle. The forward direction can
+stay fixed during an unobstructed crossing. Target lock keeps its own
+composition and collision checks still take priority.
 
 With shoulder framing, the arm can pull closer to complete a turn. A closer
 camera moves to the side to keep a lane open beside the player. Boots can
