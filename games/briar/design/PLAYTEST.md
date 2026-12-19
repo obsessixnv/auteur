@@ -134,3 +134,25 @@ All ten cases passed in a draft assembled from staged sources. A
 subsequent traversal through both lantern houses took the 39 risers
 from 5.138 m to 11.76 m. This checkpoint has the structure of the high
 crossing. The elevated return, west wing and Regent are still ahead.
+
+## A line across the Long Walk
+
+A single climb branches into four ordinary input logs. Each starts at
+the foot of the Graft Stair. The Sealer commits at tick 3,257 and the
+thorn leaves her pole at 3,281. No health or actors are injected into
+the running world. Run `./game check --case` with each case name.
+
+| Case | What the check measures |
+| --- | --- |
+| `barb` | 24 health on approach, 6 after the hit |
+| `shield` | The same shot costs 2 health through a guard |
+| `sidestep` | Stepping out of line after the flash keeps all 24 points |
+| `parry` | The shot reverses, wounds the Sealer and leaves the Grafter alive at the end of the ensuing duel |
+
+Previously an unlocked approach could keep the entire Sealer behind
+the Grafter. The lens now moves to the left when approaching the caster
+on this level. In the first combined run, all four physical checks
+passed and the runner reported an earlier outcome, crossing the lower
+bridge. Giving the later event priority fixed that reporting error.
+All 14 cases then passed. A deflection is a new sweep. Even a well
+timed parry can miss the sender.

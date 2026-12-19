@@ -4,6 +4,11 @@ from . import (arms, belts, coppice, gown, legs, mantle, palette, portrait,
 
 
 def dress(b):
+    if b.kind == "sealer":
+        from . import sealer
+        sealer.ensemble(b)
+        palette.battle_wear(b)
+        return
     seams.foundation(b)
     if b.hero:
         seams.hanging_mail(b)

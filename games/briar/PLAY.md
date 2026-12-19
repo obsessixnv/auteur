@@ -38,3 +38,8 @@ and the brass rings on the floor with your feet. Both you and your
 opponents can be caught by the arm. Follow the chain on the far wall
 to the hand crank. Wait for the arm to pass before pulling it. The grille
 behind you opens onto the bridge. Climb through the two lantern houses.
+
+On the upper bridge, look at the Sealer's hand. The tines flash as
+she commits to a line. Step out of the way, catch the thorn on your
+guard, or parry just before it arrives. A returned thorn can wound her
+if she stays in its path.

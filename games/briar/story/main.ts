@@ -29,7 +29,9 @@ rule("orchard",w=>{
         briarCloth(w,kind,f.actor.id,parts)
         return parts
     }, {ground:orchardFloor,step:.257,buffer:12,obstacles:orchardSolids(w,roster,press),
-         environment:(frames,pushes)=>orchardHazards(w,frames,pushes)})
+         environment:(frames,pushes,cast)=>[
+             ...orchardHazards(w,frames,pushes), ...orchardThorns(w,frames,cast,reset)
+         ]})
     orchardIron(w,battle)
     orchardImpacts(w,battle)
     orchardShears(w,battle.actors[0],take)

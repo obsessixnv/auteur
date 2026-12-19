@@ -20,23 +20,20 @@ import feedback
 import front
 import inscriptions
 import verify
-from castle import path, site, winter
+from castle import path, site
+from household import CAST
 from authoring import combat, followcam, impact, templates
 from authoring.project import Project, destination
 
 TITLE = "The Sable Orchard"
-WARDEN = dict(kind="warden",base=200,at=(1.03,site.LANDING,1.81),yaw=math.pi)
-CAST = (actors.GRAFTER, WARDEN,
-        dict(kind="cutter",base=300,at=(17.917,winter.Y,-18.919),yaw=-1.349),
-        dict(kind="cutter",base=400,at=(18.792,winter.Y,-28.792),yaw=2.733),
-        dict(kind="warden",base=500,at=(28.339,winter.Y,-30.077),yaw=-2.652))
 INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,
                dead=0,leave=0,clean=0,boom=0,fallen=0,returns=0,
                scene=1,cue=0,chapter=0,entered=0,bloom=0,charges=3,reach=0,ink=0,arrived=0,
                caption=0,said=0,process=0,choose=0,order=0,rested=0,pad=0,
                bind=0,fruit_used=0,east_bud=0,west_bud=0,garden=0,ratchet=0,latch=0,lift_catch=0,press_hit=0,
                press_deflect=0,crossed=0,crank_age=0,crank_lost=0,
-               grip_mm=0,grip_samples=0)
+               grip_mm=0,grip_samples=0,fired=0,thorn_guard=0,thorn_hit=0,
+               thorn_ally=0,thorn_miss=0,thorn_wall=0,thorn_return=0)
 KEYS = HERE/"play.keys"
 
 
@@ -122,9 +119,18 @@ def assemble(root, stage, *, attire=None, draft=True):
             ("shear",1880,"press_deflect",["parry","wood"]),
             ("slip",2190,"crank_lost",["parry","blood"]),
             ("press",2840,"crossed",["parry","blood","hotmetal"]),
+            ("barb",3310,"thorn_hit",["blood"]),
+            ("shield",3310,"thorn_guard",["block"]),
+            ("sidestep",3364,"thorn_miss",["swing"]),
+            ("parry",3540,"thorn_ally",["parry","blood"]),
             ("stone",160,"unfinished",["chips"])):
         take = templates.case(name,ticks,outcome)
-        shutil.copy2(HERE/take["inputs"],root/take["inputs"])
+        if name in ("barb","shield","sidestep","parry"):
+            preamble = (HERE/"takes"/"lanterns.log").read_text()
+            suffix = (HERE/"takes"/(name+".finish")).read_text()
+            (root/take["inputs"]).write_text(preamble+suffix)
+        else:
+            shutil.copy2(HERE/take["inputs"],root/take["inputs"])
         required = [f"impact_{cue}_" for cue in sounds]
         if name=="mend":
             required.append("ilex_heal")
@@ -134,7 +140,8 @@ def assemble(root, stage, *, attire=None, draft=True):
             required.extend(["ilex_unlock","ilex_gate","ilex_break"])
         if name=="slip":
             required.append("ilex_break")
-        take.update(outcomes=["crossed","latch","crank_lost","press_deflect","press_hit",
+        take.update(outcomes=["thorn_ally","thorn_hit","thorn_guard","thorn_miss",
+                              "crossed","latch","crank_lost","press_deflect","press_hit",
                               "rested","arrived","fallen","returns","fruit_used"],
                     require=required,measure=["cb100_stun","cb200_stun","boom","crank_age"])
         project.cases[name] = take

@@ -41,6 +41,9 @@ function orchardSolids(w: World, cast: readonly CombatActor[], press: CombatObst
         const name = combatPrefix(a.id)
         return w.value(name+"ready") ? {x:w.value(name+"x"),z:w.value(name+"z")} : a.spawn
     })
+    // A projectile can outlive its owner and travel beyond the engagement.
+    for (const dart of orchardMarks.quiver.darts)
+        if (w.value("dart"+dart.owner)) feet.push(w.body(dart.body)!.position)
     // Crop only very distant walls. Keep a full scythe swing in the query.
     const near: CombatObstacle[] = orchardWalls.filter(s => s.body!==press.body && feet.some(p =>
         Math.abs(p.x-s.x) < s.rx+6.6 && Math.abs(p.z-s.z) < s.rz+6.6))
@@ -76,9 +79,10 @@ function orchardFight(w: World, p: Player, f: CombatView, all: readonly CombatVi
 function orchardDefend(w: World,f: CombatView,all: readonly CombatView[]): CombatIntent {
     if (f.health<=0 || all[0].health<=0) return {}
     const d = motionLength(motionSub(all[0].position, f.position))
-    if (d>6.36) return {}
-    if (f.actor.id>200 && w.raycast(motionAdd(f.position,motionVec(0,1.31)),
-        motionAdd(all[0].position,motionVec(0,1.31)))) return {}
     const kind = orchardCast.find(c => c.base===f.actor.id)!.kind
+    const armed = kind==="sealer" && f.move?.id===briarThornSpec.move
+    if (!armed && d>(kind==="sealer" ? 10.96 : 6.36)) return {}
+    if (!armed && f.actor.id>200 && w.raycast(motionAdd(f.position,motionVec(0,1.31)),
+        motionAdd(all[0].position,motionVec(0,1.31)))) return {}
     return briarEnemy(w,f,kind,all[0],all)
 }

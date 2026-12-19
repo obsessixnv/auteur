@@ -47,6 +47,18 @@ def install(root,project):
         value("press_deflect",1), value("press_hit",1),
         value("cb100_health",1), value("chapter",3,3),
     ])
+    for event,case,why,extra in [
+        ("hit","barb","Allow the thorn through to the body.",[value("cb100_health",6,6)]),
+        ("guard","shield","Catch it on the moving guard.",[value("cb100_health",22,22)]),
+        ("miss","sidestep","Leave the line after the tines close.",[value("cb100_health",24,24)]),
+        ("ally","parry","Strike it back into the Sealer and finish the duel.",[
+            value("thorn_return",1), value("dart600",-56,-1,"min"),
+            value("cb100_health",1),value("cb600_health",0,0)])
+    ]:
+        add("thorn_"+event,case,why,[
+            value("cb100_y",11.759,11.761), value("fired",1), value("dart600",0,0),
+            value("thorn_"+event,1), value("thorn_wall",0,0), value("returns",0,0),
+            *extra])
     meta = dict(name="orchard",api=2,version=1,requires={"combat":1},
                 description="Physical tests for the household of Castle Ilex",tools=questions)
     project.data["extensions"]["orchard"]=1

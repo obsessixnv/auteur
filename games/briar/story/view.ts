@@ -6,10 +6,16 @@ function orchardPlan(w: World, hero: CombatView, cast: readonly CombatView[], co
     const wheel = orchardMarks.press
     const radius = motionLength(motionSub(hero.position,motionVec(...wheel.at)))
     const rise = motionSmooth(radius,8.75,5.49)
+    let shoulder = .157
+    for (const foe of cast.slice(1)) {
+        if (Math.abs(foe.position.y-hero.position.y)>1.77 || !foe.health || !orchardMarks.quiver.darts.some(q=>q.owner===foe.actor.id)) continue
+        const d = motionLength(motionSub(hero.position,foe.position))
+        shoulder = Math.min(shoulder,.157-.478*motionSmooth(d,12.65,7.83))
+    }
     return followPlan(w,2,followSubject(hero),cast.slice(1).map(followSubject),
                       controls,{distance:4.19,fov:orchardFrame.lens,initialPitch:.109+.286*rise,
                                 lockPitch:.178+.222*rise,range:19.2,grace:24,framing:"shoulder",
-                                ignore:[wheel.body]})
+                                shoulderAngle:shoulder,ignore:[wheel.body]})
 }
 
 // The shoulder can see both helmets across a low wall and still lose the feet.
@@ -77,7 +83,7 @@ function orchardVitals(w: World, result: CombatResult, shot: FollowShot, take: O
     w.set("life",life)
     w.set("breath",hero.stamina/hero.actor.stamina)
     w.set("watch",Number(hero.guard))
-    w.set("locked",name==="warden" ? 1 : name==="cutter" ? 2 : name==="regent" ? 3 : 0)
+    w.set("locked",name==="warden" ? 1 : name==="cutter" ? 2 : name==="regent" ? 3 : name==="sealer" ? 4 : 0)
     w.set("threat",foe ? foe.health/foe.actor.health : 0)
     w.set("display",take.act || hero.health<=0 ? 0 :
         motionClamp(w.value("display")+(display || w.value("choose") ? .109 : -.018),0,1))

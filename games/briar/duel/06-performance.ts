@@ -311,5 +311,6 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     }
     if (f.fallen) briarLay(w,driver,kind,parts,ground)
     briarClearEdge(w,parts,f,kind,ground,grip,layer?.lift ?? 0,sight)
+    if (kind === "sealer" && move && !f.stagger && !f.fallen) briarRing(w,f,parts)
     return parts
 }

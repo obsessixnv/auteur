@@ -10,8 +10,8 @@ from typing import Iterable
 
 from .cut import LIB, Form, mesh, mul
 
-HEIGHT = dict(grafter=1.84, warden=1.92, cutter=1.77, regent=2.45)
-BUDGET = dict(grafter=145_000, warden=90_000, cutter=90_000, regent=180_000)
+HEIGHT = dict(grafter=1.84, warden=1.92, cutter=1.77, regent=2.45, sealer=1.72)
+BUDGET = dict(grafter=145_000, warden=90_000, cutter=90_000, regent=180_000, sealer=90_000)
 PIVOTS = ("girdle", "waist", "ribs", "head", "arm_l", "cuff_l", "hand_l",
           "arm_r", "cuff_r", "hand_r", "thigh_l", "shin_l", "sole_l", "thigh_r",
           "shin_r", "sole_r", "weapon", "shield")
@@ -72,6 +72,8 @@ class Bench:
                 book = 1 if i in (2, 4, 7) else 0 if i in (3, 5, 8) else 2
             if self.regent:
                 book = 0 if i in (3, 18) else 1 if i in (1, 2, 4, 5, 7, 8, 16) else 2
+            if kind == "sealer":
+                book = 1 if i in (3, 16) else 2
             self.rigid[i] = mesh.Part(f"{kind}_{name}", f"Briar {kind} {name}",
                                       self.books[book], self.centers, bone=pivot)
 
