@@ -265,6 +265,7 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0261](0261-belfry.md) | A bronze profile drives geometry, moving parts, contact and spatial sound. |
 | [0262](0262-player-pad.md) | Playtests drive the window mapping with two sticks, analogue triggers and buttons. |
 | [0263](0263-paving.md) | Lay worn flagstones and bed the edges to break up repeated highlights. |
+| [0264](0264-deforming-stains.md) | Keep marks on a moving patch of weighted cloth through a bend. |
 | [0265](0265-shoulder-camera.md) | Let a deliberate turn shorten the camera arm in tight quarters. |
 | [0266](0266-skyline.md) | Build a layered skyline with cloud light, distant silhouettes and fitted roofs. |
 | [0267](0267-clearance.md) | Bake stationary art into an immutable sight mask for headless camera queries. |

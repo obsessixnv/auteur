@@ -33,7 +33,7 @@ impl Face {
         Bounds(a.min(b).min(c), a.max(b).max(c))
     }
 
-    fn closest(self, p: Vec3, normal: Vec3) -> Vec3 {
+    pub(super) fn closest(self, p: Vec3, normal: Vec3) -> Vec3 {
         let [a, b, c] = self.0;
         let q = p - normal * normal.dot(p - a);
         let edges = [(a, b - a), (b, c - b), (c, a - c)];
@@ -71,7 +71,7 @@ impl Face {
 }
 
 #[derive(Clone, Copy)]
-struct Bounds(Vec3, Vec3);
+pub(super) struct Bounds(pub Vec3, pub Vec3);
 
 impl Bounds {
     fn overlaps(self, other: Self) -> bool {
@@ -104,13 +104,15 @@ struct Node {
     next: usize,
 }
 
-struct Index {
+/// Rigid queries need just positions. Weighted receivers also keep the
+/// source triangle number through the same spatial partition.
+pub(super) struct Index<T = Face> {
     nodes: Vec<Node>,
-    faces: Vec<Face>,
+    faces: Vec<T>,
 }
 
-impl Index {
-    fn new(faces: Vec<Face>) -> Self {
+impl<T: Copy + Into<Face>> Index<T> {
+    pub(super) fn new(faces: Vec<T>) -> Self {
         let mut this = Self {
             nodes: Vec::new(),
             faces,
@@ -125,7 +127,7 @@ impl Index {
         let faces = &mut self.faces[first..first + count];
         let bounds = faces
             .iter()
-            .map(|f| f.bounds())
+            .map(|&f| f.into().bounds())
             .reduce(Bounds::enclosing)
             .unwrap();
         let id = self.nodes.len();
@@ -146,7 +148,10 @@ impl Index {
         } else {
             2
         };
-        let centre = |f: &Face| f.0[0][axis] + f.0[1][axis] + f.0[2][axis];
+        let centre = |&item: &T| {
+            let f = item.into();
+            f.0[0][axis] + f.0[1][axis] + f.0[2][axis]
+        };
         let half = count / 2;
         faces.select_nth_unstable_by(half, |a, b| centre(a).total_cmp(&centre(b)));
         self.divide(first, half);
@@ -155,7 +160,7 @@ impl Index {
         self.nodes[id].next = self.nodes.len();
     }
 
-    fn visit(&self, query: Bounds, mut accept: impl FnMut(Face) -> bool) {
+    pub(super) fn visit(&self, query: Bounds, mut accept: impl FnMut(T) -> bool) {
         let mut i = 0;
         while i < self.nodes.len() {
             let node = &self.nodes[i];
@@ -164,7 +169,7 @@ impl Index {
                 continue;
             }
             for &f in &self.faces[node.first..node.first + node.count] {
-                if f.bounds().overlaps(query) && !accept(f) {
+                if f.into().bounds().overlaps(query) && !accept(f) {
                     return;
                 }
             }
@@ -214,10 +219,10 @@ impl Geometry {
         self.index.get_or_init(|| {
             let mut faces = Vec::with_capacity(self.triangles());
             if let Some(model) = &self.model {
-                for indices in model.indices.chunks_exact(3) {
-                    faces.push(Face(std::array::from_fn(|i| {
-                        Vec3::from_array(model.positions[indices[i] as usize])
-                    })));
+                for indices in model.indices.as_chunks::<3>().0 {
+                    faces.push(Face(
+                        indices.map(|i| Vec3::from_array(model.positions[i as usize])),
+                    ));
                 }
             } else {
                 let axes = Vec3::AXES.map(|axis| self.local.1 * axis);

@@ -100,9 +100,9 @@ Static, pose-driven and dynamic boxes and rigid models can receive the
 mark, even on a tiny part with collision disabled. Keep the point within
 9 cm of the intended face. The nearest point on that part receives the
 mark. Put a blade contact slightly to the desired side of its centreline.
-Film on moving gear dries in place. A part hidden by a skin or deformation
-receives no mark. Other exclusions for unlit, additive, emission-masked
-and camera-faded materials still apply.
+Film on moving gear dries in place. By default a part hidden by a skin or
+deformation receives no mark. Other exclusions for unlit, additive,
+emission-masked and camera-faded materials still apply.
 
 With the combat extension, copy [transfer.ts](combat/transfer.ts) beside
 `motion.ts`, `combat.ts` and `impact.ts`. After resolving the current pose,
@@ -120,10 +120,58 @@ The optional plate mapping allows a damaging strike on a rigid helmet
 to transfer pigment. Blocks and parries retain their guard response.
 Omit that mapping for the ordinary metal response. The helper allocates
 spray and cues first, then spends remaining slots on each blood contact's
-zone and weapon in order. Choose `transfer: "weapon"` for a deformed
-costume or `"zone"` for the struck part alone. The helper measures both
+zone and weapon in order. Choose `transfer: "weapon"` to mark only the
+weapon or `"zone"` for the struck part alone. The helper measures both
 local frames at the fractional time of impact. See the [limits and
 turning-gear check](../../docs/decisions/0249-receiver-local-stains.md).
+
+## Stains on weighted cloth or skin
+
+On the body that owns `.deform` or `.skin`, add `10.stains bind` with
+that body's ID. This selects the whole surface, including its other
+joints. Generate contact data from the same world into a fresh file.
+Regenerate after editing the mesh, rig or body assignments. Keep a
+single copy of [motion.ts](../combat/motion.ts) in the rules directory.
+
+```sh
+cargo run --release --locked -p store --example stain_bindings -- \
+  my_project/scene.world my_project/rules/table.ts
+cp authoring/impact/combat/bind.ts my_project/rules/
+```
+
+For a new project without combat, copy `authoring/combat/motion.ts` too.
+For combat, give the [transfer helper](combat/transfer.ts) this option.
+
+```ts
+emitCombatImpacts(w, result, {
+  bind: (w,id,p,n,v,pose) => bindImpact(w,impactBindings,id,p,n,v,pose),
+});
+```
+
+For a custom contact, call
+`bindImpact(w, impactBindings, id, point, normal, velocity)` on its own.
+Supply one joint's body ID, the world point in metres, outward normal
+and incoming relative velocity in m/s. This defaults to the current
+`w.body` poses. For a strike between ticks, pass a function returning
+each joint's pose at the contact time. The return value is `true` for
+an emitted contact, `false` on a miss or `undefined` for a part outside
+the table. The combat helper gives that last case its usual rigid response.
+
+The projection tests up to 9 cm on each side of the contact along the
+normal. To constrain it further, pass a positive reach in metres after
+the pose function. Only the first exposed face accepts a mark. A deposit
+follows the same triangles across a bend, replay or save. A contact can
+still be hidden by a shield, a second layer of clothing or the camera.
+Compare the [four combat views](../../docs/decisions/0264-deforming-stains.md#what-survives-the-players-view).
+
+If you already know the material point, you can skip the table and
+[projection](combat/bind.ts). For a selected surface, `w.stain` takes
+the point in bind-pose metres minus the named joint's bind centre, and
+the incoming velocity in the same bind axes. For the [ribbon](../../scenes/pennant/ribbon.world),
+adding `10.stains bind` lets joint 10 at X = −1 address the centre
+of the cloth with `w.stain(10, {x: 1, y: 0, z: 0}, {x: 3, y: 1, z: -9})`.
+Keep the point within 0.15 mm of the front surface. See the
+[moving silk study and limits](../../docs/decisions/0264-deforming-stains.md).
 
 ## Player choice
 

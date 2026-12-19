@@ -26,29 +26,14 @@ struct Pattern {
     roughness: f32,
 }
 
-// Earlier hiker worlds used several different hip spacings. Shift the
-// rest vertices once, blending the offset with the same weights that
-// will animate them. Every UV split of a seam stays together.
 pub(super) fn bound_mesh(rig: &Rig, hips: [f32; 2]) -> Mesh {
     let mut mesh = model_mesh(&rig.mesh);
-    let [left, right] = [hips[0] - rig.offsets[3][0], hips[1] - rig.offsets[8][0]];
-    if left != 0. || right != 0. {
-        let Some(VertexAttributeValues::Float32x3(points)) =
-            mesh.attribute_mut(Mesh::ATTRIBUTE_POSITION)
-        else {
-            unreachable!("model_mesh provides positions");
-        };
-        for ((p, indices), weights) in points.iter_mut().zip(&rig.joints).zip(&rig.weights) {
-            for (&bone, &weight) in indices.iter().zip(weights) {
-                p[0] += weight
-                    * match bone {
-                        3..=5 => left,
-                        8..=10 => right,
-                        _ => 0.,
-                    };
-            }
-        }
-    }
+    let Some(VertexAttributeValues::Float32x3(points)) =
+        mesh.attribute_mut(Mesh::ATTRIBUTE_POSITION)
+    else {
+        unreachable!("model_mesh provides positions");
+    };
+    store::skin::fit_hips(rig, hips, points);
     mesh.with_inserted_attribute(
         Mesh::ATTRIBUTE_JOINT_INDEX,
         VertexAttributeValues::Uint16x4(rig.joints.clone()),

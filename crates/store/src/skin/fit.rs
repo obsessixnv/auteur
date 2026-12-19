@@ -255,7 +255,9 @@ impl Fitted {
             // line. An extra field inside a number list could otherwise
             // override a measured centre or anchor after expansion.
             for (&key, &(text, n)) in fields.iter() {
-                if matches!(key, "body" | "shape" | "joint" | "skin" | "model") {
+                if matches!(key, "body" | "shape" | "joint" | "skin" | "model")
+                    || (key == "stains" && text == "bind")
+                {
                     continue;
                 }
                 if text.split_whitespace().any(|w| w.parse::<f32>().is_err()) {

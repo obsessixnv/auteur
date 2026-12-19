@@ -1,6 +1,7 @@
 //! Material responses derived from launch data and rigid receiver meshes.
 //! Caches contain no integration state. A seek rebuilds the same flights.
 mod atlas;
+mod bound;
 mod deposits;
 mod flight;
 mod fragments;
@@ -90,6 +91,7 @@ impl Layer {
         covered: &BTreeSet<u64>,
     ) -> Option<mesh::Picture> {
         let tick = looks.tick.unwrap_or_default();
+        self.transfer.prepare(looks, self.blood);
         let mut events: Vec<_> = scene
             .visible_effects(tick)
             .filter(|e| {
@@ -109,7 +111,7 @@ impl Layer {
                 return None;
             }
             self.flights.clear();
-            self.transfer = transfer::Layer::default();
+            self.transfer.clear();
             self.sizes = mesh::Sizes::default();
             return Some(mesh::Picture::default());
         }

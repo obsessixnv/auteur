@@ -86,7 +86,7 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 27] = [
+const BODY_VALUES: [&str; 28] = [
     "collision",
     "capsule_shadow",
     "projector",
@@ -101,6 +101,7 @@ const BODY_VALUES: [&str; 27] = [
     "opacity",
     "skin",
     "deform",
+    "stains",
     "roughness",
     "mass",
     "load",
@@ -229,6 +230,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if let Some(binding) = world.deforms.get(&b.id) {
             put(b.id, "deform", binding.text());
+        }
+        if world.lighting.stains.contains(&b.id) {
+            put(b.id, "stains", "bind".into());
         }
         if let Some(model) = world.models.get(&b.id) {
             put(b.id, "model", model.file.clone());
@@ -864,6 +868,15 @@ fn read(
             let (shape, _) = fields
                 .remove("shape")
                 .ok_or_else(|| format!("line {first_line}: body {id} has no `{id}.shape`"))?;
+            if let Some((value, n)) = fields.remove("stains") {
+                if value != "bind" || fields.contains_key("skin") == fields.contains_key("deform") {
+                    return Err(format!(
+                        "line {n}: use `{id}.stains bind` on exactly one .skin or .deform owner"
+                    )
+                    .into());
+                }
+                lighting.stains.insert(id);
+            }
             if let Some((value, n)) = fields.remove("skin") {
                 skins.push((id, value, n));
             }
@@ -1087,6 +1100,7 @@ fn read(
         sounds,
     };
     crate::skin::attach(dir, &mut world, deforms)?;
+    crate::skin::check_stains(&world)?;
     Ok(world)
 }
 

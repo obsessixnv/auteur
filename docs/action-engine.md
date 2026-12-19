@@ -88,7 +88,7 @@ Use a portable rules library to define attacks, body volumes, guard, movement an
 
 ### 6. Make the response specific to the surface
 
-See the [contact helper and spatial sound generator](../authoring/impact/README.md), [native measurements](decisions/0239-material-impacts.md) and [local blood settings](decisions/0248-local-blood-display.md). After [faster vertex uploads](decisions/0253-impact-vertex-uploads.md) the 64-launch case met its 720p draw and readback budget. [Surface transfer](decisions/0249-receiver-local-stains.md) now follows a moving rigid blade or helmet. Measure window timing and attach marks to deforming surfaces next.
+See the [contact helper and spatial sound generator](../authoring/impact/README.md), [native measurements](decisions/0239-material-impacts.md) and [local blood settings](decisions/0248-local-blood-display.md). After [faster vertex uploads](decisions/0253-impact-vertex-uploads.md) the 64-launch case met its 720p draw and readback budget. [Surface transfer](decisions/0249-receiver-local-stains.md) follows a moving rigid blade or helmet. [Weighted marks](decisions/0264-deforming-stains.md) follow the same patch of cloth through a bend. In the drill the shoulder camera hides the first mark. Inspect the contact from the player's side as well as a witness camera and keep measuring window timing.
 
 Drive particles, sound, recoil and persistent wet marks from confirmed contact. Separate a cut, an armoured deflection, a stone strike and a miss. Let velocity control the fan, gravity bend the path and the receiving surface determine the deposit. Support a reduced-blood setting and a bounded cost.
 

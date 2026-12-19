@@ -5,7 +5,10 @@ use crate::{
     model,
 };
 use kernel::{Fnv64, Result};
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 
 mod projector;
 mod shelter;
@@ -116,6 +119,8 @@ pub struct Lighting {
     pub projectors: BTreeMap<u64, Projector>,
     pub spots: BTreeMap<u64, Spot>,
     pub shelters: BTreeMap<u64, Shelter>,
+    /// Roots of weighted receivers that accept direct marks in bind metres.
+    pub stains: BTreeSet<u64>,
     /// Marks applied to visible surfaces before mist and translucent objects.
     pub decal_sheet: Option<std::sync::Arc<crate::panel::Atlas>>,
     pub decals: BTreeMap<u64, Decal>,

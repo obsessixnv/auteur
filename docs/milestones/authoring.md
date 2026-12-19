@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Stains on weighted cloth](../decisions/0264-deforming-stains.md) use the posed surface at contact. All four views of a moving sleeve matched their controls over 621 states and 71 sounds. The mark appears in close views and stays hidden at first over the shoulder. The 720p player test still exceeds 16.7 ms at p95.
+
 - [Mounted parts can take colour](../decisions/0271-mount-colour.md) independently of a parent. The release render check changed 3,146 pixels, all with the expected tint, and recovered the original image with the colour removed.
 
 - [Right-aligned digits](../decisions/0270-trimmed-digits.md) let a gauge drop its leading zeros while keeping units in the same position. The local release run passed 44 texture checks and three rendered panel checks, including the original padded format.

@@ -12,16 +12,16 @@ use kernel::EffectKind;
 const MAX_FACES: usize = 32;
 // A direct smear can cross several bands of a weapon or armour inlay.
 // Only one patch is emitted per contact, versus many ballistic drops.
-const CONTACT_FACES: usize = 160;
-const MAX_VERTICES: usize = 98_304;
+pub(super) const CONTACT_FACES: usize = 160;
+pub(super) const MAX_VERTICES: usize = 98_304;
 
-struct Polygon {
+pub(super) struct Polygon {
     points: [Vec3; 16],
     count: usize,
 }
 
 impl Polygon {
-    fn new(points: &[Vec3]) -> Self {
+    pub(super) fn new(points: &[Vec3]) -> Self {
         let mut p = Self {
             points: [Vec3::ZERO; 16],
             count: points.len(),
@@ -30,7 +30,7 @@ impl Polygon {
         p
     }
 
-    fn slice(&self) -> &[Vec3] {
+    pub(super) fn slice(&self) -> &[Vec3] {
         &self.points[..self.count]
     }
 
@@ -59,7 +59,7 @@ impl Polygon {
         self.count = n;
     }
 
-    fn interval(&mut self, axis: usize, low: f32, high: f32) {
+    pub(super) fn interval(&mut self, axis: usize, low: f32, high: f32) {
         self.plane(axis, low, -1.);
         self.plane(axis, high, 1.);
     }
@@ -81,10 +81,10 @@ struct Patch {
 }
 
 #[derive(Clone, Copy)]
-struct Finish {
-    colour: [f32; 4],
-    roughness: f32,
-    lift: f32,
+pub(super) struct Finish {
+    pub colour: [f32; 4],
+    pub roughness: f32,
+    pub lift: f32,
 }
 
 impl Patch {
@@ -185,9 +185,56 @@ impl Patch {
 pub(super) struct Deposit {
     stain: Patch,
     drip: Option<Patch>,
+    film: Film,
+}
+
+pub(super) struct Film {
     seed: u32,
     water: bool,
     dry_time: f32,
+}
+
+/// The same footprint is used on stationary, moving and weighted surfaces.
+pub(super) struct Stroke {
+    pub centre: Vec3,
+    pub along: Vec3,
+    pub half: [f32; 2],
+    pub tile: usize,
+}
+
+impl Stroke {
+    pub fn new(point: Vec3, n: Vec3, velocity: Vec3, radius: f32, seed: u32) -> Self {
+        let r = |i| sample(seed, i);
+        let sideways = velocity.reject_from_normalized(n);
+        // A perpendicular strike can leave a rounding residual parallel
+        // to the normal. Normalizing it would collapse the brush width.
+        let incoming = if sideways.length_squared()
+            <= velocity.length_squared() * (8. * f32::EPSILON).powi(2)
+        {
+            n.any_orthonormal_vector()
+        } else {
+            sideways.normalize_or(n.any_orthonormal_vector())
+        };
+        let incidence = (-velocity.normalize_or_zero().dot(n)).clamp(0., 1.);
+        let tiny = radius < 0.009;
+        let width =
+            (radius * (2.9 + 0.38 * velocity.length()) * (0.69 + 0.52 * r(21))).clamp(0.008, 0.202);
+        let skid = !tiny && (incidence < 0.63 || r(28) < 0.23);
+        let length = width * (1.16 + 1.9 * (1. - incidence) + if skid { 0.96 } else { 0. });
+        let tile = if tiny {
+            10 + (2. * r(22)) as usize
+        } else if skid {
+            6 + (4. * r(22)) as usize
+        } else {
+            (6. * r(22)) as usize
+        };
+        Self {
+            centre: point + 0.17 * length * incoming,
+            along: incoming,
+            half: [length, width],
+            tile,
+        }
+    }
 }
 
 impl Deposit {
@@ -203,28 +250,14 @@ impl Deposit {
         let r = |i| sample(seed, i);
         let water = kind == EffectKind::Water;
         let n = hit.normal;
-        let sideways = velocity.reject_from_normalized(n);
-        let incoming = sideways.normalize_or(n.any_orthonormal_vector());
-        let incidence = (-velocity.normalize_or_zero().dot(n)).clamp(0., 1.);
-        let tiny = radius < 0.009;
-        let width =
-            (radius * (2.9 + 0.38 * velocity.length()) * (0.69 + 0.52 * r(21))).clamp(0.008, 0.202);
-        let skid = !tiny && (incidence < 0.63 || r(28) < 0.23);
-        let length = width * (1.16 + 1.9 * (1. - incidence) + if skid { 0.96 } else { 0. });
-        let tile = if tiny {
-            10 + (2. * r(22)) as usize
-        } else if skid {
-            6 + (4. * r(22)) as usize
-        } else {
-            (6. * r(22)) as usize
-        };
+        let stroke = Stroke::new(hit.point, n, velocity, radius, seed);
         let stain = Patch::new(
             field,
             hit,
-            hit.point + 0.17 * length * incoming,
-            incoming,
-            [length, width],
-            tile,
+            stroke.centre,
+            stroke.along,
+            stroke.half,
+            stroke.tile,
             if matches!(kind, EffectKind::Stain(_)) {
                 CONTACT_FACES
             } else {
@@ -251,13 +284,21 @@ impl Deposit {
         Self {
             stain,
             drip,
+            film: Film::new(seed, radius, water),
+        }
+    }
+}
+
+impl Film {
+    pub fn new(seed: u32, radius: f32, water: bool) -> Self {
+        Self {
             water,
             seed,
-            dry_time: 5. + 15. * r(26) + 580. * radius,
+            dry_time: 5. + 15. * sample(seed, 26) + 580. * radius,
         }
     }
 
-    fn finish(&self, age: f32, left: f32) -> Finish {
+    pub fn finish(&self, age: f32, left: f32) -> Finish {
         let r = |i| sample(self.seed, i);
         let lift = 0.00072 + 0.00035 * r(31);
         if self.water {
@@ -277,13 +318,20 @@ impl Deposit {
         }
     }
 
+    pub fn spread(age: f32, left: f32) -> (f32, f32) {
+        let fade = (left / 0.8).clamp(0., 1.);
+        let spread = fade * (1. - 0.78 * (1. - age * 9.).clamp(0., 1.).powi(3));
+        (fade, spread)
+    }
+}
+
+impl Deposit {
     pub fn draw(&self, batch: &mut Batch, age: f32, left: f32) {
         if batch.xyz.len() >= MAX_VERTICES {
             return;
         }
-        let finish = self.finish(age, left);
-        let fade = (left / 0.8).clamp(0., 1.);
-        let spread = fade * (1. - 0.78 * (1. - age * 9.).clamp(0., 1.).powi(3));
+        let finish = self.film.finish(age, left);
+        let (fade, spread) = Film::spread(age, left);
         self.stain.draw(batch, finish, spread, spread, 0.);
         if let Some(drip) = &self.drip {
             let front = ((age - 0.09) / (0.8 + 5. * drip.u.length())).clamp(0., 1.);

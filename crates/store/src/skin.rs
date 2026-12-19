@@ -2,8 +2,11 @@
 //! skeleton measurements to the world reader before validation.
 mod deform;
 pub(crate) mod fit;
+mod surface;
 pub(crate) use deform::attach;
 pub use deform::{Deform, Deforms};
+pub(crate) use surface::check_stains;
+pub use surface::{Binding, fit_hips};
 pub type Rigs = BTreeMap<u64, std::sync::Arc<crate::model::Rig>>;
 use crate::model::Models;
 use kernel::{BodyKind, Result, Scene, SceneJointKind};
