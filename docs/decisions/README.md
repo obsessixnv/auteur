@@ -289,3 +289,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0284](0284-support-shift.md) | Carry both planted feet on a shared translating surface |
 | [0285](0285-assembly-inputs.md) | Rebuild only assemblies mentioning changed definitions or finishes |
 | [0286](0286-runner-handle.md) | Keep the original output handle while sealing a native game |
+| [0287](0287-material-queue.md) | Schedule meshes that share a material together during import |

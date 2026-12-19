@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [0287](../decisions/0287-material-queue.md) keeps common image sets together in the large mesh queue. The east route kept 910 MiB of model pixels, down from 4,342–4,390 MiB. Compare imports with matching model revisions, then replay the same inputs to check play. Cache limits and the public asset format are unchanged.
+
 - [Native game builds](../decisions/0286-runner-handle.md) check and seal the copied executable on the same handle. The three packaging unit tests, both integration tests, five runner checks and a relocated two-level playthrough passed on Linux. Check Windows CI for a recurrence of sharing error 32.
 
 - [Assembly cache inputs](../decisions/0285-assembly-inputs.md) now follow group and part dependencies. A finish edit recompiled eight of 206 assemblies in Castle Ilex. All output hashes matched an independent build. The seven cache tests and 34 other architecture tests passed.

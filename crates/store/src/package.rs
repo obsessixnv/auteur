@@ -2,6 +2,7 @@
 //! the normal importer, so embedded resources, shared textures and new
 //! asset formats have exactly the same meaning at build and play time.
 use kernel::Result;
+mod schedule;
 use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet},
@@ -116,9 +117,9 @@ impl Prepared {
 
         let mut jobs = jobs.into_iter().enumerate().collect::<Vec<_>>();
         if large {
-            // Neighbouring meshes often share maps. Keep them close in the
-            // queue so a district does not evict its own maps between uses.
-            jobs.reverse();
+            // A single chamber can already exceed the compressed PNG
+            // budget. Schedule by shared stock before advancing a district.
+            schedule::group(dir, &mut jobs);
         } else {
             // In smaller rooms interleave blocks to decode distinct maps
             // concurrently. Both queues are consumed from the back.
