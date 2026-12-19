@@ -9,6 +9,8 @@ BRASS = Surface('gilt', .57, (.51, .45, .39))
 EMBER = Surface('gilt', .86, emission=(.207, .083, .016))
 RUSSET = Surface('leaf', .165, (.69, .65, .48))
 BLOOD = Surface('leaf', .165, (1, .61, .47))
+CARMINE = Surface('crimson', .18, emission=(.081, .023, .017))
+CLARET = Surface('crimson', .172, (.76, .59, .631), emission=(.024, .012, .011))
 
 
 def blade(yard, p, axis, broad, size, plump, curl, mat=LEAF, fine=False):
@@ -38,7 +40,7 @@ def blade(yard, p, axis, broad, size, plump, curl, mat=LEAF, fine=False):
     yard.patch(mat, grid, uv, 'leaf', both=True)
 
 
-def leaves(yard, rng, points, *, scale=1, dense=False):
+def leaves(yard, rng, points, *, scale=1, dense=False, canopy=False):
     count = rng.randint(2, 6) if dense else rng.randint(3, 8)
     start = rng.uniform(.26, .64)
     angle = rng.random() * tau
@@ -53,11 +55,19 @@ def leaves(yard, rng, points, *, scale=1, dense=False):
         direction = add(add(side, mul(tangent, rng.uniform(.2, 1.1))), mul(Y, rng.uniform(-.74, .21)))
         broad = radial(axis, cross(tangent, axis), angle + rng.uniform(.75, 2.45))
         size = scale * rng.uniform(.123, .212)
-        blade(yard, p, direction, broad, size, rng.uniform(.218, .35),
-              rng.uniform(-.29, .38), rng.choice((RUSSET, LEAF, LEAF, BLOOD)), dense)
+        plump = rng.uniform(.218, .35)
+        curl = rng.uniform(-.29, .38)
+        mat = rng.choice((RUSSET, LEAF, LEAF, BLOOD))
+        if canopy:
+            # Keep each twig's clusters compact, with an occasional turned
+            # leaf showing its pale, rusted back against the sky.
+            size *= 1.07 + .24*sin(start*23+1.6)
+            plump *= 1.27
+            mat = CLARET if mat is RUSSET or start < .312 else CARMINE
+        blade(yard,p,direction,broad,size,plump,curl,mat,dense)
 
 
-def sprig(yard, rng, base, direction, extent, r, forks, *, red=.47, size=1, lean=0):
+def sprig(yard, rng, base, direction, extent, r, forks, *, red=.47, size=1, lean=0, canopy=False):
     """Grow out a spur, alternating its side shoots on the bends."""
     count = 4 + forks
     pts, heading = [], unit(direction)
@@ -75,7 +85,7 @@ def sprig(yard, rng, base, direction, extent, r, forks, *, red=.47, size=1, lean
     stem(yard, pts, 3+forks, SHOOT if forks < 2 else RIND, 'spur',
          phase=rng.random(), flutes=.34)
     if rng.random() < red and forks < 2:
-        leaves(yard, rng, pts, scale=size)
+        leaves(yard, rng, pts, scale=size, canopy=canopy)
     if not forks:
         return
     angle = rng.uniform(0, tau)
@@ -88,7 +98,7 @@ def sprig(yard, rng, base, direction, extent, r, forks, *, red=.47, size=1, lean
         bearing = unit(add(aim, mul(side, rng.uniform(.57, 1.8))))
         length = extent * rng.uniform(.33, .71) * (1 if i < count else .78)
         sprig(yard, rng, p[:3], bearing, length, r * (.58 if i < count else .36),
-              forks-1, red=red, size=size, lean=lean)
+              forks-1, red=red, size=size, lean=lean, canopy=canopy)
 
 
 def collar(yard, p, radius, wire, mat, sides=14):

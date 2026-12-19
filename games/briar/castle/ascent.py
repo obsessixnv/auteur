@@ -23,6 +23,12 @@ SIDE = 4.564
 RIVER = 16.431
 SILVER = (.711,.817,1)
 HONEY = (1,.681,.294)
+STANDARDS = [
+    dict(at=(36.53,6.102,-17.856),yaw=64),
+    dict(at=(41.842,6.102,-13.384),yaw=244),
+    dict(at=(41.341,12.747,-37.768),yaw=116),
+    dict(at=(41.341,12.747,-33.432),yaw=-64),
+]
 
 
 def end(t,high):
@@ -143,7 +149,8 @@ def guard(t):
     y = HIGH
     method.floor(t,"longupper",a,b,TOP-SIDE/2,TOP+SIDE/2,y,below=-.582,
                  pitch=(1.347,1.079),wear=.894)
-    method.curb(t,"northwalk",a,b,TOP-edge,y)
+    # The north rail continues around the raised oratory.
+    method.curb(t,"northwalk",winter.E,b,TOP-edge,y)
     method.curb(t,"southwalk",a,b,TOP+edge,y,side=-1)
     method.stone(t,"walkcap",TOP-edge,TOP+edge,a,y,1.162,axis="z",cut=True)
 

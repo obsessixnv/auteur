@@ -1,7 +1,7 @@
 // The score and location titles share the same room transitions.
 const orchardZones: OrchardZone[] = ["stair","court","press","walk","wax","root","garden","shrine"]
 function orchardRoom(p: Vec3): number {
-    if (p.x>31.16) return 4
+    if (p.x>31.16 || p.x>15.34 && p.y>11.26) return 4
     if (p.x>10.918) return 3
     return p.z < -7.426 ? 2 : 1
 }

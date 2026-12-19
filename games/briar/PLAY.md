@@ -43,3 +43,7 @@ On the upper bridge, look at the Sealer's hand. The tines flash as
 she commits to a line. Step out of the way, catch the thorn on your
 guard, or parry just before it arrives. A returned thorn can wound her
 if she stays in its path.
+
+Turn north between the lamps to the open chapel. Watch the keeper's
+weapon hand as he plants his shield. Reach the cup in front of the
+bright wheel to take the first graft.

@@ -1,6 +1,8 @@
 // A single rule owns the tick. The public input log can reproduce every decision.
 rule("orchard",w=>{
+    briarStandards(w)
     orchardGrip(w)
+    orchardMeasureFruit(w)
     const roster = orchardRoster(w)
     const player = w.player(1)
     const down = w.value("dead")
@@ -35,6 +37,7 @@ rule("orchard",w=>{
     orchardIron(w,battle)
     orchardImpacts(w,battle)
     orchardShears(w,battle.actors[0],take)
+    orchardGather(w,battle.actors[0],take)
     const lens = orchardCamera(w,plan,battle,reset,!!take.act)
     orchardLens(w,take,battle.actors[0])
     orchardListen(w,battle,take,reset)

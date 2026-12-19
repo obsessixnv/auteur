@@ -156,3 +156,24 @@ passed and the runner reported an earlier outcome, crossing the lower
 bridge. Giving the later event priority fixed that reporting error.
 All 14 cases then passed. A deflection is a new sweep. Even a well
 timed parry can miss the sender.
+
+## The wheel above the Press
+
+`graft` continues the parry crossing, evades the shielded keeper's
+overhead, counters from the flank and takes the east graft. On the first
+run, the collision at the foot of the cup stopped the actor 13 mm short
+of the kneeling mark. Moving the stem back left room for the boot. The
+cup stays on the hand target from the performance score.
+
+At the catch, picture 4,562, the socket on the published glove was
+2.447 mm from the original seat of the fruit, rounded up. The gloved
+hand moves the same fruit up to the visor. Its light follows it. The
+iron scale travels through 117 updates. The other scale stays down.
+
+Both `./game check --case graft` and `./game check --case skip` require
+one graft sound, a living player, no restart, the correct scale and
+control after the performance. Only the uninterrupted one expects a
+sample of the catch. The outcome flag is the inventory mask at one
+graft, since progress through 117 updates is a measurement. All 16
+cases passed on the staged draft. The 79-second practiced run to this
+point measures the moves in the input log. First-visit timing is still open.

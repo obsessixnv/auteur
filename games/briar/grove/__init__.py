@@ -6,6 +6,7 @@ from math import floor
 from pathlib import Path
 
 from .carve import Yard
+from .bank import moss, reeds, vine
 from .fallen import grass, litter
 from .massif import cliffs
 from .mother import mother
@@ -13,7 +14,7 @@ from .orchard import pear
 from .trained import espalier, thorn
 
 GROWERS = {'mother': mother, 'pear': pear, 'espalier': espalier, 'thorn': thorn,
-           'grass': grass, 'litter': litter}
+           'grass': grass, 'litter': litter, 'moss': moss, 'vine': vine, 'reeds': reeds}
 
 
 def plant(yard, instances):

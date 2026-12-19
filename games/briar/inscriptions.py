@@ -22,6 +22,8 @@ LINES = {
     13: "Fruit for the journey.",
     14: "A chain leads over the press, to a crank on the far wall.",
     15: "The grille is rising. The path to the Long Walk is open.",
+    16: "Still warm. The woman at the mill held it all the way up.",
+    17: "The iron scale takes its share. The lift above the press leads home.",
 }
 
 PROMPTS = {
@@ -29,4 +31,5 @@ PROMPTS = {
     4: "Rest at the bench", 5: "Try the doors", 6: "Read the garden seal",
     7: "Set a graft", 8: "Read the bronze scale",
     9: "Pull the catch", 10: "Examine the grille",
+    11: "Lift the iron graft",
 }

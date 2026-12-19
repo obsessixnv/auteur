@@ -19,6 +19,7 @@ import music
 import feedback
 import front
 import inscriptions
+import suite
 import verify
 from castle import path, site
 from household import CAST
@@ -33,12 +34,13 @@ INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,
                bind=0,fruit_used=0,east_bud=0,west_bud=0,garden=0,ratchet=0,latch=0,lift_catch=0,press_hit=0,
                press_deflect=0,crossed=0,crank_age=0,crank_lost=0,
                grip_mm=0,grip_samples=0,fired=0,thorn_guard=0,thorn_hit=0,
+               branch=0,grasp_mm=0,grasp_samples=0,
                thorn_ally=0,thorn_miss=0,thorn_wall=0,thorn_return=0)
 KEYS = HERE/"play.keys"
 
 
 def copy_stage(stage, root):
-    for name in ("ilex","grove","cliffs","air.png"):
+    for name in ("ilex","grove","cliffs","air.png","standards","rules/standards.ts"):
         item = stage/name
         if item.is_dir():
             shutil.copytree(item,root/name)
@@ -110,41 +112,7 @@ def assemble(root, stage, *, attire=None, draft=True):
     shutil.copy2(KEYS,root/"play.keys")
     shutil.copy2(HERE/"PLAY.md",root/"PLAY.md")
     project.data["title"] = TITLE
-    for name,ticks,outcome,sounds in (
-            ("gate",734,"fallen",["block","blood","parry","hotmetal"]),
-            ("court",1055,"arrived",["block","blood","parry","hotmetal"]),
-            ("return",1010,"returns",["hotmetal"]),
-            ("rest",1260,"rested",["parry","blood"]),
-            ("mend",450,"fruit_used",["hotmetal"]),
-            ("shear",1880,"press_deflect",["parry","wood"]),
-            ("slip",2190,"crank_lost",["parry","blood"]),
-            ("press",2840,"crossed",["parry","blood","hotmetal"]),
-            ("barb",3310,"thorn_hit",["blood"]),
-            ("shield",3310,"thorn_guard",["block"]),
-            ("sidestep",3364,"thorn_miss",["swing"]),
-            ("parry",3540,"thorn_ally",["parry","blood"]),
-            ("stone",160,"unfinished",["chips"])):
-        take = templates.case(name,ticks,outcome)
-        if name in ("barb","shield","sidestep","parry"):
-            preamble = (HERE/"takes"/"lanterns.log").read_text()
-            suffix = (HERE/"takes"/(name+".finish")).read_text()
-            (root/take["inputs"]).write_text(preamble+suffix)
-        else:
-            shutil.copy2(HERE/take["inputs"],root/take["inputs"])
-        required = [f"impact_{cue}_" for cue in sounds]
-        if name=="mend":
-            required.append("ilex_heal")
-        if name=="rest":
-            required.append("ilex_bind")
-        if name=="press":
-            required.extend(["ilex_unlock","ilex_gate","ilex_break"])
-        if name=="slip":
-            required.append("ilex_break")
-        take.update(outcomes=["thorn_ally","thorn_hit","thorn_guard","thorn_miss",
-                              "crossed","latch","crank_lost","press_deflect","press_hit",
-                              "rested","arrived","fallen","returns","fruit_used"],
-                    require=required,measure=["cb100_stun","cb200_stun","boom","crank_age"])
-        project.cases[name] = take
+    suite.install(root,project)
     verify.install(root,project)
     templates.write_json(root/"auteur.json",project.data)
 

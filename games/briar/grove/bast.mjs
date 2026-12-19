@@ -116,6 +116,38 @@ function bark(u, v, grit) {
   return [r, g, bl, sat(h), chalk, 0];
 }
 
+// A much older rind on the Mother Tree. Wide bundles of fibres separate
+// into long twisted shells as the sapwood pulls away underneath. Leave
+// strips of bark brightly polished where snow has planed off the scales.
+function elder(u, v, grit) {
+  const [pr, pg, pb, surface, matte] = bark(u, v, grit);
+  const season = noise(u, v, 5, 3, 315);
+  const shake = noise(u, v, 17, 9, 316);
+  const tooth = noise(u, v, 58, 32, 317);
+  const grit2 = noise(u, v, 156, 118, 318);
+  const x = u + .029*season + .009*shake + .0038*tooth + .0013*grit2;
+  const y = v + .011*shake + .027*noise(u, v, 7, 5, 319);
+  const beam = noise(x, y, 13, 3, 320);
+  const reed = noise(x, y, 66, 6, 321);
+  const fibre = noise(x, y, 153, 14, 322);
+  const [d, age] = plates(x+.003*reed, y, 16, 3, 323);
+  const [f, chip] = plates(x+.0015*fibre, y, 29, 5, 326);
+  const torn = .4*reed + .31*beam + .11*grit2 + .08*grit + .25*(age-.48);
+  const split = (1-gate(d, .007, .12+.077*torn))*gate(-torn-.27*tooth, -.28, .162);
+  const edge = (1-gate(d, .103, .196))*gate(d, .038, .106);
+  const sliver = (1-gate(f, .011, .165))*gate(.57*beam+.29*reed+.17*fibre, -.1, .53);
+  const flake = gate(season+.45*reed+.34*tooth+.12*grit2+.19*grit, .31, .75);
+  const flute = .49*noise(x, y, 11, 2, 330) + .22*reed + .17*tooth + .17*fibre + .12*grit;
+  const deep = sat(.84*split+.39*sliver+.56*gate(-torn,.33,.7)+.77*gate(flute,.26,.81));
+  const ridges = gate(beam*.34+reed*.35+fibre*.16+chip*.35, -.36,.57);
+  const light = 24*edge + 37*beam + 31*ridges + 12*fibre + 21*(age-.5) + 18*flake - 46*flute - 18;
+  const wood = 53 + 24*reed + 28*grit2 + 11*grit;
+  const height = .77*surface+.071 + .057*edge - .25*split - .102*sliver
+                 + .053*ridges + .064*beam + .021*fibre - .114*flute;
+  return [mix(pr+light+2, wood+7, deep), mix(pg+light, wood-1, deep),
+          mix(pb+light-3, wood-5, deep), sat(height), matte+.15*deep-.18*flake, 0];
+}
+
 function gilt(u, v, grit) {
   const blot = noise(u, v, 5, 6, 73), stroke = noise(u, v, 37, 8, 74);
   const ding = noise(u, v, 47, 42, 75), fine = noise(u, v, 167, 193, 76);
@@ -126,6 +158,25 @@ function gilt(u, v, grit) {
   return [mix(level, 44, green), mix(level * .7, 49, green), mix(level * .35, 44, green),
           .53 + .11 * ding + .04 * line + .048 * grit - .18 * green,
           .46 + .25 * green - .2 * flash, .94 - .60 * green];
+}
+
+// Clouded resin held in a pear-shaped cage. Motes and the darkened
+// shoulder follow the height of the bulb, whatever its size on the tree.
+function honey(u, v, grit) {
+  const cloud = noise(u,v,8,6,340), spindle = noise(u,v,37,8,341);
+  const wash = noise(u,v,51,43,342), speck = noise(u,v,119,103,343);
+  const x = u+.018*cloud+.007*spindle+.003*wash;
+  const y = v+.068*cloud+.019*spindle+.016*wash+.005*speck;
+  const fibre = noise(x,y,46,3,344);
+  const lens = noise(x,y,9,10,345);
+  const [cut] = plates(x,y,14,7,346);
+  const vein = (1-gate(cut,.005,.069))*gate(lens+cloud, -.46,.21);
+  const bubbles = gate(wash+.41*speck+.22*grit, .92, 1.31);
+  const sun = sat((1-gate(abs(v-.649),.003,.57)) * .71 + .21*lens
+                + .19*cloud + .14*fibre + .08*speck + .12*spindle + .14*wash + .23*bubbles);
+  const body = 1-.64*vein-.28*gate(cloud+.5*lens,.67,.91);
+  return [(125+169*sun)*body,(54+164*sun)*body,(15+124*sun*sun)*body,
+          .53+.071*cloud+.042*spindle+.027*speck-.036*vein, .22+.12*cloud+.12*wash,0];
 }
 
 function wax(u, v, grit) {
@@ -145,6 +196,26 @@ function leaf(u, v, grit) {
   const level = 139 + 51 * curl + 23 * v - 61 * spot + 12 * grit + 38 * gold;
   return [level, 14 + 12 * v + 32 * gold, 20 + 9 * curl + 7 * gold,
           .43 + .19 * gold - .08 * spot + .02 * grit, .51 + .16 * spot, 0];
+}
+
+// The last red blades still on the tree. Rust migrates out from the ribs
+// and the curled, nearly transparent margin catches the winter light.
+function crimson(u,v,grit) {
+  const ripple = noise(u,v,7,9,83), burn = noise(u,v,12,17,84);
+  const fleck = noise(u,v,41,57,85), dust = noise(u,v,93,109,86);
+  const x = abs(u-.5);
+  const crease = v+.76*x-.83*x*x+.031*ripple+.002*fleck+.034*(u>.5?1:0);
+  const course = crease*7;
+  const vein = 1-gate(abs(course-Math.round(course)), .007,.064-x*.056);
+  const gold = 1-gate(x, .003,.028-v*.02);
+  const rib = sat(vein*.69*(1-gold)+gold);
+  const blister = gate(-.48*ripple+.45*burn+.44*fleck+.11*grit, .38,.67);
+  const edge = gate(x+.053*fleck+.045*burn+.016*grit,.397,.513);
+  const cold = gate(dust+.21*grit+.29*fleck,.76,1.14)*edge;
+  const level = 160 + 29*ripple + 26*burn + 11*fleck + 9*grit + 33*gold + 28*edge;
+  return [mix(level,63,blister), 17+48*rib+15*burn+13*blister+75*edge+56*cold,
+          23+12*fleck+5*grit+13*rib+5*edge+66*cold,
+          .42+.13*rib-.08*blister+.03*fleck+.03*edge,.476+.25*blister+.143*edge+.086*dust,0];
 }
 
 function autumn(u,v,grit) {
@@ -168,6 +239,44 @@ function mould(u,v,grit) {
   return [mix(b+9,181,ice),mix(b+1,174,ice),mix(b-2,183,ice),
           .42 + .17*sponge + .13*pebble + .09*dust + .08*grit + .11*ice,
           .52 + .16*damp + .21*ice + .18*dust,0];
+}
+
+// A cushion of damp grey beard lichen. Near the outer edge the silver
+// rosettes lift themselves over last year's deeper green leaves.
+function lichen(u,v,grit) {
+  const lobe = noise(u,v,8,7,181), curl = noise(u,v,23,19,182);
+  const shell = noise(u,v,56,47,183), dry = noise(u,v,117,129,184);
+  const dust = noise(u,v,207,197,185);
+  const x = u+.012*lobe+.009*curl+.0031*shell+.0014*dry;
+  const y = v+.023*noise(u,v,5,5,186)+.006*curl+.004*dry+.0016*dust;
+  const [cut, age] = plates(x,y,64,43,188);
+  const seam = 1-gate(cut, .024,.159);
+  const [cap] = plates(x,y,23,21,191);
+  const ridge = (1-gate(cap,.124,.21))*gate(cap,.04,.143);
+  const straw = noise(x,y,93,13,195);
+  const tuft = .44*lobe+.35*curl+.26*shell+.17*dry+.2*straw+.17*dust+.35*age;
+  const ice = gate(tuft+.27*grit,.51,.86);
+  const ripe = gate(.67*curl-.43*lobe+.32*dry+.14*grit,.18,.51);
+  const b = 82+47*tuft+22*grit-29*seam+18*ridge;
+  return [mix(b+2+19*ripe,184,ice),mix(b+4+5*ripe,191,ice),mix(b-17,180,ice),
+          .42+.3*tuft+.09*grit-.139*seam+.04*ridge, .72+.19*shell+.09*grit,0];
+}
+
+function hoar(u,v,grit) {
+  const x = u+.033*noise(u,v,9,13,202)+.009*noise(u,v,31,37,203);
+  const y = v+.027*noise(u,v,15,12,204)+.005*noise(u,v,54,49,205);
+  const clump = noise(x,y,8,8,206), mash = noise(x,y,21,32,207);
+  const pebble = noise(u,v,68,63,208), grain = noise(u,v,136,127,209);
+  const crushed = noise(x,y,42,19,210);
+  const [cut, age] = plates(x,y,12,16,211);
+  const edge = 1-gate(cut,.014,.134);
+  const glass = gate(.38*clump+.29*mash+.33*pebble+.25*grain+.21*grit
+                  +.31*crushed+.26*age-.25*edge, .136,.422);
+  const b = 36+16*clump+12*crushed+31*age+14*pebble+9*grit-26*edge;
+  const light = 169+21*pebble+19*grain+23*grit;
+  return [mix(b+8,light-3,glass),mix(b-1,light+1,glass),mix(b-7,light+8,glass),
+          .41+.18*glass+.11*crushed+.11*pebble+.07*grain+.06*grit-.08*edge,
+          .51+.23*glass+.11*mash+.17*grit,0];
 }
 
 function straw(u,v,grit) {
@@ -262,11 +371,16 @@ function paint(name, n, surface, slope, relief = false) {
 }
 
 if (wanted.includes('bark')) paint('bark', draft ? 512 : 2048, bark, .008, true);
+if (wanted.includes('elder')) paint('elder', draft ? 512 : 1024, elder, .013, true);
 if (wanted.includes('gilt')) paint('gilt', draft ? 128 : 512, gilt, .004);
+if (wanted.includes('honey')) paint('honey', draft ? 128 : 512, honey, .003);
 if (wanted.includes('lac')) paint('lac', draft ? 64 : 256, wax, .004);
 if (wanted.includes('leaf')) paint('leaf', draft ? 128 : 512, leaf, .003);
+if (wanted.includes('crimson')) paint('crimson', draft ? 128 : 512, crimson, .0027);
 if (wanted.includes('autumn')) paint('autumn', draft ? 128 : 512, autumn, .003);
 if (wanted.includes('mould')) paint('mould', draft ? 128 : 512, mould, .007);
+if (wanted.includes('lichen')) paint('lichen', draft ? 128 : 512, lichen, .008);
+if (wanted.includes('hoar')) paint('hoar', draft ? 128 : 512, hoar, .0054);
 if (wanted.includes('straw')) paint('straw', draft ? 64 : 256, straw, .002);
 if (wanted.includes('scree')) paint('scree',draft ? 512 : 1024,
                                     (u,v,g) => limestone(u,v,g,-.36), .009);

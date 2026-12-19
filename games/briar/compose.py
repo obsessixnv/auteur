@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from authoring import architecture, scenery
 from authoring.architecture.materials import png
 from household import CAST
-from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn
+import standards
+from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory
 
 OPENING_EYE = (1.22, 1.375, 23.127)
 ELEVATION = 5
@@ -56,6 +57,13 @@ CAMERAS = {
     "upper": ((50.739,13.418,-35.692),(21.64,13.128,-35.468),63),
     "backstep": ((44.692,13.426,-35.596),(18.661,14.796,-35.71),59),
     "cross": ((38.424,13.292,-35.47),(24.331,10.601,-26.441),60),
+    "rain": ((35.127,13.21,-25.938),(31.765,13.966,-28.663),67),
+    "slope": ((44.851,14.427,-25.398),(29.863,12.489,-27.175),56),
+    "rose": ((26.84,13.614,-36.933),(24.387,14.749,-33.198),65),
+    "spire": ((45.77,14.61,-41.761),(27.811,14.507,-44.158),57),
+    "oratory": ((25.811,13.41,-35.826),(23.726,14.783,-49.867),55),
+    "signet": ((23.127,13.28,-45.671),(23.46,13.42,-50.779),56),
+    "bud": ((24.476,12.943,-49.215),(23.497,12.66,-50.081),48),
     "stone": ((-.279, .674, 12.06), (-.3, .219, 10.539), 51),
 }
 
@@ -166,6 +174,16 @@ def planting():
             plants.append(dict(kind="litter",at=(x,.006,z),yaw=91 if i else -95,seed=seed))
             if k%3 == i:
                 plants.append(dict(kind="grass",at=(x,.013,z),yaw=90,scale=.7,seed=seed+71))
+    # Moss clings to the lip. The vines reach from under the coping.
+    for z,scale,seed in [
+            (10.86,.68,345),(12.391,1.08,127),(13.88,.89,168),(15.37,.81,141),
+            (17.83,.51,681),(18.98,.91,635),(20.29,1,125),(21.89,.59,137),(23.73,.93,752)]:
+        plants.append(dict(kind="moss",at=(3.728,.825,z),yaw=-90,seed=seed,scale=scale))
+    for z,scale,seed in [(11.527,.52,674),(14.169,.83,954),(18.346,.46,131),(20.819,.618,712)]:
+        plants.append(dict(kind="vine",at=(3.79,.009,z),yaw=-90,seed=seed,scale=scale))
+    for z,scale,seed in [(10.883,.57,671),(14.787,.416,727),(15.21,.36,551),
+                         (17.641,.53,745),(21.22,.488,728)]:
+        plants.append(dict(kind="reeds",at=(3.61,.008,z),seed=seed,scale=scale,yaw=173))
     return plants
 
 
@@ -191,6 +209,9 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
     graft.install(plan)
     winter.build(plan)
     ascent.build(plan)
+    rainheads.build(plan)
+    oratory.build(plan)
+    standards.install(plan, ascent.STANDARDS)
     thorn.install(plan,[c["base"] for c in CAST if c["kind"]=="sealer"])
     report = architecture.build(drawing(plan), dest, resolution=resolution, jobs=jobs, blockout=flat,
                                 cache=cache)
@@ -200,6 +221,7 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
     base = foundation() + lighting() + ''.join(plan.rows) + ''.join(plan.lights)
     (dest/'walk.json').write_text(json.dumps(plan.controls(),allow_nan=False),encoding='utf-8')
     if tree:
+        base += standards.bake(dest,ascent.STANDARDS,draft=resolution < 1024)
         import grove
         base += grove.build(dest, planting()+plan.plants, draft=resolution < 1024)
         base += grove.cliffs(dest, draft=resolution < 1024)

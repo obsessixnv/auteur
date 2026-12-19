@@ -9,4 +9,5 @@ CAST = (actors.GRAFTER, WARDEN,
         dict(kind="cutter",base=300,at=(17.917,winter.Y,-18.919),yaw=-1.349),
         dict(kind="cutter",base=400,at=(18.792,winter.Y,-28.792),yaw=2.733),
         dict(kind="warden",base=500,at=(28.339,winter.Y,-30.077),yaw=-2.652),
-        dict(kind="sealer",base=600,at=(35.516,ascent.HIGH,-35.619),yaw=1.527))
+        dict(kind="sealer",base=600,at=(35.516,ascent.HIGH,-35.619),yaw=1.527),
+        dict(kind="warden",base=700,at=(23.579,ascent.HIGH,-43.358),yaw=2.971))

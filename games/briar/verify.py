@@ -59,6 +59,13 @@ def install(root,project):
             value("cb100_y",11.759,11.761), value("fired",1), value("dart600",0,0),
             value("thorn_"+event,1), value("thorn_wall",0,0), value("returns",0,0),
             *extra])
+    for case,n in [("graft",1),("skip",0)]:
+        add("fruit_"+case,case,"Take one fruit and raise the iron scale once.",[
+            value("cb100_health",1), value("returns",0,0), value("cb700_ready",1),
+            value("cb700_health",0,0), value("cb100_y",11.759,11.761),
+            value("east_bud",117,117), value("west_bud",0,0), value("bloom",1,1),
+            value("scene",0,0), count("ilex_graft",1),
+            value("grasp_samples",n,n), value("grasp_mm",0,6,"max")])
     meta = dict(name="orchard",api=2,version=1,requires={"combat":1},
                 description="Physical tests for the household of Castle Ilex",tools=questions)
     project.data["extensions"]["orchard"]=1

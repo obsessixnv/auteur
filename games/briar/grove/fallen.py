@@ -3,17 +3,19 @@
 from math import cos, sin, tau
 from random import Random
 
-from authoring.architecture.space import X, Y, Z, add, cross, mul, unit
+from authoring.architecture.space import X, Y, Z, add, cross, mul, seed_for, unit
 from .carve import LEAF, Surface, radial, stem
-from .spurs import blade
+from .spurs import CARMINE, blade
+from .winter import folded
 
 DUFF = Surface('autumn', .24)
 FROST = Surface('mould', .51)
+HOAR = Surface('hoar', .543)
 HAY = Surface('straw', .42)
 REED = Surface('straw', .42, (.57,.51,.45))
 
 
-def soil(yard, rng, x, z, width, length, height):
+def soil(yard, rng, x, z, width, length, height, mat=FROST, *, level=0):
     """Undulating clod whose outside edge runs beneath the stonework."""
     rows, coords = [], []
     for i in range(5):
@@ -23,22 +25,67 @@ def soil(yard, rng, x, z, width, length, height):
             v = .5*i-1 + rng.uniform(-.135,.135)
             h = height * (1-u*u-v*v+rng.uniform(-.31,.31))
             if i in (0,4) or j in (0,4):
-                h = min(h, -.008)
-            p = (x + width*u, h, z - length*v)
+                h = min(h, -.018 if mat is HOAR else -.008)
+            if mat is HOAR:
+                # Break up the square outline of each buried clod.
+                u *= (1-.21*v*v)
+                v *= (1-.19*u*u)
+            p = (x + width*u, h+level, z - length*v)
             row.append(p)
-            uv.append((p[0]/FROST.span, -p[2]/FROST.span))
+            uv.append((p[0]/mat.span, -p[2]/mat.span))
         rows.append(row)
         coords.append(uv)
-    yard.patch(FROST, rows, coords, 'matted leaves')
+    yard.patch(mat, rows, coords, 'matted leaves')
+
+
+def scatter(yard,rng,p,size,fresh):
+    """A wet leaf resting on its midrib. Turn its lighter margin upwards."""
+    theta = rng.uniform(0,tau)
+    aim = radial(X,Z,theta)
+    direction = unit(add(aim,(0,rng.uniform(.093,.274),0)))
+    broad = add(cross(aim,Y),(0,rng.uniform(-.28,.29),0))
+    curl,turn = rng.uniform(-.253,.041),rng.uniform(-.674,.617)
+    folded(yard,p,direction,broad,size,rng.uniform(.281,.381),curl,
+           CARMINE if fresh else DUFF,turn)
+    start = add(add(p,mul(aim,-.24*size)),(0,-.004,0))
+    stem(yard,[(*start,.0016),(*add(p,(0,.008,0)),.0031),
+               (*add(add(p,mul(aim,.276*size)),(0,.019,0)),.0016)],
+         3,REED,'spent petiole')
+
+
+def line_of_frost(yard,seed):
+    """The wall is on the +Z side. Fine debris catches against its base."""
+    rng = Random(seed_for(seed,'thaw'))
+    phase = rng.uniform(0,tau)
+    for i in range(14):
+        x = (i-6.5)*.148+rng.uniform(-.066,.062)
+        z = .297+.112*cos(i*.62+phase)+rng.uniform(-.062,.084)
+        width = rng.uniform(.097,.253)
+        depth = rng.uniform(.121,.24)
+        soil(yard,rng,x,z,width,depth,rng.uniform(.009,.031),
+             HOAR if sin(i+phase)>-.36 else FROST)
+        for j in range(3):
+            p = (x+rng.uniform(-width,width),rng.uniform(.003,.011),
+                 z+rng.uniform(-.28,.14))
+            vein = add(radial(X,Z,rng.uniform(0,tau)),(0,.254,0))
+            blade(yard,p,vein,cross(vein,Y),rng.uniform(.071,.164),
+                  rng.uniform(.229,.417),rng.uniform(-.36,-.012),DUFF)
+    # These are the last leaves the wind has carried across the walk.
+    for i in range(10):
+        p = (rng.uniform(-.896,.914),rng.uniform(-.005,.002),
+             -rng.uniform(.128,.615) if i<7 else -rng.uniform(.647,1.379))
+        scatter(yard,rng,p,rng.uniform(.089,.207),rng.random()<.39)
 
 
 def litter(yard, seed):
     rng = Random(seed)
+    line_of_frost(yard,seed)
     piles = [(rng.uniform(-.826,.826), rng.uniform(-.31,.31)) for _ in range(5)]
     for x,z in piles:
         for i in range(4):
             soil(yard,rng,x+rng.uniform(-.15,.15),z+rng.uniform(-.09,.09),
-                 rng.uniform(.071,.231),rng.uniform(.05,.157),rng.uniform(.008,.021))
+                 rng.uniform(.084,.258),rng.uniform(.073,.181),rng.uniform(.008,.026),
+                 HOAR if i==0 or (i==3 and z>.09) else FROST)
     # A few newly shed leaves settle over older, wet, frost-bitten ones.
     for i in range(63):
         if i < 43:
@@ -48,7 +95,7 @@ def litter(yard, seed):
         else:
             x,z = rng.uniform(-.95,.95),rng.uniform(-.46,.46)
         fresh = rng.random() < .16
-        length = rng.uniform(.077,.149) * (1.3 if fresh else 1)
+        length = rng.uniform(.087,.161) * (1.29 if fresh else 1)
         p = (x, rng.uniform(-.006,-.001), z)
         v = radial(X,Z, rng.uniform(0,tau))
         vein = add(v, (0,rng.uniform(.17,.43),0))

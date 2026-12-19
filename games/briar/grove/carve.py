@@ -14,10 +14,11 @@ class Surface:
     tint: tuple = (1, 1, 1)
     relief: float = 0
     emission: tuple = ()
+    detail: tuple = ()
 
     def maps(self):
         channels = ['albedo', 'normal', 'finish']
-        if self.tile == 'bark':
+        if self.tile == 'bark' or self.relief:
             channels.append('cavity')
         return [f'{self.tile}-{c}.png' for c in channels]
 
@@ -76,6 +77,10 @@ class Yard:
         if batch.identity >= self.limit:
             raise ValueError('grove mount range exhausted')
         info = batch.write(self.path, 0, m, m.maps())
+        if m.detail and not self.draft and info['triangles'] >= 2500:
+            reduction, pixels = m.detail
+            with (self.path / f"mesh_{batch.identity}.recipe").open('a') as f:
+                f.write(f"lod {int(info['triangles']*reduction)} {pixels}\n")
         info['origin'] = self.origin
         info['surface'] = m
         self.want.add(m.tile)

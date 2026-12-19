@@ -6,14 +6,14 @@ happens when a sword reaches her shield, her coat or the wall beside it.
 
 [Production brief](design/BRIEF.md) · [Test record](design/PLAYTEST.md) · [Controls](PLAY.md)
 
-## Play the gate
+## Play the eastern route
 
 Prepare the [Auteur toolchain](../../BUILD.md), then start in the checkout.
 
 ```sh
 python3 -B games/briar/assemble.py projects/orchard --draft
 cd projects/orchard
-./game check --case gate
+./game check --case graft
 ./game play --fresh
 ```
 
@@ -37,6 +37,9 @@ collision zones, attached equipment and authored motion.
 | Armour, clothing, weapons and binding | [Atelier](atelier/) |
 | Choreography, damage and enemy decisions | [Duel](duel/) |
 | Controls, camera, contact cues and retry | [Rules](story/) |
+| Flight of the thorn and grip on the crank | [Measurements](verify.py) |
+| Story routes and reproducible input | [Suite](suite.py) |
+| Torn wool, embroidery and wind | [Standards](standards/) |
 | Geometric layout, atmosphere and views | [Scene](compose.py) |
 | Project, rules, input cases and sound | [Assembly](assemble.py) |
 

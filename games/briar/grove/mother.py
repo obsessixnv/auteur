@@ -6,7 +6,9 @@ from random import Random
 from authoring.architecture.space import X, Y, Z, add, cross, length, mul, seed_for, sub, unit
 from .boughs import ARMS, HEART, OFFERINGS
 from .carve import LAC, PIT, RAW, RIND, SHOOT, WOOD, lerp, orthogonal, radial, stem
-from .spurs import pear, sprig
+from .elder import ARM, BOLE, channel, hollow, ridges
+from .offerings import cinch, votive
+from .spurs import sprig
 from .shell import face_angle, graft, scales, splinter, strips, wax
 
 
@@ -22,8 +24,8 @@ def furrow(p, ring, theta, t):
     extension = (-1.02*g*d + 1.08*g*flank + .143*lower*cos(theta*7 + .25*h)
                  + .025*sin(theta*25 + 2.6*t) + .019*sin(theta*37 + h))
     # Where the graft was lost there is a second, deeper cavity.
-    b = theta - tau*(face_angle(ring)-.062)
-    extension -= .87*exp(8*(cos(b)-1)-((h-11.07)/.95)**2)
+    if 9.17 < h < 12.8:
+        extension -= channel(ring, theta)
     x, y, z = add(p, mul(ring.spoke(theta), extension*min(1,ring.radius*2)))
     # The return wall of the mill flattens the south face of the bole.
     # At the paving the exposed ridges still need room for their scales.
@@ -109,7 +111,11 @@ def buds(yard, name, path, seed):
                 extent *= .64
         if p[1] > 21.3:
             extent *= .42
-        sprig(yard, rng, p[:3], direction, extent, thick, forks, red=.66, size=1.21, lean=.072)
+        if name == 'apse-fork' and i == 3:
+            # This spur was cut to clear the long chain below the fork.
+            extent *= .67
+        sprig(yard, rng, p[:3], direction, extent, thick, forks, red=.66, size=1.42,
+              lean=.072, canopy=True)
 
     # Uppermost twigs exposed to the light bear the reddest clusters.
     # These branchlets leave an open pocket under the long arm for the lamps.
@@ -123,16 +129,17 @@ def buds(yard, name, path, seed):
         up = (rng.uniform(-.67,.67), rng.uniform(.5,1.31), rng.uniform(-1,1))
         direction = unit(add(mul(vector,.56),up))
         sprig(yard, rng, p[:3], direction, rng.uniform(.9,1.57), min(.113,.41*p[3]),
-              rng.choice((1,2)), red=.78, size=1.22, lean=.038)
+              rng.choice((1,2)), red=.78, size=1.43, lean=.038, canopy=True)
 
 
 def mother(yard, seed):
-    trunk = stem(yard, HEART, 48 if yard.draft else 72, WOOD, 'heartwood',
-                 step=.44 if yard.draft else .284, twist=.095, flutes=1.04, phase=.052, profile=furrow)
-    graft(yard, trunk, 11.07, -.062, .116, 1.27)
+    trunk = stem(yard, HEART, 54 if yard.draft else 78, BOLE, 'heartwood',
+                 step=.35 if yard.draft else .241, twist=.095, flutes=1.21, phase=.052, profile=furrow)
+    hollow(yard, trunk, seed)
     graft(yard, trunk, 4.65, .041, .073, .93)
     graft(yard, trunk, 3.28, .36, .054, .82)
     graft(yard, trunk, 7.87, -.38, .083, 1.42)
+    ridges(yard, trunk, Random(seed_for(seed, 'bole')), 28 if yard.draft else 58, bole=True)
     detail = Random(seed_for(seed, 'markings'))
     wax(yard, trunk, detail, 3.58, .048, 1.36)
     wax(yard, trunk, detail, 2.17, .158)
@@ -144,24 +151,32 @@ def mother(yard, seed):
         splinter(yard, trunk, detail, t, a, .79)
     roots(yard, seed)
     buds(yard, 'heart', HEART, seed)
+    limbs = {}
     for name, arm in ARMS.items():
         rng = Random(seed_for(seed, name))
         heavy = max(p[3] for p in arm) > .57
-        n = (12 if heavy else 8) if yard.draft else (17 if heavy else 11)
+        n = (15 if heavy else 8) if yard.draft else (21 if heavy else 12)
         # A narrow start keeps the hidden end of each arm in the parent.
         grafted = [(*arm[0][:3], .44*arm[0][3]), *arm[1:]]
-        limb = stem(yard, grafted, n, WOOD if heavy else RIND, name,
-                    step=.63 if yard.draft else .39, twist=rng.uniform(-.18, .19),
-                    flutes=1.06, phase=rng.random(), cap=True)
+        limb = stem(yard, grafted, n, ARM if heavy else RIND, name,
+                    step=.57 if yard.draft else .327, twist=rng.uniform(-.18, .19),
+                    flutes=1.27, phase=rng.random(), cap=True)
+        limbs[name] = limb
+        for key, index, drop, size in OFFERINGS:
+            if name == key:
+                cinch(limb,arm[index][:3],size)
         if not yard.draft and heavy:
             strips(yard, limb, rng, 6, .09, .85, large=True)
             scales(yard, limb, rng, 5, .1, .61)
         if heavy:
+            ridges(yard, limb, Random(seed_for(seed, 'flutes-'+name)), 9 if yard.draft else 16)
+        if heavy:
             broken = Random(seed_for(seed, name + '-broken'))
             for _ in range(2):
                 splinter(yard, limb, broken, broken.uniform(.21, .79),
-                         broken.uniform(0, tau), broken.uniform(.26,.9))
+                         broken.uniform(0, tau), broken.uniform(.26,.51 if name=='palm' else .9))
         buds(yard, name, arm, seed)
+        limb.wounds.clear()
     for i, (name, index, drop, size) in enumerate(OFFERINGS):
         a = ARMS[name][index]
-        pear(yard, a[:3], drop, size, phase=i*1.31)
+        votive(yard, limbs[name], a[:3], drop, size, phase=i*1.31)

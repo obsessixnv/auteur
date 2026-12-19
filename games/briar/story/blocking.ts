@@ -26,6 +26,7 @@ function orchardAdvance(w: World, take: OrchardTake) {
             const bind = w.value("bind")
             orchardCaption(w,bind===1 ? 12 : bind===2 ? 13 : w.value("bloom") ? 9 : 5)
         }
+        if (take.id===3) orchardCaption(w,17)
         w.set("scene",0)
         if (take.age) w.set("cue",0)
     } else w.set("cue",take.age+1)
@@ -40,6 +41,10 @@ function orchardLens(w: World, take: OrchardTake, hero: CombatFrame) {
         const hand = motionAdd(at, motionVec(-.068,1.402-.448*motionSmooth(age,14,47)*
                               motionSmooth(age,112,74),-.395))
         w.view(1)!.look(eye,hand,51)
+        return
+    }
+    if (take.act==="graft") {
+        orchardGraftLens(w,take,hero)
         return
     }
     if (take.act!=="arrival") return

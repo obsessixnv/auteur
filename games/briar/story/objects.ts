@@ -22,7 +22,9 @@ function orchardOffer(w: World, battle: CombatResult): number {
     }
     const danger = battle.actors.slice(1).some(f=> f.health>0 &&
         motionLength(motionSub(f.position,p))<7.68)
-    if (danger) return 0
+    if (danger || marks.quiver.darts.some(q=>w.value("dart"+q.owner))) return 0
+    if (!(w.value("bloom")&1) && orchardNear(p,marks.east_graft.foot,1.421) &&
+        p.z>marks.east_graft.at[2]+.16) return 11
     if (orchardNear(p,marks.bench.at,1.323)) return orchardCount(w.value("bloom"))>w.value("ink") ? 7 : 4
     if (orchardNear(p,[3.64,0,16.75],1.727)) return 1
     if (orchardNear(p,[-2.296,0,23.338],2.377)) return 2
@@ -36,6 +38,7 @@ function orchardOffer(w: World, battle: CombatResult): number {
 }
 
 function orchardMark(order: number) {
+    if (order===3) return {at:motionVec(...orchardMarks.east_graft.foot),yaw:0}
     if (order===9) return {at:motionVec(...orchardMarks.catch_bar.foot),yaw:0}
     return {at:motionVec(...orchardMarks.bench.at),yaw:0}
 }
@@ -45,14 +48,14 @@ function orchardWalkTo(f: CombatView, order: number): CombatIntent {
     const v = motionSub(at,f.position)
     const d = Math.hypot(v.x,v.z)
     if (order===9 && orchardReached(f,order)) return {action:8}
-    const rate = Math.min(d*15,Math.sqrt(Math.max(0,d-(order===9 ? .0003 : .003))*31),2.147)
+    const rate = Math.min(d*15,Math.sqrt(Math.max(0,d-(order===9 || order===3 ? .0003 : .003))*31),2.147)
     const move = motionMul(motionUnit(motionVec(v.x,0,v.z)),rate/f.actor.speed)
     return {move,aim:motionAdd(f.position,motionVec(Math.sin(yaw),0,-Math.cos(yaw)))}
 }
 
 function orchardReached(f: CombatView, order: number) {
     const {at,yaw} = orchardMark(order)
-    return motionLength(motionSub(f.position,at))<(order===9 ? .002 : .021) &&
+    return motionLength(motionSub(f.position,at))<(order===9 || order===3 ? .002 : .021) &&
         motionLength(f.velocity)<.123 && Math.cos(f.yaw-yaw)>.9997 &&
         !f.stagger && !f.freeze && !f.move
 }
@@ -101,6 +104,10 @@ function orchardInteract(w: World, battle: CombatResult, take: OrchardTake, rese
     if (offer===4) {
         w.set("order",2)
         w.set("bind",0)
+        w.set("process",0)
+    } else if (offer===11) {
+        w.set("order",3)
+        w.set("branch",1)
         w.set("process",0)
     } else if (offer===7) w.set("choose",1)
     else if (offer===9) {
