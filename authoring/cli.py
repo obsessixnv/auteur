@@ -67,6 +67,7 @@ def error(e):
 # Required fields are positional unless listed as flags. Optional fields are
 # always flags. The same names, types and validation apply to both transports.
 TOOLS = {
+    "doctor": ("Identify the selected engine, check it against the checkout and report rule tool issues.", (), ()),
     "inspect": ("List stages, extensions, files and replay cases. Use view=brief for a compact route list "
                 "with zero-based start and limit, or case alone for one recording and its requirements.",
                 (), ("view","start","limit","case")),
@@ -229,6 +230,9 @@ def operate(path, action, **args):
     require(isinstance(args,dict) and set(required) <= args.keys() <= set(required+optional)
             and all(type(v) is (dict if k=="proposal" else int if k in NUMBERS else str) for k,v in args.items()),
             "Invalid arguments for "+action)
+    if action == "doctor":
+        from .doctor import doctor
+        return doctor(Path(path))
     project = Project(path)
     if action == "inspect":
         return project.describe(**args)
@@ -397,6 +401,9 @@ def parser():
         return sub
     command("new","Create a self-contained editable project").add_argument("--template",choices=TEMPLATES,default="bells")
     for action, (desc, required, optional) in TOOLS.items():
+        if action == "doctor":
+            commands.add_parser(action, help=desc).add_argument("project", type=Path, nargs="?", default=Path.cwd())
+            continue
         sub = command(action,desc)
         for key in required+optional:
             required_flag = key in {"splice":("case","other"),"substitute":("at",), "requests":("at",), "alternatives":("answers",), "moment":("at",), "checkpoint":("at",),

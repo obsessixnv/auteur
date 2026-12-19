@@ -2,6 +2,8 @@
 
 Read PLAY.md for the player's goal. Run `./game inspect --view brief` for the levels, rule files, default recording and replay budget. If the brief includes `imported_case`, use that name to investigate the imported recording. The project MCP tool is `inspect` with `view` set to `brief`. Read GUIDE.md by heading for longer examples. Use names from this game in place of example names.
 
+Before relying on a new feature, run `./game doctor` or the project MCP tool `doctor`. Check the selected executable against the checkout and the local rule declarations. Keep the original engine with its recordings if the project deliberately uses an older build.
+
 ## Make one change
 
 1. Choose a recording and inspect its requirements with `./game inspect --case NAME`. Reproduce it with `./game check --case NAME`. A loss or an unfinished route can be intentional. Check the expected outcome, required events and tool checks.

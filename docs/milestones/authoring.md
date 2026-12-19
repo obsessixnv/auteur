@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Runtime identity](../decisions/0274-runtime-identity.md) adds `eng --version` and `./game doctor`. The earlier equipment pin reports as unidentified. The current build matches a relocated source copy and flags a shader edit without switching the pin.
+
 - [Software DX12](../decisions/0273-warp-textures.md) needs another Windows run after the mapping failure on `19ff2b0b`. The two texture modes produced 195 identical readbacks locally. Verify all nine coverage sequences in the Windows camera job.
 
 - [Stained glass](../decisions/0272-glazing.md) adds raised lead and painted panes to both ends of the route. Two builds matched all 1,252 files, seven native views exposed the panes, and the 3,600-tick traversal kept every state. The glass uses opaque backlit artwork.

@@ -11,6 +11,7 @@ git clone https://github.com/obsessixnv/auteur.git
 cd auteur
 npm ci
 cargo build --release --locked --workspace --bin eng
+./auteur doctor
 
 ./auteur new projects/two-bells-home
 cd projects/two-bells-home
@@ -22,6 +23,8 @@ The demo plays a recorded pair from the opening scene to the final chord. Run **
 For a longer route, use `./auteur new projects/night-service --template night-service` at the repository root. Run `./game demo --case hoist` inside the new project. [Choose a starter](START.md#create-another-game) for a card race, an audio puzzle or an empty world.
 
 Prefer a smaller project? From the repository root, run `./auteur new projects/my-racer --template switchback` to start with a rolling mail capsule, three bridges and a recorded win and loss.
+
+Run `./auteur doctor` after switching checkouts or prebuilt engines. In a project, `./game doctor` also compares its local rule declarations. A [build report](docs/decisions/0274-runtime-identity.md) shows the selected executable, source comparison and TypeScript installation. Set `AUTEUR_ENGINE` to a release binary built in a separate target directory. Keep an older engine with any recordings that depend on it.
 
 ## Direct a change
 

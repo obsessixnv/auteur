@@ -8,6 +8,8 @@ mod geometry;
 mod highlight;
 mod levels;
 mod look;
+#[path = "../native.rs"]
+mod native;
 mod profile;
 mod raycast;
 mod story;
@@ -24,6 +26,7 @@ use std::{
 
 const USAGE: &str = "\
 usage:
+  eng --version [--source <checkout>]
   eng build <game.world> --out <new-folder> [--rules <dir>] [--linux <eng>] [--windows <eng.exe>]
       [--levels <file>] [--target both|native] [--keys <file>] [--timeline <file>] [--dialogue <file>] [--strings <file>]
       [--view ID] [--size WxH] [--render judge|pbr|balanced|rays]
@@ -562,6 +565,29 @@ fn main_inner() -> Result<()> {
     };
     let args = Args::parse(rest)?;
     match cmd.as_str() {
+        "--version" => {
+            args.unique()?;
+            args.allow(&["source"])?;
+            if !args.positional.is_empty() {
+                return Err("use eng --version [--source <checkout>]".into());
+            }
+            let checkout = args
+                .opt("source")
+                .map(|root| native::source(Path::new(root)))
+                .transpose()?;
+            println!(
+                "eng {} {} {}-{} {}",
+                env!("CARGO_PKG_VERSION"),
+                env!("AUTEUR_SOURCE"),
+                std::env::consts::OS,
+                std::env::consts::ARCH,
+                env!("AUTEUR_PROFILE"),
+            );
+            if let Some(id) = checkout {
+                println!("checkout {id}");
+            }
+            Ok(())
+        }
         "build" => build::game(&args),
         "geometry" => geometry::export(&args),
         "bounce" => bounce::run(&args),
