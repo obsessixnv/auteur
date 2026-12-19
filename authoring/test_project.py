@@ -90,13 +90,19 @@ class Workflow(unittest.TestCase):
         self.assertIn("ok",self.run_cli("live","--stage","pines",stdin="step 5\nquit\n"))
         requests = [("initialize",{}),("tools/list",{}),("tools/call",{"name":"inspect"}),
                     ("tools/call",{"name":"check","arguments":{"case":"fail"}}),
-                    ("tools/call",{"name":"compare","arguments":{"case":"win","baseline":"initial"}})]
+                    ("tools/call",{"name":"compare","arguments":{"case":"win","baseline":"initial"}}),
+                    ("tools/call",{"name":"doctor"})]
         self.run_cli("save","initial")
         stdin = "".join(json.dumps(dict(id=i,jsonrpc="2.0",method=m,params=p))+"\n"
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","react","replay-diff","align","parameters","tune","probe","collisions","raycast","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","framing","art","overlay","source","requests","screens","layout","soundcheck","rehearse","emitters","branches","alternatives","challenge","substitute","splice"})
+                         {"doctor","inspect","check","compare","find","dependencies","trace","batch","tools","sweep","react","replay-diff","align","parameters","tune","probe","collisions","raycast","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","framing","art","overlay","source","requests","screens","layout","soundcheck","rehearse","emitters","branches","alternatives","challenge","substitute","splice"})
+        doctor=next(t["inputSchema"] for t in replies[1]["tools"] if t["name"]=="doctor")
+        self.assertEqual(doctor["properties"],{})
+        screens=next(t["inputSchema"] for t in replies[1]["tools"] if t["name"]=="screens")
+        self.assertEqual(set(screens["properties"]),{"case","pictures","baseline","edge","size"})
+        self.assertEqual(screens["properties"]["size"]["type"],"string")
         art=next(t["inputSchema"] for t in replies[1]["tools"] if t["name"]=="art")
         self.assertEqual(art["required"],["case"])
         self.assertEqual(set(art["properties"]),{"case","baseline","brief","view"})
@@ -109,7 +115,8 @@ class Workflow(unittest.TestCase):
         self.assertEqual(schema["required"],["case","control"])
         self.assertNotIn("keep",schema["properties"])
         self.assertNotIn("out",schema["properties"])
-        info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
+        info, check, compare, runtime = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
+        self.assertEqual(runtime,json.loads(self.run_cli("doctor")))
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
         self.assertEqual(check["result"],"lost")
