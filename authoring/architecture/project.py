@@ -123,6 +123,12 @@ def _run_items(items, parent, frame, inherited, stocks, drawing, blockout, state
         action = args.pop(kind)
         if kind != "items":
             label(action)
+        if kind != "op":
+            # The repeat lives above the scaled group. Its station and
+            # anchor remain in parent units, as with a rotated assembly.
+            scale = scalar(args.pop("scale", 1.), .01, 100.)
+            if not .01 <= frame.scale * scale <= 100.:
+                raise ValueError(f"{path} combined group scale must be in [0.01, 100]")
         if kind != "op" and args:
             raise ValueError(f"{path} unknown group fields {sorted(args)}")
         for i in range(copies):
@@ -144,6 +150,8 @@ def _run_items(items, parent, frame, inherited, stocks, drawing, blockout, state
                 except (TypeError, ArithmeticError, ValueError) as err:
                     raise ValueError(f"{here} {action} failed, {err}") from err
             else:
+                if scale != 1.:
+                    placement = replace(placement, scale=placement.scale * scale)
                 if kind == "use":
                     if action in chain:
                         raise ValueError(f"{here} recursive definition {action!r}")

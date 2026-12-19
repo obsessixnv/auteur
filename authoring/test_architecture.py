@@ -187,6 +187,40 @@ class Architecture(unittest.TestCase):
         self.assertEqual((self.root/"a/scene.world").read_text().split("1.view ")[-1],
                          (self.root/"b/scene.world").read_text().split("1.view ")[-1])
 
+    def test_hung_groups_keep_anchor_normals_and_chart(self):
+        # Compare actual exported vertices, including two nested repeats and
+        # a rotated lathe. The anchors stay 4 m apart in both builds.
+        def carve(name, size, inset):
+            part = dict(name="row", use="pin", at=[0., .3, 0.], scale=inset,
+                        repeat=dict(count=2, step=[0., 0., .5]))
+            doc = coupon(dict(items=[part], at=[1., 0., 0.], scale=size,
+                             rotate=[0, 90, 0], repeat=dict(count=2, step=[4., 0., 0.])))
+            doc["definitions"]["pin"] = [
+                dict(op="lathe", profile=[[.1, 0], [.05, .2]], sides=10,
+                     at=[0., .1, 0.], rotate=[37, 0, 0])]
+            out = self.root/name
+            report = build(doc, out)
+            return indexed(out/report["models"][0]["model"])
+
+        base, triangles = carve("plain", 1, 1)
+        half, scaled = carve("half", .5, 1)
+        restored, _ = carve("restored", .5, 2)
+        self.assertEqual(triangles, scaled)
+        self.assertGreater(len(base), 40)
+        for a,b,c in zip(base, half, restored, strict=True):
+            centre = 1. if a[0] < 3. else 5.
+            pin = 0. if a[0] < centre+.25 else .5
+            for i, origin in enumerate((centre, 0, 0)):
+                self.assertAlmostEqual(b[i], (a[i]+origin)/2, delta=1e-6)
+                self.assertAlmostEqual(c[i], a[i]-(pin, .3, 0.)[i]/2, delta=1e-6)
+            self.assertEqual(a[3:], b[3:])
+            self.assertEqual(a[3:], c[3:])
+        for i, factor in enumerate((True, 0, -.5, float("inf"), 101)):
+            with self.assertRaises(ValueError):
+                carve(f"invalid_{i}", factor, 1)
+        with self.assertRaisesRegex(ValueError, "combined group scale"):
+            carve("unsafe", .02, .2)
+
     def test_continuous_grain_around_a_taper(self):
         path = self.root/"handle"
         stations = [[.062, 0], [.068, .035], [.047, .092], [.047, .213], [.066, .262], [.051, .31]]

@@ -99,6 +99,14 @@ Use +Y up, +Z toward the viewer, angles in degrees. Place the origin of each ass
 * `repeat` takes `count` and optional XYZ `step` and `turn`. Copy `i` starts in a parent frame translated by `i * step` and rotated by `i * turn`, then applies the item's transform. Use `{"count":12,"turn":[0,30,0]}` with an off-axis `at` for a colonnade. Use an even count and `"arch":{"span":2.2,"rise":1.5,"offset":0.2}` in place of step and turn for paired ornaments along an opening, pointing local +Y outwards.
 * `when` is `both` by default. Choose `finish` for a secondary detail or `blockout` for its simplified substitute. `--blockout` turns off bevels, lays continuous masses where possible and uses solid-colour maps. Keep the traversal space and the light sources intact in both passes. `--resolution 128` caps generated materials while retaining full geometry. `--jobs 3` parallelises independent textures, up to 8 workers.
 
+For a smaller carving, try `{"use":"pier","at":[0,1.3,0],"scale":0.65}`.
+A group of `items` can use the same uniform scale. It scales all geometry
+and offsets inside the group around its anchor. The anchor, its repeat
+spacing, normals and texture coordinates stay fixed. Scale a surrounding
+group to change the spacing too. Each scale and the product down a
+branch must stay between 0.01 and 100. Materials keep their authored
+relief settings. Size any assembly collider separately.
+
 ## Shape the silhouette and the joints
 
 Run `tools` for exact argument names and defaults. The function signatures define this list.

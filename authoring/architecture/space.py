@@ -1,4 +1,4 @@
-"""Right-handed rigid transforms and shared recipe checks. Distances are metres."""
+"""Right-handed transforms and shared recipe checks. Distances are metres."""
 
 from dataclasses import dataclass
 from hashlib import blake2b
@@ -89,6 +89,7 @@ class Frame:
     x: Point = X
     y: Point = Y
     z: Point = Z
+    scale: float = 1.
 
     def turn(self, v):
         a, b, c = v
@@ -98,15 +99,17 @@ class Frame:
                 a*x[2] + b*y[2] + c*z[2])
 
     def point(self, v):
-        return add(self.at, self.turn(v))
+        # Keep the axes orthonormal. Surface normals use turn() directly.
+        return add(self.at, self.turn(v if self.scale == 1. else mul(v, self.scale)))
 
     def local(self, at=ZERO, rotate=ZERO):
         """Apply X, then Y, then Z in degrees, then translate inside this frame."""
         if rotate == ZERO:
-            return Frame(self.point(at), self.x, self.y, self.z)
+            return Frame(self.point(at), self.x, self.y, self.z, self.scale)
         a, b, c = map(radians, rotate)
         sa, ca, sb, cb, sc, cc = sin(a), cos(a), sin(b), cos(b), sin(c), cos(c)
         return Frame(self.point(at),
                      self.turn((cc*cb, sc*cb, -sb)),
                      self.turn((cc*sb*sa - sc*ca, sc*sb*sa + cc*ca, cb*sa)),
-                     self.turn((cc*sb*ca + sc*sa, sc*sb*ca - cc*sa, cb*ca)))
+                     self.turn((cc*sb*ca + sc*sa, sc*sb*ca - cc*sa, cb*ca)),
+                     self.scale)

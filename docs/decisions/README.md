@@ -290,3 +290,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0285](0285-assembly-inputs.md) | Rebuild only assemblies mentioning changed definitions or finishes |
 | [0286](0286-runner-handle.md) | Keep the original output handle while sealing a native game |
 | [0287](0287-material-queue.md) | Schedule meshes that share a material together during import |
+| [0288](0288-group-scale.md) | Resize a group or named carving about its seat |
