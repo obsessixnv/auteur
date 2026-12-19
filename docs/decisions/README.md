@@ -292,3 +292,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0287](0287-material-queue.md) | Schedule meshes that share a material together during import |
 | [0288](0288-group-scale.md) | Resize a group or named carving about its seat |
 | [0289](0289-spotlight-budget.md) | Light longer routes with 64 fixed spotlights |
+| [0290](0290-broken-paving.md) | Split flagstones with a shared grain and continuous support |

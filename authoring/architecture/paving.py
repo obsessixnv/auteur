@@ -48,7 +48,7 @@ def _bed(face, width, height, bottom, top, edge):
         face.facet([lower[i-1], lower[i], upper[i], upper[i-1]])
 
 
-def _slab(face, rng, at, size, tile, bevel, wear, recess, bed_top):
+def _slab(face, rng, at, size, tile, bevel, wear, recess, bed_top, split=None):
     """A closed fan on sixteen rays. Two chipped margins and a slightly
     rounded shoulder on each edge. Every ray keeps its angular order."""
     cx, cy, shear, lower, upper = at
@@ -105,6 +105,11 @@ def _slab(face, rng, at, size, tile, bevel, wear, recess, bed_top):
             n2 = unit((nx*grade*.128, ny*grade*.128, 1.))
             boundary.append((low, rim, shoulder_top, n1, n2,
                 chart(.494*u, .494*v), chart(.477*u, .477*v), chart(.477*u*inner, .477*v*inner)))
+    if split is not None:
+        # Draw the ordinary margins first to keep subsequent flags on
+        # the same random sequence. Only emit the two dressed halves.
+        from .cleft import broken
+        return broken(face, split, size, point, chart, top, bevel, wear, bed_top)
     for i, b in enumerate(boundary):
         a = boundary[i-1]
         face.facet([origin, b[0], a[0]], uv=[centre, b[5], a[5]])
@@ -115,7 +120,7 @@ def _slab(face, rng, at, size, tile, bevel, wear, recess, bed_top):
 
 
 def lay(cut, size, rows, columns, joint, bevel, wear, variation,
-        recess, holes, bed, flush, lines):
+        recess, holes, bed, flush, lines, fracture=0):
     w, h, d = size
     if min(w/columns, h/rows) < .095 or bevel < .0005:
         raise ValueError("flagstone courses need a pitch of 95 mm and a bevel of at least 0.5 mm")
@@ -166,8 +171,17 @@ def lay(cut, size, rows, columns, joint, bevel, wear, variation,
             tile = min(range(GRID*GRID), key=cost)
             previous[i, j] = tile
             shear = rng.uniform(-.82, .82)*joint/width
+            split = None
+            if fracture and min(width, rise)-joint >= .19:
+                # Take a copy of the sequence here. More or fewer faults
+                # must never shuffle the course or its neighbours' grain.
+                from random import Random
+                split = Random(0)
+                split.setstate(rng.getstate())
+                if split.random() >= fracture:
+                    split = None
             _slab(face, rng, (cx, cy, shear, lower, upper), (width-joint, rise-joint, d),
-                  tile, bevel, wear, recess, bed_top)
+                  tile, bevel, wear, recess, bed_top, split)
         bottom += rise
         lower = upper
 

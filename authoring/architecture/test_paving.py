@@ -119,6 +119,53 @@ class Paving(unittest.TestCase):
                     self.assertEqual(len({int(t) for t in values}), 1)
                     self.assertTrue(all(.022 < t%1 < .978 for t in values))
 
+    def test_split_pair_keeps_chart_and_does_not_change_the_walk(self):
+        drawing = path()
+        lane = drawing["assemblies"][0]["items"][0]
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            intact = build(drawing,folder/"intact")
+            lane["fracture"] = 1
+            broken = build(drawing,folder/"broken")
+            # 27 parent slabs, including the staggered halves. The second
+            # navigation surface does not request any cuts.
+            self.assertEqual(broken["triangles"]-intact["triangles"], 27*(288-96))
+            self.assertEqual((folder/"intact/navigation.ts").read_bytes(),
+                             (folder/"broken/navigation.ts").read_bytes())
+            proof = read(folder/"broken/navigation.json")
+            self.assertLess(proof["paths"][0]["max_error"],.01)
+            vertices, indices = indexed(folder/"broken/yard/mesh_100.gltf")
+            edges = Counter()
+            for tri in indices:
+                a,b,c = (vertices[i][:3] for i in tri)
+                edges.update([(a,b),(b,c),(c,a)])
+            self.assertTrue(all(n == 1 and edges[b,a] == 1 for (a,b),n in edges.items()))
+            # Each pair occupies one of sixteen atlas cells even on the
+            # newly exposed return faces. The first 12 triangles are bed.
+            for i in range(12,len(indices),288):
+                for axis in (6,7):
+                    panels = {int(vertices[v][axis]*GRID)
+                              for t in indices[i:i+288] for v in t}
+                    self.assertEqual(len(panels),1)
+            self.assertLessEqual(max(v[1] for v in vertices),.160001)
+            self.assertGreater(min(v[4] for v in vertices if v[1] > .153),.96)
+
+    def test_fracture_bounds_and_small_stones(self):
+        drawing = path()
+        del drawing["navigation"]
+        lane = drawing["assemblies"][0]["items"][0]
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            for factor in (-.01, 1.01, "1", True):
+                lane["fracture"] = factor
+                with self.assertRaises(ValueError):
+                    build(drawing,folder/"invalid")
+            lane.update(fracture=1, columns=1, rows=2, size=[.16,.5,.32], variation=0)
+            self.assertEqual(build(drawing,folder/"small")["triangles"],3*96+12)
+            drawing["materials"]["flags"]["kind"] = "stone"
+            with self.assertRaisesRegex(ValueError, "fracture needs a flagstone"):
+                build(drawing,folder/"wall")
+
     def test_packed_channels_and_existing_stone(self):
         flags = Material(0, 3.56, kind="flagstone", resolution=64)
         maps = bake(flags, 904)

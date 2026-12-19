@@ -218,6 +218,8 @@ The map has four rows of wear and four columns of water retention. Each slab use
 
 Allow at least 95 mm of pitch along both axes and a 0.5 mm bevel. Budget 96 triangles per stone, including extra half stones on staggered rows, and 12 for an optional bed. A navigation deck with `tiles` and this finish gets the central path automatically. See [the paving study](../../docs/decisions/0263-paving.md) for a district swap and close native views.
 
+Add `"fracture": 0.55` to the `courses` item to split about 55% of eligible flags. The range is zero to one and the default is zero. Each flag needs at least 190 mm on both axes after subtracting the joint. The two pieces share the grain of their original slab, with an irregular worn shoulder on either side of the break. Use a dark `bed` for the exposed gap. Budget 288 triangles per split flag. The support and contact surface stay continuous. See [broken paving](../../docs/decisions/0290-broken-paving.md).
+
 ## Verify geometry and pictures
 
 1. **Check the physical opening.** A `probe` sends a world-space segment from `from` to `to` through the exported float32 triangles, including models with collision disabled. `expect` is `clear` or `hit`. A hit can require the nearest `source`, such as `portal/sides[1]`, and a `distance` interval in metres. `grid` is [width, height, columns, rows] perpendicular to the segment and centred on it. Width follows the cross product of the direction with +Y, switching to +X for near-vertical rays. A vertical grid therefore spans Z then X. The limit is 256 rays including grids. Samples check visible surfaces only. Openings between samples, an actor's swept volume and physics contacts need separate tests.
