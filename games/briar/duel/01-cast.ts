@@ -62,6 +62,8 @@ const briarCast: Record<BriarKind,BriarRole> = {
             {id: 6, timing: [3,11,18], cost: 10, track: .84, travel: .07, reach: 0,
              parry: 52, cancel: {after: 1, into: [1,3,4,5]}},
             {id: 7, timing: [40,12,24], cost: 0, track: 0, travel: 0, reach: 0,
+             action: true},
+            {id: 8, timing: [12,27,19], cost: 0, track: 0, travel: 0, reach: 0,
              action: true}
         ]
     },

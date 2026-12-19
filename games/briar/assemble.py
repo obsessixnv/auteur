@@ -19,6 +19,7 @@ import music
 import feedback
 import front
 import inscriptions
+import verify
 from castle import path, site, winter
 from authoring import combat, followcam, impact, templates
 from authoring.project import Project, destination
@@ -34,7 +35,8 @@ INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,
                scene=1,cue=0,chapter=0,entered=0,bloom=0,charges=3,reach=0,ink=0,arrived=0,
                caption=0,said=0,process=0,choose=0,order=0,rested=0,pad=0,
                bind=0,fruit_used=0,east_bud=0,west_bud=0,garden=0,ratchet=0,latch=0,lift_catch=0,press_hit=0,
-               press_deflect=0,crossed=0)
+               press_deflect=0,crossed=0,crank_age=0,crank_lost=0,
+               grip_mm=0,grip_samples=0)
 KEYS = HERE/"play.keys"
 
 
@@ -117,7 +119,9 @@ def assemble(root, stage, *, attire=None, draft=True):
             ("return",1010,"returns",["hotmetal"]),
             ("rest",1260,"rested",["parry","blood"]),
             ("mend",450,"fruit_used",["hotmetal"]),
-            ("press",2640,"crossed",["parry","blood","hotmetal"]),
+            ("shear",1880,"press_deflect",["parry","wood"]),
+            ("slip",2190,"crank_lost",["parry","blood"]),
+            ("press",2840,"crossed",["parry","blood","hotmetal"]),
             ("stone",160,"unfinished",["chips"])):
         take = templates.case(name,ticks,outcome)
         shutil.copy2(HERE/take["inputs"],root/take["inputs"])
@@ -128,9 +132,13 @@ def assemble(root, stage, *, attire=None, draft=True):
             required.append("ilex_bind")
         if name=="press":
             required.extend(["ilex_unlock","ilex_gate","ilex_break"])
-        take.update(outcomes=["crossed","rested","arrived","fallen","returns","fruit_used","latch","press_hit"],require=required,
-                    measure=["cb100_stun","cb200_stun","boom"])
+        if name=="slip":
+            required.append("ilex_break")
+        take.update(outcomes=["crossed","latch","crank_lost","press_deflect","press_hit",
+                              "rested","arrived","fallen","returns","fruit_used"],
+                    require=required,measure=["cb100_stun","cb200_stun","boom","crank_age"])
         project.cases[name] = take
+    verify.install(root,project)
     templates.write_json(root/"auteur.json",project.data)
 
 

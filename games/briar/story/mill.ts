@@ -53,18 +53,32 @@ function orchardHazards(w: World, frames: readonly CombatFrame[], pushes: readon
 function orchardIron(w: World, battle: CombatResult) {
     if (battle.contacts.some(c=>c.kind==="wall" && c.zone===orchardMarks.press.body))
         w.set("press_deflect",1)
-    if (w.value("latch")) {
-        const gate = orchardMarks.catchgate
-        const ticks = w.value("lift_catch")
-        if (ticks>=112) return
-        const crank = orchardMarks.catch_bar.body
-        if (ticks<26) {
-            const half = 83*Math.PI/360*motionSmooth(ticks+1,0,26)
-            w.body(crank)!.turn(0,0,Math.sin(half),Math.cos(half))
+    const gate = orchardMarks.catchgate
+    if (!w.value("latch")) {
+        const f = battle.actors[0]
+        const inReach = orchardNear(f.position,orchardMarks.catch_bar.foot,.047)
+        const busy = f.move?.id===8 && f.health>0 && !f.stagger && inReach
+        const age = w.value("crank_age")
+        const progress = busy ? Math.min(f.age,briarCrank.release) : Math.max(0,age-2)
+        if (age!==progress) {
+            const half = .5*(briarCrankAngle(progress)-briarCrankAngle(0))
+            w.body(orchardMarks.catch_bar.body)!.turn(0,0,Math.sin(half),Math.cos(half))
+            w.set("crank_age",progress)
         }
-        if (ticks===11) orchardCue(w,"gate")
-        const [x,y,z] = gate.at
-        orchardPlace(w,gate.body,x,y+gate.travel*motionSmooth(ticks+1,3,112),z)
-        w.set("lift_catch",ticks+1)
+        if (busy && progress===briarCrank.catch && age<progress)
+            orchardCue(w,"creak",f.position,.87)
+        if (busy && progress===briarCrank.release) {
+            w.set("latch",1)
+            orchardCaption(w,15)
+            orchardCue(w,"unlock",f.position)
+        }
+        if (!busy && age>briarCrank.catch && !w.value("crank_lost")) w.set("crank_lost",1)
+        return
     }
+    const ticks = w.value("lift_catch")
+    if (ticks>=112) return
+    if (ticks===11) orchardCue(w,"gate")
+    const [x,y,z] = gate.at
+    orchardPlace(w,gate.body,x,y+gate.travel*motionSmooth(ticks+1,3,112),z)
+    w.set("lift_catch",ticks+1)
 }

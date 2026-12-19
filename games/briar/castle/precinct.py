@@ -26,16 +26,17 @@ def taper(at, high, width, n=8):
     return group((x, y, z), parts, 180/n)
 
 
-def lantern(x, z, deck, high, radius, lit=0, sides=8):
+def lantern(x, z, deck, high, radius, lit=0, sides=8, *, rooftop=False):
     """Octagonal stair tower. The stair runs in the opaque lower shell."""
     shaft = high - 2*radius
     dy = high-deck
     top = 2*radius
     b = radius * cos(radians(180/sides))
+    base = [(radius,-.174)] if rooftop else [(1.26*radius,-32-deck),
+                                                  (1.091*radius,-8.356),(radius,-5.447)]
     result = [
         turn("courses", (0, 0, 0),
-             [(1.26*radius, -32-deck), (1.091*radius, -8.356),
-              (radius, -5.447), (radius, shaft-deck-.229), (radius*1.107, shaft-deck),
+             base+[(radius, shaft-deck-.229), (radius*1.107, shaft-deck),
               (radius*1.07, shaft-deck+.108), (radius*.953, dy-.222), (1.056*radius, dy-.076)],
              sides, smooth=False, rotate=(0, 180/sides, 0)),
         turn("plinth", (0, -.2, 0), [(radius, -.388), (radius*1.111, -.077),
@@ -69,7 +70,7 @@ def lantern(x, z, deck, high, radius, lit=0, sides=8):
                  [(.1, -.21), (.084, .067), (.074, top*.717), (.122, top*.77), (.113, top*.831)],
                  sides=7, smooth=False),
         ]
-        for k in range(min(4,max(1,int((shaft-deck)/2.92)))):
+        for k in range(min(4,max(0 if rooftop else 1,int((shaft-deck)/2.92)))):
             y = -(k+1)*2.823
             section.append(block("shade", (0, y, b+.004), (.22, 1.17, .086)))
         result.append(group((0, shaft-deck+.328, 0), section, j*360/sides))
@@ -93,7 +94,7 @@ def parapet(length, bays, join=False):
     return parts
 
 
-def viaduct(start, end, deck, count, rise, width=3.62, join=False, exposed=None):
+def viaduct(start, end, deck, count, rise, width=3.62, join=False, exposed=None, rails=True):
     pitch = (end-start)/count
     gap = pitch*.827
     support = pitch-gap
@@ -121,9 +122,10 @@ def viaduct(start, end, deck, count, rise, width=3.62, join=False, exposed=None)
     start = exposed if exposed is not None else start
     span = end-start
     mid = start+span/2
-    for side in (-1,1):
-        result.append(group((mid, deck, side*width*.475), parapet(span, round(span/2), join)))
-    result.append(block("nosing", (mid, deck-.413, 0), (span, .818, width+.081), .029))
+    if rails:
+        for side in (-1,1):
+            result.append(group((mid, deck, side*width*.475), parapet(span, round(span/2), join)))
+    result.append(block("nosing", (mid, deck-.532, 0), (span, .673, width+.081), .029))
     return result
 
 
@@ -159,11 +161,7 @@ def skyline():
     return [lantern(4.699, -10.49, 5.83, 14.173, 1.96, 2),
             lantern(-3.92, -7.919, 6.12, 16.672, 1.491, 0),
             lantern(24.068, -14.324, 5.138, 12.393, 1.496, 1),
-            lantern(46.75, -15.62, 5.138, 14.81, 3.124, 1),
             lantern(-8.67, -29.8, 8.63, 23.01, 2.763, 0),
-            lantern(24.34, -35.6, 11.76, 18.163, 2.036, 1),
-            lantern(50.6, -35.6, 11.76, 16.301, 1.81, 0),
             group((0, 0, -15.62), viaduct(22.73, 46.75, 5.138, 1, 10.112, 4.71, exposed=31.263)),
-            group((0, 0, -35.6), viaduct(24.34, 50.6, 11.76, 3, 5.49)),
-            group((0, 0, -35.6), viaduct(-2, 24.34, 11.76, 3, 5.49, join=True)),
+            group((0, 0, -35.6), viaduct(16.431, 46.75, 11.76, 3, 5.49, 4.564, rails=False)),
             block("courses", (4.11, .958, -24.07), (34.96, 5.175, 21.67), .043)]

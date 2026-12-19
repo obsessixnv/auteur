@@ -1,5 +1,6 @@
 // A single rule owns the tick. The public input log can reproduce every decision.
 rule("orchard",w=>{
+    orchardGrip(w)
     const roster = orchardRoster(w)
     const player = w.player(1)
     const down = w.value("dead")

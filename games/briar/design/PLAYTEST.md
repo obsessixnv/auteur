@@ -110,3 +110,27 @@ from staged sources. The initial result reader returned `rested` after
 the crossing. Both flags were set and it took the first. Checking
 `crossed` first returned the later milestone with the identical final
 state, `00a1a28c4fe0c18c`.
+
+## 19 December 2026 · Turning the catch by hand
+
+A late pull made it to the bridge. An early one reached the handle but
+the beam took the Grafter off her feet. The crank returned and the gate
+stayed shut. Ignoring the arm for lens placement and raising the angle
+close to the spindle also removed a view through the player's shoulder.
+The weapon and actor collision paths still see the moving bar.
+
+The second version of the crossing is longer because of that physical
+action. On its 2,840-tick run the player arrived on the bridge with 24
+health. The three project tools below run in the generated directory.
+The same limits apply when the case runs from another agent over MCP.
+
+| Run | Evidence |
+| --- | --- |
+| `./game check --case press` | `orchard.crossing` reads both published poses for all 27 grip samples. Peak offset was 1.674 mm rounded up. Both Cutters fell. The Warden was hit and survived. |
+| `./game check --case slip` | `orchard.interruption` requires a partial turn, released grip, return to zero and no unlock or gate sound. |
+| `./game check --case shear` | `orchard.deflection` checks both contacts. The case requires the impact on wood heard at picture 1,855. |
+
+All ten cases passed in a draft assembled from staged sources. A
+subsequent traversal through both lantern houses took the 39 risers
+from 5.138 m to 11.76 m. This checkpoint has the structure of the high
+crossing. The elevated return, west wing and Regent are still ahead.

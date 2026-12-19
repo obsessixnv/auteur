@@ -58,6 +58,7 @@ function orchardAction(p: Player, f: CombatView): number {
 }
 
 function orchardFight(w: World, p: Player, f: CombatView, all: readonly CombatView[], plan: FollowPlan): CombatIntent {
+    if (f.move?.id===8) return {}
     const x = p.value("right")-p.value("left")+p.value("move_x")*.001
     const z = p.value("forward")-p.value("reverse")-p.value("move_y")*.001
     const stick = followMove(plan,x,z)

@@ -292,8 +292,10 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     let stair = false
     const soles = briarTread(ground,f.actor.height/humanoidBlock.height,driver.position.y,()=>{stair=true})
     const layer = f.fallen ? briarFallen(f,kind) : briarLayer(driver,pose,look)
-    const healing = kind === "grafter" && move?.kind === "action" && !f.stagger && !f.fallen
+    const acting = kind === "grafter" && move?.kind === "action" && !f.stagger && !f.fallen
+    const healing = acting && move.id === 7
     if (healing) layer.head = briarEyes(f.age+1,briarHealing.end,briarDrinkGaze,rest)
+    const pulling = acting && move.id === 8 && briarPull(driver,layer,rest)
     const style: HumanoidStyle = {ground:soles,layer,plants,secondGrip: grip,tip: briarEdge(kind,f.actor),
                                   stroke: move?.id === 2 ? "return" : "cut"}
     const stride = briarStand(w,driver,style)
@@ -305,6 +307,7 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     if (!grip && f.fallen < 18) {
         briarGatherArm(w,driver,parts,4)
         briarGatherArm(w,driver,parts,7)
+        if (pulling) briarCrankPalm(parts,pulling)
     }
     if (f.fallen) briarLay(w,driver,kind,parts,ground)
     briarClearEdge(w,parts,f,kind,ground,grip,layer?.lift ?? 0,sight)

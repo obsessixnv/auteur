@@ -118,3 +118,52 @@ def stem(at,height=.778):
         carving.leaf("gilt",(.015,height*.165,0),height*.512,-44,.081),
         carving.leaf("gilt",(.006,height*.287,0),height*.405,47,.125),
     ])]
+
+
+def portal(t,name,centre,span,width,height,*,spring=3.116,rise=2.524,axis="x",side=1,
+           depth=.777,both=True,front=None,carved=False,stone="courses"):
+    """Match the lower opening and place the archivolts on their two dressed faces."""
+    x,y,z = centre
+    if not (width>span+.81 and height>=spring+rise+.48):
+        raise ValueError(f"{name} cannot carry its arch")
+    def wall(a,b,base=y-.273,top=y+height):
+        if axis=="x":
+            t.wall(x+a,x+b,z-depth/2,z+depth/2,base,top)
+        else:
+            t.wall(x-depth/2,x+depth/2,z+a,z+b,base,top)
+    wall(-width/2,-span/2)
+    wall(span/2,width/2)
+    wall(-span/2,span/2,base=y+spring+.954*rise)
+    high = spring+rise+.424
+    grain = opening(span,spring,rise,width,.417,depth,stone,10)+[
+        bond(stone,(0,(high+height)/2,0),(width,height-high,depth),
+             max(1,round((height-high)/.53)),round(width/1.065),.016),
+        block("nosing",(0,height-.135,.013),(width+.037,.234,depth+.218),.035)]
+    for s in ((-1,1) if both else (1,)):
+        items = [group((0,spring,0),carving.archivolt(span,rise,10,carved))]
+        for d in (-1,1):
+            u = (span/2+.198)*d
+            items += [turn("plinth",(u,0,0),[(.223,-.094),(.243,.256),(.22,.293),
+                 (.212,.393),(.145,.461),(.146,spring-.581)],10),
+                 group((u,spring,.036),carving.capital(.39,carved and s>0))]
+        if front and s>0:
+            items.extend(front)
+        grain.append(group((0,0,s*(depth/2+.031)),items,180 if s<0 else 0))
+    yaw = 90*side if axis=="z" else 0 if side>0 else 180
+    t.geometry(name,[group((0,0,0),grain,yaw)],at=centre)
+
+
+def curb(t,name,a,b,c,y,*,axis="x",side=1,width=.419,height=.984,bays=None):
+    """Pale open balustrade. Modelled gaps above the sill, continuous contact at the hip."""
+    from . import precinct
+    span = b-a
+    if span<=.25:
+        raise ValueError(name)
+    if axis=="x":
+        centre, angle = ((a+b)/2,y,c), (0 if side>0 else 180)
+        t.wall(a,b,c-width/2,c+width/2,y-.68,y+height)
+    else:
+        centre, angle = (c,y,(a+b)/2), 90*side
+        t.wall(c-width/2,c+width/2,a,b,y-.68,y+height)
+    t.geometry(name,[group((0,0,0),precinct.parapet(span,bays or max(1,round(span/1.676))),angle)],
+               at=centre)

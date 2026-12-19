@@ -1,8 +1,15 @@
 // View 2 keeps its bearings while the main lens moves independently through a cut.
 function orchardPlan(w: World, hero: CombatView, cast: readonly CombatView[], controls: FollowInput) {
+    // The press reaches the Grafter's waist. A low boom following every
+    // motion of the arm dives through the mantle as it comes around.
+    // Keep the focus on the fighter and let the view rise above the track.
+    const wheel = orchardMarks.press
+    const radius = motionLength(motionSub(hero.position,motionVec(...wheel.at)))
+    const rise = motionSmooth(radius,8.75,5.49)
     return followPlan(w,2,followSubject(hero),cast.slice(1).map(followSubject),
-                      controls,{distance:4.19,fov:orchardFrame.lens,initialPitch:.109,
-                                lockPitch:.178,range:19.2,grace:24,framing:"shoulder"})
+                      controls,{distance:4.19,fov:orchardFrame.lens,initialPitch:.109+.286*rise,
+                                lockPitch:.178+.222*rise,range:19.2,grace:24,framing:"shoulder",
+                                ignore:[wheel.body]})
 }
 
 // The shoulder can see both helmets across a low wall and still lose the feet.

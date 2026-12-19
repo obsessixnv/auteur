@@ -150,11 +150,11 @@ def bridgehead(t):
         t.geometry("lampway"+("e" if x>E-2 else "w"),[
             group((x,DECK+1.184,LAND-.193),carving.droplight())])
         t.light((x,DECK+1.481,LAND-.366),WARM,11296,5.487)
-    t.floor(E,LAST,BRIDGE-EDGE,BRIDGE+EDGE,DECK)
+    method.floor(t,"longlower",E,LAST,BRIDGE-EDGE,BRIDGE+EDGE,DECK,below=-.576,
+                 pitch=(1.34,.863),wear=.922)
     for s in (-1,1):
         z = BRIDGE+s*EDGE*.95
         t.wall(E,LAST,z-.16,z+.16,DECK-.454,DECK+.947)
-    t.wall(LAST-3.147,LAST-.071,BRIDGE-EDGE,BRIDGE+EDGE,DECK-.473,DECK+6.68)
     t.box((E,Y+.171,S+1.636),(.71,2.132,3.459))
     for angle in (0,45):
         t.box((24.068,DECK+3.468,-14.324),(2.866,7.401,2.866),yaw=angle)

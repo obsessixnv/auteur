@@ -36,6 +36,7 @@ function orchardOffer(w: World, battle: CombatResult): number {
 }
 
 function orchardMark(order: number) {
+    if (order===9) return {at:motionVec(...orchardMarks.catch_bar.foot),yaw:0}
     return {at:motionVec(...orchardMarks.bench.at),yaw:0}
 }
 
@@ -43,14 +44,15 @@ function orchardWalkTo(f: CombatView, order: number): CombatIntent {
     const {at,yaw} = orchardMark(order)
     const v = motionSub(at,f.position)
     const d = Math.hypot(v.x,v.z)
-    const rate = Math.min(d*15,Math.sqrt(Math.max(0,d-.003)*31),2.147)
+    if (order===9 && orchardReached(f,order)) return {action:8}
+    const rate = Math.min(d*15,Math.sqrt(Math.max(0,d-(order===9 ? .0003 : .003))*31),2.147)
     const move = motionMul(motionUnit(motionVec(v.x,0,v.z)),rate/f.actor.speed)
     return {move,aim:motionAdd(f.position,motionVec(Math.sin(yaw),0,-Math.cos(yaw)))}
 }
 
 function orchardReached(f: CombatView, order: number) {
     const {at,yaw} = orchardMark(order)
-    return motionLength(motionSub(f.position,at))<.021 &&
+    return motionLength(motionSub(f.position,at))<(order===9 ? .002 : .021) &&
         motionLength(f.velocity)<.123 && Math.cos(f.yaw-yaw)>.9997 &&
         !f.stagger && !f.freeze && !f.move
 }
@@ -80,9 +82,13 @@ function orchardInteract(w: World, battle: CombatResult, take: OrchardTake, rese
         return 0
     }
     if (order) {
+        if (order===9 && hero.move?.id===8) {
+            w.set("order",0)
+            return 0
+        }
         const age = w.value("process")
         if (p.pressed("evade") || age>=97) w.set("order",0)
-        else if (orchardReached(hero,order)) {
+        else if (order!==9 && orchardReached(hero,order)) {
             w.set("order",0)
             w.set("scene",order)
             w.set("cue",0)
@@ -98,9 +104,8 @@ function orchardInteract(w: World, battle: CombatResult, take: OrchardTake, rese
         w.set("process",0)
     } else if (offer===7) w.set("choose",1)
     else if (offer===9) {
-        w.set("latch",1)
-        orchardCaption(w,15)
-        orchardCue(w,"unlock",hero.position)
+        w.set("order",9)
+        w.set("process",0)
     } else {
         const voice = [0,2,3,4,0,7,5,0,6,0,14][offer]
         orchardCaption(w,voice)

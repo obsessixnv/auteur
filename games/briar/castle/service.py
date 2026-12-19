@@ -1,6 +1,7 @@
 """On the far side of the press, the catch and the two falls of the load chain."""
 
-from math import atan2, cos, degrees, hypot, sin, tau
+from math import atan2, cos, degrees, hypot, radians, sin
+from json import JSONDecoder
 from random import Random
 
 from . import carving, method, objects
@@ -15,7 +16,14 @@ def dog(x,y,z,scale=1):
 def catch(t,x,y,z):
     # The plates, guides and cabling remain fixed. The cog, pawl,
     # shaft and handle share a pivot just forward of the brass backplate.
-    centre = (x,y+1.238,z+.767)
+    score = objects.SCORE.with_name("14-crank.ts").read_text()
+    action = JSONDecoder().raw_decode(score.split("const briarCrank = ",1)[1])[0]
+    axis = action["pivot"]
+    angle = radians(action["start"])
+    centre = (x,y+axis["y"],z+.767)
+    foot = (x-axis["x"],y,centre[2]-axis["z"])
+    r, forward = action["radius"], action["gripZ"]-axis["z"]
+    grip = (-r*sin(angle),r*cos(angle),forward)
     fixed = [
         block("plinth",(0,1.017,.402),(1.782,2.079,.324),.071),
         block("oak",(0,1.192,.565),(1.493,1.804,.114),.03),
@@ -42,12 +50,12 @@ def catch(t,x,y,z):
         line("copper",(0,0,.203),[(-.052,.078,0),(-.044,.303,0),(-.046,.438,.027),
              (0,.497,.053),(.046,.438,.034),(.044,.303,0),(.051,.076,0)],.011,7,cubic=5),
         dog(0,0,.22,1.132),
-        turn("oak",(0,.519,.233),[(.071,-.214),(.055,-.186),(.054,.161),
-             (.064,.173),(.068,.206)],12,rotate=(90,0,0)),
-        objects.torc("copper",(0,.519,.284),.057,.011,rotate=(90,0,0)),
-        turn("gilt",(0,.519,.432),[(.065,-.047),(.073,.017),
+        turn("oak",(0,r,forward),[(.049,-.214),(.04,-.19),(.03,-.176),(.027,-.116),(.027,.104),
+             (.031,.132),(.04,.161),(.041,.183),(.057,.206)],12,rotate=(90,0,0)),
+        objects.torc("copper",(0,r,forward+.144),.034,.008,rotate=(90,0,0)),
+        turn("gilt",(0,r,forward+.199),[(.065,-.047),(.073,.017),
              (.082,.044),(.058,.067)],12,rotate=(90,0,0)),
-        objects.torc("gilt",(0,.519,.497),.097,.017),
+        objects.torc("gilt",(0,r,forward+.264),.097,.017),
     ]
     for s in (-1,1):
         for i in range(3):
@@ -63,8 +71,8 @@ def catch(t,x,y,z):
                  14,rotate=(90,0,0)),
         ]
     at = (x,y,z)
-    key = t.hook(centre,"catch_bar",foot=(x,y,z+1.547))
-    t.geometry("ironcrank",[dict(at=(0,0,0),items=spindle,rotate=[0,0,64])],at=centre,parent=key)
+    key = t.hook(centre,"catch_bar",foot=foot,grip=grip)
+    t.geometry("ironcrank",[dict(at=(0,0,0),items=spindle,rotate=[0,0,action["start"]])],at=centre,parent=key)
     t.geometry("crankcase",fixed,at=at)
     t.light((x,y+2.516,z+1.039),(1,.624,.244),14379,5.375)
     t.box((x,y+1.087,z+.724),(1.591,2.285,.443),"metal")

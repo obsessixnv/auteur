@@ -67,15 +67,15 @@
 2094 1 -forward -run
 2097 1 +turn=-297
 2098 1 -turn
-2108 1 +use
-2109 1 -use
-2135 1 +turn=685
-2136 1 -turn
-2155 1 +forward +run
-2211 1 +evade
-2212 1 -evade
-2238 1 +turn=649
-2239 1 -turn
-2442 1 +turn=-657
-2443 1 -turn
-2611 1 -forward -run
+2165 1 +use
+2166 1 -use
+2251 1 +turn=768
+2252 1 -turn
+2282 1 +forward +run
+2291 1 +evade
+2292 1 -evade
+2341 1 +turn=578
+2342 1 -turn
+2596 1 +turn=-674
+2597 1 -turn
+2803 1 -forward -run

@@ -2,7 +2,7 @@
 
 Start with `./game play --fresh`. Press Escape to close the game. This
 development scene runs from the Graft Stair through the Court of Names
-and Winter Press to the first bridge. Rust with edition 2024 support builds the
+and Winter Press to the high bridge. Rust with edition 2024 support builds the
 music when assembling a new game. The player runs without the compiler.
 
 | Action | Keyboard and mouse | Controller |
@@ -36,4 +36,5 @@ you a place to return to if you fall.
 Head east from the bench. Follow the lamp on the press with your eyes
 and the brass rings on the floor with your feet. Both you and your
 opponents can be caught by the arm. Follow the chain on the far wall
-to the hand crank. The grille behind you opens onto the bridge.
+to the hand crank. Wait for the arm to pass before pulling it. The grille
+behind you opens onto the bridge. Climb through the two lantern houses.
