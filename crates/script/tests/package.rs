@@ -76,8 +76,14 @@ rule("play", w => w.set("turns", Object.isFrozen(shared)
     let program = freeze(Some(&source), &source.join("out"))?;
     fs::remove_dir_all(&source)?;
     let exe = dir.join(format!("play{}", env::consts::EXE_SUFFIX));
-    fs::copy(env::current_exe()?, &exe)?;
-    program.append(&exe, MARKER)?;
+    {
+        let mut original = fs::File::open(env::current_exe()?)?;
+        let mut copy = fs::File::create_new(&exe)?;
+        std::io::copy(&mut original, &mut copy)?;
+        program.append_to(&mut copy, MARKER)?;
+        #[cfg(unix)]
+        copy.set_permissions(original.metadata()?.permissions())?;
+    }
     let result = Command::new(&exe)
         .current_dir(&dir)
         .env("PATH", &dir)
@@ -88,8 +94,9 @@ rule("play", w => w.set("turns", Object.isFrozen(shared)
             "copied_native_game_needs_no_author_tools",
             "--nocapture",
         ])
-        .output()?;
-    fs::remove_dir_all(dir)?;
+        .output()
+        .map_err(|e| format!("launch copied game {}: {e}", exe.display()))?;
+    fs::remove_dir_all(&dir).map_err(|e| format!("remove test game {}: {e}", dir.display()))?;
     let output = String::from_utf8_lossy(&result.stdout);
     assert!(
         result.status.success() && output.contains("20/20 sealed sessions"),

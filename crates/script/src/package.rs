@@ -83,14 +83,21 @@ impl Program {
     /// installs this copy only after the whole build succeeds.
     pub fn append(&self, exe: &Path, manifest: &[u8]) -> Result<()> {
         let mut file = OpenOptions::new().read(true).append(true).open(exe)?;
+        self.append_to(&mut file, manifest)
+    }
+
+    /// Seal the fresh copy on its original read/write handle. A scanner
+    /// can take a sharing lock on a closed executable before we reopen it.
+    pub fn append_to(&self, file: &mut File, manifest: &[u8]) -> Result<()> {
         if file.metadata()?.len() == 0 {
             return Err("game executable is empty".into());
         }
-        if read(&mut file)?.is_some() {
+        if read(file)?.is_some() {
             return Err("this executable already contains a game".into());
         }
         let mut payload = self.bytes.clone();
         field(&mut payload, manifest)?;
+        file.seek(SeekFrom::End(0))?;
         file.write_all(&payload)?;
         file.write_all(START)?;
         file.write_all(&(payload.len() as u64).to_le_bytes())?;

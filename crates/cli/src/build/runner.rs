@@ -333,14 +333,13 @@ impl Runner {
         let path = dir.join(self.file);
         let mut output = fs::File::create_new(&path)?;
         std::io::copy(&mut fs::File::open(&self.path)?, &mut output)?;
-        drop(output);
-        compatible(&mut fs::File::open(&path)?, self.os, features)
+        compatible(&mut output, self.os, features)
             .map_err(|e| format!("{}: {e}", self.path.display()))?;
-        rules.append(&path, manifest.as_bytes())?;
+        rules.append_to(&mut output, manifest.as_bytes())?;
         #[cfg(unix)]
         if self.os == "linux" {
             use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+            output.set_permissions(fs::Permissions::from_mode(0o755))?;
         }
         Ok(())
     }

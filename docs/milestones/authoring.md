@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Native game builds](../decisions/0286-runner-handle.md) check and seal the copied executable on the same handle. The three packaging unit tests, both integration tests, five runner checks and a relocated two-level playthrough passed on Linux. Check Windows CI for a recurrence of sharing error 32.
+
 - [Assembly cache inputs](../decisions/0285-assembly-inputs.md) now follow group and part dependencies. A finish edit recompiled eight of 206 assemblies in Castle Ilex. All output hashes matched an independent build. The seven cache tests and 34 other architecture tests passed.
 
 - A translating support can carry the pose solver’s foot anchors. Pass the displacement since the last pose in `style.supportDelta` and supply root velocity relative to the deck. [0284](../decisions/0284-support-shift.md) records the descending platform, restart and return test. All 15 native combat library cases passed.

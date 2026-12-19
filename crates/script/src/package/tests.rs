@@ -2,6 +2,31 @@ use super::*;
 use std::{fs, io::Cursor};
 
 #[test]
+fn seal_on_the_copy_handle_after_a_runner_check() -> Result<()> {
+    let dir = std::env::temp_dir().join(format!("script-runner-{}", std::process::id()));
+    fs::create_dir_all(&dir)?;
+    let program = freeze(None, &dir)?;
+    let exe = dir.join("runner");
+    let mut copy = File::create_new(&exe)?;
+    assert!(program.append_to(&mut copy, b"game").is_err());
+    // Both checking the executable and looking for a format marker can
+    // leave the cursor in the middle of the file.
+    let original = [0x67; 113];
+    copy.write_all(&original)?;
+    copy.seek(SeekFrom::Start(17))?;
+    program.append_to(&mut copy, b"game")?;
+    assert!(program.append_to(&mut copy, b"twice").is_err());
+    assert_eq!(read(&mut copy)?.unwrap().manifest, b"game");
+    copy.rewind()?;
+    let mut prefix = [0; 113];
+    copy.read_exact(&mut prefix)?;
+    assert_eq!(prefix, original);
+    drop(copy);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
 fn every_program_and_manifest_byte_is_covered() -> Result<()> {
     let dir = std::env::temp_dir().join(format!("script-package-{}", std::process::id()));
     fs::create_dir_all(&dir)?;
