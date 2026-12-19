@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Software DX12](../decisions/0273-warp-textures.md) needs another Windows run after the mapping failure on `19ff2b0b`. The two texture modes produced 195 identical readbacks locally. Verify all nine coverage sequences in the Windows camera job.
+
 - [Stained glass](../decisions/0272-glazing.md) adds raised lead and painted panes to both ends of the route. Two builds matched all 1,252 files, seven native views exposed the panes, and the 3,600-tick traversal kept every state. The glass uses opaque backlit artwork.
 
 - Use [drive](../decisions/0269-policy-recordings.md) to record a route from a local Python policy. The launcher checks every state in a separate replay before writing the take. For physical keyboard, mouse or controller tests, use the player interface.

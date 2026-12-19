@@ -35,6 +35,7 @@ value.left 1
 world.complete
 ";
 
+#[track_caller]
 fn draw(r: &mut Renderer, w: &store::World) -> Picture {
     let poses = Kernel::new(&w.scene).bodies();
     r.frame(&w.scene, &poses, &w.scene.views[0], &[], w)
@@ -50,6 +51,15 @@ fn red(p: &Picture, start: u32) -> usize {
 
 #[test]
 fn the_camera_mask_tracks_the_value_on_the_first_draw_and_after_a_cut() {
+    // The map callback alone cannot distinguish a lost DX12 device from a
+    // buffer error. Keep driver messages in this test binary's log.
+    bevy::log::tracing_subscriber::fmt()
+        .with_env_filter(
+            "error,render=info,bevy_render::renderer=info,wgpu_hal::dx12::instance=debug",
+        )
+        .with_ansi(false)
+        .with_writer(std::io::stderr)
+        .init();
     for mode in [
         RenderMode::Pbr(PbrSettings::default()),
         RenderMode::Balanced,
@@ -68,7 +78,11 @@ fn the_camera_mask_tracks_the_value_on_the_first_draw_and_after_a_cut() {
         let mut world = store::parse(HALL).unwrap();
         let poses = Kernel::new(&world.scene).bodies();
         let mut opening = None;
-        for reflected in [false, true, false] {
+        for (cut, reflected) in [false, true, false].into_iter().enumerate() {
+            println!(
+                "{mode:?} cut {cut} reflections {reflected} on {}",
+                r.adapter()
+            );
             world.lighting.environment.reflections = reflected;
             let mut plain = world.clone();
             plain.lighting.opacities.clear();
@@ -79,12 +93,18 @@ fn the_camera_mask_tracks_the_value_on_the_first_draw_and_after_a_cut() {
             let mut at = |v| {
                 world.scene.values.insert("left".into(), v);
                 r.single_frame(&world.scene, &poses, &world.scene.views[0], &[], &world)
-                    .unwrap()
+                    .unwrap_or_else(|error| panic!("cut {cut}, opacity {v}: {error}"))
             };
             let half = at(0.5);
             let clear = at(0.);
-            assert!(at(3.) == full && at(-1.) == clear);
-            assert!(at(0.5) == half && at(1.) == full);
+            for (value, expected) in [(3., &full), (-1., &clear), (0.5, &half), (1., &full)] {
+                let actual = at(value);
+                assert!(
+                    actual == *expected,
+                    "cut {cut}, opacity {value}: {}",
+                    difference(&actual, expected)
+                );
+            }
             if mode == RenderMode::Judge {
                 assert!(full == clear && full == half);
                 break;
@@ -123,6 +143,25 @@ fn the_camera_mask_tracks_the_value_on_the_first_draw_and_after_a_cut() {
             }
         }
     }
+}
+
+fn difference(actual: &Picture, expected: &Picture) -> String {
+    assert_eq!(actual.size, expected.size);
+    assert_eq!(actual.rgba.len(), expected.rgba.len());
+    let mut changed = actual
+        .rgba
+        .chunks(4)
+        .zip(expected.rgba.chunks(4))
+        .enumerate()
+        .filter(|(_, (a, b))| a != b);
+    let (index, (got, wanted)) = changed.next().unwrap();
+    let width = actual.size.width as usize;
+    format!(
+        "{} changed pixels, first at ({}, {}), {got:?} vs {wanted:?}",
+        1 + changed.count(),
+        index % width,
+        index / width
+    )
 }
 
 #[test]

@@ -23,7 +23,7 @@ use bevy::{
             TextureUsages,
         },
         renderer::{RenderAdapterInfo, RenderDevice, RenderQueue, initialize_renderer},
-        settings::RenderCreation,
+        settings::{RenderCreation, WgpuFeatures, WgpuSettings},
         texture::GpuImage,
         view::{DebandDither, Msaa, Tonemapping},
     },
@@ -339,17 +339,36 @@ impl Renderer {
 
     /// Draw real-time and recorded views using the same lighting.
     pub fn with_mode(size: Size, mode: RenderMode) -> Result<Option<Self>> {
-        let settings = style::device_settings();
+        let mut settings = style::device_settings();
         let Some(backends) = settings.backends else {
             eprintln!("rendering is off: no graphics backend is built in");
             return Ok(None);
         };
-        let Some(resources) = probe::adapter(|| {
-            bevy::tasks::block_on(initialize_renderer(backends, None, &settings))
-        }) else {
+        let open = |settings: &WgpuSettings| {
+            probe::adapter(|| bevy::tasks::block_on(initialize_renderer(backends, None, settings)))
+        };
+        let Some(mut resources) = open(&settings) else {
             eprintln!("rendering is off: no graphics adapter was found on this machine");
             return Ok(None);
         };
+        // The masked deferred pass can shade a lit and an unlit surface in
+        // adjacent pixels. Use Bevy's direct texture bindings on WARP so
+        // those lanes need no dynamic material or environment-map indices.
+        // Bevy chooses the adapter and device together. Specialize before
+        // installing any passes, never after a failed draw or readback.
+        let arrays = WgpuFeatures::TEXTURE_BINDING_ARRAY;
+        if warp(&resources.2) && resources.0.features().contains(arrays) {
+            bevy::log::info!("Selecting direct texture bindings on WARP");
+            drop(resources);
+            settings
+                .disabled_features
+                .get_or_insert_default()
+                .insert(arrays);
+            resources = open(&settings).ok_or("lost WARP while selecting direct textures")?;
+            if !warp(&resources.2) || resources.0.features().contains(arrays) {
+                return Err("could not select direct texture bindings on WARP".into());
+            }
+        }
         // Keep the first driver instance loaded on Linux. Dropping the last
         // Vulkan instance can race the driver cleanup of another exiting
         // thread. Views still own distinct devices, queues and error scopes.

@@ -273,3 +273,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0270](0270-trimmed-digits.md) | `digits NAME N right` drops leading zeros and keeps each digit in its cell. |
 | [0271](0271-mount-colour.md) | A mounted part takes `colour` with the same meaning as a body. |
 | [0272](0272-glazing.md) | Cut and paint stained glass from one drawing and check its visibility from the quay to the chapel. |
+| [0273](0273-warp-textures.md) | Use direct sky and material bindings on software DX12 and give camera tests their own Windows job. |
