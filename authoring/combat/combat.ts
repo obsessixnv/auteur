@@ -149,9 +149,37 @@ interface CombatContact extends MotionContact {
 }
 interface CombatFrame extends CombatView { parts: readonly MotionPart[] }
 interface CombatResult { actors: CombatFrame[]; contacts: CombatContact[] }
+interface CombatObstacle {
+    body: number
+    material: string
+    /** Tick-end pose of a kinematic collider. combatStep publishes this pose. */
+    to?: MotionFrame
+    /** Local vector from a moving pivot to the centre of a box. */
+    offset?: Vec3
+}
+interface CombatPush extends MotionContact {
+    target: number
+    body: number
+    material: string
+    /** World velocity of the touching surface, in metres per second. */
+    velocity: Vec3
+}
+interface CombatHazard {
+    target: number
+    point: Vec3
+    impulse: Vec3
+    damage: number
+    poise: number
+    stagger: number
+    /** Optional guard expenditure, applied even if the damage is zero. */
+    stamina?: number
+}
 interface CombatOptions {
-    /** Fixed solid colliders. Exclude the walkable floor from this list. */
-    obstacles?: readonly {body: number; material: string}[]
+    /** Solid colliders. Exclude the walkable floor from this list. */
+    obstacles?: readonly CombatObstacle[]
+    /** Evaluate traps and other external impacts after weapon exchanges.
+     * The project chooses damage, guard policy and any repeat delay. */
+    environment?: (frames: readonly CombatFrame[], pushes: readonly CombatPush[]) => readonly CombatHazard[]
     /** The same surface sampler can place the root and the feet. */
     ground?: MotionGround
     /** Maximum allowed upward or downward step. */
@@ -344,11 +372,21 @@ function combatPlan(w: World, fighter: CombatStep, buffer: number): void {
     s.rx = angle.x; s.ry = angle.y; s.rz = angle.z
 }
 
-function combatPlace(all: CombatStep[], solids: CombatSolid[], options: CombatOptions): void {
-    const walls = solids.map(obstacle => obstacle.geometry)
+function combatPlace(all: CombatStep[], solids: CombatSolid[], options: CombatOptions): CombatPush[] {
+    const pushes: CombatPush[] = []
+    const paths = solids.map(obstacle => obstacle.geometry)
+    const moving = paths.some(motionCarrier)
     for (const f of all) if (!f.frozen && !f.state.fallen) {
-        f.end = motionSlide(f.start, f.end, f.actor.height, f.actor.radius, walls)
+        const push: MotionPush | undefined = moving && options.environment ?
+            (i,hit,velocity) => {
+                const {body,material} = solids[i], target = f.actor.id
+                if (!pushes.some(p=>p.target===target && p.body===body))
+                    pushes.push({...hit,target,body,material,velocity})
+            } : undefined
+        f.end = motionSlide(f.start, f.end, f.actor.height, f.actor.radius, paths,push)
     }
+    // Corrections operate on the final poses. Never sweep a moving wall twice.
+    const walls = moving ? paths.map(p=>motionWindow(p,1)) : paths
     // Resolve a crossing along the incoming normal even when the travellers
     // have exchanged sides in a single fast step. Sweep displaced feet back
     // against the same walls, so a shove cannot force a passage through one.
@@ -400,6 +438,7 @@ function combatPlace(all: CombatStep[], solids: CombatSolid[], options: CombatOp
         s.dz = 60 * (f.end.z - f.start.z)
         s.x = f.end.x; s.y = f.end.y; s.z = f.end.z
     }
+    return pushes
 }
 
 interface CombatTrace {
@@ -576,6 +615,31 @@ function combatContacts(w: World, all: CombatStep[], solids: CombatSolid[]): Com
     return result
 }
 
+function combatResultFrame(step: CombatStep): CombatFrame {
+    const s = step.state
+    return {...step.frame, health:s.health, stamina:s.stamina, poise:s.poise,
+            stagger:s.stun, freeze:s.pause}
+}
+
+function combatHazard(steps: CombatStep[], hit: CombatHazard) {
+    const victim = steps.find(step=>step.actor.id===hit.target)
+    if (!victim || !motionFinite(hit.point) || !motionFinite(hit.impulse) ||
+        !Number.isSafeInteger(hit.stagger) || hit.stagger<=0 ||
+        [hit.damage,hit.poise,hit.stamina ?? 0].some(n=>!Number.isFinite(n) || n<0))
+        throw Error("Invalid environment hit for actor "+hit.target)
+    const s = victim.state
+    if (s.health<=0) return
+    s.health = Math.max(0,s.health-hit.damage)
+    s.poise = Math.max(0,s.poise-hit.poise)
+    s.calm = victim.actor.poiseDelay ?? 46
+    if (hit.stamina) {
+        s.stamina = Math.max(0,s.stamina-hit.stamina)
+        s.rest = victim.actor.staminaDelay ?? 26
+    }
+    combatRecoil(victim,hit.point,hit.impulse)
+    if (!s.health || !s.poise || hit.stamina && !s.stamina) combatInterrupt(victim,hit.stagger)
+}
+
 /** One call per tick. The control callback sees the previous committed state
  * of every fighter. Return posed parts without moving them in the animation
  * callback. The solver publishes those transforms and tests the same paths.
@@ -601,14 +665,23 @@ function combatStep(w: World, roster: readonly CombatActor[], control: CombatCon
         return {actor, old, state, wish, fresh, frozen: state.pause > 0, start, end: start,
                 frame: {...prior[i], parts: []}}
     })
+    const owners = new Set<number>()
     const solids = (options.obstacles ?? []).map(item => {
         const body = w.body(item.body)
-        if (!body || body.moves) throw Error("Expected fixed combat obstacle " + item.body)
-        return {...item, geometry: motionObstacle(body)}
+        if (!body || body.moves) throw Error("Expected a static combat obstacle " + item.body)
+        if (item.offset && !item.to) throw Error("An offset pivot needs a goal pose")
+        const geometry = motionObstacle(body,item.to,item.offset)
+        if (item.to) {
+            if (owners.has(item.body)) throw Error("Two combat paths own obstacle " + item.body)
+            owners.add(item.body)
+            const p = item.to.position, q = motionNormalize(item.to.rotation)
+            body.place(p.x,p.y,p.z)
+            body.turn(q.x,q.y,q.z,q.w)
+        }
+        return {...item,geometry}
     }).sort((a, b) => a.body - b.body)
     for (const step of steps) combatPlan(w, step, buffer)
-    combatPlace(steps, solids, options)
-    const owners = new Set<number>()
+    const pushes = combatPlace(steps, solids, options)
     for (const step of steps) {
         if (step.frozen) continue
         const view = combatView(step.actor, step.state, step.fresh)
@@ -627,11 +700,13 @@ function combatStep(w: World, roster: readonly CombatActor[], control: CombatCon
         if (s.stun && --s.stun === 0 && !s.poise && s.health) s.poise = step.actor.poise
     }
     const contacts = combatContacts(w, steps, solids)
+    if (options.environment) {
+        const hits = options.environment(steps.map(combatResultFrame),pushes)
+        for (const hit of hits) combatHazard(steps,hit)
+    }
     const frames = steps.map(step => {
-        const s = step.state
-        combatStore(w, step.actor.id, step.old, s)
-        return {...step.frame, health: s.health, stamina: s.stamina, poise: s.poise,
-                stagger: s.stun, freeze: s.pause}
+        combatStore(w, step.actor.id, step.old, step.state)
+        return combatResultFrame(step)
     })
     return {actors: frames, contacts}
 }

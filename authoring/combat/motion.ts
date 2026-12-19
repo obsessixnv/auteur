@@ -112,7 +112,12 @@ function motionClosest(first: MotionSegment, second: MotionSegment): MotionSegme
     return {a: motionAlong(first.a, u, s), b: motionAlong(second.a, v, t)}
 }
 
-interface MotionWall { half: Vec3; frame: MotionFrame }
+interface MotionWall {
+    half: Vec3
+    frame: MotionFrame
+    path?: MotionPath
+    offset?: Vec3
+}
 function motionWallClosest(edge: MotionSegment, wall: MotionWall): MotionSegment {
     // In the box frame, squared distance to the clamped point is a
     // quadratic between successive crossings of the six face planes.
@@ -151,42 +156,74 @@ function motionWallClosest(edge: MotionSegment, wall: MotionWall): MotionSegment
     return {a: motionLocal(wall.frame, a), b: motionLocal(wall.frame, b)}
 }
 
-interface MotionSweep {
-    shape: MotionCapsule
+interface MotionPath {
     from: MotionFrame
     linear: Vec3
     angular: Vec3
     angle: number
     reach: number
 }
+interface MotionSweep extends MotionPath { shape: MotionCapsule }
 type MotionTarget = MotionSweep | MotionWall
+
+function motionPath(from: MotionFrame, to: MotionFrame, reach: number): MotionPath {
+    const rotation = motionNormalize(from.rotation)
+    const angular = motionSpin(rotation, motionNormalize(to.rotation))
+    return {from: motionFrame(from.position, rotation), linear: motionSub(to.position, from.position),
+            angular, angle: motionLength(angular), reach}
+}
 
 /** Describe the path of a local capsule from one picture to the next. */
 function motionSweep(shape: MotionCapsule, from: MotionFrame, to = from): MotionSweep {
     if (!(shape.radius >= 0) || !Number.isFinite(shape.radius) || !motionFinite(shape.a)
         || !motionFinite(shape.b) || !motionFinite(from.position) || !motionFinite(to.position))
         throw Error("Expected a finite motion capsule and path")
-    const rotation = motionNormalize(from.rotation)
-    const angular = motionSpin(rotation, motionNormalize(to.rotation))
-    return {shape, from: motionFrame(from.position, rotation),
-            linear: motionSub(to.position, from.position), angular, angle: motionLength(angular),
-            reach: Math.max(motionLength(shape.a), motionLength(shape.b))}
+    return {shape,...motionPath(from,to,Math.max(motionLength(shape.a),motionLength(shape.b)))}
 }
-/** Use a fixed world collider at its recorded dimensions. */
-function motionObstacle(body: Body): MotionTarget {
+
+/** Centred box poses. If supplied, offset is pivot to centre in local metres.
+ * Interpolate the pivot so a hinged door swings along its true arc. */
+function motionBox(half: Vec3, from: MotionFrame, to: MotionFrame, offset?: Vec3): MotionWall {
+    if (!motionFinite(half) || Math.min(half.x,half.y,half.z)<=0 ||
+        !motionFinite(from.position) || !motionFinite(to.position) || offset && !motionFinite(offset))
+        throw Error("Expected positive box half extents and a finite motion path")
+    const pivot = (f: MotionFrame) => {
+        const q = motionNormalize(f.rotation)
+        return motionFrame(offset ? motionSub(f.position,motionRotate(q,offset)) : f.position,q)
+    }
+    const span = offset ? motionVec(Math.abs(offset.x)+half.x,Math.abs(offset.y)+half.y,
+                                   Math.abs(offset.z)+half.z) : half
+    return {half,frame:motionFrame(from.position,motionNormalize(from.rotation)),offset,
+            path:motionPath(pivot(from),pivot(to),motionLength(span))}
+}
+
+/** Use the dimensions of a world collider. A goal describes the new centre. */
+function motionObstacle(body: Body, to?: MotionFrame, offset?: Vec3): MotionTarget {
     const shape = body.shape
     const frame = motionFrame(body.position, motionNormalize(body.rotation))
-    if (shape.kind === "box") return {frame, half: motionMul(shape.size, .5)}
+    if (shape.kind === "box") {
+        const half = motionMul(shape.size,.5)
+        return to ? motionBox(half,frame,to,offset) : {frame,half}
+    }
+    if (offset) throw Error("Only box colliders accept an offset pivot")
     const h = shape.kind === "capsule" ? shape.length * .5 : 0
-    return motionSweep({a: motionVec(0, -h), b: motionVec(0, h), radius: shape.radius}, frame)
+    return motionSweep({a: motionVec(0, -h), b: motionVec(0, h), radius: shape.radius}, frame,to)
 }
-function motionSample(path: MotionSweep, t: number): MotionSegment {
+function motionAt(path: MotionPath, t: number): MotionFrame {
     const q = t && path.angle ? motionCompose(motionAxis(path.angular, t * path.angle),
                                                   path.from.rotation) : path.from.rotation
-    const frame = motionFrame(motionAlong(path.from.position, path.linear, t), q)
+    return motionFrame(motionAlong(path.from.position,path.linear,t),q)
+}
+function motionBoxAt(box: MotionWall, t: number): MotionFrame {
+    if (!t || !box.path) return box.frame
+    const f = motionAt(box.path,t)
+    return box.offset ? motionFrame(motionLocal(f,box.offset),f.rotation) : f
+}
+function motionSample(path: MotionSweep, t: number): MotionSegment {
+    const frame = motionAt(path,t)
     return {a: motionLocal(frame, path.shape.a), b: motionLocal(frame, path.shape.b)}
 }
-function motionPointSpeed(path: MotionSweep, t: number, point: Vec3): Vec3 {
+function motionPointSpeed(path: MotionPath, t: number, point: Vec3): Vec3 {
     const p = motionAlong(path.from.position, path.linear, t)
     return motionMul(motionAdd(path.linear, motionCross(path.angular, motionSub(point, p))), 60)
 }
@@ -212,7 +249,8 @@ interface MotionSample {
 function motionWitness(edge: MotionSweep, target: MotionTarget, t: number): MotionSample {
     const a = motionSample(edge, t)
     const body = "shape" in target ? motionSample(target, t) : undefined
-    const pair = "shape" in target ? motionClosest(a, body!) : motionWallClosest(a, target)
+    const pair = "shape" in target ? motionClosest(a, body!) :
+        motionWallClosest(a,target.path ? {frame:motionBoxAt(target,t),half:target.half} : target)
     const gap = motionLength(motionSub(pair.a, pair.b)) - edge.shape.radius
                 - ("shape" in target ? target.shape.radius : 0)
     return {time: t, edge: a, body, pair, gap}
@@ -221,17 +259,19 @@ function motionClearance(s: MotionSample, n: Vec3, radius: number, target: Motio
     const near = Math.min(motionDot(s.edge.a, n), motionDot(s.edge.b, n))
     if (s.body) return near - Math.max(motionDot(s.body.a, n), motionDot(s.body.b, n)) - radius
     const box = target as MotionWall
-    const d = motionRotate(motionInverse(box.frame.rotation), n)
+    const frame = motionBoxAt(box,s.time)
+    const d = motionRotate(motionInverse(frame.rotation), n)
     const support = Math.abs(d.x)*box.half.x + Math.abs(d.y)*box.half.y + Math.abs(d.z)*box.half.z
-    return near - motionDot(box.frame.position, n) - support - radius
+    return near - motionDot(frame.position, n) - support - radius
 }
 
-/** Continuous collision of two moving rigid capsules, or one and a fixed box.
+/** Continuous collision of two moving rigid capsules, or a capsule and a moving box.
  * Interpolate translations linearly and orientations by their shortest arcs.
  * A contact may be up to 0.1 mm clear on a tangent. */
 function motionImpact(edge: MotionSweep, target: MotionTarget): MotionContact | undefined {
-    const other = "shape" in target ? target : undefined
-    const radius = edge.shape.radius + (other ? other.shape.radius : 0)
+    const other = "shape" in target ? target : target.path
+    const skin = "shape" in target ? target.shape.radius : 0
+    const radius = edge.shape.radius + skin
     const rate = motionLength(other ? motionSub(edge.linear, other.linear) : edge.linear)
                  + edge.angle * edge.reach + (other ? other.angle * other.reach : 0)
     const bend = (edge.angle ** 2 * edge.reach + (other ? other.angle ** 2 * other.reach : 0)) / 8
@@ -266,7 +306,7 @@ function motionImpact(edge: MotionSweep, target: MotionTarget): MotionContact | 
     const v0 = motionPointSpeed(edge, time, pair.a)
     const relative = other ? motionSub(v0, motionPointSpeed(other, time, pair.b)) : v0
     const normal = motionUnit(n0, motionUnit(motionMul(relative, -1)))
-    const point = motionAlong(pair.b, normal, other ? other.shape.radius : 0)
+    const point = motionAlong(pair.b, normal, skin)
     const velocity = other ? motionSub(motionPointSpeed(edge, time, point),
                            motionPointSpeed(other, time, point)) : motionPointSpeed(edge, time, point)
     return {time, point, normal, direction: motionUnit(velocity, motionMul(normal, -1)),
@@ -281,29 +321,84 @@ function motionFloor(w: World, near: Vec3, step = .32, ignore?: readonly number[
     return ray && ray.normal.y > .55 ? ray : undefined
 }
 
-/** Sweep an upright capsule against selected fixed walls and slide along
- * them. Floor height is a separate query. The radius is the trunk's radius,
- * independent of clothing and of any collision shape used to draw a pose. */
+function motionCarrier(target: MotionTarget): MotionPath | undefined {
+    const path = "shape" in target ? target : target.path
+    return path && (path.angle || path.linear.x || path.linear.y || path.linear.z) ? path : undefined
+}
+
+/** Rebase a moving target on a subinterval. A zero-length interval
+ * freezes it at the supplied time for later spacing corrections. */
+function motionWindow(target: MotionTarget, start: number, end=1): MotionTarget {
+    if ((!start && end===1) || !motionCarrier(target)) return target
+    if ("shape" in target)
+        return motionSweep(target.shape,motionAt(target,start),motionAt(target,end))
+    const pose = motionBoxAt(target,start)
+    if (start===end) return {half:target.half,frame:pose}
+    return motionBox(target.half,pose,motionBoxAt(target,end),target.offset)
+}
+
+type MotionPush = (index: number, contact: MotionContact, velocity: Vec3) => void
+
+/** Sweep an upright capsule and slide along the walls. A moving barrier
+ * contributes only its inward travel after contact. Floor height remains
+ * a separate query. The callback sees target velocity in metres per second. */
 function motionSlide(start: Vec3, goal: Vec3, height: number, radius: number,
-                     walls: readonly MotionTarget[]): Vec3 {
+                     walls: readonly MotionTarget[], push?: MotionPush): Vec3 {
     if (!walls.length) return goal
+    let turns = 1
+    for (const w of walls) {
+        const path = motionCarrier(w)
+        if (path) turns = Math.max(turns,Math.ceil(path.angle/.065))
+    }
+    if (turns===1) return motionSlip(start,goal,height,radius,walls,push)
+    // The impact query covers the full arc. Split only the response to a
+    // large turn, so the separating normal can change as a leaf swings.
+    let position = start
+    const step = motionMul(motionSub(goal,start),1/turns)
+    for (let i=0;i<turns;++i) {
+        const part = walls.map(w=>motionWindow(w,i/turns,(i+1)/turns))
+        position = motionSlip(position,motionAdd(position,step),height,radius,part,
+            push && ((index,hit,v)=>push(index,{...hit,time:(hit.time+i)/turns,
+                speed:hit.speed*turns},motionMul(v,turns))))
+    }
+    return position
+}
+
+function motionSlip(start: Vec3, goal: Vec3, height: number, radius: number,
+                    walls: readonly MotionTarget[], push?: MotionPush): Vec3 {
     const cap = {a: motionVec(0, radius), b: motionVec(0, height - radius), radius}
-    let at = start, left = motionSub(goal, start)
+    let at = start, left = motionSub(goal, start), elapsed = 0
     for (let pass = 0; pass < 4; ++pass) {
         const path = motionSweep(cap, motionFrame(at), motionFrame(motionAdd(at, left)))
         let touch: MotionContact | undefined
-        for (const wall of walls) {
-            const hit = motionImpact(path, wall)
+        let index = 0
+        for (let i=0;i<walls.length;++i) {
+            const wall = motionWindow(walls[i],elapsed)
+            const hit = motionImpact(path,wall)
             if (!hit || Math.abs(hit.normal.y) > .72 ||
-                hit.separation > -.0001 && motionDot(hit.normal, left) >= 0) continue
-            if (!touch || hit.time < touch.time) touch = hit
+                hit.separation > -.0001 && (motionCarrier(wall) ?
+                    hit.speed*motionDot(hit.direction,hit.normal)>=0 : motionDot(hit.normal,left)>=0))
+                continue
+            if (!touch || hit.time < touch.time) { touch = hit; index = i }
         }
         if (!touch) return motionAdd(at, left)
         const normal = motionUnit(motionVec(touch.normal.x, 0, touch.normal.z))
         at = motionAlong(at, left, touch.time)
         at = motionAlong(at, normal, .0003 + Math.max(0, -touch.separation))
         left = motionMul(left, 1 - touch.time)
-        left = motionAlong(left, normal, Math.max(0, -motionDot(left, normal)))
+        const time = elapsed+(1-elapsed)*touch.time
+        const carrier = motionCarrier(walls[index])
+        let advance = 0
+        if (carrier && elapsed<1) {
+            const now = motionAt(carrier,time)
+            const local = motionRotate(motionInverse(now.rotation),motionSub(touch.point,now.position))
+            const end = motionLocal(motionAt(carrier,1),local)
+            advance = Math.max(0,motionDot(normal,motionSub(end,touch.point)))
+            if (push) push(index,{...touch,time,speed:touch.speed/(1-elapsed)},
+                           motionPointSpeed(carrier,time,touch.point))
+        }
+        elapsed = time
+        left = motionAlong(left, normal, Math.max(0, advance-motionDot(left, normal)))
     }
     return at
 }

@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 19 December
 
+- [Moving barriers](../decisions/0281-moving-barriers.md) exposed the missing motion of a press beam. The contact query and pose now share one goal. Thirteen combat and motion tests passed, including 1,200 moving crossings and reversed-order replay.
+
 - [Timed actions](../decisions/0280-timed-actions.md) use the combat clock for a vulnerable hold, including a real attack and interruption during the active window. All ten combat, humanoid, roster and motion tests passed locally.
 
 - [Architecture builds](../decisions/0279-architecture-cache.md) can use a local scratch folder during iteration. The first 801,275-triangle Castle Ilex pass produced byte-identical cold and warm outputs. Rebuild without the option for independent release evidence.

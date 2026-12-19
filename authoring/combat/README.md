@@ -6,7 +6,7 @@ of fitted clothing, equipment and optional surface effects.
 
 | Extension | Requires | Public entry points |
 | --- | --- | --- |
-| [motion](motion.ts) | API 2 | `motionFrame`, `motionHinge`, `motionSweep`, `motionImpact`, `motionSlide`, `motionFloor` |
+| [motion](motion.ts) | API 2 | `motionFrame`, `motionHinge`, `motionSweep`, `motionBox`, `motionImpact`, `motionSlide`, `motionFloor` |
 | [combat](combat.ts) | motion 1 | `combatStep`, `combatDeclarations` |
 | [humanoid](humanoid.ts) | motion 1 | `humanoidPose`, `humanoidBind`, `humanoidSlots`, `humanoidDeclarations` |
 
@@ -86,7 +86,7 @@ array for that actor.
    at release. A move can carry the body forward through `advance` metres.
    An evade takes its direction from the stick at launch. Separate incoming
    momentum persists through braking. A sampled floor constrains step height.
-   List solid fixed barriers separately from the floor. Body spacing uses
+   List solid barriers separately from the floor. Body spacing uses
    upright capsules with push shares set by mass.
 3. Moves use integer ticks at 60 Hz. Age starts at zero. Windup lasts
    `windup` ticks, followed by `active` ticks and `recovery` ticks. The first
@@ -112,6 +112,48 @@ array for that actor.
    attacks. Contacts within 0.0001 of a tick permit trades. Ties use kind,
    actor and body IDs, with a solid barrier before a parry, guard or wound.
    Actors on the same defined team are skipped.
+
+### Swing a barrier
+
+For a fixed wall use `{body, material}`. For a door, trap or mechanical
+arm, put the next pose of the **centre** in `to`. Use a static body.
+The solver reads the old pose, sweeps the barrier against people and
+weapons, then publishes the new pose. Give the barrier just one owner.
+
+```ts
+const offset = motionVec(1.6,0,0) // From the pivot to the box centre, local metres.
+const rotation = motionAxis(motionVec(0,1),angle)
+const centre = motionAdd(pivot,motionRotate(rotation,offset))
+const arm = {body:80,material:"wood",to:motionFrame(centre,rotation),offset}
+const result = combatStep(w,roster,choose,pose,{
+    obstacles:[arm,...walls],
+    environment:(actors,pushes)=>pushes
+        .filter(p=>p.body===80 && motionDot(p.velocity,p.normal)>1)
+        .map(p=>({target:p.target,point:p.point,impulse:motionMul(p.normal,64),
+                  damage:5,poise:9,stagger:12}))
+})
+```
+
+The offset is optional for boxes. It keeps an eccentric swing on its
+arc by interpolating the pivot. Spheres and capsules travel about their
+centres. For a direct query pass `motionBox(half,from,to,offset)` as the
+second argument to `motionImpact`. Dimensions here are **half extents**.
+
+The optional environment callback runs after ordinary contacts. It sees
+the resolved resources and the first sliding contact with each moving
+barrier per fighter in this tick. Velocity belongs to the touched surface.
+Speed and direction describe relative motion. Frozen and fallen bodies do
+not slide. A frozen pose has no new parts. Decide whether to deal damage,
+apply guard or dodge rules, and record a delay if a sustained push should
+hurt only once. The sample charges each pushing tick. Return an empty list
+to allow motion alone. Each returned hit applies positive damage and poise
+loss or zero, optional stamina expenditure and an impulse in N·s. Death,
+exhausted poise or spent guard interrupts with the specified positive
+stagger duration. Weapon contacts remain a separate result.
+
+Use the sliding response for lateral pushes. A moving floor or ceiling
+needs separate support logic. Check corners where two solids could trap a
+fighter. The response has a bounded number of passes.
 
 ### Read a contact
 
@@ -206,7 +248,7 @@ reaches and crowded corners against your own art. Frame endpoints can sit
 past the exact contact. Use the reported point for surface responses.
 
 ```sh
-python3 -B -m unittest -v authoring.combat.test_motion authoring.combat.test_combat authoring.combat.test_humanoid
+python3 -B -m unittest -v authoring.combat.test_motion authoring.combat.test_combat authoring.combat.test_humanoid authoring.combat.test_mechanism
 python3 -B scenes/combat/check.py --package target/duel-evidence
 ```
 
