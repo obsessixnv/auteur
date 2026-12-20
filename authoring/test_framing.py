@@ -104,6 +104,54 @@ class Framing(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "additional subjects"):
                 operate(self.game, "framing", target=targets[0], also=extra, **opts)
 
+    def test_strict_grid_detects_a_missing_margin_even_with_a_clear_centre(self):
+        # Shift the target laterally. The centre stays clear while the
+        # outer three samples cross the right edge of the frame.
+        opts = dict(case="smoke", only="2:2", start=2, end=3)
+        ok = operate(self.game, "framing", target="body:1@-3,1,0", min_clear_rays=15, **opts)
+        self.assertTrue(ok["passed"])
+        self.assertEqual(ok["clearance"]["worst"]["clear"], 15)
+        self.assertEqual(ok["clearance"]["under"], 0)
+        opts["target"] = "body:1@-3,1,.6"
+        loose = operate(self.game, "framing", **opts)
+        self.assertTrue(loose["passed"])
+        self.assertEqual(loose["hits"], 0)
+        self.assertNotIn("clearance", loose)
+        edge = operate(self.game, "framing", min_clear_rays=15, **opts)
+        self.assertFalse(edge["passed"])
+        self.assertEqual((edge["blocked"], edge["outside"]), (0, 0))
+        self.assertEqual(edge["clearance"]["under"], 2)
+        worst = edge["clearance"]["worst"]
+        self.assertEqual((worst["tick"], worst["hits"]), (2, 0))
+        self.assertEqual(worst["clear"] + worst["outside"], 15)
+        self.assertEqual(worst["outside"], 3)
+        self.assertEqual(edge["first"]["clearance"], worst)
+        self.assertTrue(operate(self.game, "framing", min_clear_rays=worst["clear"], **opts)["passed"])
+        for n in (0, 16):
+            with self.assertRaisesRegex(ValueError, "clear rays"):
+                operate(self.game, "framing", min_clear_rays=n, **opts)
+
+    def test_secondary_grid_rejects_occlusion_even_when_blocked_centres_are_allowed(self):
+        opts = dict(case="smoke", target="body:1@-3,1,0", also="body:1@0,1,0",
+                    max_blocked=7, min_clear_rays=15)
+        result = operate(self.game, "framing", **opts)
+        self.assertTrue(result["primary_passed"])
+        self.assertFalse(result["passed"])
+        other, = result["also"]
+        self.assertEqual(other["clearance"]["under"], 7)
+        worst = other["clearance"]["worst"]
+        self.assertEqual(worst["outside"], 0)
+        self.assertGreater(worst["hits"], 0)
+        self.assertEqual(worst["hits"] + worst["clear"], 15)
+        call = dict(id=1, jsonrpc="2.0", method="tools/call", params=dict(name="framing", arguments=opts))
+        proc = subprocess.run([ROOT/"auteur", "mcp", self.game], text=True, timeout=45,
+                              input=json.dumps(call)+"\n", check=True, capture_output=True)
+        reply = json.loads(proc.stdout)["result"]
+        self.assertFalse(reply.get("isError"), reply)
+        report = json.loads(reply["content"][0]["text"])
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["also"][0]["clearance"], other["clearance"])
+
     def test_moving_pivot_clears_a_weighted_obstruction(self):
         ribbon = ROOT/"scenes/pennant"
         for name in ("ribbon.gltf", "ribbon.recipe"):
@@ -241,6 +289,13 @@ world.complete"""))
         self.assertEqual(d["optics"]["samples"],2)
         self.assertEqual(d["also"][0]["optics"]["samples"], 2)
         self.assertEqual(d["first"]["blocked"]["tick"],4)
+        grid = subprocess.run(window + ["--min-clear-rays", "15"], capture_output=True, timeout=35)
+        self.assertEqual(grid.returncode, 1, grid.stderr)
+        strict = json.loads(grid.stdout)
+        self.assertFalse(strict["passed"])
+        self.assertEqual(strict["matched"], 7)
+        self.assertEqual(strict["clearance"]["under"], 2)
+        self.assertEqual(strict["first"]["clearance"]["tick"], 4)
         invalid = subprocess.run(cmd+["--start","5","--end","3"], capture_output=True,timeout=35)
         self.assertNotEqual(invalid.returncode,0)
         self.assertIn(b"interval exceeds the recording",invalid.stderr)

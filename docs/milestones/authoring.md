@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0305](../decisions/0305-framing-clearance.md) lets a CLI or MCP caller require up to fifteen clear samples around each target in each picture. A corner pushed off screen and a corner behind a pier both count against the limit. The Crown Garden salute now clears all 2,190 samples against the selected meshes.
+
 - [0304](../decisions/0304-splash-angle.md) gives direct hits a compact wet core, grazing hits a longer streak and both a broken rim of droplets. Checked 96 seeds, all ten large brushes at half resolution, 162 render tests, two GPU tests and a 14,346-state crown replay.
 
 - [0303](../decisions/0303-architecture-attachments.md) checks physical contact between authored features across rigid assemblies. The old gate failed with 27 groups. The repaired 1,292 sources connect at a tolerance of 0.15 mm. All 58 architecture checks passed.

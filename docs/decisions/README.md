@@ -307,3 +307,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0302](0302-generator-inputs.md) | Reuse the painter after a geometry edit |
 | [0303](0303-architecture-attachments.md) | Check attached ornament across rigid drawings |
 | [0304](0304-splash-angle.md) | Shape a splash by its angle of arrival |
+| [0305](0305-framing-clearance.md) | Keep room around a subject |

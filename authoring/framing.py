@@ -15,6 +15,7 @@ from .trace import fingerprint, recorded
 
 HEADER = "tick hash level local view x y z tx ty tz fov parts state u v rays".split()
 OPTICS = "depth_m focus_m pupil_mm blur_px".split()
+GRID_RAYS = 15
 
 
 def check_focus(record, moment, optics, first):
@@ -49,7 +50,7 @@ def location(game, level, owner):
 
 def rays(row):
     cells = row["rays"].split(",")
-    require(len(cells) == 15, "Incomplete framing sample")
+    require(len(cells) == GRID_RAYS, "Incomplete framing sample")
     hits = []
     for cell in cells:
         if cell in ("-", "."):
@@ -62,7 +63,7 @@ def rays(row):
         hits.append((int(owner), distance))
     require((row["state"] == "sample" and cells[7] != "-") or
             (row["state"] == "outside" and all(c == "-" for c in cells)), "Invalid framing status")
-    return hits, 15-cells.count("-")
+    return hits, GRID_RAYS-cells.count("-")
 
 
 def lens(row):
@@ -77,7 +78,9 @@ def lens(row):
 class Subject:
     """Accumulate one point's evidence. The view and replay clock are shared."""
 
-    def __init__(self, lens_height, max_blur_px):
+    def __init__(self, lens_height, max_blur_px, min_clear_rays):
+        self.clearance = (dict(min_clear_rays=min_clear_rays, under=0, worst=None)
+                          if min_clear_rays is not None else None)
         self.groups = {}
         self.counts = Counter()
         self.centres = Counter()
@@ -98,12 +101,23 @@ class Subject:
                                                    frames=0, blocked=0, majority=0, outside=0))
         group["frames"] += 1
         hits, n = rays(record)
+        cloud = [p for p in hits if p]
+        if self.clearance:
+            # Off-screen samples never establish a clear margin. Compare
+            # one picture at a time so good views cannot mask a bad one.
+            grid = self.clearance
+            clear = n-len(cloud)
+            sample = dict(**moment, clear=clear, outside=GRID_RAYS-n, hits=len(cloud))
+            if grid["worst"] is None or clear < grid["worst"]["clear"]:
+                grid["worst"] = sample
+            if clear < grid["min_clear_rays"]:
+                grid["under"] += 1
+                self.first.setdefault("clearance", sample)
         if not n:
             self.first.setdefault("outside", moment)
             self.outside += 1
             group["outside"] += 1
             return
-        cloud = [p for p in hits if p]
         self.sampled += n
         self.intersections += len(cloud)
         self.counts.update((stage, p[0]) for p in cloud)
@@ -127,21 +141,25 @@ class Subject:
                                   authored=location(game, stage, owner)))
         coverage = any(g["parts"] for g in self.groups.values()) and self.sampled > 0
         passed = (coverage and self.blocked <= max_blocked and self.outside <= max_outside and
+                  (self.clearance is None or self.clearance["under"] == 0) and
                   (self.optics is None or self.optics["over"] == 0))
         return dict(passed=passed, coverage=coverage, rays=self.sampled, hits=self.intersections,
                     blocked=self.blocked, majority=self.major, outside=self.outside, first=self.first,
-                    obstacles=obstacles, levels=self.groups, **({"optics": self.optics} if self.optics else {}))
+                    obstacles=obstacles, levels=self.groups,
+                    **({"clearance": self.clearance} if self.clearance else {}),
+                    **({"optics": self.optics} if self.optics else {}))
 
 
 def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
-          max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None, also=()):
+          max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None,
+          min_clear_rays=None, also=()):
     """Match the entire reference interval, including deliberately skipped views."""
     seen = skipped = steep = abrupt = 0
     previous = largest = steepest = sharpest = None
-    primary = Subject(lens_height, max_blur_px)
+    primary = Subject(lens_height, max_blur_px, min_clear_rays)
     first = primary.first
     fields = HEADER[12:] + (OPTICS if lens_height else [])
-    additional = [(target, Subject(lens_height, max_blur_px), [f"{key}_{i}" for key in fields])
+    additional = [(target, Subject(lens_height, max_blur_px, min_clear_rays), [f"{key}_{i}" for key in fields])
                   for i, target in enumerate(also, 1)]
     columns = HEADER[:12] + fields + [key for _, _, names in additional for key in names]
     with path.open(newline="") as stream:
@@ -210,11 +228,13 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
 def measure(game, controls, stage, ticks, reference, *, target="look", only=None, when_zero=None,
             reach_mm=5000, margin_mm=240, start=0, end=None, max_blocked=0, max_outside=0,
             max_step_mm=None, max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None,
-            verify_whole=False, also=None):
+            min_clear_rays=None, verify_whole=False, also=None):
     end = ticks if end is None else end
     require(0 <= start <= end <= ticks, "Framing interval exceeds the recording")
     require(max_blocked >= 0 and max_outside >= 0 and (max_step_mm is None or max_step_mm >= 0),
             "Use nonnegative framing limits")
+    require(min_clear_rays is None or type(min_clear_rays) is int and 1 <= min_clear_rays <= GRID_RAYS,
+            f"Require 1–{GRID_RAYS} clear rays per view")
     require(max_pitch_deg is None or 0 <= max_pitch_deg <= 90, "Use a pitch limit of 0–90 degrees")
     require(max_turn_deg is None or 0 <= max_turn_deg <= 180, "Use a turn limit of 0–180 degrees")
     require(max_blur_px is None or 0 <= max_blur_px <= 22, "Use a blur radius of 0–22 pixels")
@@ -246,7 +266,8 @@ def measure(game, controls, stage, ticks, reference, *, target="look", only=None
         game.run("framing", args, stage, capture_output=True, text=True, timeout=300+upper/60)
         result = audit(game, path, reference, max_blocked=max_blocked, max_outside=max_outside,
                        max_step_mm=max_step_mm, max_pitch_deg=max_pitch_deg, max_turn_deg=max_turn_deg,
-                       lens_height=lens_height, max_blur_px=max_blur_px, also=extra)
+                       lens_height=lens_height, max_blur_px=max_blur_px,
+                       min_clear_rays=min_clear_rays, also=extra)
     return dict(**result, start=start, end=end, target=target, only=only, when_zero=when_zero,
                 reach_mm=reach_mm, margin_mm=margin_mm)
 
