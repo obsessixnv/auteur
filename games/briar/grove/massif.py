@@ -216,7 +216,7 @@ def stone(yard, rows, name, *, wrap=False, winter=False, lip=False, begin=0, end
                 yard.face(mat, (local[a], local[b], local[c]), shades, uv, name)
 
 
-def ridge(yard, toward, start, stations, seed, *, far=False):
+def ridge(yard, toward, start, stations, seed, *, far=False, headwall=False):
     """Long vertical ribs cut down through angled layers of rock.
 
     The stations specify the silhouette. Glacial gouges pull away the trough
@@ -229,14 +229,31 @@ def ridge(yard, toward, start, stations, seed, *, far=False):
     per = ceil((s1-s0)/(pieces*pitch))
     m, n = ((11,19) if far else (21,37))[not yard.draft], pieces*per
     rows = [[] for _ in range(m+1)]
-    for j in range(n+1):
-        s = mix(s0,s1,j/n)
+    # More columns on the arêtes seen through the broken bays. Preserve
+    # the spacing and the old profiles on the neighbouring faces.
+    stops, marks = [], []
+    for j in range(n):
+        if not j%per:
+            stops.append(len(marks))
+        along = mix(s0,s1,j/n)
+        exposed = headwall and 48<along<105
+        divisions = (4 if far else 2) if exposed else 1
+        if yard.draft and exposed:
+            divisions += 1
+        marks.extend(mix(s0,s1,(j+k/divisions)/n) for k in range(divisions))
+    stops.append(len(marks))
+    marks.append(s1)
+    for s in marks:
         k = min(len(stations)-2,bisect_right(stations,(s,100,100))-1)
         a,b = stations[k:k+2]
         t = (s-a[0])/(b[0]-a[0])
         layer = noise(s/12,0,seed)
         peak = (mix(a[1],b[1],t) + 2.5*noise(s/5,0,seed+1)
                 + 1.55*noise(s/2,0,seed+2) + .8*noise(s/.84,0,seed+3))
+        west = max(0,min(1,(s-48)/9,(105-s)/11)) if headwall else 0
+        if west:
+            peak += west*(.69*noise(s/.486,0,seed+13)+.39*noise(s/.294,0,seed+14)
+                         -.534*abs(noise(s/1.717,0,seed+15)))
         depth = mix(a[2],b[2],t) + 3.2*layer
         for i in range(m+1):
             drop = (1-i/m)**1.39
@@ -250,14 +267,39 @@ def ridge(yard, toward, start, stations, seed, *, far=False):
             rubble = (6.2*flank + 5.3*(blade-.34) - 1.74*shelf + .79*flake
                       + 1.42*noise(run/1.53,h/4.7,seed+9))
             weathering = min(1, .41 + 5.2*drop)
+            if west:
+                # Seams in the west headwall trace the deep fold under a
+                # cap of snow. Water has cut a smaller runnel in each.
+                joint = s - .326*(peak-h) + 1.16*flank + .392*flake
+                flute = abs(noise(joint*.631,h*.089,seed+16))-.36
+                rubble += west*(2.61*flute-.747*abs(noise(joint*2.35,h*.28,seed+17)))
+                weathering += .243*west*(1-drop)
             distance = start + max(1.2, depth*(1-.76*drop) + rubble*(1-.42*drop)*weathering)
+            if west:
+                # Sunlit eastern folds under the saddle. The snowfield tips
+                # north, split by narrow stream channels and broken ledges.
+                u = s-(81 if far else 66.25)
+                v = h-(31 if far else 21)
+                width = max(0,min(1,(10.12-abs(u-.62))/4.12,(v+15)/9))
+                if not far:
+                    width *= max(0,min(1,(10.41-v)/3.3,(u+8.32)/2.34))
+                sweep = u-.19*v+.61*flank
+                shoulder = (12.71 if far else 10.36) + .447*u+.167*v
+                breccia = 3.08*noise(sweep/3.08,v/7.52,seed+21) + .561*rubble
+                distance = mix(distance,start+max(2.4,shoulder+breccia),width)
+                if not far:
+                    # The hanging wood occupies the old stream bed at the
+                    # foot of the wall. Keep its narrow bench in the open.
+                    bank = max(0,min(1,(s-58)/6,(83-s)/5,(h+12)/11))
+                    rim = 72.14-.541*max(0,h-9.2)+.914*flank+.418*flake
+                    distance = mix(distance,max(rim,distance),bank)
             y = h + .66*drop*(shelf+flake)
             p = add(add(mul(across,s),mul(toward,-distance)),(0,y,0))
             rows[i].append(p)
     for k in range(pieces):
         origin = add(mul(across,round(mix(s0,s1,(k+.5)/pieces))), mul(toward,-start))
         yard.begin(origin)
-        stone(yard, rows, 'ridge', winter=True, begin=k*per, end=(k+1)*per,
+        stone(yard, rows, 'ridge', winter=True, begin=stops[k], end=stops[k+1],
               across=across, far=far)
 
 
@@ -303,12 +345,22 @@ def ranges(yard):
         (-125,15,17),(-90,19,23),(-58,6,14),(-35,20,24),(-32,14,26),
         (-21,24,30),(-17,17,25),(-5,12,23),(3,4,14),(16,17,21),
         (25,9,24),(34,23,19),(39,19,22),(54,36,27),(58,32,22),
-        (63,34,28),(74,16,20),(93,11,16),(116,21,20),(159,11,18)], 4665)
+        (60.38,25,25),(61.7,21,19),(62.3,22.7,17),(63,20.8,14),
+        (63.8,21.7,11),(64.2,25.94,15),(64.7,25.3,15),(65.2,27.8,16),
+        (65.81,26.1,14),(66.4,24.8,13),(67,21,15),
+        (67.8,22.3,16),(68,19,14),(69,20,12),
+        (70.8,22,10),(71.4,24,12),(72.5,24.8,11),(73.2,24.1,12),
+        (74.1,19.9,17),(75,21.3,15),(76.2,18.3,18),(81,16,21),
+        (82,18,19),(88,13,16),(93,11,16),(116,21,20),(159,11,18)], 4665, headwall=True)
     ridge(yard, X, 89, [
         (-119,18,18),(-83,33,23),(-59,28,22),(-44,35,28),(-31,26,24),
         (-16,33,27),(1,18,19),(18,27,23),(26,21,20),(42,33,28),
-        (62,21,17),(88,39,26),(92,32,22),(99,35,29),(111,18,17),
-        (145,26,22),(173,21,22)], 6428, far=True)
+        (62,21,17),(68,27,22),(72,24,19),(74,27,16),(76,28,12),
+        (77.2,27.1,13),(79,32.1,13),(80,32.7,13),(81.3,35.5,11),
+        (82.55,38.4,12),(83.38,36.7,14),(84.3,33.5,12),(85,31.8,13),(87.8,29.7,12),
+        (89,28,13),(91.25,32.1,14),(92.7,30.9,16),(96.4,33.9,22),
+        (101,28.5,24),(104,31,23),(107,22,19),(111,18,17),
+        (145,26,22),(173,21,22)], 6428, far=True, headwall=True)
 
 
 def outline(points, pitch):
@@ -364,13 +416,25 @@ def knoll(yard, centre, points, seed, *, pitch=.55, rise=22, shoulder=1, fan=1,
             height = h + shoulder*(.31*rib + .154*web + .074*chip)
             row.append(edge(q,height,r,-3.13))
         rows.append(row)
-    for fraction in (.89,.68,.39,.18):
+    jagged = blade and not northern and cx>0 and cz>-28
+    lips = (.94,.806,.66,.48,.315,.168) if jagged else (.89,.68,.39,.18)
+    for fraction in lips:
         row = []
         for x,h,z in rows[rise]:
             dx,dz = (x-cx)*fraction, (z-cz)*fraction
             x,z = cx+dx,cz+dz
             rough = .31*noise(x/.86,z/.86,seed+3) + .43*noise(x/2,z/2,seed+4)
             y = mix(top,h, fraction**(.84 if blade else 1.83)) + rough*shoulder*fraction
+            if jagged:
+                # Break the tops into raked slabs. The shoulders nearest
+                # the parapets have lost entire courses on the west side.
+                joint = x-.783*z+.194*y
+                chute = noise(joint/.79,(z+.13*y)/2.56,seed+5)
+                seam = abs(noise((joint+.171*chute)/.371,y/.714,seed+6))-.339
+                fracture = (chute+.63*seam)*4*fraction*(1-fraction)
+                x += .201*fracture
+                z -= .165*fracture
+                y += .91*fracture + .123*dx + .196*dz
             row.append(edge(x,y,z,-3.12))
         rows.append(row)
     stone(yard,rows,'headland',wrap=True,lip=northern)
@@ -552,7 +616,9 @@ def stacks(yard):
             points.append((x+cos(angle)*dx-sin(angle)*dz, y-h*k*rng.uniform(.64,1.13),
                            z+sin(angle)*dx+cos(angle)*dz))
         close = x<15 and z>0
-        rock = knoll(yard, centre, points, seed, pitch=.39 if close else .72,
+        crossing = 15<x<51 and -28<z<15
+        pitch = .39 if close else .552 if crossing else .72
+        rock = knoll(yard, centre, points, seed, pitch=pitch,
                      rise=18 if close else 13, shoulder=.94 if close else 1.18,
                      fan=2.18, lean=(drift[0]*2.1,drift[1]*2.1), blade=True,
                      northern=high)
@@ -715,10 +781,23 @@ def highlands(yard):
          (28,43,9,7.9),(45,51,4,6.8)], 1773)
     cornice(yard,X,59.1,[
         (-70,2,66),(-42,6,68),(-30,3,65),(-18,1,64),(-6,-3,66),(5,0,65),
-        (16,6,69),(21,7,66),(31,5,67),(37,9,65),(41,7,67),(56,12,69),(67,5,68),
-        (79,3,68),(88,0,68)],
+        (16,6,69),(21,7,66),(31,5,67),(37,9,65),(41,7,67),(56,12,69),(61,8,64),
+        (67,5,62.4),(79,3,63),(88,0,68)],
         [(-41,-29,7,7.5),(-28,-20,4,8),(-11,-1,8,8.3),(7,18,6,8.9),
          (20,27,6,8.8),(32,41,7,9.3),(47,57,6,6.1),(67,77,5,7.4)], 2854)
+
+
+def haze():
+    """Local scattering between the nearer cliffs and the two crossings."""
+    from authoring.architecture.project import mist_volumes
+    return mist_volumes([
+        dict(id=8095,at=(17.41,-4.91,-2.86),size=(16.2,13.33,19.7),
+             colour=(.672,.774,.922),density=.074,radiance=.411),
+        dict(id=8096,at=(32.18,-4.18,-17.63),size=(21.2,13.71,23.5),
+             colour=(.684,.757,.922),density=.08,radiance=.72),
+        dict(id=8097,at=(19.46,-1.974,-4.862),size=(14.2,5.462,11.76),
+             colour=(.718,.787,.913),density=.057,radiance=.786),
+    ])
 
 
 def cliffs(out: Path, draft: bool) -> str:

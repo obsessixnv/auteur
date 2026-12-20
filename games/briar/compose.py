@@ -128,12 +128,13 @@ def spot(i, xyz, aim, colour, power, reach, cone, inner, size, shadow=False):
 
 def lighting():
     silver = (.892, .934, 1)
-    light = f"""world.sun {row((*MOON, *silver, 14580))}
-world.ambient .947 .954 1 540
-world.skylight .673
+    light = f"""world.sun {row((*MOON, *silver, 9637))}
+world.ambient .947 .954 1 502
+world.skylight .614
 world.fog .701 .761 .858 .0121
-world.mist .701 .76 .839 .039 -3.1 2.419 .49 -.207
+world.mist .659 .744 .839 .039 -3.1 2.419 .49 -.207
 world.halos 1.37
+world.clarity .9 .58
 world.reflections stable
 world.horizon air.png 360 {HORIZON} 0
 """
@@ -141,22 +142,22 @@ world.horizon air.png 360 {HORIZON} 0
     # one grazes the traveller crossing the light between them.
     (a,b,c),(x,y,z) = joinery.LAMPS
     light += spot(8010, (a+.446,b+.233,c+.213),(-1.62,.82,c+3.351),
-                  (1,.67,.358),118785,11,68,21,.26,True)
+                  (1,.67,.358),104768,11,68,21,.26,True)
     light += spot(8011, (a-.174,b+.141,c-.02),(-3.713,3.02,c+.441),
-                  (1,.732,.456),50818,7,75,28,.228)
+                  (1,.732,.456),52851,7,75,28,.228)
     light += spot(8012, (x+.013,y-.107,z-.443),(-.056,1.32,z-3.728),
-                  (1,.768,.524),23822,8.44,42,17,.237)
-    light += spot(8013, (x-.174,y+.141,z-.02),(-3.457,2.031,z-3.759),
-                  (1,.716,.385),59511,8,73,21,.231)
+                  (1,.851,.706),40412,7.24,42,17,.24)
+    light += spot(8013, (x-.174,y+.141,z-.02),(-3.718,2.027,z-5.753),
+                  (1,.716,.385),98193,8,73,21,.231)
     for index, at in enumerate(joinery.LAMPS):
         light += (f"{8020+index}.body static\n{8020+index}.shape ball .01\n"
                   f"{8020+index}.collision off\n{8020+index}.position {row(at)}\n"
                   f"{8020+index}.light 1 .702 .382 3361 3.91\n")
-    light += spot(8001, (0,7.24,-2.332),(0,3,2.1),(1,.792,.554),198000,14,55,29,.46,True)
-    light += spot(8002, (-1.44,5.84,-5.69),(1.478,6.74,-.453),(1,.774,.493),198000,9,61,23,.237)
-    light += spot(8003, (-.933,5.28,2.67),(.947,4.1,6.436),(1,.786,.567),116274,11,51,22,.256)
-    light += spot(8004, (3.569,8.846,5.438),(-1.22,1.84,15.88),(.826,.91,1),198000,23,49,15,.48)
-    light += spot(8005, (-1.311,7.624,17.106),(.58,2.406,6.882),(.989,.844,.74),171700,20,42,17,.413)
+    light += spot(8001, (0,7.24,-2.332),(0,3,2.1),(1,.792,.554),161766,14,55,29,.46,True)
+    light += spot(8002, (-1.44,5.84,-5.69),(1.478,6.74,-.453),(1,.774,.493),180378,9,61,23,.237)
+    light += spot(8003, (-.933,5.28,2.67),(.947,4.1,6.436),(1,.786,.567),113716,11,51,22,.256)
+    light += spot(8004, (3.569,8.846,5.438),(-1.22,1.84,15.88),(.826,.91,1),112464,23,49,15,.48)
+    light += spot(8005, (-1.311,7.624,17.106),(.58,2.406,6.882),(.989,.844,.74),132724,20,42,17,.413)
     # Upper votives wash the hood. A lower pool catches the wax under the lip.
     vigil = figures.seat(.702,.726)
     light += spot(8006, vigil, figures.seat(1.145,.192), (1,.684,.359),2157,1.854,74,26,.149)
@@ -165,8 +166,8 @@ world.horizon air.png 360 {HORIZON} 0
     light += spot(8008, (12.8,24,-15.5),(15.3,17,-22),(.818,.887,1),155000,25,66,26,.39)
     # Cold light through the parapet and a shallow amber return from
     # the threshold across the treads. Keep the reflections broken.
-    light += spot(8034, (2.84,3.15,17.39),(.35,.945,19.2),(.806,.911,1),32767,7,32,11,.202)
-    light += spot(8035, (-.32,4.977,2.691),(.37,-.02,14.8),(1,.741,.434),84460,29,31,11,.374)
+    light += spot(8034, (2.84,3.15,17.39),(-.145,1.175,18.076),(.806,.911,1),35388,7,32,11,.202)
+    light += spot(8035, (-.32,4.977,2.691),(.37,-.02,14.8),(1,.741,.434),52027,29,31,11,.374)
     light += spot(8036, (.341,6.315,-.493),(-1.621,6.332,-9.211),(1,.802,.533),164710,14,52,19,.417)
     light += spot(8037, (1.24,4.07,-3.771),(-1.943,4.6,-6.121),(1,.817,.596),109000,12,62,23,.434)
     light += spot(8038, (-1.81,4.29,-4.01),(2.24,5.081,-8.694),(1,.767,.475),148211,10.77,47,17,.314)
@@ -178,10 +179,10 @@ world.horizon air.png 360 {HORIZON} 0
                       (1, .621, .339), 24296, 7.59, 66, 21, .316)
     # A cold opening above the riverside of the stair. Rake the mouldings
     # across their profiles, leaving the gate reveal to the hanging lamps.
-    light += spot(8040,(1.944,5.441,20.177),(-3.573,2.139,18.424),(.81,.878,1),101300,9.43,45,19,.65)
-    light += spot(8041,(1.842,8.933,14.671),(-3.813,3.719,9.83),(.754,.84,1),138140,14.3,53,21,.58)
+    light += spot(8040,(1.944,5.441,20.177),(-3.628,2.21,16.96),(.81,.878,1),145872,9.43,45,19,.65)
+    light += spot(8041,(1.842,8.933,14.671),(-3.813,3.719,9.83),(.878,.921,1),173615,14.3,53,21,.58)
     light += spot(8042,(5.921,12.284,7.829),(-.49,8.761,1.077),(.781,.869,1),197990,18,42,18,.48)
-    light += spot(8043,(7.022,8.382,18.647),(3.957,.971,14.981),(.815,.88,1),93514,13,38,12,.44)
+    light += spot(8043,(7.022,8.382,18.647),(3.957,.971,14.981),(.815,.88,1),51339,13,38,12,.44)
     light += spot(8044,(18.36,15.294,7.018),(7.22,8.524,-.637),(.753,.877,1),196731,24,44,21,.47)
     # Let the far arcade light the air between its piers. Keep the
     # foreground tread clear so the Warden's blade has a dark edge.
@@ -358,6 +359,8 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
         base += grove.build(dest, planting()+plan.plants+grove.weather(), draft=resolution < 1024)
         base += garth.bake(dest,draft=resolution < 1024)
         base += grove.cliffs(dest, draft=resolution < 1024)
+        if not flat:
+            base += grove.haze()
         base += knot.bake(dest,garden.KNOT,draft=resolution < 1024)
         base += cord.bake(dest,garden.KNOT,draft=resolution < 1024)
     base = hinged_door(base,[dest/"ilex.fragment",side/"garth.fragment"],plan,

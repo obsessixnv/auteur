@@ -8,7 +8,7 @@ from pathlib import Path
 from .carve import Yard
 from .bank import moss, reeds, vine
 from .fallen import grass, litter
-from .massif import cliffs
+from .massif import cliffs, haze
 from .mother import mother
 from .orchard import pear
 from .thaw import blow, pressed, tread, weather, wrack

@@ -3,7 +3,7 @@
 from math import cos, sin, tau
 from random import Random
 
-from . import ascent, carving, crown, figures, graft, method, objects, precinct, winter
+from . import ascent, carving, cistern, crown, figures, graft, method, objects, precinct, winter
 from .mason import along, block, bond, cap, group, line, piece, radial, turn
 
 X, Y = winter.X, ascent.HIGH
@@ -140,7 +140,7 @@ def field(t):
         method.curb(t,k+"span",NORTH,SOUTH,x,Y,axis="z",side=-s)
         method.curb(t,k+"near",WEST if s<0 else X+ARCH/2,
                     X-ARCH/2 if s<0 else EAST,SOUTH,Y)
-        t.geometry(k+"pillars",[
+        pillars = [
             group((0,0,0),[
                 turn("plinth",(0,0,0),[(.736,-15.31),(.783,.208),(.69,.329),
                      (.693,.556),(.494,.719),(.486,1.251),(.793,1.472),(.784,1.648)],
@@ -152,7 +152,10 @@ def field(t):
                 turn("plinth",(0,5.409,0),[(.483,-.184),(.431,.314),(.349,1.061),
                      (.39,1.465),(.601,1.639),(.691,1.798)],9,smooth=False),
                 precinct.taper((0,7.19,0),3.184,1.42),
-            ],repeat=along(4,z=(SOUTH-NORTH)/3))],at=(x,Y,NORTH))
+            ],repeat=along(4,z=(SOUTH-NORTH)/3))]
+        if s < 0:
+            pillars.append(group((0,-8,0),cistern.face((SOUTH-NORTH)/3),-90))
+        t.geometry(k+"pillars",pillars,at=(x,Y,NORTH))
         for j in range(4):
             z = NORTH+j*(SOUTH-NORTH)/3
             t.box((x,Y+.752,z),(1.392,1.713,1.393))

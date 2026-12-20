@@ -415,3 +415,24 @@ poses, at most 21.4 mm, clearing ten intersections without moving the
 weapon, camera or contacts. The subsequent 15 case checks covered 119,129
 ticks with both endings, both wing orders, the skip, retry and lift round
 trip. The recorded gate finishes at tick 734 with `40344461b8a0d2d6`.
+
+### Thaw
+
+Check the sunlit coping on the right, the roots behind the glass and the
+gallery below the oratory. Turn around at the garden stairs. Look for air
+between the pale arcade and the cliff. The shaft should sit on its three
+recessed bays even with the Mother behind the camera.
+
+The brighter porch and darker flags bring the opening closer to the
+[Graft Stair plate](CONCEPT.md). At 1920 × 1080 compare the new lamp falloff
+across the fruit capitals, the pooled water and the colour of the distant
+ridge. The highest sunlit edges can still blow out. The band on the
+garden floor at tick 13,893 remains especially bright.
+
+The outer drawing has 29,183 parts, 1,438 batches and 4,134,961 triangles
+before the extra plants, mountains, cloth, effigies and moving actors.
+The separate garden drawing has 765,532 triangles. The full route through
+the revised foundation and mountain pass matched the previous run's
+watched fields, events and all 4,207 audio cues. The new state sequence
+ends at `75d8186b53f211c5` on tick 14,345. All 31 case checks passed over
+159,967 ticks, including both answers and the death below the tree.
