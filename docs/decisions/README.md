@@ -301,3 +301,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0296](0296-hidden-panels.md) | Prepare a hidden interface before the first lock |
 | [0297](0297-concept-review.md) | Compare a concept with native journey pictures |
 | [0298](0298-window-drawing.md) | Overlap native window drawing and input |
+| [0299](0299-stone-returns.md) | Keep chipped stone dense along the break |

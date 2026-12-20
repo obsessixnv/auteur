@@ -269,6 +269,63 @@ class Architecture(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "integer"):
             build(coupon(dict(op="lathe", profile=stations, turns=.5)), self.root/"bad")
 
+    def test_chips_stay_on_the_front_of_a_solid_panel(self):
+        # The long edges reach the cap of 14 samples. Four corner cuts are
+        # deliberately disabled so both contours have known exact extents.
+        source = coupon(dict(name="sill", op="panel", depth=.44, bevel=.036, wear=1.,
+                             clip=False, points=[[-2,-2], [2,-2], [2,2], [-2,2]]))
+        source["budget"] = 260
+        root = self.root/"sill"
+        model, = build(source, root)["models"]
+        vertices, triples = indexed(root/model["model"])
+        front, back, edges = set(), set(), Counter()
+        for u, v, w in triples:
+            a, b, c = (vertices[i][:3] for i in (u, v, w))
+            edges.update(((a,b), (b,c), (c,a)))
+            for p in (a, b, c):
+                if p[2] > .2199:
+                    front.add(p)
+                if p[2] < -.2199:
+                    back.add(p)
+        # One centre each. Even the deepest cut must keep the original
+        # straight boundary on the back of the sill and all clips up front.
+        self.assertEqual(len(front), 1+4*14)
+        self.assertEqual(len(back), 1+4)
+        self.assertEqual(set(edges.values()), {1})
+        self.assertEqual(edges, Counter({(b,a): 1 for a,b in edges}))
+
+    def test_deep_notch_restarts_the_side_strip_without_a_fold(self):
+        from .architecture.shapes import _return_strip
+
+        # A fan from the first point alone would cross two recesses. Check
+        # the signed area and the exact boundary, including the rear bevel.
+        class Faces:
+            def __init__(self):
+                self.rows = []
+
+            def facet(self, row):
+                self.rows.append(row)
+
+        a, b = (.1,.1,0.), (.9,.1,0.)
+        points = [(x,0.,h) for x,h in ((0.,.9),(.28,.29),(.34,.8),
+                                       (.76,.21),(.79,.81),(1.,.55))]
+        edge = [(x,(x,0.,.1),(x,y,z),None) for x,y,z in points]
+        face = Faces()
+        _return_strip(face, a, b, edge)
+        boundary = Counter()
+        area = 0.
+        for p,q,r in face.rows:
+            boundary.update(((p,q),(q,r),(r,p)))
+            if p[1] == q[1] == r[1] == 0:
+                signed = (q[0]-p[0])*(r[2]-p[2]) - (q[2]-p[2])*(r[0]-p[0])
+                self.assertGreater(signed, 0)
+                area += signed/2
+        perimeter = [a,b,edge[-1][1],*reversed(points),edge[0][1],a]
+        opposite = Counter({(q,p): n for (p,q),n in boundary.items()})
+        self.assertEqual(boundary-opposite, Counter(zip(perimeter, perimeter[1:])))
+        expected = sum((q[0]-p[0])*(p[2]+q[2]-.2)/2 for p,q in zip(points,points[1:]))
+        self.assertAlmostEqual(area, expected)
+
     def test_closed_solids_across_materials_and_seams(self):
         source = coupon(
             dict(name="crossing", op="vault", span=3, depth=2, rise=1.89, shell=.24,

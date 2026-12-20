@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0299](../decisions/0299-stone-returns.md) removes redundant cuts on the planar backs of chipped stone. The outer castle kept all 942,867 exposed and fractured triangles across 15,654 eroded solids while shedding 752,748 rear and side triangles. All 51 architecture tests passed.
+
 - [0298](../decisions/0298-window-drawing.md) lets native windows submit one picture while the owner handles the next input. All seven window tests ran in KWin. The same 735 states reproduced in each gate run. The two overlapped runs skipped 1 and 146 poses. First interaction and heavy concurrent work still cause stalls.
 
 - [0297](../decisions/0297-concept-review.md) compares a concept PNG with selected journey stills in the offline viewer. Check each game frame against both recorded digests. Native paired surveys still require matched cameras. Fourteen tests and two Chromium layouts passed.

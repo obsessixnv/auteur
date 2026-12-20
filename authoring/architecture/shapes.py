@@ -76,6 +76,31 @@ def _inset(p, radius):
     return [(x+radius*a, y+radius*b) for (x, y), (a, b) in zip(p, offsets)], radius
 
 
+def _return_strip(face, a, b, edge):
+    """Join two rear corners to a chipped front along one straight side.
+
+    Fan from the lower left until a steep notch would fold or flatten
+    the next triangle. At that cut restart directly below the notch.
+    Keep the bevel in step so both sides share the same welded edges.
+    """
+    base = edge[0][1]
+    anchor = 0.
+    for (t, low, high, _), (u, _, tip, _) in zip(edge, edge[1:]):
+        # Signed double area in (fraction along edge, height above base).
+        # Leave a quarter of the area of an individual vertical strip.
+        height = high[2]-base[2]
+        area = (u-anchor)*height - (t-anchor)*(tip[2]-base[2])
+        if area < .25*(u-t)*height:
+            face.facet([base, low, high])
+            face.facet([a, low, base])
+            base, anchor = low, t
+        face.facet([base, tip, high])
+    _, low, high, _ = edge[-1]
+    face.facet([base, low, high])
+    face.facet([a, low, base])
+    face.facet([a, b, low])
+
+
 def _erode(face, outer, inner, back, front, bevel, rng, wear):
     """Chip the visible arris and vary how far it breaks back into the return.
 
@@ -85,7 +110,9 @@ def _erode(face, outer, inner, back, front, bevel, rng, wear):
     """
     cx, cy = (sum(axis)/len(inner) for axis in zip(*inner))
     cuts = []
+    sides = []
     for i, (x, y) in enumerate(outer):
+        sides.append(len(cuts))
         j = (i+1) % len(inner)
         dx, dy = outer[j][0]-x, outer[j][1]-y
         steps = min(14, 1 + int(hypot(dx, dy)*wear/.11))
@@ -98,14 +125,19 @@ def _erode(face, outer, inner, back, front, bevel, rng, wear):
             notch = wear*(.16 + .58*rng.random() + 3.2*rng.random()**7)
             bite = min(.32, bevel*notch/hypot(qx-cx, qy-cy))
             drop = min(.58*(front-back), bevel*(1-.5*wear+notch))
-            cuts.append(((qx, qy, back), (px, py, back+bevel), (px, py, front-drop),
+            cuts.append((t, (px, py, back+bevel), (px, py, front-drop),
                          (qx+(cx-qx)*bite, qy+(cy-qy)*bite, front)))
+    rear = [(x, y, back) for x, y in inner]
+    sides.append(len(cuts))
+    for j, (first, end) in enumerate(zip(sides, sides[1:])):
+        a, b = rear[j], rear[(j+1) % len(rear)]
+        face.facet([(cx, cy, back), b, a])
+        strip = cuts[first:end]
+        strip.append((1., *cuts[end % len(cuts)][1:]))
+        _return_strip(face, a, b, strip)
     for i, edge in enumerate(cuts):
         prev = cuts[i-1]
-        face.facet([(cx, cy, back), edge[0], prev[0]])
         face.facet([(cx, cy, front), prev[3], edge[3]])
-        for j in (0, 1):
-            face.facet([prev[j], edge[j], edge[j+1], prev[j+1]])
         # A broken chamfer is no longer planar. Give each fracture its own
         # normal rather than smoothing over the missing material.
         face.facet([prev[2], edge[2], edge[3]])
