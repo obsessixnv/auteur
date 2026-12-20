@@ -1,11 +1,11 @@
 //! A closed set of local game files. No directory copy of the project.
 use super::{Args, Manifest};
-use kernel::{Fnv64, Result};
+mod inventory;
+
+use kernel::Result;
 use std::{
-    collections::BTreeMap,
     fmt::Write,
     fs,
-    io::Read,
     path::{Component, Path, PathBuf},
 };
 
@@ -76,46 +76,6 @@ fn copy(src: &Path, root: &Path, local: &str) -> Result<()> {
     let mut output = fs::File::create_new(&dest).map_err(|e| format!("{}: {e}", dest.display()))?;
     std::io::copy(&mut fs::File::open(src)?, &mut output)?;
     Ok(())
-}
-
-// The manifest lists the actual bytes delivered. Recheck before any
-// game code starts, including implicit assets such as the director.
-fn inventory(root: &Path) -> Result<String> {
-    if !metadata(root)?.is_dir() {
-        return Err("missing data directory".into());
-    }
-    let mut stack = vec![root.to_path_buf()];
-    let mut names = BTreeMap::new();
-    let mut files = BTreeMap::new();
-    let mut buf = vec![0u8; 65536];
-    while let Some(dir) = stack.pop() {
-        for file in fs::read_dir(dir)? {
-            let path = file?.path();
-            let key = name(path.strip_prefix(root)?)?;
-            if let Some(other) = names.insert(key.to_lowercase(), key.clone()) {
-                return Err(format!("game paths collide on Windows: {other} and {key}").into());
-            }
-            if metadata(&path)?.is_dir() {
-                stack.push(path);
-                continue;
-            }
-            let mut input = fs::File::open(&path)?;
-            let mut sum = Fnv64::new();
-            loop {
-                let n = input.read(&mut buf)?;
-                if n == 0 {
-                    break;
-                }
-                sum.write(&buf[..n]);
-            }
-            files.insert(key, sum.finish());
-        }
-    }
-    let mut text = String::new();
-    for (key, sum) in files {
-        writeln!(text, "{sum:016x} {key}")?;
-    }
-    Ok(text)
 }
 
 pub(super) fn string(path: &Path) -> Result<String> {
@@ -190,7 +150,7 @@ pub(super) fn write(args: &Args, root: &Path) -> Result<String> {
         }
     }
     writeln!(settings, "files")?;
-    settings.push_str(&inventory(root)?);
+    settings.push_str(&inventory::scan(root)?);
     Ok(settings)
 }
 
@@ -199,7 +159,7 @@ pub(super) fn verify(root: &Path, manifest: &str) -> Result<Args> {
         .strip_prefix("auteur 1\n")
         .and_then(|s| s.split_once("files\n"))
         .ok_or("incompatible game manifest")?;
-    let found = inventory(root)?;
+    let found = inventory::scan(root)?;
     if found != expected {
         let first = found
             .lines()

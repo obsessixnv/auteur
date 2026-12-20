@@ -311,3 +311,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0306](0306-loading-window.md) | Show the cover while loading the game |
 | [0307](0307-attachment-order.md) | Check the easy joints first |
 | [0308](0308-fitted-paving.md) | Fit paving around irregular stones |
+| [0309](0309-package-inventory.md) | Check independent files in parallel before opening a packaged game |

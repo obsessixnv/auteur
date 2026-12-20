@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0309](../decisions/0309-package-inventory.md) shortens the wait for the cover on large packages. The first window update averaged 0.76 s across two launches, down from 2.35 s on the same 7,259 files. All four runs matched the 735 recorded states. Both packaging tests and 107 CLI tests passed.
+
 - [0308](../decisions/0308-fitted-paving.md) adds `irregular` to flagstone courses. Joint width stays in metres, split pieces share their chart and the walking surface stays continuous. Budget by inspecting the assembly report.
 
 - [0307](../decisions/0307-attachment-order.md) shares the attachment budget across candidate pairs. Search 256 tree nodes, then resume unresolved pairs from their saved branches. The 2,478-source portal stays inside the original limit.
