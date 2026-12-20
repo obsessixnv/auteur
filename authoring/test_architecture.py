@@ -10,7 +10,7 @@ import tempfile
 import unittest
 import zlib
 
-from .architecture import Material, bake, build, read
+from .architecture import Material, bake, build, mist_volumes, read
 from .project import ENGINE, ROOT
 
 
@@ -169,6 +169,26 @@ class Architecture(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build(source,self.root/"bad")
             self.assertFalse((self.root/"bad").exists())
+
+    def test_local_volumes_from_separate_groups_share_a_world_budget(self):
+        def bank(i):
+            return dict(id=7042+i, at=[i,3,-2], colour=[1,.72,.44],
+                        density=.133, radiance=2, size=[5,4,8])
+
+        porch = mist_volumes([bank(i) for i in range(16)])
+        cloister = mist_volumes([bank(i) for i in range(16,32)])
+        scene = self.root/"scene.world"
+        for extra in ("", mist_volumes([bank(32)])):
+            scene.write_text("1.body static\n1.shape box 6 1 4\n"
+                             +porch+cloister+extra+"world.complete\n")
+            log = self.root/("over" if extra else "combined")
+            result = subprocess.run([ENGINE,"run",scene,"--ticks","1","--hashes",log],
+                                    capture_output=True, timeout=30)
+            if extra:
+                self.assertNotEqual(result.returncode,0)
+                self.assertIn(b"at most 32 mist volumes",result.stderr)
+            else:
+                self.assertEqual(result.returncode,0,result.stderr)
 
     def test_cavity_and_depth_are_coherent(self):
         for kind in ("stone", "metal", "timber", "heartwood", "enamel"):

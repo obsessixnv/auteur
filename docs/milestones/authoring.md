@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0321](../decisions/0321-combined-mist.md) permits 32 local mist volumes across the assembled scene. Each drawing still accepts up to 16. The GPU check saw all 32 banks. A native test combined two complete groups and rejected a 33rd entry.
+
 - [0320](../decisions/0320-binary-mips.md) filters power-of-two materials directly on texel boundaries. The median CPU filter time ratio was 0.69 over three trials on those shapes. Six full-size pictures of the Graft Stair and the complete 735-tick trace matched byte for byte.
 
 - [0319](../decisions/0319-filmed-result.md) keeps `end` as the native status and adds `case_result` for named stills and reels. Even a cut ending before the choice can now report the outcome of the full case. The castle proof matched all 14,346 states, the sound log and six frame hashes.

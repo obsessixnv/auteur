@@ -199,8 +199,10 @@ fn all_volume_slots_draw_and_the_fog_switch_disables_them_together() {
     let mut banks = String::new();
     for i in 0..count {
         let id = 100 + i;
-        let x = (i % 4) as f32 * 2. - 3.;
-        let y = (i / 4) as f32 * 2. - 3.;
+        // Leave the original 16 banks and their sample points in place.
+        // The second group adds two more columns on either side.
+        let x = [-3., -1., 1., 3., -7., -5., 5., 7.][i % 4 + 4 * (i / 16)];
+        let y = ((i / 4) % 4) as f32 * 2. - 3.;
         banks.push_str(&format!(
             "{id}.mist_volume 1 .54 .18 .67 1.2 1 1 1\n{id}.position {x} {y} -8\n"
         ));
@@ -223,7 +225,7 @@ fn all_volume_slots_draw_and_the_fog_switch_disables_them_together() {
             let samples = |img: &[u8]| {
                 let mut hits = 0;
                 for y in [35, 84, 132, 181] {
-                    for x in [119, 168, 216, 265] {
+                    for x in [119, 168, 216, 265, 22, 70, 314, 362] {
                         hits += usize::from(red(img, x, y) > red(&dry, x, y) + 35);
                     }
                 }

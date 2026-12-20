@@ -1,7 +1,9 @@
 //! A soft ellipsoid of illuminated mist. Its full spans follow world axes.
 use super::{Fields, RGB, Result, nums, read};
 
-pub const MAX_MIST_VOLUMES: usize = 16;
+/// Total after combining the local lighting of separate drawings.
+/// Matches MIST_VOLUMES in the mist shader.
+pub const MAX_MIST_VOLUMES: usize = 32;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MistVolume {

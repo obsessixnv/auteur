@@ -308,7 +308,7 @@ banks = [dict(id=77, at=(0, 0, -7.5), size=(5.4, 2.4, 4),
 drawing["mist_volumes"] = banks
 ```
 
-`at` is the centre and `size` gives the three full spans in metres. The sRGB colour and linear radiance describe the light emerging from the air. Density measures extinction per metre at the centre. Raise it to obscure distant objects. Start with the bank well behind the subject and check both sides of the doorway. See the [limits and blend order](../../docs/decisions/0292-local-mist.md).
+`at` is the centre and `size` gives the three full spans in metres. The sRGB colour and linear radiance describe the light emerging from the air. Density measures extinction per metre at the centre. Raise it to obscure distant objects. Start with the bank well behind the subject and check both sides of the doorway. Place up to 16 banks per drawing or call. The [assembled world](../../docs/decisions/0321-combined-mist.md) has room for 32 across all groups. Higher IDs [blend last](../../docs/decisions/0292-local-mist.md).
 
 ### Find floating ornaments
 

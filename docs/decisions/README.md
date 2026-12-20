@@ -323,3 +323,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0318](0318-survey-faces.md) | Find a drawing feature from a picture |
 | [0319](0319-filmed-result.md) | Resolve case outcomes after the last cut |
 | [0320](0320-binary-mips.md) | Filter power-of-two maps on exact texel boundaries |
+| [0321](0321-combined-mist.md) | Combine local mist across adjoining drawings |

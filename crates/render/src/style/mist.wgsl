@@ -1,5 +1,7 @@
 // The depth attachment stores near / view distance. Reconstruct the
 // unjittered world ray here, before translucent effects, weather and UI.
+const MIST_VOLUMES: u32 = 32u;
+
 struct Field {
     world_from_view: mat4x4<f32>,
     clip: vec4<f32>,
@@ -11,9 +13,9 @@ struct Field {
     tints: array<vec4<f32>, 64>,
     origins: array<vec4<f32>, 64>,
     axes: array<vec4<f32>, 64>,
-    volumes: array<vec4<f32>, 16>,  // centre and bounding sphere radius
-    radiance: array<vec4<f32>, 16>,
-    profile: array<vec4<f32>, 16>,  // inverse radii and peak extinction
+    volumes: array<vec4<f32>, MIST_VOLUMES>,  // centre and bounding sphere radius
+    radiance: array<vec4<f32>, MIST_VOLUMES>,
+    profile: array<vec4<f32>, MIST_VOLUMES>,  // inverse radii and peak extinction
 
 }
 @group(0) @binding(0) var<uniform> field: Field;
