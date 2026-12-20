@@ -27,7 +27,7 @@ button:focus-visible,a:focus-visible,#compare:focus-within{outline:2px solid var
 #window{text-align:center;background:#090a09;position:relative}
 #compare{display:block;position:relative;margin:0 auto;max-width:100%;isolation:isolate;overflow:hidden;--split:27%}
 #compare img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:fill;user-select:none;pointer-events:none}
-#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#compare #left{object-fit:contain;background:#090a09;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 #divider{position:absolute;inset:0 auto 0 var(--split);width:1px;background:var(--ivory);box-shadow:0 0 8px #000b}
 #divider b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ivory);color:var(--base);border-radius:50%;height:36px;width:36px;display:grid;place-items:center;box-shadow:0 1px 5px #0007;font-size:20px}
 input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
@@ -69,10 +69,10 @@ footer{color:var(--ash);justify-content:space-between;border-top:1px solid var(-
 <div id="divider"><b aria-hidden="true">↔</b></div>
 <input type="range" min="0" max="100" step="0.5" value="27" id="split" aria-label="Width of left image">
 </div>
-<p id="error" hidden>Could not load a matched pair. Check the original files.</p></div>
+<p id="error" hidden>Could not load both pictures. Check the original files.</p></div>
 <figcaption><span id="detail"></span><span id="result"></span></figcaption>
 </figure>
-<nav id="filmstrip" aria-label="Choose a matched picture"></nav>
+<nav id="filmstrip" aria-label="Choose a picture"></nav>
 </main>
 <footer><span id="tip">Drag to compare. Use ← and → to browse or select a frame below.</span>
 <span id="sources"><a id="openA" target="_blank" rel="noopener"></a><a id="openB" target="_blank" rel="noopener"></a></span></footer>
@@ -82,7 +82,8 @@ const data=/*DATA*/;
 const $=id=>document.getElementById(id);
 const show=(id,text)=>{$(id).textContent=text};
 const shots=data.pairs, [one,two]=data.labels;
-let selected=0, lastSplit=27;
+const concept=data.kind==="concept";
+let selected=0, lastSplit=concept?50:27;
 show("title",data.title);
 document.title="Auteur · "+data.title;
 for(const id of ["a","l"])show(id,one);
@@ -114,10 +115,14 @@ function choose(index) {
   $("right").src=$("openB").href=b.image;
   $("left").alt=item.name+" · "+one;
   $("right").alt=item.name+" · "+two;
-  const profile=(a.profile===b.profile?a.profile:a.profile+" / "+b.profile).toUpperCase();
-  const fraction=(100*item.changed/item.samples).toFixed(1);
+  const profile=(concept||a.profile===b.profile?b.profile:a.profile+" / "+b.profile).toUpperCase();
   show("detail",[String(selected+1).padStart(2,"0")+" / "+String(shots.length).padStart(2,"0"),"View "+c.view,"Tick "+c.tick,c.fov.toFixed(1)+"°",c.width+" × "+c.height,profile].join("   ·   "));
-  show("result",fraction+"% of samples changed by ≥8 luma levels   ·   "+(item.same_state?"Matching state hash":"Different state hashes"));
+  if(concept) {
+    show("result","Game state "+b.state+"   ·   Concept art has no camera data");
+  } else {
+    const fraction=(100*item.changed/item.samples).toFixed(1);
+    show("result",fraction+"% of samples changed by ≥8 luma levels   ·   "+(item.same_state?"Matching state hash":"Different state hashes"));
+  }
   const list=$("filmstrip");
   for(let i=0;i<shots.length;i++) {
     if(i===selected) list.children[i].setAttribute("aria-current","true");
@@ -133,7 +138,7 @@ shots.forEach((s,i)=>{
   image.alt="";
   image.loading="lazy";
   const c=s.camera;
-  text.textContent=s.name+" · "+(c.tick?"t"+c.tick:"v"+c.view);
+  text.textContent=concept?"Tick "+c.tick:s.name+" · "+(c.tick?"t"+c.tick:"v"+c.view);
   button.title=text.textContent;
   button.append(image,text);
   button.onclick=()=>choose(i);

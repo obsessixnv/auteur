@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0297](../decisions/0297-concept-review.md) compares a concept PNG with selected journey stills in the offline viewer. Check each game frame against both recorded digests. Native paired surveys still require matched cameras. Fourteen tests and two Chromium layouts passed.
+
 - [0296](../decisions/0296-hidden-panels.md) prepares an initially hidden atlas during window opening. The first lock at tick 45 no longer caused the worst frame in either playback. Four runs matched all 735 states. A larger mip queue can use eight workers. Window pacing still needs work.
 
 - [0295](../decisions/0295-campaign-reads.md) pairs texture sets for campaigns with at least 512 pending models. All 198 store tests passed. Four paired imports averaged 15.96 s before and 13.63 s after. The model records and retained texture bytes matched. Peak resident memory rose by about 133 MiB.

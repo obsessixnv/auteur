@@ -15,12 +15,14 @@ def _scanlines(png, columns):
     yield from scanlines(png, WIDTH, HEIGHT, columns)
 
 
-def scanlines(png, width, height, columns):
-    """Read exactly the requested prefix of every native RGBA8 row."""
-    if not (1 <= columns <= width <= 8192 and 1 <= height <= 8192 and width*height <= 8388608):
+def inflated(png, width, height, channels=4):
+    """Bound and inflate an RGB8 or RGBA8 PNG, keeping each row's filter byte."""
+    if not (channels in (3,4) and 1 <= width <= 8192 and 1 <= height <= 8192 and width*height <= 8388608):
         raise ValueError("Invalid screenshot dimensions")
-    header = b"\x89PNG\r\n\x1a\n"+struct.pack(">I4sIIBBBBB",13,b"IHDR",width,height,8,6,0,0,0)
+    header = b"\x89PNG\r\n\x1a\n"+struct.pack(">I4sIIBBBBB",13,b"IHDR",width,height,8,6 if channels==4 else 2,0,0,0)
     if len(png)>40*1024*1024 or not png.startswith(header):
+        if channels==3:
+            raise ValueError(f"Expected a {width}×{height} RGB8 PNG")
         raise ValueError(f"Expected a native {width}×{height} RGBA8 screenshot")
     at = 8
     compressed = bytearray()
@@ -37,7 +39,7 @@ def scanlines(png, width, height, columns):
         at = end+4
     else:
         raise ValueError("Incomplete screenshot")
-    stride = 4*width+1
+    stride = channels*width+1
     stream = zlib.decompressobj()
     try:
         data = stream.decompress(compressed,stride*height+1)
@@ -45,14 +47,23 @@ def scanlines(png, width, height, columns):
         raise ValueError("Unreadable screenshot") from exc
     if not stream.eof or stream.unused_data or len(data)!=stride*height:
         raise ValueError("Invalid screenshot size")
+    if max(data[::stride])>4:
+        raise ValueError("Unknown PNG filter")
+    return data
+
+
+def scanlines(png, width, height, columns):
+    """Read exactly the requested prefix of every native RGBA8 row."""
+    if not 1 <= columns <= width:
+        raise ValueError("Invalid screenshot dimensions")
+    data = inflated(png, width, height)
+    stride = 4*width+1
     # Four leading zero bytes represent the left neighbour of pixel zero.
     above = bytearray(4+4*columns)
     for start in range(0,len(data),stride):
         mode = data[start]
         row = bytearray(4)
         row.extend(data[start+1:start+1+4*columns])
-        if mode>4:
-            raise ValueError("Unknown PNG filter")
         if mode:
             for i in range(4,len(row)):
                 left,up = row[i-4],above[i]

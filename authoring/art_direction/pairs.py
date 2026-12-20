@@ -59,6 +59,14 @@ def _find(root):
     return keys
 
 
+def write_page(folder, report):
+    text = json.dumps(report, indent=2, allow_nan=False)
+    (folder/"pairs.json").write_text(text+"\n", encoding="utf-8")
+    page = Path(__file__).with_name("pairs.html").read_text(encoding="utf-8")
+    (folder/"index.html").write_text(page.replace("/*DATA*/", text.replace("<","\\u003c")),
+                                     encoding="utf-8")
+
+
 def compare(out, groups, labels=("Before","After"), *, title="Picture comparison", same_state=False):
     """Match nested relative survey names, tick, lens, transform and sampling grid."""
     require(1 <= len(groups) <= 16 and len(labels)==2, "Choose 1–16 sets and two labels")
@@ -79,11 +87,7 @@ def compare(out, groups, labels=("Before","After"), *, title="Picture comparison
                     name=name, camera=left, before=before, after=after, same_state=matched,
                     samples=len(delta), changed=sum(d>=8 for d in delta),
                     mean_absolute_luma=sum(delta)/len(delta)))
-        text = json.dumps(report, indent=2, allow_nan=False)
-        (folder/"pairs.json").write_text(text+"\n", encoding="utf-8")
-        page = Path(__file__).with_name("pairs.html").read_text(encoding="utf-8")
-        (folder/"index.html").write_text(page.replace("/*DATA*/", text.replace("<","\\u003c")),
-                                         encoding="utf-8")
+        write_page(folder, report)
     return report
 
 
