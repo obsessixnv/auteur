@@ -44,7 +44,7 @@ def approach():
                    joint=.008, wear=.955, variation=.421, flush=False, recess=.011),
               bond("walk", (x,top-lip/2,z+.006), (width,RUN+.031,lip), 1, 8+i%3, .017,
                    joint=.012, wear=.968, variation=.417, flush=False, recess=.002,
-                   rotate=(-90,0,0), fracture=.371,
+                   rotate=(-90,0,0), fracture=.371, scour=.0078,
                    traffic=[(-.73,-.317,-.62,.317,1.63), (.871,-.32,.81,.32,.71)],
                    name=f"tread_{i}"),
               block("basalt", (x, (top-.4)/2, z), (width, top+.04, RUN-.042))]

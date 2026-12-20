@@ -91,10 +91,11 @@ function briarDrape(parts: readonly MotionPart[], tick: number, travel: Vec3,
     return [yoke, upper(1), lower(2), upper(3), lower(4)]
 }
 
-function briarCloth(w: World, kind: BriarKind, base: number, parts: readonly MotionPart[]): void {
+function briarCloth(w: World, kind: BriarKind, base: number, parts: readonly MotionPart[], salute = -1): void {
     if (kind !== "grafter") return
     const hip = parts[0], before = w.body(base)
     if (!before) return
+    briarFingers(w, base, parts[6], salute)
     const drift = motionSub(hip.position, before.position)
     const jump = motionLength(drift) > .376
     const history = {
@@ -125,5 +126,39 @@ function briarCloth(w: World, kind: BriarKind, base: number, parts: readonly Mot
         const pivot = w.body(base + 70 + k)!, p = goal[k].position, q = goal[k].rotation
         pivot.place(p.x, p.y, p.z)
         pivot.turn(q.x, q.y, q.z, q.w)
+    }
+}
+
+// The closed glove is the bind pose. Every pivot follows the same wrist
+// outside the salute. The free fingers uncurl in order and fold back in reverse.
+function briarFingers(w: World, base: number, hand: MotionFrame, age: number): void {
+    const set = (slot: number, pose: MotionFrame) => {
+        const pivot = w.body(base + 75 + slot)!, p = pose.position, q = pose.rotation
+        pivot.place(p.x, p.y, p.z)
+        pivot.turn(q.x, q.y, q.z, q.w)
+    }
+    if (age <= 86 || age >= 151) {
+        for (let i=0; i<7; i++) set(i, hand)
+        return
+    }
+    const turn = (parent: MotionFrame, center: Vec3, local: Quat) => {
+        const rotation = motionCompose(parent.rotation, local)
+        return motionFrame(motionSub(motionLocal(parent, center), motionRotate(rotation, center)), rotation)
+    }
+    const spread = (curl: number, fan: number) => motionCompose(
+        motionAxis(motionVec(0,0,1), fan), motionAxis(motionVec(0,1,0), curl)
+    )
+    set(0, hand)
+    const thumb = humanoidPulse(age,86,109,117,151)
+    set(6, turn(hand, motionVec(-.035,.021,.022), spread(-.269*thumb, .803*thumb)))
+    const reach = humanoidPulse(age,92,113,119,145)
+    const knuckles = turn(hand, motionVec(.040,0,-.017), spread(.698*reach, 0))
+    set(1, knuckles)
+    for (let i=0; i<4; i++) {
+        const open = humanoidPulse(age,96+2*i,111+2*i,122-i,146-2*i)
+        const joint = motionVec([.059,.056,.049,.040][i], .033-.022*i,.016)
+        const extend = motionAxis(motionVec(0,1,0), (1.296-.075*i)*open)
+        const fan = humanoidPitch((-.213+.139*i)*open)
+        set(2+i, turn(knuckles, joint, motionCompose(fan, extend)))
     }
 }

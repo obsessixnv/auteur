@@ -65,7 +65,7 @@ rule("orchard",w=>{
             (take.act ? briarPerform(w,f,kind,ground,take.act,take.age) :
             briarPose(w,hardCut ? {...f,fresh:true} : f,kind,ground,undefined,
                       lift.shift && orchardDeck(f.position) ? motionVec(0,lift.shift) : undefined,repose))
-        briarCloth(w,kind,f.actor.id,parts)
+        briarCloth(w,kind,f.actor.id,parts,take.act==="regent" ? take.age : -1)
         return parts
     }, {ground,step:.257,buffer:12,obstacles:orchardSolids(w,roster,press),
          environment:(frames,pushes,cast)=>[

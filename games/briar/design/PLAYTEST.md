@@ -845,3 +845,28 @@ states. The separate replay from the installed game matched all 14,346.
 The 31 cases passed over 159,967 ticks. Apart from runtime and state
 hashes, only the maximum camera lift changed, from 1.216 to 1.495 m in
 22 cases.
+
+### The oath
+
+Watch Avel turn her cracked porcelain cheek into the light. The staples
+follow the fracture. The first fit added seven contacts with the
+shoulder in 2,746 court poses. Setting the low staple 6 mm further down
+removed those seven. Older contacts between mask and armour remain.
+
+In the garden the Grafter answers the bow. At ticks 11,035–11,098 the
+thumb and fingers open in sequence. Seven wrist-relative pieces replace
+the rigid glove. All 42 parts stayed connected through the gesture.
+The hand closes on the original grip. Two independent bakes reproduced
+all 45 files for this costume, including the occlusion under the fingers.
+
+The upper crown lost some of its red. On the same opening crop, red
+fell from 7.57% to 5.12% against 5.24% on the design sheet. Bright red
+fell from 4,234 pixels to 587 against 584. In the full drawing, 5,204
+leaf components and 862 cage components passed the support check. The
+middle of all sixteen steps is worn down by up to 7.52 mm. Three fallen
+leaves follow the new slope.
+
+The opening and full playthrough preserved all watched gameplay values
+and all 323 and 4,206 cue records over 735 and 14,346 frames respectively.
+All 31 cases passed over 159,967 ticks. State hashes and runtimes changed.
+Every other recorded case result matched the previous run.

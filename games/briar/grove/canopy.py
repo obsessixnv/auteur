@@ -1,15 +1,16 @@
 """The living ends of the Mother's three upper forks."""
 
-from math import tau
+from math import copysign, cos, sin, tau
 from random import Random
 
 from authoring.architecture.space import Z, add, cross, length, mul, seed_for, sub, unit
+from .boughs import ARMS
 from .carve import SHOOT, Surface, lerp, orthogonal, radial, stem
 from .spurs import CLARET, blade
 
 
 SCARLET = Surface('crimson', .163, emission=(.524,.027,.014))
-VERMILION = Surface('crimson', .171, (1,.491,.397), emission=(.874,.01,.004))
+VERMILION = Surface('crimson', .171, (.868,.985,.91), emission=(.512,.142,.094))
 
 # Each spray grows from a bend in the old wood. The wider gaps between
 # them admit the light and keep the openwork of the cages in silhouette.
@@ -51,6 +52,68 @@ SPRAYS = {
 }
 
 
+def last_leaf(yard, seat, axis, broad, size, plump, curl, material, angle, fold=False):
+    """Keep the leaves of a spray in one gust but let each turn on its stalk."""
+    x,y,z = seat
+    # Keep the last sparse twig against the moon and the low shoots
+    # beneath the caged fruit in their original positions.
+    if y<11 or (x>14.8 and y>15 and z>3.4):
+        blade(yard,seat,axis,broad,size,plump,curl,material,fold)
+        return
+    # Where the long chain swings the nearest shoot has been stripped bare.
+    dx,dy,dz = sub(seat,ARMS['stair'][6][:3])
+    if -4.54<dy<-.87 and ((dx-.84)/1.07)**2+(dz/.74)**2<1:
+        return
+    drift = sin(1.47*x+.89*y-.74*z)
+    bend = cos(angle*1.231-.817*x+.913*z)
+    # Strip whole patches on the windward side. The shaded west fork
+    # retains its longer, closer sprays.
+    sparse = .61 if x>8 and y<17 else .757
+    if x>.2 and cos(1.893*x-1.391*y+.938*z)>sparse:
+        return
+    vein = unit(add(axis,(.177+.133*drift,-.153+.163*bend,.169*drift)))
+    width = orthogonal(vein,broad)
+    across = radial(width,cross(vein,width),.844*bend+.467*drift)
+    plump *= .956+.133*drift
+    size *= 1.055+.112*bend
+    if yard.draft or fold:
+        # A flatter six-corner approximation exposes slightly more blade.
+        if yard.draft:
+            size *= .911 if x>11 and y<16 else .971
+        blade(yard,seat,vein,across,size,plump,curl,material,fold)
+        return
+    rib = cross(across,vein)
+    twist = .511*bend+.313*drift
+    edge = .464+.034*bend
+
+    def point(t,w):
+        side = radial(across,rib,twist*(t-.43))
+        along = add(vein,mul(rib,2*curl*t))
+        along = add(along,mul(cross(side,vein),twist*w*plump))
+        normal = yard.frame.turn(unit(cross(side,along)))
+        spine = add(mul(vein,t),mul(rib,curl*t*t))
+        p = yard.point(add(seat,mul(add(spine,mul(side,w*plump)),size)))
+        # Stretch the veins out to the bronze margin.
+        u = .5+copysign(edge,w) if w else .5
+        return p,normal,(u,t)
+
+    def front(*knots):
+        p,n,uv = zip(*knots)
+        yard.face(material,p,n,uv,'leaf')
+        # Reverse the winding around the first corner. Both sides
+        # of a twisted quad must use the same diagonal.
+        p,n,uv = zip(knots[0],*knots[:0:-1])
+        yard.face(material,p,[mul(v,-1) for v in n],uv,'leaf')
+
+    lo,hi = point(.21,-.714),point(.21,.709)
+    front(point(0,0),hi,lo)
+    for t,r in ((.424,1.),(.698,.626+.129*drift)):
+        left,right = point(t,-r),point(t,r)
+        front(lo,hi,right,left)
+        lo,hi = left,right
+    front(lo,hi,point(1,0))
+
+
 def tuft(yard, rng, nodes, count, colour):
     """Several blades nearly flat to the wind and a few rolled backs."""
     angle = rng.uniform(0,tau)
@@ -69,7 +132,7 @@ def tuft(yard, rng, nodes, count, colour):
         broad = add(cross(Z,axis),mul(wing,rng.uniform(-.64,.52)))
         size = rng.uniform(.151,.281)*(1.08 if i==0 else .93)
         material = CLARET if rng.random()<colour else VERMILION
-        blade(yard,seat,axis,broad,size,rng.uniform(.26,.374),rng.uniform(-.34,.28),material)
+        last_leaf(yard,seat,axis,broad,size,rng.uniform(.26,.374),rng.uniform(-.34,.28),material,angle)
 
 
 def cane(yard, rng, root, direction, radius, count):

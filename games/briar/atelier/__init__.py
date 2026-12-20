@@ -62,6 +62,10 @@ def check_attire(out: Path, kinds: Iterable[str]) -> None:
         file = out/"atelier"/f"{kind}_cloth.gltf"
         doc = json.loads(file.read_text(encoding="utf-8"))
         bones = _bones(kind)
+        if kind == "grafter":
+            glove = json.loads((file.parent/"grafter_hand_l.gltf").read_text())
+            if not glove.get("skins") or glove["skins"][0]["joints"] != list(range(7)):
+                raise ValueError("Rebuild the Grafter with the articulated left glove")
         skin = doc["skins"][0]
         matrices = doc["accessors"][skin["inverseBindMatrices"]]
         # wardrobe.mesh writes absolute root and root-relative children.
@@ -173,6 +177,10 @@ def equip(kind: str, base: int) -> str:
     rest = " ".join(str(base+i) for i in _bones(kind)[1:])
     lines = [f"{base}.deform atelier/{kind}_cloth.gltf {rest}"]
     for i, pivot, name in _mounts(kind):
+        if kind == "grafter" and i == 6:
+            joints = " ".join(str(base+j) for j in range(76, 82))
+            lines.append(f"{base+75}.deform atelier/grafter_hand_l.gltf {joints}")
+            continue
         art = base+20+i
         lines.extend([f"{art}.mount {base+pivot}", f"{art}.model atelier/{kind}_{name}.gltf"])
         # Primary rigid pieces on the eleven hurt zones and striking edge.
@@ -182,7 +190,7 @@ def equip(kind: str, base: int) -> str:
 
 
 def cloth(kind: str, base: int, pose) -> str:
-    """Place trailing cloth in the opening pose, including when far from the origin."""
+    """Place the trailing cloth and fitted glove at their initial world poses."""
     if kind != "grafter":
         return ""
     initial = _typescript(CLOTH+"\nconsole.log(JSON.stringify(briarDrape("+
@@ -196,4 +204,10 @@ def cloth(kind: str, base: int, pose) -> str:
         lines.extend([f"{art}.body static", f"{art}.collision off", f"{art}.shape ball .01",
                       f"{art}.position {pos}", f"{art}.rotation {rot}"])
         lines.extend(f"value.pleat_{art}_{axis} 0" for axis in "xyz")
+    p, q = pose[6]["position"], pose[6]["rotation"]
+    pos = " ".join(f"{p[k]:.10g}" for k in "xyz")
+    rot = " ".join(f"{q[k]:.10g}" for k in "xyzw")
+    for art in range(base+75, base+82):
+        lines.extend([f"{art}.body static", f"{art}.collision off", f"{art}.shape ball .007",
+                      f"{art}.position {pos}", f"{art}.rotation {rot}"])
     return "\n".join(lines)+"\n"

@@ -5,10 +5,10 @@ from random import Random
 
 from authoring.architecture.space import Z, add, cross, length, mul, seed_for, sub, unit
 from .boughs import ARMS, HEART, OFFERINGS
-from .canopy import VERMILION
+from .canopy import VERMILION, last_leaf
 from .carve import RAW, cubic, lerp, orthogonal, radial, stem
 from .elder import SERE
-from .spurs import CARMINE, CLARET, blade
+from .spurs import CARMINE, CLARET
 
 
 # Long laterals, each measured back to one bud on its parent. The youngest
@@ -156,8 +156,8 @@ def flare(yard,rng,twig,count,back,fold=False):
         size = rng.uniform(.148,.287)
         shade = rng.random()
         pigment = CLARET if shade<back else CARMINE if shade<back+.138 else VERMILION
-        blade(yard,seat,direction,across,size,rng.uniform(.243,.387),
-              rng.uniform(-.373,.361),pigment,fold)
+        last_leaf(yard,seat,direction,across,size,rng.uniform(.243,.387),
+                  rng.uniform(-.373,.361),pigment,phase,fold)
 
 
 def whorls(yard,seed):

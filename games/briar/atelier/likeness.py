@@ -1,7 +1,9 @@
 """Porcelain funerary portrait and branch crown of the Orchard Regent."""
+from bisect import bisect_right
 from math import asin, cos, sin, exp, pi, tau, sqrt
 from random import Random
-from .cut import X, Y, Z, O, along, frame, band, hoop, smooth, arc, lin, locus, ry, rz
+from .cut import (X, Y, Z, O, along, frame, band, hoop, smooth, arc, lin, locus, ry, rz,
+                  unit, cross, lerp, sub, mix)
 from .palette import OLD, BRASS, GILT, WHEAT, VOID, filets, dash, stroke, nail, chase
 from .crescent import CREAM, BONE, GOLD, ANTIQUE, ENAMEL, JET, TARNISH
 from .portrait import bud
@@ -85,7 +87,7 @@ def _at(x, y, lift=0.):
 
 def _eye(h, sign):
     """Dark enamel in the recess, fitted lid, gilt lash and repair pins."""
-    aperture = .86 if sign > 0 else 1.02
+    aperture = .86 if sign > 0 else 1.19
     def eye(t, a=0., lift=0.):
         x = sign*(12.4+39.9*t)
         rise = sin(pi*t)
@@ -95,7 +97,16 @@ def _eye(h, sign):
     for a in (-4.2, -2.1, .1, 2.8, 5.1, 6.4):
         row = [eye(t, a*aperture, 2.2+(1.-(a/6.4)**2)*1.76*sin(pi*t)) for t in lin(22)]
         face.append(row)
-    h.sheet(list(zip(*face)), PUPIL, flip=sign<0, density=2.84)
+    enamel = PUPIL if sign>0 else dict(PORCELAIN, colour=(153, 131, 98), rough=.415)
+    shell = h.sheet(list(zip(*face)), enamel, flip=sign<0, density=3.64)
+    if sign<0:
+        # The visible sliver of old enamel sits below the original lid.
+        x, v = shell.xy(.427, .474)
+        for r, colour in ((.0072, (69, 43, 24)), (.0058, (131, 83, 44)), (.00394, (15, 13, 11))):
+            shell.mark("blot", x=x, y=v, r=r, hard=.91, colour=colour, rough=.295,
+                       opacity=1., metal=.04, detail=33.)
+        stroke(shell, [(.894, 0.), (.912, .48), (.873, .965)], 3.1, (52, 33, 23),
+               opacity=.68, rough=.47, depth=-.00019)
     # A thin ring of cloudy amber can just be seen in the socket.
     x = sign*(30.3-.47*sign)
     y = 12.6+.81*sign
@@ -106,7 +117,7 @@ def _eye(h, sign):
             offset = 4.1*t*aperture
             segment.append((*_at(x+5.73*a, y+offset, 4.41-.031*offset*offset), .62-.14*t*t))
         h.pipe(GRIEF, segment, guide=Z, n=5)
-    h.bead(CREAM, _at(x+1.6, y+1.63, 4.54), (1.36, 1.02, 1.19), n=7, steps=4)
+    h.bead(BONE, _at(x+1.6, y+1.63, 4.54), (1.12, .91, 1.02), n=7, steps=4)
     # The lower lid is part of the portrait sculpt. A separate curved
     # shell forms the shadow beneath the sharply folded upper eyelid.
     folds = [(4.8, 4.5), (6.6, 5.31), (8.4, 4.9), (10.4, 3.1), (12., 1.44), (15.8, -1.62)]
@@ -153,7 +164,7 @@ def _eye(h, sign):
                    r=.81, n=6, guide=Y, caps="lh")
 
 
-def _lips(h):
+def _lips(h, face, uv):
     rows = []
     for k, (delta, lift) in enumerate(((-7.3, .11), (-5.8, 2.7), (-2.8, 4.3), (-1.1, 2.7),
                                       (.1, 2.3), (1.2, 4.2), (3.3, 4.1), (5.8, .33))):
@@ -178,35 +189,120 @@ def _lips(h):
             row = []
             for t in lin(12):
                 x = 5.3+8.41*t
-                y = -24.8+1.77*t+sin(pi*t)*(.47+1.81*v)
-                row.append(_at(sign*x, y, .53))
+                y = -24.8+1.77*t+sin(pi*t)*(.47+2.35*v)
+                row.append(h.place(face, *uv(sign*x, y), 1.16)[0])
             rows.append(row)
         h.sheet(list(zip(*rows)), dict(VOID, colour=(61, 43, 36)), flip=sign<0, density=2.4)
         h.pipe(LID, [(*along(p, Z, -.31), .23+.49*sin(pi*t))
                      for p, t in zip(rows[-1], lin(12))], n=6, guide=Y)
 
 
-def _mask(h):
+# A piece broken from the lower left of the death mask. The setting is a
+# narrow step in the clay, closed in two places with bent brass staples.
+_CRACK = [(-69, -35), (-61, -32), (-57, -36), (-51, -38), (-42, -35),
+          (-36, -36), (-31, -31), (-25, -31), (-17, -38), (-10, -38),
+          (-3, -41), (4, -39), (10, -43), (15, -47)]
+
+
+def _shard(profile):
+    y, width = profile[:2]
     angles = locus(-pi/2, pi/2, 67)
-    rows = [[_cheek(sin(a)*q[1], q) for a in angles] for q in _PROFILE]
+    broken = smooth(y, -69., -58.)*smooth(y, 15., 4.)
+    if not broken:
+        return [_cheek(sin(a)*width, profile) for a in angles]
+    # Keep one column at the fracture and one on each lip, even
+    # where the fracture changes direction across a cheekbone.
+    for (a, x), (b, z) in zip(_CRACK, _CRACK[1:]):
+        if a <= y <= b:
+            mid = x+(z-x)*(y-a)/(b-a)
+            break
+    lips = [asin((mid+d)/width) for d in (-5.1, -3.2, -1.53, 0., 1.16, 2.7, 5.)]
+    # Do not move the temple, veil line or nose.
+    lane = locus(angles[9], lips[0], 9)[1:-1]+lips+locus(lips[-1], angles[30], 8)[1:-1]
+    angles[10:30] = [p+(q-p)*broken for p, q in zip(angles[10:30], lane)]
+    offsets = {17: 1.78, 18: 2.12, 19: 1.08, 20: -2.04, 21: -.64, 22: .16}
+    def lip(i):
+        if i in offsets:
+            return offsets[i]
+        return 1.68*smooth(i, 9, 17) if i<17 else 0.
+    return [_cheek(sin(a)*width, profile, broken*lip(i)) for i, a in enumerate(angles)]
+
+
+def _staples(h, face, uv):
+    def edge(column):
+        return [(face.us[column], v) for p, v in zip(_PROFILE, face.vs) if -65<=p[0]<=9]
+    # A thin shadow of the black backing shows where the gold leaf
+    # has flaked off. Most of the adhesive is still on the higher lip.
+    stroke(face, edge(20), 4.54, (102, 71, 54), rough=.68, opacity=.43,
+           taper=.009, depth=-.0002)
+    stroke(face, edge(20), 1.93, (54, 29, 21), rough=.71, opacity=.94,
+           taper=.006, depth=-.00062)
+    stroke(face, edge(19), 1.75, GILT, opacity=.86, metal=.61,
+           taper=.008, rough=.32, depth=.00016)
+    rng = Random(26081)
+    for _ in range(43):
+        _, v = uv(0., rng.uniform(-61., 5.))
+        x, y = face.xy(rng.choice((face.us[19], face.us[21])), v)
+        face.mark("blot", x=x+rng.uniform(-.0029, .0028), y=y,
+                  r=rng.uniform(.00046, .00168), run=rng.uniform(.42, 1.8),
+                  colour=rng.choice((WHEAT, (109, 68, 43), (198, 155, 94))),
+                  opacity=.646, rough=.48, h=-.00016)
+    # Each turned foot enters a drilled seat. The bottom staple has
+    # pulled out of one side and taken a little glaze with it.
+    for y, pitch, length in ((-14.5, .09, 8.04), (-34.8, -2.91, 8.19), (-55.6, -.73, 6.31)):
+        _, v = uv(0., y)
+        mid = h.place(face, face.us[20], v)[0][0]
+        caps = []
+        for sign in (-1, 1):
+            u, v = uv(mid+length*sign, y+pitch*sign)
+            x, z = face.xy(u, v)
+            face.mark("blot", x=x, y=z, r=.0051, colour=(123, 80, 46), opacity=.41, rough=.55)
+            face.mark("hole", x=x, y=z, r=.00273, sx=.85, sy=1.12, rim=TARNISH)
+            caps.append(h.place(face, u, v, -.81)[0])
+            if y > -50. or sign > 0:
+                h.pin(face, GRIEF, u, v, 2.93, n=10)
+        a, b = caps
+        # The wire crosses the cheek on a tangent to the mask. Bend
+        # both feet into the seats perpendicular to the bridge.
+        out = unit(cross(Y, sub(b, a)))
+        if y < -50.:
+            h.pipe(OLD, [(*along(lerp(b, a, t), out, lift), r)
+                         for t, lift, r in ((0., .45, 1.41), (.01, 2.71, 1.36),
+                                             (.11, 4.12, 1.17), (.29, 4.86, .86))],
+                   guide=Y, n=7, caps="h", density=2.3)
+            continue
+        staple = []
+        for t, rise in ((0., 0.), (.012, 2.89), (.062, 4.54), (.173, 5.37),
+                        (.45, 5.64), (.77, 5.48), (.93, 4.69), (.982, 3.22),
+                        (1., 0.)):
+            staple.append((*along(lerp(a, b, t), out, rise), 1.56, 1.32))
+        collar = h.pipe(dict(OLD, tint=(191, 131, 76), rough=.34, film=.64),
+                        staple, guide=Y, n=8, density=2.8)
+        for t in (.251, .309, .711):
+            stroke(collar, [(0., t-.024), (1., t+.011)], .62, (113, 73, 42),
+                   depth=-.00012, opacity=.61)
+        stroke(collar, [(.27, .15), (.41, .661), (.37, .82)], .8, GILT,
+               metal=.82, depth=.00008, taper=.002)
+
+
+def _mask(h):
+    rows = [_shard(q) for q in _PROFILE]
     face = h.sheet(rows, PORCELAIN, flip=True, density=3.71)
-    # Mark the porcelain along the actual surface. The face chart uses the
-    # accumulated lengths of all rows rather than a planar projection.
+    # A row's column spacing changes over the fractured surface. Project
+    # onto the same bilinear cells as the pin seats and the painted glaze.
+    levels = [p[0] for p in _PROFILE]
     def uv(x, y):
-        a = asin(x/_sample(y)[1])
-        def at(index, table):
-            i = max(0, min(len(table)-2, int(index)))
-            return table[i]+(table[i+1]-table[i])*(index-i)
-        for k, r in enumerate(_PROFILE[1:]):
-            if y<=r[0]:
-                previous = _PROFILE[k][0]
-                v = (y-previous)/(r[0]-previous)
-                return at((a/pi+.5)*66, face.us), at(k+v, face.vs)
+        j = min(len(levels)-2, bisect_right(levels, y)-1)
+        v = (y-levels[j])/(levels[j+1]-levels[j])
+        cols = [mix(a[0], b[0], v) for a, b in zip(rows[j], rows[j+1])]
+        i = min(len(cols)-2, bisect_right(cols, x)-1)
+        u = (x-cols[i])/(cols[i+1]-cols[i])
+        return mix(face.us[i], face.us[i+1], u), mix(face.vs[j], face.vs[j+1], v)
     wear = Random(37819)
     for path in (
-        [(-49, 17), (-54, 8), (-53, 2), (-59, -11), (-56, -19), (-58, -26)],
-        [(-53, 2), (-49, -7), (-50, -18), (-43, -31), (-45, -39), (-37, -58)],
-        [(-55, -15), (-60, -14), (-64, -19)],
+        [(-49, 17), (-54, 8), (-53, 2), (-46, -12)],
+        [(-45, -35), (-41, -38), (-37, -37), (-31, -31)],
+        [(-36, -57), (-33, -62), (-36, -71), (-30, -74)],
         [(40, -41), (36, -45), (34, -56), (24, -64), (28, -73)],
         [(31, -1), (27, -8), (32, -19), (30, -27)],
         [(5, 71), (11, 67), (9, 53), (14, 43)]):
@@ -244,9 +340,11 @@ def _mask(h):
         _eye(h, sign)
         path = [(56, 44), (59, 27), (65, 10), (63, -8), (55, -29), (52, -45), (39, -62), (33, -72)]
         stroke(face, [uv(sign*x, y) for x, y in path], 1.48, WHEAT, metal=.74, rough=.36, depth=.00022)
-        p, n = h.place(face, *uv(sign*48, -23))
-        h.bead(GOLD, p, (2.86, 3.92, 2.86), n=9, steps=5)
-    _lips(h)
+        if sign>0:
+            p, _ = h.place(face, *uv(48, -23))
+            h.bead(GOLD, p, (2.86, 3.92, 2.86), n=9, steps=5)
+    _staples(h, face, uv)
+    _lips(h, face, uv)
 
 
 def _veil(h):
@@ -327,21 +425,37 @@ def _limb(h, side):
     """The main scions are a pair. The smaller growth has a separate
     habit on each side so the silhouette is asymmetric even from behind."""
     grain = Random(5757*side+805)
+    # Each branch shows its own run of ivory grain. In a split the old
+    # shellac collects along the lighter, raised edge of exposed bone.
     def cast(points, material=BONE, k=12, n=8):
         stem = bud(h, [(side*x, _height(y), z, r*(1.+.21*smooth(y, 128., 198.)))
                     for x, y, z, r in points], sides=n, steps=k, mat=material)
-        if material is BONE or material is ENAMEL:
-            # Bone splits along the grain. Patina gathers just above a
-            # branch joint and the tips stay pale where the gilding wore.
-            for j in range(7):
-                u = (j+.5)/7
-                pts = [(u+grain.uniform(-.033, .031), t) for t in
-                       locus(grain.uniform(.02, .26), grain.uniform(.42, .94), 8)]
-                stroke(stem, pts, grain.uniform(.94, 1.84), TARNISH, depth=-.00018,
-                       opacity=grain.uniform(.24, .67), rough=.52, taper=.013, smooth=14)
-                a, b = stem.xy(u, grain.uniform(.03, .29))
-                stem.mark("blot", x=a, y=b, r=.0061, run=1.54,
-                          colour=(127, 89, 49), opacity=.46, rough=.52)
+        ivory = material is BONE or material is ENAMEL
+        major = k>20
+        if major:
+            stem.density = 1.67
+        # The remnant of a gold ferrule darkens toward the branch socket.
+        for t, w, stain in ((.058, 5.2, (123, 74, 38)), (.104, 2.82, WHEAT)):
+            stroke(stem, [(u, t+.043*sin(u*tau)) for u in lin(9)], w, stain,
+                   rough=.48, metal=.57, opacity=.56, depth=-.00027)
+        for _ in range(13 if major else 6):
+            u = grain.uniform(.087, .931)
+            v = grain.uniform(.023, .199)
+            a, b = stem.xy(u, v)
+            stem.mark("blot", x=a, y=b, r=grain.uniform(.0028, .0067), run=1.84,
+                      colour=grain.choice((TARNISH, (87, 67, 45), (156, 98, 57))),
+                      opacity=.48, rough=.54, h=-.00016)
+        if ivory:
+            count = 14 if major else 6
+            for j in range(count):
+                u = (j+grain.uniform(.18, .799))/count
+                vein = [(u+grain.uniform(-.027, .022), t) for t in
+                        locus(grain.uniform(.02, .44), grain.uniform(.53, .98), 6)]
+                if j%3 == 1:
+                    stroke(stem, [(s+.013, t) for s, t in vein], 3.9,
+                           (245, 220, 169), depth=.00035, rough=.32, taper=.025, opacity=.62)
+                stroke(stem, vein, grain.uniform(.82, 2.27), TARNISH, depth=-.00037,
+                       opacity=grain.uniform(.23, .62), rough=.52, taper=.019, smooth=12)
         return stem
     tall = side>0
     lift = 34 if tall else -9
@@ -354,25 +468,38 @@ def _limb(h, side):
                            (119, 138, -30, 21, (side*.48, .86, .021)),
                            (103, 129, 79, 16, (side*.26, .78, .57))):
         sleeve = h.turn((side*x, y, z), frame(axis))
-        band(sleeve, GRIEF, 0, r, r, 14, n=13)
+        # A turned edge beds the ferrule against the tapered wood.
+        # The two forward collars take the weight of the ivory drops.
+        if z < 0:
+            seat = sleeve.loft(GRIEF, [(-9, r-8, r-8), (-7, r-1, r-1), (-5, r, r),
+                                      (1, r+.4, r+.4), (5, r, r), (7, r-1, r-1),
+                                      (9, r-7, r-7)], 13, density=1.45)
+            for u in locus(.036, .964, 13):
+                nail(seat, u, .487, 1.95, WHEAT)
+        else:
+            band(sleeve, GRIEF, 0, r, r, 14, n=13)
         for t in (-5, 5):
             band(sleeve, GOLD, t, r+1.6, r+1.6, 4.2, n=13, lip=.9)
     # The trunk is bound in three places. A tapered wire catches the
     # raised grain of the bone and winds into the first branching point.
     for t, r in ((.196, 2.71), (.217, 1.87), (.527, 3.28)):
+        stroke(trunk, [(0., t), (1., t)], r*4.12, (112, 62, 35),
+               depth=-.00028, opacity=.56, rough=.57)
         h.trim(trunk, GOLD if t!=.196 else OLD, v=t, n=6, r=r, lift=.62)
     for k in (0, 1):
         knots = []
         for t in lin(28):
             u = (.317+.5*k+side*1.14*t)%1.
-            p, _ = h.place(trunk, u, .207+.348*t, 1.1)
-            knots.append((*p, 1.61+.84*sin(t*pi)))
-        h.pipe(GOLD, knots, n=6, guide=Z)
+            p, _ = h.place(trunk, u, .204+.323*t, .4+1.24*sin(pi*t)**.31)
+            knots.append((*p, 1.94+.72*sin(t*pi)))
+        wrap = h.pipe(GOLD, knots, n=6, guide=Z, density=1.38)
+        for v in (.04, .081, .91, .934):
+            stroke(wrap, [(0., v), (1., v+.014)], 2.6, TARNISH, rough=.51, opacity=.612)
     for u in (.433, .57):
         stroke(trunk, [(u, .04), (u+.037, .389), (u-.029, .61), (u+.016, .872)],
-               2., TARNISH, depth=-.00043, smooth=11)
-    cast([(100, 96, -45, 10), (131, 117, -39, 8), (148, 156, -38, 5),
-          (137, 181, -42, 2), (149, 205, -44, 0)], GOLD, k=14)
+               1.37, TARNISH, depth=-.00022, smooth=11, opacity=.72, taper=.026)
+    cast([(104, 114, -33, 7), (127, 139, -38, 7), (145, 160, -47, 5.62),
+          (139, 182, -56, 3.8), (149, 205, -59, 0)], GOLD, k=14)
     cast([(123, 148, -28, 12), (156, 164, -17, 9), (189, 170, -7, 7),
           (215, 191, -14, 5), (228, 216, -29, 0)], BONE)
     cast([(179, 168, -9, 7), (202, 157, -26, 5), (231, 159, -32, 0)], OLD, k=8)
@@ -435,15 +562,39 @@ def _diadem(h):
         for side in (-1, 1):
             stroke(banding, [(u, .277), (u+side*.046, .514), (u+side*.055, .88)],
                    1.59, (166, 131, 80), metal=.71, depth=-.00074, smooth=8)
+    # Fretting under the folded gold edge has eaten through the cream
+    # coating in places. The jet collets leave a darker circular seat.
+    wear = Random(52327)
+    for edge, sign in ((.061, 1), (.957, -1)):
+        line = [(u, edge+sign*(.01+.034*sin(16*pi*u))) for u in lin(86)]
+        stroke(banding, line, 5.19, (95, 62, 33), depth=-.00036, opacity=.71, rough=.5)
+        for _ in range(123):
+            x, y = banding.xy(wear.random(), edge+sign*wear.uniform(.014, .147))
+            banding.mark("blot", x=x, y=y, r=wear.uniform(.00062, .00316), run=.66,
+                         colour=wear.choice((TARNISH, GILT, (78, 42, 18))),
+                         opacity=wear.uniform(.31, .76), rough=.53, h=-.00014)
     for u in (.125, .25, .375, .625, .75, .875):
+        x, y = banding.xy(u, .541)
+        banding.mark("blot", x=x, y=y, r=.0131, run=1.03, colour=(103, 63, 31),
+                     hard=.75, rough=.46, opacity=.57, detail=28.)
         h.pin(banding, GOLD, u, .541, 12.41, n=12)
         h.pin(banding, JET, u, .54, 8.4, n=12, lift=6.)
+    # An old fork in the enamel traverses one of the chasings.
+    for sign, path in ((-1, [(.12, .57), (.111, .36), (.099, .31), (.102, .16), (.089, .08)]),
+                       (1, [(.109, .438), (.096, .52), (.08, .434), (.067, .459)])):
+        stroke(banding, [(.5+sign*u, v) for u, v in path], 1.8, TARNISH, rough=.52,
+               opacity=.81, depth=-.00048)
     # A pear cut from jet sits just above the brow.
     h.loft(OLD, [(33, 0, 0, 0, -115), (46, 12, 8, 0, -129), (61, 20, 13, 0, -133),
                 (78, 19, 14, 0, -132), (99, 12, 10, 0, -129), (126, 0, 0, 0, -127)],
            12)
-    h.loft(JET, [(46, 0, 0, 0, -141), (57, 11, 7, 0, -143), (66, 14, 9, 0, -145),
-                     (76, 13, 8, 0, -144), (91, 7, 6, 0, -141), (109, 0, 0, 0, -137)], 10)
+    jewel = h.loft(dict(JET, colour=(44, 32, 29)),
+                   [(46, 0, 0, 0, -141), (57, 11, 7, 0, -143), (66, 14, 9, 0, -145),
+                    (76, 13, 8, 0, -144), (91, 7, 6, 0, -141), (109, 0, 0, 0, -137)],
+                   10, density=2.15)
+    for u in (.369, .622):
+        stroke(jewel, [(u, .12), (u-.061, .31), (u-.038, .581)], 1.36,
+               (137, 88, 52), taper=.006, rough=.24, opacity=.68, smooth=8)
     for sign in (-1, 1):
         pts = [(0, 40, -129, 2.), (13, 54, -140, 3.), (16, 71, -143, 2.6), (10, 95, -139, 1.9), (0, 117, -131, 1.7)]
         h.pipe(GOLD, [(sign*x, y, z, d) for x, y, z, d in pts], n=7, steps=17, guide=Z)

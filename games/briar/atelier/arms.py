@@ -315,6 +315,7 @@ def _finger(h, path, side, index):
     # Dorsal shell on the outside of a leather finger. Nothing passes
     # beneath the pad where the shaft contacts the curled fingertips.
     joints = arc(path, 19)
+    shell = [len(h.part.verts)]
     for j, (first, last) in enumerate(((1, 6), (6, 11), (11, 16))):
         rows = []
         for i in range(first, last+1):
@@ -338,26 +339,104 @@ def _finger(h, path, side, index):
             h.pin(plate, OLD, .5, .47, r=3.32, n=7)
         if j < 2:
             h.trim(plate, SABLE, v=.997, r=1.26, n=5)
+        shell.append(len(h.part.verts))
     if index == 0:
         h.pipe(HIDE, [(x, y+9., z) for x, y, z in joints[6:16]], r=1.93, n=5)
+    return shell
+
+
+# Waxed goatskin on the palm. The end of each closed stall is rounded
+# inside the existing contact profile without moving the centre of its pad.
+_BUFF = dict(GLOVE, colour=(112, 78, 54), raw=(169, 124, 81), rough=.46, crease=.72, wear=.61)
+
+
+def _stall(h, path, thumb=False):
+    knots = arc(path, 9 if thumb else 16)
+    at, end = knots[-2:]
+    radius = end[3] if thumb else 10.66
+    tail = [(*mesh.lerp(at, end, sin(a)), radius*cos(a)) for a in (.421, .839, 1.203, 1.491)]
+    tail.append((*end[:3], .44))
+    c = h.pipe(_BUFF, knots[:-1]+tail, radius, n=10, guide=Z if thumb else Y, caps="lh" if thumb else "h")
+    for v in (.342, .607, .795):
+        stroke(c, [(0., v), (.46, v-.015), (1., v)], 1.84, (72, 43, 26), depth=.00059, rough=.61)
+    for u in (.241, .751):
+        stroke(c, [(u, .091), (u, .901)], 1.13, (183, 142, 91), dash=.0041, proud=.00038)
+    return c
+
+
+def _answering_glove(part, fingers, thumb):
+    """Use the wrist as bind-space origin for the entire articulated glove."""
+    part.bones = list(range(7))
+    part.centres = {bone: O for bone in part.bones}
+
+    def assign(start, end, pair):
+        for i in range(start, end):
+            v = part.verts[i]
+            w = pair(v)
+            part.verts[i] = v[:5] + ([(j, a) for j, a in w if a > 0],)
+
+    assign(0, fingers[0][0], lambda _: [(0, 1.)])
+    for k, (start, shell, tip, hide) in enumerate(fingers):
+        def lining(v):
+            # The cap is a separate chart at the free end.
+            t = v[4] if v[2] is hide else 1.
+            a, b = smooth(t, .14, .43), smooth(t, .48, .79)
+            return [(0, 1-a), (1, a-b), (2+k, b)]
+
+        assign(start, shell[0], lining)
+        # Each overlapping shell, including its nail and rolled rim, stays rigid.
+        for begin, end, pivot in zip(shell, shell[1:], (0, 1, 2+k)):
+            assign(begin, end, lambda _: [(pivot, 1.)])
+        if tip > shell[-1]:
+            def cord(v):
+                t = smooth(v[4], .18, .77)
+                return [(1, 1-t), (2+k, t)]
+            assign(shell[-1], tip, cord)
+
+    def oppose(v):
+        t = smooth((v[0][0]-part.origin[0])*1000, -49, -10)
+        return [(0, 1-t), (6, t)]
+    pad, guard, nail = thumb
+    assign(pad, guard, oppose)
+    assign(guard, nail, lambda _: [(0, 1.)])
+    assign(nail, len(part.verts), lambda _: [(6, 1.)])
 
 
 def gauntlet(h, side, rich=True, bare=False, relax=False):
     """The hand's +X runs from elbow to grip. +Y follows the shaft.
     The dorsal plates are on +Z for a right hand and -Z for a left hand."""
     s = side
+    answering = relax and not bare and side < 0
     # The wrist is broad enough for the hand to make a fist at a different
     # angle from its forearm. This shape overlaps the end of the sleeve.
     palm = h.turn(O, frame(X, Y))
     if not bare and side > 0:
         _grip(h)
     else:
-        palm.loft(GLOVE, [(-71, 30, 26), (-55, 39, 31), (-36, 45, 32, 0, -s*4),
-                          (-13, 49, 34, 0, -s*8), (11, 51, 29, 0, -s*11),
-                          (27, 44, 24, 0, -s*10), (32, 29, 15, 0, -s*8)],
-                  16, caps="lh", power=.79)
+        cup = palm.loft(_BUFF if answering else GLOVE,
+                        [(-71, 30, 26), (-55, 39, 31), (-36, 45, 32, 0, -s*4),
+                         (-13, 49, 34, 0, -s*8), (11, 51, 29, 0, -s*11),
+                         (27, 44, 24, 0, -s*10), (32, 29, 15, 0, -s*8)],
+                        16, caps="lh", power=.79)
+    if answering:
+        # Pale repair over the heel of the palm. The old fold crosses the
+        # patch and is lighter on the raised lip rubbed by the handle.
+        cup.zone(dict(_BUFF, colour=(173, 120, 73), raw=(208, 161, 107), rough=.52,
+                      grime=.31, wear=.73), u0=.292, u1=.663, v0=.099, v1=.887, h=.00057)
+        for u in (.307, .648):
+            stroke(cup, [(u, .124), (u, .861)], 1.55, (211, 166, 99), dash=.0057, proud=.00047)
+        for u, v, r in ((.346, .372, .018), (.504, .714, .014), (.442, .581, .012)):
+            x, y = cup.xy(u, v)
+            cup.mark("blot", x=x, y=y, r=r, run=.77, hard=.077, detail=93, opacity=.43,
+                     colour=(226, 182, 121), h=-.00014, rough=.61)
+        for fold in (((.309, .747), (.391, .668), (.504, .612), (.623, .698)),
+                     ((.335, .598), (.424, .518), (.469, .406), (.496, .219))):
+            stroke(cup, [(u, v+.026) for u, v in fold], 1.78, (208, 153, 94), smooth=12,
+                   depth=.00023, opacity=.63, taper=.006)
+            stroke(cup, fold, 2.71, (87, 53, 32), smooth=12, depth=-.00089, taper=.008)
     if not bare:
         _handplate(palm, side)
+    fingers = []
     for k in range(4):
         y = 33-k*22
         reach = (1., 1.02, .972, .87)[k]
@@ -378,8 +457,12 @@ def gauntlet(h, side, rich=True, bare=False, relax=False):
         if bare:
             h.pipe(GLOVE, path, 11., n=8, guide=Y, caps="h")
         else:
-            h.pipe(GLOVE, path, 10.66, n=10, steps=16, guide=Y, caps="h")
-            _finger(h, path, side, k)
+            start = len(h.part.verts)
+            hide = (_stall(h, path) if answering else
+                    h.pipe(GLOVE, path, 10.66, n=10, steps=16, guide=Y, caps="h"))
+            shell = _finger(h, path, side, k)
+            fingers.append((start, shell, len(h.part.verts), hide))
+    thumb = [len(h.part.verts)]
     # Thumb crosses the first two fingers and reaches around from the thenar
     # eminence, on the opposite side to the metacarpal plate.
     path = [(-44, 14, -s*14, 17), (-31, 31, -s*22, 18), (-14, 39, -s*27, 16),
@@ -387,12 +470,18 @@ def gauntlet(h, side, rich=True, bare=False, relax=False):
     if not bare and side > 0:
         path = [(-44, 14, -15, 17), (-31, 31, -24, 18), (-14, 39, -32, 16),
                 (3, 37, -40, 14), (17, 26, -41, 12), (23, 16, -35, 9)]
-    h.pipe(GLOVE, path, n=10, guide=Z, caps="lh", steps=9)
+    if answering:
+        _stall(h, path, True)
+    else:
+        h.pipe(GLOVE, path, n=10, guide=Z, caps="lh", steps=9)
     if not bare:
         for first, last in ((0, 3), (2, 5)):
+            thumb.append(len(h.part.verts))
             pts = [(x, y+2, z-s*2, r*1.11) for x, y, z, r in path[first:last]]
             c = h.pipe(SABLE, pts, n=11, steps=5, guide=Z)
             nail(c, .47, .44, 2.35)
+    if answering:
+        _answering_glove(h.part, fingers, thumb)
 
 
 def grafter(b):
