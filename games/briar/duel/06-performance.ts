@@ -198,7 +198,9 @@ function briarClearEdge(w: World, parts: MotionPart[], f: CombatView, kind: Bria
         // A block raised abruptly from the long carry comes round the
         // elbow before turning across the body. The speed bound below
         // spreads this change through the first few frames of the block.
-        if (repose && f.guard) {
+        // Sprinting trails the point behind the arm even when the
+        // relaxed pose has faded. The run blend persists into braking.
+        if (f.guard && (repose || kind === "grafter" && w.value(humanoidPrefix(f.actor.id)+"run")>.18)) {
             const facing = motionYaw(f.yaw)
             const axis = motionRotate(motionInverse(facing),motionRotate(old.rotation,motionVec(0,1)))
             if (axis.z>0 && axis.x>0)
@@ -354,7 +356,9 @@ function briarMarch(w: World,f: CombatView,pose: BriarPerformance,rest: number,t
         pose.body[4] = trail(2,motionVec(0,0,-1),pose.body[4],.42)
         pose.hilt[3] = trail(16,motionVec(0,1),pose.hilt[3],.66)
     }
-    return weight*((4.4-rush)*balance-1.6*(1-walk))
+    const roll = weight*((4.4-rush)*balance-1.6*(1-walk))
+    const stride = travel*motionSmooth(-v.z,.9,2.7)*motionSmooth(walk,.4,.94)*motionSmooth(Math.abs(turn),.124,.046)
+    return stride ? roll+briarCadence(pose,stride,step,balance,rush,air) : roll
 }
 
 function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGround,
@@ -438,6 +442,7 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     if (kind === "regent") briarPass(w,driver,parts)
     briarBoot(w,driver,parts,12,ground,balance,walk,sabaton,marching && !focused,start?.left)
     briarBoot(w,driver,parts,15,ground,balance,walk,sabaton,marching && !focused,start?.right)
+    if (marching && !start && !f.fresh) briarAscent(w,driver,parts,ground,pose.body[1])
     if (start && !move && !f.fresh) briarPassBoots(f,parts)
     if (move?.kind === "evade" && kind === "grafter" && !f.stagger && !f.fallen)
         briarBound(w,driver,parts,layer.lift ?? 0)

@@ -14,15 +14,15 @@ BLEACHED = Surface('grain', 2.42, (1, .982, .95), relief=.007)
 SERE = Surface('elder', 1.76, (.444, .375, .314), relief=.0046)
 
 HEIGHT = 12.818
-HALF = 1.541
-WIDTH = .217
+HALF = 1.413
+WIDTH = .201
 FACE = -.107
 
 
 def warp(a):
     """Distorted outline of a broken, overgrown branch collar."""
-    return (1 + .071*sin(2*a) + .043*cos(3*a) + .079*sin(5*a-.56)
-            + .024*cos(11*a+.7) + .019*sin(19*a-.41))
+    return (1 + .07*sin(a+.84) + .108*sin(2*a) + .041*cos(3*a)
+            + .073*sin(5*a-.56) + .033*cos(9*a+.37) + .015*sin(17*a-.54))
 
 
 def channel(station, theta):
@@ -59,9 +59,9 @@ def hollow(yard, limb, seed):
         delta = (face_angle(rings[i+1])-face+.5) % 1 - .5
         u = face + delta*(s-i) + FACE + WIDTH*(x-.10*y)
         p = limb.rind(s, u)
-        motion = .97 + min(1.,width*1.771)*(
-            .59*sin(a-.14) + .23*sin(a*3+1.6) + .12*cos(a*8-.73)
-            + .063*sin(a*17-.37) + .041*cos(a*24+.77))
+        motion = 1.03 + min(1.,width*1.771)*(
+            .691*sin(a-.31) + .203*sin(a*3+1.23) + .142*cos(a*7-.81)
+            + .071*sin(a*13-.31) + .036*cos(a*24+.77))
         return add(p, mul(unit(sub(p, centre)), lift*max(.31, motion)))
 
     def shell(a, width, lift):
@@ -93,8 +93,8 @@ def hollow(yard, limb, seed):
             mean = sum(run)/sides
             coords.append([(.72*run[j%sides]+.28*mean,.76+along[j]) for j in range(sides+1)])
         yard.patch(mat, rows, coords, 'branch collar', wrap=True)
-    ring(BLEACHED, [(1.224,-.115), (1.14,.015), (1.039,.111), (1.016,.158),
-                    (.965,.115), (.931,.215), (.87,.305), (.854,.273), (.811,.399)])
+    ring(BLEACHED, [(1.276,-.115), (1.174,.015), (1.102,.109), (1.023,.197),
+                    (.964,.176), (.91,.269), (.871,.312), (.844,.296), (.811,.399)])
     ring(RIND, [(.811,.399), (.773,.466), (.741,.411), (.718,.364)])
     ring(SERE, [(.718,.364), (.689,.294), (.66,.224), (.617,.161)])
     ring(RAW, [(.617,.161), (.605,.151), (.589,.132), (.568,.11)])
@@ -163,6 +163,80 @@ def hollow(yard, limb, seed):
     rupture(yard, shell)
     limb.wounds.append((middle, face_angle(rings[int(middle)])+FACE,
                         station(HEIGHT+HALF)-middle, WIDTH))
+    return shell
+
+
+def overgrowth(yard, shell):
+    """Two swollen ridges bear the surviving arm. At their broadest
+    they grow over the splintered edge of the old fork."""
+    wood = [
+        (*shell(2.193,.867,.18),.132),
+        (-3.187,14.186,1.076,.251),(-2.976,14.362,1.503,.298),
+        (-2.694,14.526,1.763,.331),(-2.336,14.611,1.916,.363),
+        (-2.081,14.671,2.118,.278),(-1.699,14.611,2.337,.307),
+        (-1.298,14.53,2.423,.346),(-1.048,14.368,2.581,.393),
+        (-.682,14.047,2.63,.461),(-.414,13.841,2.706,.482),
+        (-.074,13.43,2.562,.416),(.164,13.157,2.361,.479),
+        (.324,12.727,2.026,.482),(.29,12.304,1.696,.417),
+        (.162,12.052,1.158,.281)]
+    skin = [
+        (*shell(1.623,.966,.075),.091),
+        (-2.37,14.852,1.495,.151),(-2.129,14.918,1.729,.252),
+        (-1.821,15.113,1.648,.266),(-1.541,15.093,1.822,.234),
+        (-1.236,14.914,2.098,.361),(-.989,14.834,2.187,.314),
+        (-.627,14.628,2.422,.297),(-.185,14.309,2.714,.318),
+        (-.047,13.997,2.632,.284),(.131,13.673,2.347,.243),
+        (*shell(-.162,.987,.199),.181)]
+    cleft = [
+        (*shell(2.008,.862,.287),.041),(-3.153,14.101,1.289,.133),
+        (-2.858,14.288,1.809,.103),(-2.593,14.311,2.003,.128),
+        (-2.25,14.369,2.189,.161),(-1.997,14.473,2.321,.111),
+        (-1.641,14.488,2.598,.061),(-1.435,14.389,2.519,.024)]
+    end = [
+        (*shell(1.873,.806,.263),.011),(-2.871,14.311,1.867,.064),
+        (-2.702,14.296,1.963,.054),(-2.536,14.307,2.143,.081),
+        (-2.379,14.383,2.239,.058),(-2.219,14.414,2.328,.064),
+        (-2.126,14.421,2.334,.039),(-1.971,14.524,2.403,.048),
+        (-1.792,14.517,2.471,.017),(-1.703,14.441,2.541,.006)]
+    # In draft keep the new growth with the rest of the pale collar.
+    pale = BLEACHED if yard.draft else ARM
+    for path, mat, sides, step, twist in (
+            (wood,pale,15,.103,-.741), (skin,pale,11,.112,.581),
+            (cleft,SERE,8,.112,-.741), (end,pale,7,.081,-.522)):
+        if yard.draft:
+            step *= 1.641
+            sides = max(5,sides-4)
+        limb = stem(yard,path,sides,mat,'callus',step=step,twist=twist,
+                    flutes=1.149,phase=.563*twist,cap=True)
+        if path is wood:
+            cracks(yard,limb,pale)
+
+
+def cracks(yard, limb, pale):
+    """A drooping scale curls along each edge of the old fork."""
+    m = len(limb.stations)-1
+    for k,(lo,hi,bias,direction) in enumerate((
+            (.136,.512,-.089,.197),(.482,.948,.133,-.182))):
+        steps = int((hi-lo)*m*1.22)
+        for mat,outline in (
+                (SERE,((-1.317,-.251),(-.813,.173),(.119,.111),(.916,-.236))),
+                (pale, ((-.967,-.191),(-.413,.173),(.163,.386),(.516,.288),(.911,.052),(1.282,-.141)))):
+            rows, coords = [], []
+            for j in range(steps+1):
+                t = j/steps
+                s = m*(lo+(hi-lo)*t)
+                i = int(s)
+                a,b = limb.stations[i:i+2]
+                face = face_angle(a)
+                delta = (face_angle(b)-face+.5)%1-.5
+                turn = face+delta*(s-i)+bias+direction*t+.028*sin(11*t-k)+.009*cos(29*t+k)
+                strength = sin(pi*t)**.672
+                w = (.011+.047*strength)*(.827+.338*sin(13.13*t+k))
+                run = a.run+(b.run-a.run)*(s-i)
+                rows.append([limb.offset(s,turn+w*x,a.radius*(h*strength-.247*(1-strength)))
+                             for x,h in outline])
+                coords.append([(.31*k+.062*x,-run/mat.span) for x,_ in outline])
+            yard.patch(mat,rows,coords,'rolled edge')
 
 
 def rupture(yard, shell):
@@ -171,10 +245,10 @@ def rupture(yard, shell):
     The pale face on each lifted strip runs into the rind above. A rind
     curls away from the darker split and ends in a few exposed fibres.
     """
-    for k,(angle,drift,reach,width,side) in enumerate((
-            (.819,.114,.34,.141,-1), (1.189,.109,.487,.117,1),
-            (1.428,-.09,.917,.126,1), (1.497,.038,.583,.104,-1),
-            (1.94,-.182,.452,.089,1), (2.31,-.137,.234,.148,1))):
+    for k,(angle,drift,reach,width,side,pull) in enumerate((
+            (.885,.144,.364,.141,-1,.69), (1.487,.195,.386,.092,1,.36),
+            (1.536,-.143,.634,.118,-1,.484), (1.613,-.062,.38,.085,-1,.24),
+            (2.233,-.132,.271,.075,1,1.3), (2.307,-.137,.161,.103,1,1.66))):
         foot = shell(angle+drift,.865,.202)
         edge = shell(angle,.758,.44)
         nick = shell(angle-.023*side,.694,.376)
@@ -183,7 +257,8 @@ def rupture(yard, shell):
             (*edge,width),(*nick,width*.841)]
         for r,x,z,w in ((.172,.092,.032,.771),(.442,.101,.061,.651),
                         (.594,.346,.057,.42),(.838,.34,.029,.194),(1,.718,.022,.037)):
-            q = add(nick,(reach*side*x*.49,-reach*r,z+.027*cos(k+r*5.96)))
+            free = reach*side*(pull*r+.39*x-.271*sin(3.43*r))
+            q = add(nick,(free,-reach*r,z+.106*side*r+.047*cos(k+r*5.96)))
             fibre.append((*q,width*w))
         stem(yard,fibre,5 if yard.draft else 8,ARM if k==2 else RIND,'broken collar',
              phase=.344*k,twist=.582,flutes=1.39)
@@ -211,12 +286,12 @@ def shed(yard, shell):
     The curled plates run obliquely to the broken collar. Each peters out
     in a narrow dark channel and a lighter, irregular ridge above it.
     """
-    for k,(lo,hi,radius,width,rise) in enumerate((
-            (.338,1.437,.84,.079,.186), (.936,1.933,.74,.056,.157),
-            (1.186,2.351,.907,.089,.224), (1.554,2.715,.787,.068,.181),
-            (2.144,2.637,.676,.048,.155), (2.261,3.376,.891,.049,.229),
-            (2.933,3.883,.812,.087,.194), (3.495,4.267,.871,.056,.153),
-            (4.208,4.918,.781,.057,.127))):
+    for k,(lo,hi,radius,width,rise,travel) in enumerate((
+            (.338,1.437,.94,.128,.34,-.27), (.936,1.933,.736,.083,.194,.147),
+            (1.186,2.351,.949,.128,.371,-.217), (1.554,2.715,.787,.095,.283,.164),
+            (2.144,2.637,.676,.048,.155,.113), (2.261,3.376,.891,.049,.229,.148),
+            (2.933,3.883,.812,.087,.194,-.087), (3.495,4.267,.871,.056,.153,.161),
+            (4.208,4.918,.781,.057,.127,-.112))):
         steps = round((hi-lo)*(11 if yard.draft else 21))
         phase = .317 + 2.273*k
         layers = [
@@ -233,14 +308,14 @@ def shed(yard, shell):
                 a = lo+(hi-lo)*t
                 w = phase+8.171*t
                 weight = sin(t*pi)**.731
-                drift = .049*sin(a*5.31+phase)+.013*sin(2.78*w)
-                centre = radius+drift+(.11 if k%2 else -.137)*(t-.51)
+                drift = .033*sin(a*4.74+phase)+.016*sin(2.07*w)
+                centre = radius+drift+travel*(t-.51)
                 wide = width*(.36+.72*weight)*(.78+.18*sin(w)+.28*cos(1.63*w))
-                tip = rise*weight*(.781+.281*sin(w*1.711)+.148*cos(w*3.13))
+                tip = rise*weight*(.942+.218*sin(w*.836)+.207*cos(w*1.904))
                 row, uv = [], []
                 for d,h in outline:
                     u = centre+d*wide
-                    base = .479 - 1.86*abs(u-.772)
+                    base = max(-.046,.479-1.534*abs(u-.772))
                     lift = base+tip*h-.159*(1-weight)
                     row.append(shell(a,u,lift))
                     uv.append((phase+.093*d,-a*2.731/mat.span))
@@ -297,7 +372,19 @@ def sapwood(p, ring, theta, t):
     normal = ring.spoke(theta)
     fibre = sub(mul(normal,ring.radius),drift)
     delta = add(mul(normal,depth*strap*ring.radius),mul(fibre,.302))
-    return add(p,mul(delta,span))
+    shell = add(p,mul(delta,span))
+    # The long load-bearing fibres run around a series of pockets.
+    # Preserve the iron bearing, the graft and both old ends of the arm.
+    weight = max(0., min(1., (h-1.11)*.87, (16.728-h)*.79,
+                         (abs(h-9.074)-.603)*1.733, (abs(h-6.079)-.37)*1.73))
+    if weight:
+        bend = theta+.341*sin(.785*h)+.145*cos(2*theta+.87*h)
+        edge = 2*bend-.436*h + .176*sin(2.42*h+theta)
+        flare = .174*cos(edge)+.098*sin(3*bend+.692*h)+.071*cos(5*theta+1.286*h)
+        split = .164*max(0.,cos(3*theta+.965*h+.351*sin(2.17*h)))**4
+        fresh = add(ring.p,mul(normal,ring.radius*(1+flare-split)))
+        shell = lerp(shell,fresh,.728*weight*weight*(3-2*weight))
+    return shell
 
 
 def flaws(yard, limb, name):
@@ -335,19 +422,22 @@ def flaws(yard, limb, name):
                 run = ring.run + (rings[j+1].run-ring.run)*(s-j)
                 a = face_angle(ring)
                 b = (face_angle(rings[j+1])-a+.5)%1-.5
-                weight = sin(t*pi)**.67
                 w = phase+8.134*t
-                centre = a + b*(s-j) + turn + .041*sin(w) + .015*sin(2.42*w)
-                half = width*(.098+weight*.47)*(.91+.321*sin(1.81*w))
-                if name == 'stair' and ring.radius>.44:
-                    weight *= .781+.339*sin(w*1.777)-.171*cos(4.519*w)
-                    centre += .0087*sin(w*4.3)
-                    half *= .807+.351*cos(w*2.347)
+                weight = sin(t*pi)**.63
+                # The wood between two shakes is thicker on the inside
+                # of a bend. Old fibres turn back along just one bank.
+                inside = cos(run*.874+turn*tau)
+                swell = exp(-49*(t-.458-.173*sin(phase))**2)
+                lean = .048*sin(.463*w)+.017*cos(w)+.006*sin(2.41*w)
+                centre = a+b*(s-j)+turn+lean+.026*swell*inside
+                half = width*(.071+.39*weight)*(.764+.21*inside+.613*swell+.14*sin(2.736*w))
+                weight *= .707+.211*sin(w)+.181*cos(w*2.713)+.377*swell
                 row, uv = [], []
                 for x,y in outline:
-                    old = (.861+.236*cos(w*2.479+x))*weight*y - .115*(1-weight)
-                    row.append(limb.offset(s,centre+half*x,ring.radius*old))
-                    uv.append((phase+.183*x,-run/mat.span))
+                    old = (.849+.18*inside*x+.234*cos(w*1.137-x))*weight*y-.115*(1-weight)
+                    turnoff = half*x*(1+.242*cos(w+x))
+                    row.append(limb.offset(s,centre+turnoff,ring.radius*old))
+                    uv.append((phase+.142*x+.027*swell,-run/mat.span))
                 rows.append(row)
                 coords.append(uv)
             yard.patch(mat,rows,coords,'riven bark')
@@ -376,38 +466,48 @@ def ridges(yard, limb, rng, count, *, bole=False, rough=False):
         for i in range(steps+1):
             t = i/steps
             s = (start+(end-start)*t)*m
-            node = limb.stations[int(s)]
-            run = node.run + (s-int(s))*(limb.stations[int(s)+1].run-node.run)
+            node, next_node = limb.stations[int(s):int(s)+2]
+            frac = s-int(s)
+            run = node.run + frac*(next_node.run-node.run)
             w = phase+8*t
             centre = a + drift*t + sweep*sin(w) + .0031*sin(w*3.1)
             strength = sin(t*pi)**.57
             width = breadth*(.34+strength)*(.83+.19*cos(w*2.7))
             lift = depth * strength*(.91+.26*sin(2.51*w))
-            if bole and 8.53 < node.p[1] < 15.92:
-                # Shorter flakes under the scar interrupt the long vertical
-                # run, flaring where the grain has twisted round the hollow.
-                y = node.p[1]
-                split = min(1.,y-8.53,15.92-y)
-                beat = y*3.271+phase+.483*cos(y*1.63+phase)
-                centre += split*(.0083*sin(beat)+.0027*cos(2.237*beat))
-                width *= 1+split*(-.126+.21*sin(1.438*beat)+.181*cos(beat*.863))
-                lift *= 1+split*(-.128+.187*cos(1.718*beat)+.153*sin(beat*2.417))
-            if rough and node.radius>.44:
-                # The broken shell draws itself into shorter, staggered scales.
-                width *= .685+.349*sin(w*2.379)+.154*cos(w*4.031)
-                lift *= .64+.441*cos(w*1.613)+.233*sin(w*4.76)
-                centre += .009*sin(3.622*w+.923*k)
-                strength *= .811+.187*sin(w*2.951)
+            radius = node.radius
+            # Long pieces of dead cambium have slipped with the weight of
+            # the wet wood. Their exposed banks disappear and emerge again,
+            # in groups following the same turn in the grain.
+            shift = recess = lean = 0.
+            if bole or rough:
+                height = node.p[1] + frac*(next_node.p[1]-node.p[1])
+                growth = min(1., max(0., (height-8.39)*.83))
+                growth *= min(1.,max(0.,(node.radius-.281)*3.1))
+                radius += growth*frac*(next_node.radius-node.radius)
+                pressure = tau*a*3 + run*.674 + .62*sin(run*1.017)
+                knot = phase + 1.916*run + .649*sin(run*3.313+phase)
+                bend = .027*sin(pressure) + .014*sin(pressure*1.774-.411*run)
+                centre += growth*(bend+.0054*cos(knot)+.0021*sin(knot*2.174))
+                spring = max(0.,cos(knot*.661+t*3.36))**2
+                fork = max(0.,sin(pressure*.82+phase+run*.736))**2
+                slip = max(0.,cos(phase+2.67*k))
+                width *= 1+growth*(-.461+.328*spring+.281*fork+.217*cos(knot)-.143*slip)
+                lift *= 1+growth*(-.396+.247*cos(knot*.857)+.401*spring-.143*fork-.261*slip)
+                shift = growth*(.123*sin(knot)+.229*cos(pressure*.877))
+                lean = growth*(.176*cos(knot*1.761)+.294*sin(phase+2.896*t))
+                recess = growth*(.766-.65*spring+.097*sin(knot))
             row, uv = [], []
             for x, y in ((-1,-.54),(-.52,.88),(.08,1),(.67,.57),(1,-.41)):
-                offset = node.radius * (lift*y - .132*(1-strength))
-                row.append(limb.offset(s,centre+width*x,offset))
-                uv.append((phase+.12*x, -run/bright.span))
+                turn = centre+width*(x+shift*(1-x*x))
+                offset = radius*(lift*(y+lean*x) - .132*(1-strength))
+                row.append(limb.offset(s,turn,offset))
+                uv.append((phase+.12*x+.037*shift, -run/bright.span))
             rows.append(row)
             coords.append(uv)
             row, uv = [], []
             for x, y in ((-1.42,-.061),(-.98,.034),(-.3,.011),(.13,-.056)):
-                row.append(limb.offset(s, centre+width*x, node.radius*(y-.084*(1-strength))))
+                turn = centre+width*(x-recess*(x+.977))
+                row.append(limb.offset(s,turn,radius*(y-.084*(1-strength))))
                 uv.append((phase+.14*x, -run/SERE.span))
             under.append(row)
             dark.append(uv)

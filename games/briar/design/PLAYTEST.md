@@ -996,3 +996,31 @@ resolutions, including the wrap around the stem.
 The approach and the full route through the crown kept all 735 and
 14,346 states and all 323 and 4,206 cue records. The 32 draft playtests
 reproduced the previous results through 172,957 simulated ticks.
+
+### Vellum
+
+Sprint with the sword low and then raise guard. The point now comes
+round the outside of the elbow. The blade crossed the wearer in
+645 of 1,416 starts with the old pose and in none with this one. The measurement excludes the
+gripping hand and the first 40 mm of blade at the cuff. Interrupting
+the block with a cut, thrust, heavy attack or parry gave the same input
+timing, health and stamina in 1,620 trials. All 15,390 active strike
+samples kept their tip and previous sweep point.
+
+Walk slowly across the first stair, then sprint. The foot rolls over
+the rounded end of the boot. The free elbow keeps at least 31.4 degrees
+of bend on level ground. The pelvis moves 55.5 mm vertically over the
+sprint cycle. In the 735 state gate recording the new poses change
+397 hashes. Five footstep origins moved by up to 43 mm. In the 14,346
+state crown route 13,410 hashes changed and 29 footstep origins moved.
+The timing of all 323 and 4,206 cue records stayed fixed, including
+the steps. Three steps on the short
+route and 23 on the longer one select a different sample.
+Every watched value, event and both final hashes still agree.
+
+At the foot of the stairs, look at the open hollow on the mother tree.
+The lip of new wood folds over the old split and a young ridge grows
+into the branch. All 13 cages retain their mounts. The full tree gains
+5,743 triangles. The small second sky image places the moon behind
+the moving view of the bough. Both resolutions reproduced their two
+sky files exactly on a second bake.

@@ -50,9 +50,12 @@ def install_stage(stage, root, *, temporary):
     """Only take ownership of a scratch stage created inside this build.
     Preserve an independent copy when the artist supplied a stage.
     """
-    for name in ("ilex","grove","cliffs","mycelium","air.png","effigies","standards",
+    for name in ("ilex","grove","cliffs","mycelium","air.png","selene.png","effigies","standards",
                  "rules/standards.ts","knot","cord","garth","rules/knot.ts"):
         item = stage/name
+        # Older supplied stages carry a single panorama.
+        if name == "selene.png" and not item.exists():
+            continue
         if temporary:
             item.rename(root/name)
         elif item.is_dir():

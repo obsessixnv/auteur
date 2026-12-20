@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from math import degrees
 import os
 from pathlib import Path
 import shutil
@@ -13,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from authoring import architecture, scenery
 from authoring.architecture.materials import png
+from authoring.wardrobe.png import write as write_png
 from household import CAST
 import standards
 from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory, catwalk, windlass, wax, transom, procession, cellar, garden, rainfall
@@ -22,6 +24,8 @@ OPENING_AXIS = (.0193, .0915, -1.)
 LENS = 52
 MOON = (.539, .472, -.757)
 HORIZON = .8125
+# Bearing, elevation and horizontal field of view, in radians.
+SELENE = (0.68, 0.392, 0.189)
 HOST = 9000
 MOTHER = site.MOTHER
 CAMERAS = {
@@ -110,14 +114,22 @@ def camera(which, index=1):
 
 
 def weather(dest, width):
-    # Reserve the most angular detail for the band between the fog
-    # and the upper sky, within four million samples for a full turn.
+    # Share a direction and the same cloud field between the panorama and
+    # the small perspective image that resolves the rim of the moon.
+    heading, pitch, lens = SELENE
+
+    def render(w, h, field=0):
+        args = map(str, (w, h, HORIZON, heading, pitch, field))
+        sky = Path(__file__).parent/"castle"/"air.mjs"
+        pixels = subprocess.check_output(["node", sky, *args])
+        if len(pixels) != w*h*(4 if field else 3):
+            raise ValueError("Incomplete sky")
+        return pixels
+
     height = width//4
-    pixels = subprocess.check_output(["node", Path(__file__).parent/"castle"/"air.mjs",
-                                      str(width), str(height), str(HORIZON)])
-    if len(pixels) != 3*width*height:
-        raise ValueError("Incomplete sky")
-    (dest/"air.png").write_bytes(png(width, height, pixels))
+    (dest/"air.png").write_bytes(png(width, height, render(width, height)))
+    side = 256 if width > 2048 else 128
+    write_png(dest/"selene.png", side, side, 4, render(side, side, lens))
 
 
 def spot(i, xyz, aim, colour, power, reach, cone, inner, size, shadow=False):
@@ -137,7 +149,7 @@ world.mist .659 .744 .839 .039 -3.1 2.419 .49 -.207
 world.halos 1.37
 world.clarity .9 .58
 world.reflections stable
-world.horizon air.png 360 {HORIZON} 0
+world.horizon air.png 360 {HORIZON} 0 detail selene.png {row(map(degrees, SELENE))}
 """
     # Two opposed lanterns. One edge catches the stonework overhead,
     # one grazes the traveller crossing the light between them.

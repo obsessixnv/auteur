@@ -1,11 +1,16 @@
 // A full turn of high winter cloud, cut by a luminous disc behind its front layer.
-// Output packed sRGB, north at the centre, east to the right.
+// Output packed sRGB, north at the centre, east to the right. An optional
+// perspective tile puts more samples into the frayed edge of the moon.
 import { writeFileSync } from 'node:fs'
 
-const [width, height, horizon] = process.argv.slice(2).map(Number)
-if (![1024,2048,4096].includes(width) || height*4!==width || !(horizon>0 && horizon<1))
-    throw Error('Expected a 90 degree strip and horizon row')
-const image = Buffer.alloc(width * height * 3)
+const [width, height, horizon, heading, altitude, lens=0] = process.argv.slice(2).map(Number)
+const inset = lens>0
+if (inset ? ![128,256,512].includes(width) || height!==width || lens>1 :
+            ![1024,2048,4096].includes(width) || height*4!==width)
+    throw Error('Expected an angular strip or a square patch')
+if (!(horizon>0 && horizon<1) || ![heading,altitude,lens].every(Number.isFinite))
+    throw Error('Expected a horizon row, bearing and altitude')
+const image = Buffer.alloc(width * height * (inset ? 4 : 3))
 let state = 0x321f9029
 const lattice = Float32Array.from({ length: 1024 * 1024 }, () => {
     state ^= state << 13
@@ -35,7 +40,8 @@ function vapour(x, z, n = 7) {
     }
     return v
 }
-const tau = Math.PI * 2, heading = .667, altitude = .401, radius = .033
+const tau = Math.PI * 2, radius = .035
+const scale = 2*Math.tan(lens/2)/width
 const sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt
 const sh = sin(heading), ch = cos(heading), sa = sin(altitude), ca = cos(altitude)
 const sq = x => x*x
@@ -46,8 +52,8 @@ for (let i=0; i<width; ++i) {
     skyZ[i] = cos(u)
 }
 
-// Depressions on the pale side. Only a few seas and large impacts survive
-// the forty-three samples across the disc in the highest resolution.
+// Depressions on the pale side. Distort both basins and rims with the
+// same crater field in the wide strip and its finer angular inset.
 const basins = [
     [-.631,.31,.215,.23,.83],[-.709,.052,.151,.44,.77],
     [-.342,.49,.173,.257,1],[-.239,.354,.171,.189,.79],
@@ -77,19 +83,32 @@ function lunar(x, y, d) {
     }
     const ray = Math.atan2(y+.486,x+.278)
     const ejecta = Math.pow(Math.abs(sin(4.5*ray+sin(7*ray))),13)*exp(-4*(sq(x+.28)+sq(y+.49)))
-    const limb = ramp(.863,.984,d)
-    return 247 + 8*y + 27*pits + 25*ridges - 64*sea + 31*ejecta + relief + 31*limb
+    const limb = ramp(.889,.982,d)
+    const dust = vapour(37.4*x,38.2*y,3)
+    const frost = ramp(.39,.66,dust+.64*pits)
+    return 243 + 9*y + 37*pits + 33*ridges - 71*sea - 16*x + 41*ejecta + 1.24*relief
+        + 53*limb + 19*dust - 21*frost
 }
 
 let pos = 0
 for (let row=0; row<height; ++row) {
     const pitch = (horizon*height-row-.5)*tau/width
-    const h = sin(pitch), d = cos(pitch)
-    const air = exp(-4.3*Math.max(h,0))
-    const fog = ramp(-.38,.006,h), edge = ramp(-.006,.178,h)
-    const cloud = 1/(Math.max(0,h)+.091)
+    const d = cos(pitch)
+    const offset = (height/2-row-.5)*scale
     for (let col=0; col<width; ++col) {
-        const x = d*skyX[col], z = d*skyZ[col]
+        let x = d*skyX[col], z = d*skyZ[col], h = sin(pitch)
+        if (inset) {
+            // Inverse of the tangent projection in the native sky sampler.
+            const across = (col+.5-width/2)*scale
+            const norm = 1/sqrt(1+sq(offset)+sq(across))
+            const ahead = ca-offset*sa
+            x = (ahead*sh+across*ch)*norm
+            z = (ahead*ch-across*sh)*norm
+            h = (sa+offset*ca)*norm
+        }
+        const air = exp(-4.3*Math.max(h,0))
+        const fog = ramp(-.38,.006,h), edge = ramp(-.006,.178,h)
+        const cloud = 1/(Math.max(0,h)+.091)
         // Squared chord length to the moon. Work on the unit sphere
         // through the southern seam, even for the wispy front layer.
         const north = sh*x+ch*z
@@ -157,7 +176,7 @@ for (let row=0; row<height; ++row) {
                 const radial = sqrt(angle)/radius
                 const px = u/radius, py = v/radius
                 const value = lunar(px,py,radial)
-                const aa = tau/(width*radius)
+                const aa = (inset ? scale : tau/width)/radius
                 const blend = ramp(1+aa,1-aa,radial)
                 r = mix(r,value-13,blend)
                 g = mix(g,value-5,blend)
@@ -172,13 +191,13 @@ for (let row=0; row<height; ++row) {
                 const roll = vapour(.28*px+6.352,.477*py+19.89,5)
                 const shear = vapour(.97*px-.58*roll+3.68,2.1*py+.59*roll,5)
                 const fringe = vapour(3.2*px+1.21*shear,7.85*py+.95*roll,4)
-                const crest = py+1.099 + .662*roll+.418*shear+.18*fringe
-                const body = .512 - Math.abs(crest) + .519*shear+.257*roll+.18*fringe
+                const crest = py+1.081 + .882*roll+.477*shear+.331*fringe
+                const body = .428 - Math.abs(crest) + .534*shear+.307*roll+.218*fringe
                 const mask = ramp(-.206,.27,body)*ramp(.44,.008,angle)*edge
                 const glow = exp(-.204*sq(px-1.11)-.18*sq(py+1.22))
                 const silver = ramp(-.398,.283,crest+shear*.31+fringe*.23)
                 const relief = 23*roll + 42*shear + 19*fringe
-                const light = 118 + 27*halo + relief + 21*silver + glow*(28+83*silver)
+                const light = 118 + 27*halo + relief + 15*silver + glow*(28+93*silver)
                 const depth = crest+.82*roll+.41*shear+.133*fringe
                 const shade = ramp(.621,-.443,crest)*ramp(-3.04,-1.14,depth)*ramp(.25,.004,angle)*edge
                 const underside = 91+24*halo + 22*lo + 13*shear + 8*fringe + 19*roll + 27*ramp(0,-6,px)
@@ -199,6 +218,14 @@ for (let row=0; row<height; ++row) {
             const over = ramp(.006,.026,angle)*(bright-19*(1-exp(-bright/19)))
             // Beyond the top row only the mean survives at the pole.
             // Continue a single gentle linear gradient across that cap.
+            // The higher cloud deck catches silvery light through a tear
+            // under the moon, leaving the foreground bank intact.
+            const shelf = ramp(.002,.124,h)*ramp(.419,.283,h)
+            const leak = (1-ramp(.038,.39,angle))*ramp(.00088,.005,angle)
+            const shine = (9+36*halo)*shelf*(.5+.5*edge)+leak*(1+17*lo+11*scud)
+            r += shine*.928
+            g += shine*.941
+            b += shine
             const roof = ramp(Math.min(.912,.755+.19*wind+.074*drift),.954,h)
             const overhead = 91+29*x-19*z
             r = mix(r+2.7*edge-over,overhead,roof)
@@ -208,6 +235,10 @@ for (let row=0; row<height; ++row) {
         image[pos++]=Math.min(255,Math.max(0,Math.round(r)))
         image[pos++]=Math.min(255,Math.max(0,Math.round(g)))
         image[pos++]=Math.min(255,Math.max(0,Math.round(b)))
+        if (inset) {
+            const edge = 2*Math.max(Math.abs(col+.5-width/2),Math.abs(row+.5-height/2))/width
+            image[pos++]=Math.round(255*ramp(.992,.736,edge))
+        }
     }
 }
 writeFileSync(1,image)

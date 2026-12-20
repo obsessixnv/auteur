@@ -7,7 +7,7 @@ from authoring.architecture.space import X, Z, add, cross, mul, seed_for, sub, u
 from .boughs import ARMS, HEART, OFFERINGS
 from .canopy import SPRAYS, scion, sprays
 from .carve import RIND, SHOOT, WOOD, orthogonal, radial, stem
-from .elder import ARM, BOLE, channel, flaws, hollow, ridges, sapwood
+from .elder import ARM, BOLE, channel, flaws, hollow, overgrowth, ridges, sapwood
 from .lancet import lancet
 from .offerings import cinch, votive
 from .scars import scars, shoulder
@@ -27,6 +27,17 @@ def furrow(p, ring, theta, t):
     lower = exp(-((h-.72)/1.7)**2)
     extension = (-1.02*g*d + 1.08*g*flank + .143*lower*cos(theta*7 + .25*h)
                  + .025*sin(theta*25 + 2.6*t) + .019*sin(theta*37 + h))
+    # A few broad folds run up the trunk between the shoulders. The grain
+    # is pushed aside as each surviving strand turns across the old wound.
+    if 11.15 < h < 20.106:
+        bend = theta+.36*sin(.645*h)+.163*cos(2*theta+.873*h)
+        arc = bend+.241*h+.173*sin(2.812*h+theta)
+        breadth = .177*cos(3*bend-.823*h)+.114*sin(5*bend+.372*h)
+        lip = .141*sin(2*arc)+.066*cos(9*theta+.683*h)
+        seam = .216*max(0.,cos(4*theta+.419*h+.412*sin(1.921*h)))**5
+        fresh = add(ring.p,mul(ring.spoke(theta),ring.radius*(1+breadth+lip-seam)))
+        strength = min(1., (h-11.15)*.59,(20.106-h)*.908)
+        p = add(p,mul(sub(fresh,p),.712*strength**2*(3-2*strength)))
     # Where the graft was lost there is a second, deeper cavity.
     swelling = 0.
     if 9.17 < h < 15.26:
@@ -150,7 +161,7 @@ def buds(yard, name, path, seed):
 def mother(yard, seed):
     trunk = stem(yard, HEART, 54 if yard.draft else 78, BOLE, 'heartwood',
                  step=.35 if yard.draft else .241, twist=.095, flutes=1.21, phase=.052, profile=furrow)
-    hollow(yard, trunk, seed)
+    collar = hollow(yard, trunk, seed)
     graft(yard, trunk, 4.65, .041, .073, .93)
     graft(yard, trunk, 3.28, .36, .054, .82)
     graft(yard, trunk, 7.87, -.38, .083, 1.42)
@@ -214,6 +225,7 @@ def mother(yard, seed):
         buds(yard, name, arm, seed)
         limb.wounds.clear()
     whorls(yard,seed)
+    overgrowth(yard,collar)
     for i, (name, index, drop, size) in enumerate(OFFERINGS):
         a = ARMS[name][index]
         votive(yard, limbs[name], a[:3], drop, size, phase=i*1.31)
