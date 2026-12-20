@@ -256,7 +256,8 @@ impl Fitted {
             // override a measured centre or anchor after expansion.
             for (&key, &(text, n)) in fields.iter() {
                 if matches!(key, "body" | "shape" | "joint" | "skin" | "model")
-                    || (key == "stains" && text == "bind")
+                    || (key == "stains"
+                        && (text == "bind" || crate::mount::stain_target(text).is_some()))
                 {
                     continue;
                 }

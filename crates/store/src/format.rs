@@ -234,6 +234,8 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if world.lighting.stains.contains(&b.id) {
             put(b.id, "stains", "bind".into());
+        } else if let Some(id) = world.lighting.stain_mounts.get(&b.id) {
+            put(b.id, "stains", format!("mount {id}"));
         }
         if let Some(model) = world.models.get(&b.id) {
             put(b.id, "model", model.file.clone());
@@ -887,13 +889,18 @@ fn read(
                 .remove("shape")
                 .ok_or_else(|| format!("line {first_line}: body {id} has no `{id}.shape`"))?;
             if let Some((value, n)) = fields.remove("stains") {
-                if value != "bind" || fields.contains_key("skin") == fields.contains_key("deform") {
+                if let Some(target) = crate::mount::stain_target(value) {
+                    lighting.stain_mounts.insert(id, target);
+                } else if value == "bind"
+                    && fields.contains_key("skin") != fields.contains_key("deform")
+                {
+                    lighting.stains.insert(id);
+                } else {
                     return Err(format!(
-                        "line {n}: use `{id}.stains bind` on exactly one .skin or .deform owner"
+                        "line {n}: use `{id}.stains bind` on exactly one .skin or .deform owner or `{id}.stains mount ID`"
                     )
                     .into());
                 }
-                lighting.stains.insert(id);
             }
             if let Some((value, n)) = fields.remove("skin") {
                 skins.push((id, value, n));
@@ -969,6 +976,7 @@ fn read(
     }
     scene.validate()?;
     lighting.check_shadows()?;
+    lighting.check_stain_mounts()?;
     for (field, bindings) in [("focus", &lighting.focus), ("grade", &lighting.grade)] {
         for key in bindings.iter().flatten() {
             if !scene.values.contains_key(key) {

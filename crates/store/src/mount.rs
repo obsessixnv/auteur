@@ -66,6 +66,54 @@ const AXES: [(&str, [f32; 3]); 6] = [
     ("-z", [0., 0., -1.]),
 ];
 
+/// Direct contacts search a bounded number of triangles per rigid receiver.
+pub const STAIN_TRIANGLES: usize = 65_536;
+
+pub(crate) fn stain_target(text: &str) -> Option<u64> {
+    let mut words = text.split_whitespace();
+    match (words.next(), words.next(), words.next()) {
+        (Some("mount"), Some(id), None) => id.parse().ok(),
+        _ => None,
+    }
+}
+
+impl crate::lighting::Lighting {
+    pub(crate) fn check_stain_mounts(&self) -> Result<()> {
+        for (&parent, &id) in &self.stain_mounts {
+            if parent > 9_007_199_254_740_991 {
+                return Err(
+                    format!("{parent}.stains needs an exactly representable body ID").into(),
+                );
+            }
+            let Some(mount) = self.mounts.get(&id).filter(|m| m.parent == parent) else {
+                return Err(format!("{parent}.stains needs {id}.mount {parent}").into());
+            };
+            // A replay can start long after the impact. Only an invariant
+            // transform and a continuously visible finish need no extra
+            // snapshot of the attachment at launch.
+            let finish = mount.appearance.finish;
+            if mount.span.is_some()
+                || !mount.slide.is_empty()
+                || !mount.rotate.is_empty()
+                || mount.show.is_some()
+                || finish.masked
+                || finish.additive
+                || finish.unlit
+                || self.opacities.contains_key(&id)
+            {
+                return Err(format!("{parent}.stains needs a fixed opaque mount, got {id}").into());
+            }
+            if mount.model.indices.len() / 3 > STAIN_TRIANGLES {
+                return Err(format!(
+                    "{parent}.stains mount {id} exceeds {STAIN_TRIANGLES} triangles"
+                )
+                .into());
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Mount {
     pub(crate) fn parse(
         id: u64,

@@ -127,6 +127,8 @@ pub struct Lighting {
     pub mist_volumes: BTreeMap<u64, MistVolume>,
     /// Roots of weighted receivers that accept direct marks in bind metres.
     pub stains: BTreeSet<u64>,
+    /// Direct stains on the named fixed mount, in its parent body's frame.
+    pub stain_mounts: BTreeMap<u64, u64>,
     /// Marks applied to visible surfaces before mist and translucent objects.
     pub decal_sheet: Option<std::sync::Arc<crate::panel::Atlas>>,
     pub decals: BTreeMap<u64, Decal>,

@@ -16,6 +16,8 @@ mod opacity;
 mod panels;
 #[path = "textures/projectors.rs"]
 mod projectors;
+#[path = "textures/stains.rs"]
+mod stains;
 
 const WORLD: &str = "1.body dynamic
 1.shape fit

@@ -124,11 +124,16 @@ fn table(world: &store::World) -> Result<String> {
         } else {
             Binding::skin(&world.skins[&id], &world.rigs[&id])
         };
-        writeln!(
-            out,
-            "  {{ parts: {:?}, centres: {:?}, blocks: [",
-            asset.parts, asset.centres
-        )?;
+        write!(out, "  {{ parts: {:?}, ", asset.parts)?;
+        let mounted: Vec<_> = asset
+            .parts
+            .iter()
+            .filter(|id| world.lighting.stain_mounts.contains_key(id))
+            .collect();
+        if !mounted.is_empty() {
+            write!(out, "mounted: {mounted:?}, ")?;
+        }
+        writeln!(out, "centres: {:?}, blocks: [", asset.centres)?;
         let mut faces: Vec<_> = (0..asset.mesh.indices.len() / 3).collect();
         group(&mut out, &asset, &mut faces, BLOCK)?;
         out.push_str("  ] },\n");
@@ -161,4 +166,8 @@ fn export_only_approved_receivers_and_keep_source_order_stable() {
     assert!(text.contains("parts: [10, 11]"));
     assert_eq!(text.matches("triangles:").count(), 1);
     assert_eq!(text, table(&w).unwrap());
+    w.lighting.stain_mounts.insert(11, 21);
+    let gear = table(&w).unwrap();
+    assert!(gear.contains("parts: [10, 11], mounted: [11]"));
+    assert_eq!(gear.replace("mounted: [11], ", ""), text);
 }

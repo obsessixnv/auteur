@@ -250,23 +250,21 @@ impl Surface {
 pub(super) struct Surfaces {
     roots: BTreeMap<u64, Surface>,
     slots: BTreeMap<u64, (u64, usize)>,
+    mounted: BTreeSet<u64>,
 }
 
 impl Surfaces {
     /// Return whether material coordinates have changed. Prepare even when
     /// no launch has occurred so contact never has to build adjacency.
     pub fn sync(&mut self, looks: &Looks<'_>, enabled: bool) -> bool {
-        let Some(ids) = looks
-            .lighting
-            .map(|l| &l.stains)
-            .filter(|s| enabled && !s.is_empty())
-        else {
+        let Some(light) = looks.lighting.filter(|l| enabled && !l.stains.is_empty()) else {
             let changed = !self.roots.is_empty();
             if changed {
                 *self = Self::default();
             }
             return changed;
         };
+        let ids = &light.stains;
         let previous = self.roots.len();
         self.roots
             .retain(|id, surface| ids.contains(id) && surface.same(*id, looks));
@@ -288,15 +286,21 @@ impl Surfaces {
             slot.insert(Surface::new(binding));
             changed = true;
         }
-        if changed {
+        // A selected rigid attachment owns contacts to its joint. Keep
+        // that joint in the cloth palette so its neighbours still bend.
+        if changed || !self.mounted.iter().eq(light.stain_mounts.keys()) {
+            self.mounted = light.stain_mounts.keys().copied().collect();
             self.slots.clear();
             for (&root, surface) in &self.roots {
                 for (i, &id) in surface.parts.iter().enumerate() {
-                    self.slots.insert(id, (root, i));
+                    if !self.mounted.contains(&id) {
+                        self.slots.insert(id, (root, i));
+                    }
                 }
             }
+            return true;
         }
-        changed
+        false
     }
 
     pub fn pose(

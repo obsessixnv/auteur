@@ -125,11 +125,42 @@ weapon or `"zone"` for the struck part alone. The helper measures both
 local frames at the fractional time of impact. See the [limits and
 turning-gear check](../../docs/decisions/0249-receiver-local-stains.md).
 
+## Stains on fixed equipment
+
+A joint can carry a rigid model while a skin or cloth binding hides
+the joint itself. To send direct marks to that model, name the mount
+on its parent. In this example body 11 carries a blade mounted 6 cm
+above the pivot.
+
+```text
+11.stains mount 31
+31.mount 11
+31.model art/blade.gltf
+31.position 0 .06 0
+```
+
+Use the **parent body** in `w.stain(11, point, velocity)`. Keep both
+vectors in the parent's frame. A point 544 mm up the blade now has
+local Y of 0.604 m. The combat helper already supplies a parent-local
+point when its contact zone uses that body.
+
+Choose one receiver per parent. You can put `.stains bind` on a cloth
+root and `.stains mount 31` on a different joint. Explicit routing wins
+for contacts addressed to that joint. Its pose still affects the cloth.
+Regenerate the binding table after adding or removing a route.
+The mount must be
+fixed to that joint, opaque and lit, with at most 65,536 triangles.
+Constant offsets are supported. Driven rotation or displacement,
+spans, visibility or opacity controls on the mount, additive finish
+and masked emission are excluded. Camera opacity on the joint's proxy
+is independent. Other mounts, unselected bodies and airborne droplets
+retain their usual behaviour. See [fixed receivers](../../docs/decisions/0312-mounted-stains.md).
+
 ## Stains on weighted cloth or skin
 
 On the body that owns `.deform` or `.skin`, add `10.stains bind` with
-that body's ID. This selects the whole surface, including its other
-joints. Generate contact data from the same world into a fresh file.
+that body's ID. This selects the whole surface, including the other
+joints without an explicit route. Generate contact data from the same world into a fresh file.
 Regenerate after editing the mesh, rig or body assignments. Keep a
 single copy of [motion.ts](../combat/motion.ts) in the rules directory.
 

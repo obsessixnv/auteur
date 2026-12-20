@@ -3,6 +3,8 @@
 // material point, even when the original joint is no longer near the stain.
 interface ImpactBinding {
   readonly parts: readonly number[];
+  /** Still pose these joints, but transfer their own contacts to fixed gear. */
+  readonly mounted?: readonly number[];
   readonly centres: readonly (readonly number[])[];
   readonly blocks: readonly {
     readonly spheres: readonly number[];
@@ -147,7 +149,7 @@ function bindImpact(w: World, bindings: readonly ImpactBinding[], id: number, po
                     pose: (id: number) => MotionFrame | undefined = id => w.body(id),
                     reach = .09): boolean | undefined {
   const binding = bindings.find(b => b.parts.includes(id));
-  if (!binding) return;
+  if (!binding || binding.mounted?.includes(id)) return;
   const hit = projectImpact(binding,point,normal,velocity,pose,reach);
   if (!hit) return false;
   const centre = impactTriple(binding.centres[binding.parts.indexOf(id)]);

@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0312](../decisions/0312-mounted-stains.md) lets a joint route direct contacts to one fixed mount. A plate can share a moving joint with cloth. Update the generated stain table when the route changes. PBR and Balanced placed the moving spot within 0.01 pixels of the expected displacement on this machine.
+
 - [0311](../decisions/0311-heartwood.md) adds `heartwood` for boards with weathered grain. Point V along the board. The 72 architecture checks included wear, wrapping at a branch and cache reuse.
 
 - [0310](../decisions/0310-vertex-paint.md) carries optional linear glTF vertex paint through reduction, shading, static light, ray hits and the editor. An assembly can now stain selected materials at a particular height without duplicating texture maps.

@@ -360,6 +360,122 @@ fn contact_uses_small_render_triangles_and_rejects_missing_or_overloaded_surface
 }
 
 #[test]
+fn a_rigid_mount_uses_parent_metres_even_when_the_joint_is_covered() {
+    use std::sync::Arc;
+    use store::{lighting::Lighting, mount::Mount};
+
+    let (mut scene, mut models) = wall();
+    // A small steel plate. Force the stroke to clip at its outer edge
+    // as well as across the shared diagonal.
+    for p in &mut Arc::make_mut(models.get_mut(&2).unwrap()).positions {
+        p[0] *= 0.064;
+        p[1] *= 0.081;
+    }
+    scene.effects.push(Effect {
+        tick: 5,
+        kind: EffectKind::Stain(2),
+        origin: [0.23, -0.12, 0.41],
+        normal: [3., 1., -8.],
+    });
+    let mut lighting = Lighting::default();
+    let mount = |z| {
+        Arc::new(Mount {
+            parent: 2,
+            model: models[&2].clone(),
+            position: [0.23, -0.12, z],
+            slide: vec![],
+            rotate: vec![],
+            span: None,
+            show: None,
+            appearance: Default::default(),
+        })
+    };
+    lighting.mounts.insert(3, mount(0.39));
+    lighting.mounts.insert(4, mount(0.41));
+    lighting.opacities.insert(2, "conceal_proxy".into());
+    let colours = Colours::new();
+    let covered = BTreeSet::from([2]);
+    let draw =
+        |layer: &mut Layer, light: &Lighting, states: &[BodyState], hidden: &BTreeSet<u64>| {
+            let mut looks = Looks::from(&colours).at_tick(17);
+            looks.lighting = Some(light);
+            layer
+                .picture(&scene, states, &looks, hidden)
+                .unwrap_or_default()
+        };
+    let mut layer = Layer::default();
+    let mut states = poses(&scene);
+    let bare = BTreeSet::new();
+    assert_eq!(
+        draw(&mut layer, &lighting, &states, &covered),
+        Picture::default()
+    );
+    lighting.stain_mounts.insert(2, 3);
+    let mut drawn = draw(&mut layer, &lighting, &states, &covered);
+    assert_eq!(drawn, draw(&mut layer, &lighting, &states, &bare));
+    let before = drawn.batch(Kind::Stain);
+    assert!(before.xyz.len() >= 6);
+    // The chosen face is 20 mm farther away than the sibling.
+    assert!(
+        before
+            .xyz
+            .iter()
+            .all(|&[x, y, z]| (x - 0.23).abs() < 0.06401
+                && (y - 0.88).abs() < 0.08101
+                && (-1.61..-1.608).contains(&z))
+    );
+    assert!(before.xyz.iter().any(|p| (p[0] - 0.294).abs() < 0.00001));
+    // Baking the attachment offset into an ordinary rigid model gives
+    // the same clipped polygons down to ten micrometres.
+    let mut translated = models.clone();
+    let offset = Vec3::from_array(lighting.mounts[&3].position);
+    for p in &mut Arc::make_mut(translated.get_mut(&2).unwrap()).positions {
+        *p = (Vec3::from_array(*p) + offset).to_array();
+    }
+    let mut direct = Looks::from(&colours).at_tick(17);
+    direct.models = Some(&translated);
+    let mut plain = Layer::default()
+        .picture(&scene, &states, &direct, &bare)
+        .unwrap();
+    let expected = plain.batch(Kind::Stain);
+    assert_eq!(before.xyz.len(), expected.xyz.len());
+    for &p in &before.xyz {
+        assert!(
+            expected
+                .xyz
+                .iter()
+                .any(|&v| Vec3::from_array(p).distance(Vec3::from_array(v)) < 0.00001)
+        );
+    }
+    let q = Quat::from_rotation_y(1.37);
+    let from = Vec3::from_array(states[0].position);
+    states[0].position = [1., 0., 0.];
+    states[0].rotation = q.to_array();
+    let mut turned = draw(&mut layer, &lighting, &states, &covered);
+    let after = turned.batch(Kind::Stain);
+    assert_eq!(before.xyz.len(), after.xyz.len());
+    for (&a, &b) in before.xyz.iter().zip(&after.xyz) {
+        let expected = Vec3::X + q * (Vec3::from_array(a) - from);
+        assert!(expected.distance(Vec3::from_array(b)) < 0.00001);
+    }
+    // Same geometry and revision, but an offset edit invalidates the patch.
+    lighting.mounts.insert(3, mount(0.26));
+    assert_eq!(
+        draw(&mut layer, &lighting, &states, &covered),
+        Picture::default()
+    );
+    lighting.stain_mounts.insert(2, 4);
+    let fresh = draw(&mut Layer::default(), &lighting, &states, &covered);
+    assert_ne!(fresh, Picture::default());
+    assert_eq!(draw(&mut layer, &lighting, &states, &covered), fresh);
+    // A selected attachment never becomes a ballistic receiver.
+    let mut looks = Looks::from(&colours);
+    looks.lighting = Some(&lighting);
+    let mut field = Field::default();
+    assert!(!field.update(&scene, &states, &looks, &bare));
+}
+
+#[test]
 fn cold_seek_reverse_edits_and_expiry_recreate_the_same_geometry() {
     let mut scene = room();
     scene.effects.push(launch(0, EffectKind::Pigment));

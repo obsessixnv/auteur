@@ -63,6 +63,65 @@ fn perpendicular_strike(r: &mut Renderer, bare: &store::World, states: &[BodySta
     }
 }
 
+/// A fixed plate on the moving, covered tip has its own surface. The root
+/// keeps its weighted cloth binding throughout.
+fn plate_on_tip(r: &mut Renderer, bare: &store::World, states: &[BodyState]) {
+    let mut w = bare.clone();
+    let position = [-1., -0.32, 0.09];
+    w.lighting.mounts.insert(
+        21,
+        Arc::new(store::mount::Mount {
+            parent: 11,
+            position,
+            slide: Vec::new(),
+            rotate: Vec::new(),
+            show: None,
+            span: None,
+            appearance: Default::default(),
+            model: Arc::new(store::model::Model {
+                revision: 21,
+                positions: vec![
+                    [-0.17, -0.12, 0.],
+                    [0.17, -0.12, 0.],
+                    [0.17, 0.12, 0.],
+                    [-0.17, 0.12, 0.],
+                ],
+                indices: vec![0, 1, 2, 0, 2, 3],
+                normals: vec![[0., 0., 1.]; 4],
+                ..Default::default()
+            }),
+        }),
+    );
+    let clean = frame(r, &w, states, 30, 2.);
+    w.scene.effects = vec![Effect {
+        tick: 0,
+        kind: EffectKind::Stain(11),
+        origin: position,
+        normal: [2., 1., -9.],
+    }];
+    assert!(frame(r, &w, states, 30, 2.) == clean);
+    w.lighting.stain_mounts.insert(11, 21);
+    let first = frame(r, &w, states, 30, 2.);
+    let (a, y) = spot(&first, &clean);
+    let mut next = states.to_vec();
+    next[1].position[1] += 0.64;
+    let last = frame(r, &w, &next, 30, 2.);
+    r.set_blood(Blood::Off);
+    let clear = frame(r, &w, &next, 30, 2.);
+    let (b, moved) = spot(&last, &clear);
+    let shift = 0.64 * 180. / ((2. - position[2]) * 20f32.to_radians().tan());
+    println!(
+        "fixed plate {a} and {b} pixels, shift {}, expected {shift}",
+        y - moved
+    );
+    assert!(a > 100 && b > 100 && ((y - moved) - shift).abs() < 3.);
+    r.set_blood(Blood::Reduced);
+    let small = spot(&frame(r, &w, &next, 30, 2.), &clear).0;
+    assert!(small > 0 && 4 * small < b);
+    r.set_blood(Blood::Full);
+    assert!(frame(r, &w, states, 30, 2.) == first);
+}
+
 #[test]
 fn weighted_mark_moves_with_the_centre_and_never_appears_behind_the_strip() {
     let mut w = store::load(Path::new("../../scenes/pennant/ribbon.world")).unwrap();
@@ -118,5 +177,6 @@ fn weighted_mark_moves_with_the_centre_and_never_appears_behind_the_strip() {
         r.set_blood(Blood::Full);
         assert!(frame(&mut r, &w, &next, 30, 2.) == cold);
         perpendicular_strike(&mut r, &bare, &initial);
+        plate_on_tip(&mut r, &bare, &initial);
     }
 }

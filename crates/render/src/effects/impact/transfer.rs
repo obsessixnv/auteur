@@ -5,7 +5,7 @@ use super::{
     bound::{Paint, Surfaces},
     deposits::Deposit,
     mesh::Batch,
-    receivers::{Field, Source},
+    receivers::{ContactSource, Field},
 };
 use crate::Looks;
 use bevy::prelude::{Quat, Vec3};
@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 struct Mark {
     id: u64,
     event: Effect,
-    source: Option<Source>,
+    source: Option<ContactSource>,
     patch: Option<Patch>,
 }
 

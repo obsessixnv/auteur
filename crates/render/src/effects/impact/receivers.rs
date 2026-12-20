@@ -15,7 +15,6 @@ const MAX_TRIANGLES: usize = 1_000_000;
 // Direct transfer gets an independent budget. One elaborate prop must not
 // displace the floor or force a scan of all its faces at every contact.
 const LOCAL_TRIANGLES: usize = 262_144;
-const LOCAL_PER_BODY: usize = 65_536;
 const LOCAL_RADIUS: f32 = 0.09;
 const LOCAL_CANDIDATES: usize = 4096;
 
@@ -179,10 +178,15 @@ impl<T: Copy + Into<Face>> Index<T> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Source {
+enum Source {
     Model(u64),
     Box([u32; 3]),
 }
+
+/// Instances share the same index, but a clip in the parent's frame also
+/// depends on the fixed offset of the receiving surface.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct ContactSource(Source, [u32; 3]);
 
 struct Geometry {
     source: Source,
@@ -325,23 +329,39 @@ impl Field {
                 break;
             }
             let id = body.id;
-            if (!local && body.kind != BodyKind::Static) || covered.contains(&id) {
+            if !local && body.kind != BodyKind::Static {
                 continue;
             }
-            if let Some(light) = looks.lighting {
-                let finish = light.bodies.get(&id).map(|a| a.finish).unwrap_or_default();
-                if finish.unlit
-                    || finish.masked
-                    || finish.additive
-                    || light.opacities.contains_key(&id)
-                {
+            // A covered joint may still carry visible gear. Explicit
+            // routing affects direct contacts only, never free droplets.
+            let (model, offset) = if local
+                && let Some(light) = looks.lighting
+                && let Some(part) = light.stain_mounts.get(&id)
+            {
+                let Some(mount) = light.mounts.get(part).filter(|m| m.parent == id) else {
+                    continue;
+                };
+                (Some(&mount.model), Vec3::from_array(mount.position))
+            } else {
+                if covered.contains(&id) {
                     continue;
                 }
-            }
-            let model = looks.models.and_then(|m| m.get(&id));
+                if let Some(light) = looks.lighting {
+                    let finish = light.bodies.get(&id).map(|a| a.finish).unwrap_or_default();
+                    if finish.unlit
+                        || finish.masked
+                        || finish.additive
+                        || light.opacities.contains_key(&id)
+                    {
+                        continue;
+                    }
+                }
+                (looks.models.and_then(|m| m.get(&id)), Vec3::ZERO)
+            };
             if local {
                 let triangles = model.map_or(12, |m| m.indices.len() / 3);
-                if triangles > LOCAL_PER_BODY || total + triangles > LOCAL_TRIANGLES {
+                if triangles > store::mount::STAIN_TRIANGLES || total + triangles > LOCAL_TRIANGLES
+                {
                     continue;
                 }
             }
@@ -373,7 +393,7 @@ impl Field {
             }
             total += geometry.triangles();
             let (position, rotation) = if local {
-                (Vec3::ZERO, Quat::IDENTITY)
+                (offset, Quat::IDENTITY)
             } else {
                 (
                     Vec3::from_array(state.position),
@@ -412,8 +432,12 @@ impl Field {
         self.bodies.binary_search_by_key(&id, |r| r.id).ok()
     }
 
-    pub fn source(&self, id: u64) -> Option<Source> {
-        Some(self.bodies[self.receiver(id)?].geometry.source)
+    pub fn source(&self, id: u64) -> Option<ContactSource> {
+        let body = &self.bodies[self.receiver(id)?];
+        Some(ContactSource(
+            body.geometry.source,
+            body.position.to_array().map(f32::to_bits),
+        ))
     }
 
     /// A direct contact can be reported on a proxy capsule. Snap only a
@@ -421,7 +445,11 @@ impl Field {
     /// side of a blade when two faces are exactly equidistant.
     pub fn nearest(&self, id: u64, p: Vec3, velocity: Vec3) -> Option<Hit> {
         let receiver = self.receiver(id)?;
-        let geometry = &self.bodies[receiver].geometry;
+        // The fixed mount axes coincide with the parent's. Search in
+        // model metres and return the contact in parent-local metres.
+        let body = &self.bodies[receiver];
+        let p = p - body.position;
+        let geometry = &body.geometry;
         let pad = Vec3::splat(LOCAL_RADIUS);
         let query = Bounds(p - pad, p + pad);
         if !query.overlaps(geometry.local) {
@@ -447,7 +475,7 @@ impl Field {
                 {
                     nearest = Some(Hit {
                         fraction: 0.,
-                        point,
+                        point: point + body.position,
                         normal,
                         receiver,
                         face,
