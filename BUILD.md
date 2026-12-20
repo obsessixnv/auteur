@@ -119,7 +119,7 @@ Download `eng-linux-x86_64` or `eng-windows-x86_64` from a [successful workflow 
 Use `./game build ../release-1` in a generated project. To build both Linux and Windows versions of a native example, put `eng` and `eng.exe` from the same revision in `target/runners/` and run from the repository root.
 
 ```sh
-target/runners/eng build games/topple/game.world --rules games/topple/rules --out target/topple
+target/runners/eng build fixtures/topple/game.world --rules fixtures/topple/rules --out target/topple
 ```
 
 Distribute the whole `linux` or `windows` folder. Keep `data` beside `game` or `game.exe`. [Packaging guide](docs/game-author.md#building-a-game-folder)
@@ -131,7 +131,16 @@ cargo test --locked --workspace --no-fail-fast
 python3 -B -m authoring.tests
 # With graphics support and FFmpeg
 python3 -B -m authoring.tests --rendered
-ENG=target/release/eng python3 -B games/spread2.py
+ENG=target/release/eng python3 -B fixtures/spread2.py
 ```
 
-The authoring tests use the release engine. Run both groups at once with `python3 -B -m authoring.tests --all`. To repeat an individual workflow use its full name, for example `python3 -B -m unittest -v authoring.test_layout`. For more examples, explore [local multiplayer](games/PARTY.md), [a game built from one sentence](docs/milestones/night-4-authors/first/README.md), [offline asset recipes](scenes/recipes/) and the [engineering guide](AGENTS.md).
+The authoring tests use the release engine. Run both groups at once with `python3 -B -m authoring.tests --all`. To repeat an individual workflow use its full name, for example `python3 -B -m unittest -v authoring.test_layout`. For more examples, explore [local multiplayer](fixtures/PARTY.md), [a game built from one sentence](docs/milestones/night-4-authors/first/README.md), [offline asset recipes](scenes/recipes/) and the [engineering guide](AGENTS.md).
+
+### Running archived workflow tests
+
+The Linux job in [CI](.github/workflows/ci.yml) adds seven legacy
+projects from [the last full catalogue](https://github.com/obsessixnv/auteur/tree/9cb816ff79d40639304e5190bb462dd814d4ee7c/games)
+to a temporary checkout. The normal local suite runs without fetching
+anything from that archive. Use a disposable checkout to reproduce the
+additional compatibility coverage. Follow the sparse checkout and move
+steps in the workflow before running the same authoring command.

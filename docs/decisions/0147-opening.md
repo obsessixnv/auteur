@@ -14,7 +14,7 @@ The local clock shows the first step once before counting normal elapsed time. T
 
 ## Inspect a run
 
-Generate [Breakwater](../../games/breakwater/README.md#play), then run the same take with both presets.
+Generate [Breakwater](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/breakwater/README.md#play), then run the same take with both presets.
 
 ```sh
 ./auteur demo projects/breakwater --case clean --size 1920x1080 --render pbr --audio off --pacing

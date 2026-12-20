@@ -23,7 +23,7 @@ These are two seeded faults in small examples. They do not compare a full editor
 
 The player sent a train to Glass Hall, heard the choir, saw FORTY STEPS and received 100 points. No train pulled in.
 
-To reproduce, [generate Line Twelve](../../games/twelve/README.md) in a fresh folder and run `./game save clean`. In rules/main.ts change just the train animation guard from `if(w.value("line")===2) {` to `if(ending.score>=200) {`. Run the following in that project with new output paths.
+To reproduce, [generate Line Twelve](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/twelve/README.md) in a fresh folder and run `./game save clean`. In rules/main.ts change just the train animation guard from `if(w.value("line")===2) {` to `if(ending.score>=200) {`. Run the following in that project with new output paths.
 
 ```sh
 ./game batch
@@ -42,7 +42,7 @@ The independent check included a second Hall ending with pointer input and an al
 
 The driver used Coast and then two Apex cards. The first Apex passed Blue with a plain rev. The wind came one turn late.
 
-To reproduce, [generate Slipstream](../../games/deck/README.md) in a fresh folder, run `./game save clean` and replace `slip?"whoosh":"rev"` in extensions/motor/motor.ts with `w.value("drafted")?"whoosh":"rev"`. Run these commands inside the game.
+To reproduce, [generate Slipstream](../../starters/deck/README.md) in a fresh folder, run `./game save clean` and replace `slip?"whoosh":"rev"` in extensions/motor/motor.ts with `w.value("drafted")?"whoosh":"rev"`. Run these commands inside the game.
 
 ```sh
 ./game batch

@@ -26,7 +26,7 @@ With `--to-build` and revised Linux package `cbf28f9eb6b8`, all 1,857 source sta
 
 Separate continuation tests resumed copies of the newly earned saves in the editable game and the actual revised package. In each test all 25,300 states including restart pictures matched the revised reference logs through the endings. The source and package inventories stayed unchanged.
 
-A second run used clean [Silver builds](../../games/toll/README.md#silver) from the two published revisions and the [smaller launcher](0229-small-release.md). Package `308a11804ec7` supplied the original saves. Source `fa8724796af4` under engine `88abbaed33fc` and package `cc2d9c92dd20` each earned two revised saves. The approach counts, 25,300 continuation states and final scores all matched the first experiment.
+A second run used clean [Silver builds](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/toll/README.md#silver) from the two published revisions and the [smaller launcher](0229-small-release.md). Package `308a11804ec7` supplied the original saves. Source `fa8724796af4` under engine `88abbaed33fc` and package `cc2d9c92dd20` each earned two revised saves. The approach counts, 25,300 continuation states and final scores all matched the first experiment.
 
 | Recording | Restart | Matched states | Final score |
 | --- | ---: | ---: | ---: |

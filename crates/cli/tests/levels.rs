@@ -33,7 +33,7 @@ fn legible(scene: &Scene) {
 }
 
 fn games(game: &str, work: &Path) {
-    let dir = Path::new("../../games").join(game);
+    let dir = Path::new("../../fixtures").join(game);
     let world = store::load(&dir.join("game.world")).unwrap();
     let code = script::compile(&dir.join("rules"), &work.join(game)).unwrap();
     {
@@ -168,7 +168,7 @@ fn three_courses_per_game() {
 
 #[test]
 fn a_pilot_can_follow_the_cue_without_anticipating_the_next_gust() {
-    let dir = Path::new("../../games/piggy");
+    let dir = Path::new("../../fixtures/piggy");
     let world = store::load(&dir.join("game.world")).unwrap();
     let code = script::compile(
         &dir.join("rules"),

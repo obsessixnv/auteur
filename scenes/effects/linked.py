@@ -5,7 +5,7 @@ import subprocess as sp
 import sys
 import tempfile
 
-sys.path.insert(0,str(Path("games").resolve()))
+sys.path.insert(0,str(Path("fixtures").resolve()))
 from local_party import ENG, Window, edits
 
 def match(path, tick):

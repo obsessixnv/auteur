@@ -221,7 +221,7 @@ fn the_model_follows_twenty_motor_inputs_at_each_of_three_hip_widths() {
 
 #[test]
 fn multiplayer_shares_the_textures_except_for_the_masked_coat() {
-    let source = store::load(Path::new("../../games/sundae/game.world")).unwrap();
+    let source = store::load(Path::new("../../fixtures/sundae/game.world")).unwrap();
     let mut stage = stage();
     let mut layer = Layer::default();
     let bodies = Kernel::new(&source.scene).bodies();
@@ -286,7 +286,7 @@ fn multiplayer_shares_the_textures_except_for_the_masked_coat() {
 
 #[test]
 fn twenty_changes_at_the_same_path_drop_only_the_affected_binding() {
-    let mut source = store::load(Path::new("../../games/sundae/game.world")).unwrap();
+    let mut source = store::load(Path::new("../../fixtures/sundae/game.world")).unwrap();
     let mut stage = stage();
     let mut layer = Layer::default();
     let bodies = Kernel::new(&source.scene).bodies();

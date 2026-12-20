@@ -3,7 +3,7 @@
 **provisional, chosen unattended**
 
 A hundred repeats of one successful input log would only show that
-the engine can replay it. Give the [scripted teams](../../games/party_players.rs)
+the engine can replay it. Give the [scripted teams](../../fixtures/party_players.rs)
 the labels from the previous frame. They return left, right or neither
 for each seat. They have no world handle. They can read the words
 exactly, so this measures the control task and says nothing about a
@@ -30,7 +30,7 @@ Start the [experiment](../../crates/cli/examples/party_trials.rs) in a
 new world and rule context each time. Enter through the menu, play to
 an outcome and capture the following frame with the scores. Count
 distinct input streams without menu choices. Keep all the actions so
-[an independent process](../../games/party_replay.py) can check the
+[an independent process](../../fixtures/party_replay.py) can check the
 outcome on the exact tick, then the score, sound, progress, on-screen
 tally and hash. A late reply or a missing result fails the check.
 
@@ -41,7 +41,7 @@ The round 4 critic showed a row swap that preserved all individual
 replays. Before sampling any replays, verify both first presses in
 every pair against the trial number. A scoop's second TOSS cue follows
 the first press by 59 ticks. The other games assign both controls on
-the same tick. The [row tests](../../games/test_party_replay.py) rotate
+the same tick. The [row tests](../../fixtures/test_party_replay.py) rotate
 the trial numbers for one team, then for both. Both attacks must fail.
 
 At a fixed level and head count, the hundred plays vary the timing.

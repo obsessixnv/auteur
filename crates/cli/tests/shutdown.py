@@ -30,12 +30,12 @@ def check(eng, folder, case):
         return result.stdout.splitlines()
 
     if case=="grid":
-        out=run("live","games/grid","--inputs","games/grid/solve.log",
+        out=run("live","fixtures/grid","--inputs","fixtures/grid/solve.log",
                 text="step 400\nstatus\nbody 10\nquit\n")
         assert out[-1]=="ok tick 400 hash e0a439fd765f2370" and "outcome won 12" in out,out
         assert "position [4.0, 0.35, 4.0]" in out,out
     elif case=="menu":
-        out=run("live","games/menu","--inputs","games/menu/pointer.log",
+        out=run("live","fixtures/menu","--inputs","fixtures/menu/pointer.log",
                 text="step 96\nstatus\nstep 6\nstatus\nquit\n")
         assert out[0]=="ok tick 96 hash a7b2f96ec7d8b1ef", out
         assert out[-1]=="ok tick 102 hash 38d0d36a1fc9adbc", out

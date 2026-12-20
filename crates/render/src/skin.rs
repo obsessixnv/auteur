@@ -183,7 +183,7 @@ impl Layer {
 
 #[test]
 fn every_bone_follows_the_correct_body_and_reloading_drops_the_old_mesh() {
-    let mut scene = store::load(std::path::Path::new("../../games/sundae/game.world")).unwrap();
+    let mut scene = store::load(std::path::Path::new("../../fixtures/sundae/game.world")).unwrap();
     let mut stage = World::new();
     stage.init_resource::<Assets<Mesh>>();
     stage.init_resource::<Assets<Image>>();

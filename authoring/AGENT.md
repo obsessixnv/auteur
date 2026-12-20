@@ -584,7 +584,7 @@ The new game and its saved version `earlier` both keep all original recordings. 
 
 ## Respond to a cue
 
-Use `react` when a player should act on something they see or hear. In [Saltline](../games/saltline/README.md), try
+Use `react` when a player should act on something they see or hear. In [Saltline](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/saltline/README.md), try
 
 ```sh
 ./game react 1:brake --case rescue --cue panel:834 --expect ready=1 \
@@ -635,7 +635,7 @@ Compare the original result, the unchanged recording on this revision and the pr
 
 ## Compare different player choices
 
-Find the very first change on a shared clock, extract controls and follow a value through the split. From a [Saltline](../games/saltline/README.md) project, run
+Find the very first change on a shared clock, extract controls and follow a value through the split. From a [Saltline](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/saltline/README.md) project, run
 
 ```sh
 ./game replay-diff --case overrun --other recover --values tension,range,length,hooked \

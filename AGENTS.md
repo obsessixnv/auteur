@@ -66,7 +66,9 @@ Create a directory only when the current milestone needs it.
 | [crates/cli](crates/cli/) | The `eng` program, profiling, highlights, controller mapping, play loops and process-level tests |
 | [review](review/) | HTML template, sample proposals, pending options in `queue/`, decisions in `records/` and `choices/` when made |
 | [scenes](scenes/) | M1–M5 fixtures, local play, generated models and sounds, scale, walking and [jointed characters](scenes/body/) |
-| [games](games/) | Chase, Grid, Topple, Menu, Skywire, [Hoist, Crossfade, Echo and Sift](games/SPREAD.md), [Sundae, Piggy and Tub](games/PARTY.md), plus shared rules |
+| [games](games/) | [The Sable Orchard](games/briar/), the active game |
+| [starters](starters/) | Editable project generators used by the authoring CLI |
+| [fixtures](fixtures/) | Engine inputs, recorded controls, [scenario tests](fixtures/SPREAD.md) and [multiplayer checks](fixtures/PARTY.md) |
 | [docs](docs/) | Author guide, numbered decisions, reports, audit evidence, films and reproduction scripts |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Linux, Windows and macOS checks, scale trace comparison and Linux and Windows [program artifacts](docs/decisions/0036-ci-artifacts.md) |
 | `target/` | Ignored build output, temporary rule projects, generated scale and walk worlds, pending review evidence |
@@ -128,7 +130,7 @@ checks are
 cargo fmt --all -- --check
 cargo build --locked --workspace --bin eng
 cargo test --locked --workspace --no-fail-fast -- --include-ignored --nocapture
-python3 games/spread2.py
+python3 fixtures/spread2.py
 ```
 
 The ignored cases include benchmarks. A run without graphics hardware

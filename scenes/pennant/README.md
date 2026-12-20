@@ -1,8 +1,8 @@
 # Tern
 
-[![A torn red pennant in a squall](../../docs/showcase/tern.jpg)](../../docs/showcase/tern.mp4)
+[![A torn red pennant in a squall](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/docs/showcase/tern.jpg)](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/docs/showcase/tern.mp4)
 
-[Watch 12 seconds of engine footage](../../docs/showcase/tern.mp4) · [Binding and glTF format](../../docs/decisions/0232-deforming-mesh.md)
+[Watch 12 seconds of engine footage](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/docs/showcase/tern.mp4) · [Binding and glTF format](../../docs/decisions/0232-deforming-mesh.md)
 
 The pole holds six points of a red pennant. A gust catches the top corner and a fold runs through the embroidery. Each patch of cloth bends along two directions. Move the lens to see the light cross the weave.
 

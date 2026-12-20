@@ -30,7 +30,7 @@ the original 514 pieces after some have already left the scene.
 Keep `bodies N joints M intents I` as the live line. Where either count
 differs, follow it with `loaded bodies N joints M` from the last
 accepted file. The original black-box runner passes unmodified.
-[The expanded check](../../games/spread2.py) requires exactly 514
+[The expanded check](../../fixtures/spread2.py) requires exactly 514
 loaded at both samples, 482 live after 32 removals and two live after
 512. The MCP and line protocol checks require one unambiguous live
 line and verify the source count after both removal and creation.

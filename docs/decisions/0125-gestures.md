@@ -34,9 +34,9 @@ Provisional, chosen unattended. Use local browser decoding to find up to eight b
 
 A matching region receives confidence 1, the same as a manual click. This is a threshold decision. It does not estimate the probability that the marker belongs to a joint. A similar color elsewhere in the scene can produce a false match if the original disappears. Review the coordinates and use the gesture inspector to check timing. Browser seeks are approximate and the detector has no temporal identity, depth or body model.
 
-[Calibration exercise](../../games/moonwell/README.md#drive-the-cards-from-a-video).
+[Calibration exercise](../../fixtures/moonwell/README.md#drive-the-cards-from-a-video).
 
-Use the optional [browser test](../../games/moonwell/README.md#test-the-browser-workflow) to exercise actual selections, clicks, downloads and replay. Use a private browser pipe and temporary profile. Assert omitted ambiguous and missing joints, the full clean recording and the result. Report total sample count separately because repeated neutral images can add redundant samples without changing inputs.
+Use the optional [browser test](../../fixtures/moonwell/README.md#test-the-browser-workflow) to exercise actual selections, clicks, downloads and replay. Use a private browser pipe and temporary profile. Assert omitted ambiguous and missing joints, the full clean recording and the result. Report total sample count separately because repeated neutral images can add redundant samples without changing inputs.
 
 ## Checking a scan
 

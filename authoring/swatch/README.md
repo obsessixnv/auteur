@@ -9,7 +9,7 @@ cargo build --release --locked -p store --example swatch
 tool="${CARGO_TARGET_DIR:-target}/release/examples/swatch"
 out=$(mktemp -d)
 "$tool" authoring/swatch/bronze.json "$out/plate"
-"$tool" authoring/swatch/scan.json "$out/cobbles" games/vesper/materials
+"$tool" authoring/swatch/scan.json "$out/cobbles" fixtures/scans
 ```
 
 The optional last argument is the local source directory for scans and
@@ -41,7 +41,7 @@ Specify a 32-bit unsigned `seed` for generated surfaces. Use `detail`
 between 0 and 1 to attenuate their fine layers at the same resolution.
 Leave it at 1 for the complete treatment. The scan path has no generated
 detail or seed. Its `normal_scale` multiplies tangent X and Y in 0.01–4.
-The original [CC0 source and credit](../../games/vesper/ART.md#street-surface)
+The original [CC0 source and credit](../../fixtures/README.md)
 stay with the supplied example.
 
 ## Put wear where the object is used

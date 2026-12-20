@@ -171,9 +171,9 @@ fn the_highlight_of_a_recording_contains_the_fall_at_the_original_ticks() {
     let _ = std::fs::remove_dir_all(&dir);
     let source = tmp("topple-full-hashes");
     let excerpt = tmp("topple-cut-hashes");
-    let world = "../../games/topple/game.world";
-    let rules = "../../games/topple/rules";
-    let log = "../../games/topple/session.log";
+    let world = "../../fixtures/topple/game.world";
+    let rules = "../../fixtures/topple/rules";
+    let log = "../../fixtures/topple/session.log";
     eng(&[
         "run",
         world,
@@ -260,9 +260,9 @@ fn a_highlight_needs_five_seconds_and_a_known_recording_length() {
         let out = Command::new(env!("CARGO_BIN_EXE_eng"))
             .args([
                 "highlight",
-                "../../games/topple/game.world",
+                "../../fixtures/topple/game.world",
                 "--inputs",
-                "../../games/topple/strong.log",
+                "../../fixtures/topple/strong.log",
                 "--out",
             ])
             .arg(tmp("short-highlight"))

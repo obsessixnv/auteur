@@ -1,6 +1,6 @@
 //! Change signs and station assignments under the players. Replaying a
 //! fixed winning input log would fail these checks on the first move.
-#[path = "../../../games/party_players.rs"]
+#[path = "../../../fixtures/party_players.rs"]
 mod players;
 use players::Crew;
 use std::collections::BTreeSet;
@@ -108,7 +108,7 @@ fn new_labels_after_a_refill_change_both_valves() {
 fn same_level_same_team_different_course_requires_different_buttons() {
     use kernel::{Input, Kernel};
     use std::{fs, path::Path};
-    let games = Path::new("../../games");
+    let games = Path::new("../../fixtures");
     let staged = Path::new(env!("CARGO_TARGET_TMPDIR")).join("new-cues");
     let shared = staged.join("shared");
     fs::create_dir_all(&shared).unwrap();

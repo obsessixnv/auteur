@@ -27,7 +27,7 @@ hash after handing that frame to its window. The host succeeds only
 after every guest agrees. The end marker supplies no hash to echo.
 Only the host plays audio on the shared machine.
 
-[The window test](../../games/local_party.py) compares host recordings
+[The window test](../../fixtures/local_party.py) compares host recordings
 with the four source streams and reruns the recording headlessly. It also
 hands the full shared keyboard to the host with three silent guests.
 [The socket test](../../crates/net/tests/local.rs) runs in CI with no

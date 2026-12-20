@@ -14,7 +14,7 @@ import subprocess as sp
 import sys
 import time
 
-GAME = Path("games/topple")
+GAME = Path("fixtures/topple")
 WORLD = GAME / "game.world"
 RULES = GAME / "rules"
 TICKS = 400

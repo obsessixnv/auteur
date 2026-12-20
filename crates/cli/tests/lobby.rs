@@ -3,7 +3,7 @@ use kernel::{Input, InputLog, Kernel};
 use std::path::Path;
 
 fn stations(game: &str, name: &str, wait: u64, ticks: u64, actions: impl Fn(u64) -> Input) {
-    let dir = Path::new("../../games").join(game);
+    let dir = Path::new("../../fixtures").join(game);
     let world = store::load(&dir.join("game.world")).unwrap();
     let code = script::compile(
         &dir.join("rules"),
@@ -70,7 +70,7 @@ fn stations(game: &str, name: &str, wait: u64, ticks: u64, actions: impl Fn(u64)
 }
 
 fn after_one_minute(game: &str) {
-    let log = InputLog::load(&Path::new("../../games").join(game).join("team4.log")).unwrap();
+    let log = InputLog::load(&Path::new("../../fixtures").join(game).join("team4.log")).unwrap();
     stations(game, game, 3600, 1000, |t| log.at(t));
 }
 

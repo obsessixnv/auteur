@@ -976,7 +976,7 @@ can fit its button and still hide the ball or a score beneath it.
 Inspect the exact frame that first shows a win or loss. Keep the
 last action and its consequence visible together.
 
-See the [menu game](../games/menu/rules/menu.ts) and its [pointer recording](../games/menu/pointer.log).
+See the [menu game](../fixtures/menu/rules/menu.ts) and its [pointer recording](../fixtures/menu/pointer.log).
 
 ### Sound
 
@@ -1054,7 +1054,7 @@ Use `w.effect("spray", point, {x:0, y:1.2, z:.5})` for a splash.
 Its direction also sets the strength. The engine clamps the length
 to 0.125–2 and keeps the burst for 42 ticks. Add `world.particles soft`
 to see mist and droplets. Otherwise the droplets are solid facets.
-The [Saltline suspension](../games/saltline/chassis.ts) uses wheel
+The [Saltline suspension](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/saltline/chassis.ts) uses wheel
 contact speeds and the height of the water to choose where and when
 to launch spray. The water and tyres belong to the game.
 
@@ -1714,7 +1714,7 @@ To cut five seconds from a recorded session, run the following command with the 
 eng highlight game.world --rules rules --inputs played.log --out highlight
 ```
 
-Play and host recordings include their duration. You can shorten a recording with `--ticks N`. Extending it fails. For older logs or a hand-written one, add `--ticks N` with the total number of ticks, at least 300. The engine considers every five-second window, giving equal weight to new contacts and the fastest motion. It replays the winning window using the world's first view or `--view ID`. The output contains `highlight.txt`, 300 PNGs with original tick numbers, and `film.mp4` if ffmpeg is available. Use `--hashes cut.txt` for the excerpt hashes. The [Topple recording](../games/topple/session.log) gives [this clip](milestones/night-3-films/topple-highlight.mp4).
+Play and host recordings include their duration. You can shorten a recording with `--ticks N`. Extending it fails. For older logs or a hand-written one, add `--ticks N` with the total number of ticks, at least 300. The engine considers every five-second window, giving equal weight to new contacts and the fastest motion. It replays the winning window using the world's first view or `--view ID`. The output contains `highlight.txt`, 300 PNGs with original tick numbers, and `film.mp4` if ffmpeg is available. Use `--hashes cut.txt` for the excerpt hashes. The [Topple recording](../fixtures/topple/session.log) gives [this clip](milestones/night-3-films/topple-highlight.mp4).
 
 To show how a match ends, add `--seconds 30 --include result` to
 the highlight command. This requires at least 1,800 source ticks, a
@@ -1726,7 +1726,7 @@ A silent cut removes a recognised WAV left by the previous highlight.
 Audible cues are mixed into `soundtrack.wav` and the MP4. A note
 played at input tick 120 sounds with picture 121. A note already
 ringing at the start of the cut continues from that point. See the
-[three linked recordings](../games/PARTY.md#record-and-cut-the-finals).
+[three linked recordings](../fixtures/PARTY.md#record-and-cut-the-finals).
 
 ### Leaving a note in play
 
@@ -1798,7 +1798,7 @@ checks the target and game format. Get both runners from a trusted
 source and the same revision. The check cannot prove their origin.
 
 ```sh
-eng build games/topple/game.world --rules games/topple/rules --out target/topple
+eng build fixtures/topple/game.world --rules fixtures/topple/rules --out target/topple
 eng build scenes/look/crossing/dispatch.world --rules scenes/look/crossing/dispatch/rules --dialogue scenes/look/crossing/dispatch/dispatch.dialogue --strings scenes/look/crossing/dispatch/cs.strings --render pbr --size 1280x720 --out target/rack
 eng build scenes/body/post/game.world --rules scenes/body/post/rules --timeline scenes/body/post/intro.timeline --render pbr --out target/lift
 ```
@@ -1831,8 +1831,8 @@ outside `data`. For example, from the checkout on Linux, compare
 a known recording with the original Topple run.
 
 ```sh
-target/topple/linux/game --verify 400 --inputs games/topple/strong.log --hashes target/shipped.hashes
-eng run games/topple/game.world --rules games/topple/rules --inputs games/topple/strong.log --ticks 400 --hashes target/source.hashes
+target/topple/linux/game --verify 400 --inputs fixtures/topple/strong.log --hashes target/shipped.hashes
+eng run fixtures/topple/game.world --rules fixtures/topple/rules --inputs fixtures/topple/strong.log --ticks 400 --hashes target/source.hashes
 cmp target/source.hashes target/shipped.hashes
 ```
 
@@ -1857,7 +1857,7 @@ Rust, author files or server. This build opens a single local window.
 ### Finding the timing of an action
 
 Start with a recording in which a player can see or hear a cue. In
-[Vesper Keep](../games/vesper/README.md#change-a-fight), the second
+[Vesper Keep](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/vesper/README.md#change-a-fight), the second
 warning comes just before a chain strikes the player. Run this in the
 generated project to test twenty response delays.
 
@@ -1974,7 +1974,7 @@ The check also follows [deforming meshes](decisions/0234-posed-sightlines.md). F
 
 A clear sightline can still be uncomfortable to play through. Set `--max-pitch-deg` to limit how far the lens points above or below horizontal and `--max-turn-deg` to limit the change of direction between adjacent pictures. For instance, a shoulder camera can use 35 degrees for pitch and 9 degrees per tick for turns. A free camera that lets the player look straight up needs a different budget. Look at `steepest_pitch` and `largest_turn` before choosing the limits. Downward pitch is negative. The report includes the first breach and number of pictures over each specified limit. A skipped picture, camera change or level transition breaks the sequence used for steps and turns.
 
-In a generated [Vesper Keep](../games/vesper/README.md) project, check a point 22 cm above the coat origin. Include scenery with mesh IDs 1000 through 5999 and skip the authored cutscenes.
+In a generated [Vesper Keep](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/vesper/README.md) project, check a point 22 cm above the coat origin. Include scenery with mesh IDs 1000 through 5999 and skip the authored cutscenes.
 
 ```sh
 ./game framing --case overtaken --target body:100@0,.22,0 --only 1000:5999 \

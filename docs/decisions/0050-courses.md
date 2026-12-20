@@ -3,8 +3,8 @@
 **provisional, chosen unattended**
 
 Choose a course before the start. Use the same keys, pointer and controller
-as in the game. Keep the menu in [party.ts](../../games/shared/party.ts).
-The [three games](../../games/PARTY.md) keep their original first level
+as in the game. Keep the menu in [party.ts](../../fixtures/shared/party.ts).
+The [three games](../../fixtures/PARTY.md) keep their original first level
 and put the harder courses in the same world. They change the work
 the players share by reversing a throw, changing the length and
 direction of gusts or swapping the connections to two jets. Each

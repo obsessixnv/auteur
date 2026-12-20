@@ -71,7 +71,7 @@ fn play_hashes_need_their_own_new_file_and_input_record() {
     let file = file.to_str().unwrap();
     let alias = alias.to_str().unwrap();
     let reject = |extra: &[&str], reason: &str| {
-        let mut args = vec!["play", "../../games/chase/game.world", "--hashes", file];
+        let mut args = vec!["play", "../../fixtures/chase/game.world", "--hashes", file];
         args.extend(extra);
         let (ok, text) = eng(&args, "").unwrap();
         assert!(!ok && text.contains(reason), "{text}");
@@ -224,16 +224,16 @@ fn a_played_session_is_recorded_and_runs_again_to_the_same_world() {
     let replay = record.with_extension("replay");
     let record = record.to_str().unwrap();
     let game = [
-        "../../games/chase/game.world",
+        "../../fixtures/chase/game.world",
         "--rules",
-        "../../games/chase/rules",
+        "../../fixtures/chase/rules",
     ];
     let started = Instant::now();
     let mut args = vec!["play"];
     args.extend(game);
     args.extend([
         "--inputs",
-        "../../games/chase/win.log",
+        "../../fixtures/chase/win.log",
         "--for",
         "200",
         "--pacing",
@@ -324,9 +324,9 @@ fn without_a_display_play_says_so_and_opens_nothing() {
     let out = Command::new(env!("CARGO_BIN_EXE_eng"))
         .args([
             "play",
-            "../../games/chase/game.world",
+            "../../fixtures/chase/game.world",
             "--rules",
-            "../../games/chase/rules",
+            "../../fixtures/chase/rules",
         ])
         .env_remove("WAYLAND_DISPLAY")
         .env_remove("DISPLAY")

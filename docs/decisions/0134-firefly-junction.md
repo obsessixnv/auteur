@@ -1,6 +1,6 @@
 # 0134 · Firefly Junction
 
-Provisional, chosen unattended. Build [a two-player tabletop game](../../games/signal/README.md) from the public empty template. Use the same CLI and extension API that a game author gets. Keep models, recordings, keyboard bindings, the route and chimes in the project. Build the toys procedurally from local source. No media service or inference is involved.
+Provisional, chosen unattended. Build [a two-player tabletop game](../../starters/signal/README.md) from the public empty template. Use the same CLI and extension API that a game author gets. Keep models, recordings, keyboard bindings, the route and chimes in the project. Build the toys procedurally from local source. No media service or inference is involved.
 
 ## How the two roles depend on each other
 

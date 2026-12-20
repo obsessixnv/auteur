@@ -49,7 +49,7 @@ blending and [anisotropic sampling](0176-sampling.md).
 
 ## Measured inputs and limits
 
-Keep the [original CC0 cobblestones](../../games/vesper/ART.md#street-surface)
+Keep the [original CC0 cobblestones](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/vesper/ART.md#street-surface)
 at 1024 × 1024. The dry conversion preserves every colour and ARM sample,
 the 16-bit elevation and the measured OpenGL directions with their
 declared X/Y scale. It reproduces both earlier normalisation and depth

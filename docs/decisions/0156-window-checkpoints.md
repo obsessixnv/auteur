@@ -14,7 +14,7 @@ Keep `run`, `film` and verification synchronous. The simulation makes no decisio
 
 In two isolated source copies, insert a 350 ms delay before `tmp.sync_all()` in [the save path](../../crates/cli/src/levels/save.rs). Use `3513639` and the changed window. Build each copy separately. The delay is absent from the shipped executable.
 
-Use [Saltline](../../games/saltline/README.md), the `rescue` controls, a new `--progress` path for each run, `--for 2365 --pacing summary --size 1920x1080 --audio off` and a 120 Hz headless Gamescope display. Compare all 2,366 state lines and every save byte. Require zero missing poses and a maximum gameplay interval under 50 ms with the writer. Record the separate 16.67 ms frame budget as well.
+Use [Saltline](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/saltline/README.md), the `rescue` controls, a new `--progress` path for each run, `--for 2365 --pacing summary --size 1920x1080 --audio off` and a 120 Hz headless Gamescope display. Compare all 2,366 state lines and every save byte. Require zero missing poses and a maximum gameplay interval under 50 ms with the writer. Record the separate 16.67 ms frame budget as well.
 
 | Runs in order | Old worst gameplay interval | Window writer worst | Skipped poses, old → writer |
 | --- | ---: | ---: | ---: |

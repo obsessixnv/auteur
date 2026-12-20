@@ -20,4 +20,6 @@ Both files use vector paths and need no fonts.
 | Orange | `#FF643E` | Play button, playhead and new path |
 | Sea glass | `#BCE0D9` | Earlier path |
 
-The [opening image](../showcase/shroudtide.png) is an in-engine capture of the Wreck Steps in Shroudtide. The [Vesper Keep film](../showcase/vesper-keep.mp4) is 14.1 seconds of captured play with the game’s stereo mix. The two games keep their own visual identities.
+The [opening image](../showcase/orchard.png) is the first frame of the
+Spindrift playthrough in The Sable Orchard. The [separate concept drawing](../../games/briar/design/graft-stair.png)
+records the art direction for that view.

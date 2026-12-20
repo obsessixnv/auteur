@@ -75,7 +75,7 @@ fn live_selection_and_refused_edits_preserve_the_running_scene() {
 #[test]
 fn standing_rigs_use_the_fitted_body_centres() {
     for (path, id) in [
-        ("../../games/sundae", 1010),
+        ("../../fixtures/sundae", 1010),
         ("../../scenes/body/porter", 10),
     ] {
         let dir = Path::new(path);

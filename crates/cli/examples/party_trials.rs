@@ -1,6 +1,6 @@
 //! Headless play through the normal menu, one new world and rule
 //! context per run. Saves replayable inputs and the final board hash.
-#[path = "../../../games/party_players.rs"]
+#[path = "../../../fixtures/party_players.rs"]
 mod players;
 use kernel::{Input, InputLog, Kernel};
 use std::collections::BTreeSet;
@@ -176,7 +176,7 @@ fn main() {
     fs::create_dir_all(path).unwrap();
     let games = names.into_iter().map(|name| {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../games")
+            .join("../../fixtures")
             .join(name);
         Game {
             name,

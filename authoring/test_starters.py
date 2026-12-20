@@ -105,7 +105,7 @@ class Starter(unittest.TestCase):
             self.assertFalse((path/".auteur").exists())
             self.assertEqual(digest(path/"AGENTS.md"),digest(ROOT/"authoring/PROJECT.md"))
             self.assertEqual(digest(path/"GUIDE.md"),digest(ROOT/"authoring/AGENT.md"))
-            self.assertEqual(digest(path/"PLAY.md"),digest(ROOT/"games/clocktower/NIGHT.md"))
+            self.assertEqual(digest(path/"PLAY.md"),digest(ROOT/"starters/clocktower/NIGHT.md"))
             self.assertEqual(set(game.worlds),{"platform","yard","freight","gallery","crossing","tower"})
             self.assertEqual(next(iter(game.cases)),"hoist")
             self.assertEqual(game.cases["hoist"]["expect"],"won")

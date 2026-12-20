@@ -57,9 +57,9 @@ jobs:
       - name: Check all 24 answers and clean process exits
         run: python3 -B crates/cli/tests/shutdown.py
       - name: Play the second spread through the author interface
-        run: python3 games/spread2.py
+        run: python3 fixtures/spread2.py
       - name: Check paired reaction times and reject relabelled trials
-        run: python3 -B games/test_party_replay.py
+        run: python3 -B fixtures/test_party_replay.py
       - name: Verify author archive paths and replay the recorded bell course
         run: python3 -B docs/milestones/night-4-fanfare/test_build.py -v
       # On Windows the CLI's film and player tests alone take most of
@@ -182,7 +182,7 @@ jobs:
           fi
           "$binary" run scenes/m1_chaos.scene --ticks 600 --epoch 0 --inputs scenes/m1_inputs_a.log --hashes target/eng-hashes.txt
           diff -u scenes/m1_hashes_a.txt target/eng-hashes.txt
-          printf 'step 400\nstatus\nquit\n' | "$binary" live games/topple/game.world --rules games/topple/rules --inputs games/topple/strong.log | tee target/eng-topple.txt
+          printf 'step 400\nstatus\nquit\n' | "$binary" live fixtures/topple/game.world --rules fixtures/topple/rules --inputs fixtures/topple/strong.log | tee target/eng-topple.txt
           grep -Fx 'outcome won 3' target/eng-topple.txt
           grep -Fx 'ok tick 400 hash 108ea1b9793880f0' target/eng-topple.txt
           python3 -B crates/cli/tests/shutdown.py "$binary"
@@ -227,6 +227,34 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then runner+=.exe; fi
           python3 -B crates/cli/tests/portable.py "$runner" target/portable
 
-      - name: Test project authoring and sample games
+      # Check older exported projects against the current engine. Only the
+      # Linux test runner needs this snapshot. No build ships these games.
+      - name: Fetch the archived authoring cases
         if: runner.os == 'Linux'
-        run: python3 -B -m authoring.tests
+        uses: actions/checkout@v4
+        with:
+          ref: 9cb816ff79d40639304e5190bb462dd814d4ee7c
+          persist-credentials: false
+          path: target/compatibility
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /games/breakwater/
+            /games/ferry/
+            /games/rift/
+            /games/saltline/
+            /games/sunwake/
+            /games/twelve/
+            /games/vesper/
+      - name: Test authoring, starters and compatibility with archived projects
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          # The archived switchboard imports this painter from its former path.
+          mkdir games/moonwell
+          cp fixtures/moonwell/printshop.py games/moonwell/
+          for source in target/compatibility/games/*; do
+            test -s "$source/test_game.py"
+            test ! -e "games/$(basename "$source")"
+            mv "$source" games/
+          done
+          python3 -B -m authoring.tests

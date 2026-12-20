@@ -94,7 +94,7 @@ def build(tool, root, material, control=False):
     source.write_text(json.dumps(recipe))
     folder = root/name
     start = time.monotonic()
-    subprocess.run([tool, source, folder, ROOT/"games/vesper/materials"], check=True)
+    subprocess.run([tool, source, folder, ROOT/"fixtures/scans"], check=True)
     elapsed = time.monotonic() - start
     print(f"{name} bake {elapsed:.3f}s", flush=True)
     panel(folder)

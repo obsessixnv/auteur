@@ -2,7 +2,7 @@
 
 Start in the root of a [built checkout](../BUILD.md#build-the-command-line-program). These examples use the native release binary directly. The [project tools](../START.md) wrap the same engine for generated projects.
 
-[Watch Topple](milestones/night-3-films/topple-highlight.mp4) · [Local multiplayer](../games/PARTY.md) · [Switchback](../scenes/story/switchback/README.md)
+[Watch Topple](milestones/night-3-films/topple-highlight.mp4) · [Local multiplayer](../fixtures/PARTY.md) · [Switchback](../scenes/story/switchback/README.md)
 
 ## Replay a game without a display
 
@@ -43,8 +43,8 @@ target/release/eng play games/menu/game.world --rules games/menu/rules --record 
 
 Click a switch, type a profile name and click Done. Escape closes the
 window. The recording includes typed game data. Use `--inputs target/menu.log`
-with `live` to replay it. For a puzzle, try [Crossfade](../games/crossfade/).
-For an audio game, [Echo](../games/echo/) asks you to distinguish high and low notes.
+with `live` to replay it. For a puzzle, try [Crossfade](../fixtures/crossfade/).
+For an audio game, [Echo](../fixtures/echo/) asks you to distinguish high and low notes.
 
 Two players can run separate windows on the same machine. Start the
 host in one terminal and the guest in a second.
@@ -58,7 +58,7 @@ The host uses the arrow keys and Space. The guest can use controller
 0 with the stick and south button. The host moves the crate horizontally
 and the guest vertically. Both have to hold it. The socket listens only on
 `127.0.0.1`, port 43179 by default. For two people sharing one keyboard,
-use [the single-window controls](../games/SPREAD.md).
+use [the single-window controls](../fixtures/SPREAD.md).
 
 ## Change a world and review it
 

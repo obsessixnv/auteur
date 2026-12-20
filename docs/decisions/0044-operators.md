@@ -15,7 +15,7 @@ The pool is a front view of floating bubbles. Apply buoyancy only to
 the bubbles, so the operators stand under normal gravity.
 
 Undo by restoring the three sets and rules from `8082222` and removing
-[the crew helper](../../games/shared/crew.ts).
+[the crew helper](../../fixtures/shared/crew.ts).
 
 ## Round 2 critic correction
 

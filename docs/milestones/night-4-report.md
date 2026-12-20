@@ -115,7 +115,7 @@ motor fields. The torque caps are adult-scale design assumptions.
 
 ### B1 · Passed
 
-[Controls and commands](../../games/PARTY.md) · [Sundae Relay](night-4-films/b1-sundae.mp4) · [Piggy Airlines](night-4-films/b1-piggy.mp4) · [Tub Club](night-4-films/b1-tub.mp4)
+[Controls and commands](../../fixtures/PARTY.md) · [Sundae Relay](night-4-films/b1-sundae.mp4) · [Piggy Airlines](night-4-films/b1-piggy.mp4) · [Tub Club](night-4-films/b1-tub.mp4)
 
 **Sceptic.** A second player might be decorative. Remove one seat in turn
 from every team of two, three and four. All 27 incomplete teams lost.
@@ -387,7 +387,7 @@ Undo by selecting the standing scene and rules.
 
 ### B2 · Passed
 
-[Four-window instructions](../../games/PARTY.md#four-linked-windows) ·
+[Four-window instructions](../../fixtures/PARTY.md#four-linked-windows) ·
 [combined inputs, process IDs and output](night-4-lobby.txt).
 The host runs the game and three guests receive the world over
 127.0.0.1. Each guest gets its own controller number and its own copy
@@ -668,7 +668,7 @@ chosen unattended. Undo by selecting the separate flat course and
 
 ### B3 · Passed
 
-[Courses, controls and play commands](../../games/PARTY.md) ·
+[Courses, controls and play commands](../../fixtures/PARTY.md) ·
 [Sundae Relay](night-4-films/b3-sundae.mp4) ·
 [Piggy Airlines](night-4-films/b3-piggy.mp4) ·
 [Tub Club](night-4-films/b3-tub.mp4) ·
@@ -1060,7 +1060,7 @@ These runs predate A4.
 
 ### B4 · Passed
 
-[Side-by-side film](night-4-films/choices.mp4) · [all 1,800 results and inputs](night-4-players.csv) · [scripted teams](../../games/party_players.rs) · [replay check](../../games/party_replay.py)
+[Side-by-side film](night-4-films/choices.mp4) · [all 1,800 results and inputs](night-4-players.csv) · [scripted teams](../../fixtures/party_players.rs) · [replay check](../../fixtures/party_replay.py)
 
 **Sceptic's objection.** One winning log, one idle team and 100 replays
 would prove very little about playing the games. The teams see only
@@ -1112,7 +1112,7 @@ tub 3 mistake 0/100 won, 100 plays, median 35.02 s
 54 complete replays matched the outcome tick, cue, score, progress, on-screen tally and hash.
 ```
 
-Use the [single-command trial run](../../games/PARTY.md#measuring-the-controls)
+Use the [single-command trial run](../../fixtures/PARTY.md#measuring-the-controls)
 to regenerate all groups together. On this host two long runs
 received SIGTERM, first after 1,000 completed trials and
 again after 500 complete Tub Club trials. The source of the signal is unknown.
@@ -1125,7 +1125,7 @@ had the first bath's delays. It now checks every tick of both seat
 schedules, including the staggered second reaction and a pair of
 repeating delays.
 
-The [independent check](../../games/party_replay.py) opens a fresh
+The [independent check](../../fixtures/party_replay.py) opens a fresh
 `eng live` for trials 97, 98 and 99 of every group. It looks on both
 sides of the recorded terminal tick. It separately rejected changed
 inputs, outcome, score, finish time and a false hash. The film pairs
@@ -1371,7 +1371,7 @@ A fresh critic examined only the changes from `c58372c` to `fa11f4c`.
 **B4 was the weakest pass.** The 900 pairs really matched but the
 checker accepted 873 incorrect pairings made by rotating trial numbers
 among teams of the same size. Checking every replay in isolation
-would still miss the swap. Now the [checker](../../games/party_replay.py)
+would still miss the swap. Now the [checker](../../fixtures/party_replay.py)
 checks actual presses against both the other team and the delay grid.
 Changing the trial numbers on both sides also fails. The hundred
 plays measure timing over a fixed course. In extra courses the same
@@ -1504,14 +1504,14 @@ restoring the two phase targets from `cd3ac77` and running
 
 | One-page pitch | 30 seconds with sound | Source ticks | First result | Chimes |
 | --- | --- | --- | --- | --- |
-| [Sundae Relay](../../games/sundae/PITCH.md) | [Return to the first pan](night-4-films/sundae.mp4) | 211–2010 | won 1062 at 1850 | 15 |
-| [Piggy Airlines](../../games/piggy/PITCH.md) | [Watch the yellow pilot](night-4-films/piggy.mp4) | 361–2160 | lost 15 at 2021 | 14 |
-| [Tub Club](../../games/tub/PITCH.md) | [Eight baths](night-4-films/tub.mp4) | 206–2005 | won 187 at 1945 | 36 |
+| [Sundae Relay](../../fixtures/sundae/PITCH.md) | [Return to the first pan](night-4-films/sundae.mp4) | 211–2010 | won 1062 at 1850 | 15 |
+| [Piggy Airlines](../../fixtures/piggy/PITCH.md) | [Watch the yellow pilot](night-4-films/piggy.mp4) | 361–2160 | lost 15 at 2021 | 14 |
+| [Tub Club](../../fixtures/tub/PITCH.md) | [Eight baths](night-4-films/tub.mp4) | 206–2005 | won 187 at 1945 | 36 |
 
 **Sceptic's objection.** A montage of isolated moves or a padded
 recording could run for 30 seconds and hide whether the players had
 anything to do with the result. Motion alone can cut the punchline
-short. [Record](../../games/record_finals.py) each third course in
+short. [Record](../../fixtures/record_finals.py) each third course in
 four local processes with separate scripted inputs, verify the host
 log against every player's changes, and require the first result and
 at least another second of recorded frames. In Piggy, reversing only
@@ -1519,8 +1519,8 @@ the last lean of seat 4 turns the filmed loss into a perfect landing.
 Nobody played by hand.
 
 [Full commands and measurements](night-4-finals.txt) ·
-[Independent checks](../../games/check_finals.py) ·
-[How to play](../../games/PARTY.md).
+[Independent checks](../../fixtures/check_finals.py) ·
+[How to play](../../fixtures/PARTY.md).
 
 ```text
 python3 -B games/record_finals.py

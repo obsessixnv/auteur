@@ -6,7 +6,7 @@ On Vesper Keep's first route a lamp post hid the traveller while its physics sha
 
 ### Reproduce an observation
 
-From the repository root, use a built [Vesper Keep](../../games/vesper/README.md) project. The project command and MCP tool take a named case. A reference trace is tied to the source, engine and inputs and checked for changes. The command returns a nonzero exit status if a budget fails.
+From the repository root, use a built [Vesper Keep](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/vesper/README.md) project. The project command and MCP tool take a named case. A reference trace is tied to the source, engine and inputs and checked for changes. The command returns a nonzero exit status if a budget fails.
 
 ```sh
 ./auteur framing projects/vesper-keep --case overtaken \

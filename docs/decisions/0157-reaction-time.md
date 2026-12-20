@@ -2,7 +2,7 @@
 
 Provisional, chosen unattended.
 
-A screen-only driver followed the brake warning in [Saltline](../../games/saltline/README.md#test-a-drivers-reaction-time) and stopped short of the working range. Scanning a fixed input range with `sweep` would leave the original brake in place whenever the reaction arrived late. A change to the warning could also move the cue. Bind the experiment to the picture on which it actually occurs.
+A screen-only driver followed the brake warning in [Saltline](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/saltline/README.md#test-a-drivers-reaction-time) and stopped short of the working range. Scanning a fixed input range with `sweep` would leave the original brake in place whenever the reaction arrived late. A change to the warning could also move the cue. Bind the experiment to the picture on which it actually occurs.
 
 ## Contract
 

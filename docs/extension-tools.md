@@ -96,7 +96,7 @@ The body ID must be declared in that stage. A missing visit, a single picture or
 
 Use `{"event":"control:hint","min":1}` to require the hint to appear, and `{"event":"clipped","max":0}` to require that every visible control caption fits. For a generated button name, `{"event":"clipped:pick2","max":0}` samples only pictures containing that control. A missing control cannot satisfy this check. Counts are pictures, so several clipped buttons on the same picture count once. Inspect individual controls with `./game trace --case orchid --event clipped`. This measures text capacity in the renderer's button and text field rectangles. Inspect the rendered picture for contrast and obscured world labels.
 
-A control can hide another button or a moving object even when the captions fit. A tool in [Comet Café](../games/comet/README.md#check-the-closing-receipt) measures both problems on each route.
+A control can hide another button or a moving object even when the captions fit. A tool in [Comet Café](../starters/comet/README.md#check-the-closing-receipt) measures both problems on each route.
 
 ```json
 {
@@ -189,7 +189,7 @@ Only the CLI writes files. Open the exported HTML offline, scrub through visits,
 
 ## Make a tool part of a recording's verdict
 
-Use this when an edit can break gameplay without changing the ending. In a newly generated [Slipstream](../games/deck/README.md) project, add this field to the existing `cases.photo` object in `auteur.json`.
+Use this when an edit can break gameplay without changing the ending. In a newly generated [Slipstream](../starters/deck/README.md) project, add this field to the existing `cases.photo` object in `auteur.json`.
 
 ```json
 {

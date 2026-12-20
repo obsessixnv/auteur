@@ -20,7 +20,7 @@ Drive the hinge from lift time and hold its last target on lowering. Forcing it 
 
 ## Optional guidance from a playtest
 
-Provisional, chosen unattended. Generate [yard, delivery and tower cues](../../games/clocktower/guidance.ts) with the Clocktower option `--hints`. Keep the older recording set and generator default. Derive when to change direction from the next booked footprint and the shorter of the remaining distances during a diagonal. Do not prescribe a fixed time past the obstacle. Physical motion determines clearance. Show the difference between stopping directions and releasing grips. A playable cue describes the next decision. Show GO on the picture from which the next press can be accepted. A valid hit, invalid second hit and half of a chord each need their own feedback.
+Provisional, chosen unattended. Generate [yard, delivery and tower cues](../../starters/clocktower/guidance.ts) with the Clocktower option `--hints`. Keep the older recording set and generator default. Derive when to change direction from the next booked footprint and the shorter of the remaining distances during a diagonal. Do not prescribe a fixed time past the obstacle. Physical motion determines clearance. Show the difference between stopping directions and releasing grips. A playable cue describes the next decision. Show GO on the picture from which the next press can be accepted. A valid hit, invalid second hit and half of a chord each need their own feedback.
 
 Keep three distinct controls. The original visitor drops the clock, a copy appends releases and reaches the tower, and another player's own keyboard log wins. The camera, contact rules, lowering logic and scoring stay unchanged. These observations came from paused screen-only agent play. Human steering, real-time timing and accessibility need independent review.
 
@@ -32,13 +32,13 @@ This projection depends on how the controller stores its two stances, preview in
 
 ## Two independently steered workers
 
-Provisional, chosen unattended. Add a [counterweight gallery](../../games/clocktower/README.md#take-the-counterweight-gallery) as an optional route after delivery. Use the existing footwork on both sides. A switch reads contact from both boots on the assigned worker, torso orientation, chest height and pelvis speed. Each worker can arrive, stop and wait independently. Map the two grips to one motor. Progress comes from the actual load height, speed and time settled. A release lets gravity take the load back down. A checkpoint records the first rise.
+Provisional, chosen unattended. Add a [counterweight gallery](../../starters/clocktower/README.md#take-the-counterweight-gallery) as an optional route after delivery. Use the existing footwork on both sides. A switch reads contact from both boots on the assigned worker, torso orientation, chest height and pelvis speed. Each worker can arrive, stop and wait independently. Map the two grips to one motor. Progress comes from the actual load height, speed and time settled. A release lets gravity take the load back down. A checkpoint records the first rise.
 
 Use a separate generation option. The author can remove the room and retain the original campaign. In the new build a player can cancel the detour before lifting, take the direct route in solo mode or retry the room without repeating the full approach. Keep the final score comparable across routes. Human assessment of the overhead camera, cues and effort is open.
 
 ## Connect the gallery, crossing and bells
 
-Provisional, chosen unattended. Make [The Night Service](../../games/clocktower/README.md#ride-the-night-service) an optional build. Generate it from two editable projects. Import the crossing assets and balance extension, bind the driver to the existing keys and give the cabin ambience its own sound name. Keep the two original games independently playable. This is a deliberate game-specific adaptation. It relies on the current rule text and recordings.
+Provisional, chosen unattended. Make [The Night Service](../../starters/clocktower/README.md#ride-the-night-service) an optional build. Generate it from two editable projects. Import the crossing assets and balance extension, bind the driver to the existing keys and give the cabin ambience its own sound name. Keep the two original games independently playable. This is a deliberate game-specific adaptation. It relies on the current rule text and recordings.
 
 On arrival save the number of surviving lamps in the world. The levels file carries that count into the tower. Compute the bonus there, after the last call. A failed ride ends the game before the tower. A direct delivery carries zero lamps and retains the original score limit. The crew keeps its roles and colours in the car. The seated riders use the cabin model with helmets, so articulated poses do not persist across that cut.
 

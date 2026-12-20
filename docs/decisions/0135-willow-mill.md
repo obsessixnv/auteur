@@ -4,7 +4,7 @@ Provisional, chosen unattended. Give both players a task with a measurable physi
 
 A water pulse commands a torque-limited hinge. The other player brakes. Count a catch only while holding the brake within the target angle at low measured speed for the full dwell. Use the actual rotor orientation and rate even if a prompt predicted success. Keep lit lamps while the players correct a missed approach. The game has a time limit and a local restart. The motor stands in for water pressure. The stream mesh illustrates the pilot’s input.
 
-Keep a one-tick-short case, a timed loss, its recovery and each player acting alone. Cross-check the rule's qualifying samples against the previous recorded body pose and check the prompts against the rotor. Controls and reproduction instructions are in [Willow Mill](../../games/mill/README.md).
+Keep a one-tick-short case, a timed loss, its recovery and each player acting alone. Cross-check the rule's qualifying samples against the previous recorded body pose and check the prompts against the rotor. Controls and reproduction instructions are in [Willow Mill](../../starters/mill/README.md).
 
 ## Forecast a stop before a player brakes
 
@@ -12,7 +12,7 @@ Provisional. Show the brake key as soon as the wheel appears. Use a second, smal
 
 ## Ride from the junction to the mill
 
-Provisional. [Lantern Line](../../games/mill/LINE.md) combines the two starters without changing either original project. Bank the train score on the sixth delivery and take a checkpoint before the two-second handoff. The score is the only value carried into the mill. At dawn allow three seconds to restart that chapter. A restart discards the wheel's catches and keeps the banked score. Commit the loss after that grace period so an outcome is still terminal. Test a clean win, a failed wheel and a successful retry after the same miss.
+Provisional. [Lantern Line](../../starters/mill/LINE.md) combines the two starters without changing either original project. Bank the train score on the sixth delivery and take a checkpoint before the two-second handoff. The score is the only value carried into the mill. At dawn allow three seconds to restart that chapter. A restart discards the wheel's catches and keeps the banked score. Commit the loss after that grace period so an outcome is still terminal. Test a clean win, a failed wheel and a successful retry after the same miss.
 
 ## Tell both players when to act
 

@@ -1,6 +1,6 @@
 //! The original spread and the fresh-author game are deliberately unlike each other,
 //! each made of a world file, rule files in TypeScript and input logs, and
-//! nothing else (`games/`). Nothing in the core crates knows any of them;
+//! nothing else (`fixtures/`). Nothing in the core crates knows any of them;
 //! what they need is the author API of docs/decisions/0012 and the named
 //! inputs of 0013. docs/milestones/spread-report.md has the result.
 //!
@@ -35,7 +35,7 @@ struct Ended {
 /// Runs `eng live` on a game with these commands and returns what it wrote.
 /// A run that does not end is stopped, and fails the test.
 fn live(game: &str, log: &str, commands: &str) -> String {
-    let dir = format!("../../games/{game}");
+    let dir = format!("../../fixtures/{game}");
     let mut child = Command::new(env!("CARGO_BIN_EXE_eng"))
         .arg("live")
         .arg(format!("{dir}/game.world"))
@@ -94,7 +94,7 @@ fn live(game: &str, log: &str, commands: &str) -> String {
     read(0)
 }
 
-/// Plays `games/<game>` with one input log for some ticks. Plays it twice:
+/// Plays `fixtures/<game>` with one input log for some ticks. Plays it twice:
 /// the two runs must agree to the last bit.
 fn play(game: &str, log: &str, ticks: u32, bodies: &[u64]) -> Ended {
     let mut commands = format!("step {ticks}\nstatus\n");
@@ -282,7 +282,7 @@ fn menu_moves_a_cursor_and_sets_switches() {
 #[test]
 fn the_games_use_the_api_and_not_workarounds() {
     for game in ["chase", "grid", "topple", "menu"] {
-        let dir = format!("../../games/{game}");
+        let dir = format!("../../fixtures/{game}");
         let world = std::fs::read_to_string(format!("{dir}/game.world")).unwrap();
         assert!(
             !world.contains("bead") && !world.contains("# rail of the bead"),

@@ -21,7 +21,7 @@ fn skin_is_a_round_tripping_visual_change_only() {
         }
         assert!((hiker.rest[3][0] + width).abs() < 1e-6);
     }
-    let linked = load(Path::new("../../games/sundae/game.world")).unwrap();
+    let linked = load(Path::new("../../fixtures/sundae/game.world")).unwrap();
     assert_eq!(linked.skins.len(), 4);
 }
 

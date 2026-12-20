@@ -2,7 +2,7 @@
 
 Provisional, chosen unattended.
 
-On a [recorded run](../../games/vesper/takes/corner.log) a character ran up against a stone coffin and later passed a tall carriage. For 209 pictures the camera pitched beyond 35 degrees. At its worst it looked down at 72.12 degrees. The traveller was on screen and the line of sight to the chest stayed clear throughout. A [visibility check](0177-framing.md) alone passed the entire sequence.
+On a [recorded run](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/vesper/takes/corner.log) a character ran up against a stone coffin and later passed a tall carriage. For 209 pictures the camera pitched beyond 35 degrees. At its worst it looked down at 72.12 degrees. The traveller was on screen and the line of sight to the chest stayed clear throughout. A [visibility check](0177-framing.md) alone passed the entire sequence.
 
 ## The two angles
 

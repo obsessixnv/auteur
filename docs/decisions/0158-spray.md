@@ -14,6 +14,6 @@ The active launches are part of the state hash. The existing effect names retain
 
 ## Checks
 
-Run `cargo test --locked --release -p cli --test effects` and `cargo test --locked --release -p render --lib effects`. The [game test](../../games/saltline/test_game.py) includes the road, entry into water and retry. At the launch budget the stress recording reached 336 active bursts, fell to eight on picture 111 and cleared on picture 112. With no active bursts its hash matched the control.
+Run `cargo test --locked --release -p cli --test effects` and `cargo test --locked --release -p render --lib effects`. The [game test](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/saltline/test_game.py) includes the road, entry into water and retry. At the launch budget the stress recording reached 336 active bursts, fell to eight on picture 111 and cleared on picture 112. With no active bursts its hash matched the control.
 
 On an RTX 3060, a 55-picture offscreen comparison at 1280 × 720 took 8.49 ms per picture without spray and 10.45 ms with it. These are averages on one approach. They exclude window presentation. The water entry at picture 569 matched in a cold and a sequential 1080p render. A distant patch of the road scene at 493 differed in 721 pixels on both engines, outside the spray. See the [subsequent lighting fix](0160-lamp-depth.md).

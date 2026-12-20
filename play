@@ -1,8 +1,14 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-if [ -x target/Two-Bells-Home/linux/game ]; then
-    echo "Loading Two Bells Home…"
-    exec target/Two-Bells-Home/linux/game --from 0 "$@"
+if [ -x dist/Sable-Orchard-Preview/play ]; then
+    exec ./dist/Sable-Orchard-Preview/play "$@"
 fi
-exec ./auteur play projects/two-bells-home --fresh "$@"
+if [ -x projects/orchard/game ]; then
+    exec ./projects/orchard/game play "$@"
+fi
+printf '%s\n' 'The Sable Orchard needs a local build. From the repository root, run' \
+    '  python3 -B games/briar/assemble.py projects/orchard' \
+    '  ./play' \
+    'See games/briar/README.md for the draft build and controls.' >&2
+exit 1

@@ -150,7 +150,7 @@ def example(dest, template):
     """Run the same game authors' generators as the step-by-step guides."""
     from .project import copy_source, inventory, require
     def build(script,*args):
-        subprocess.run([sys.executable,"-B",ROOT/"games"/script,*args],check=True,
+        subprocess.run([sys.executable,"-B",ROOT/"starters"/script,*args],check=True,
                        stdout=subprocess.DEVNULL,timeout=300)
     with tempfile.TemporaryDirectory() as temp:
         root=Path(temp).resolve()

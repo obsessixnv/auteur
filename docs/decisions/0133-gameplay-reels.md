@@ -1,6 +1,6 @@
 # 0133 · Edit a film from recorded gameplay
 
-Provisional, chosen unattended. A director wants to try a shorter opening, show a missed recovery and cut to a different outcome without changing the game. Store the edit as an ordered JSON list of cases and inclusive picture ranges. [Clocktower’s example](../../games/clocktower/trailer.json) mixes two recordings. Show the cuts in a local player. Identify the source of each picture so a coding agent can inspect the move behind it.
+Provisional, chosen unattended. A director wants to try a shorter opening, show a missed recovery and cut to a different outcome without changing the game. Store the edit as an ordered JSON list of cases and inclusive picture ranges. [Clocktower’s example](../../starters/clocktower/trailer.json) mixes two recordings. Show the cuts in a local player. Identify the source of each picture so a coding agent can inspect the move behind it.
 
 ## Time and evidence
 

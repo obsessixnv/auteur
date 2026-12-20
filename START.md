@@ -8,7 +8,7 @@ cd projects/two-bells-home
 ./game demo
 ```
 
-The default template builds its Alpine scenery locally. A first run can take a minute. The demo plays a recorded pair from start to finish without touching your save. [Watch the trailer](docs/showcase/two-bells-home.mp4) for a shorter version.
+The default template builds its Alpine scenery locally. A first run can take a minute. The demo plays a recorded pair from start to finish without touching your save. [Watch the trailer](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/docs/showcase/two-bells-home.mp4) for a shorter version.
 
 ## Give your agent the project
 
@@ -24,7 +24,7 @@ Run `./game play --fresh` in the generated project. The first window can take a 
 
 **Playing together** — Keep DUO selected. Amber can steer through the flags with WASD and hold Q for short steps. Stop beside Red facing the parcel. Red joins at the rack. Hold E and Enter to lift, then W and Up together to walk. Back up with S and Down. Release the directions at zero, then release the grips. Each player takes one bell at the tower. If the keyboard cannot register four keys at once, use solo or the second player's controller.
 
-For a more demanding route, try [Clocktower](games/clocktower/README.md). Carry a swinging clock around a post, rescue a slipping partner and inspect the same attempt through the camera, contact and sound tools.
+For a more demanding route, try [Clocktower](starters/clocktower/README.md). Carry a swinging clock around a post, rescue a slipping partner and inspect the same attempt through the camera, contact and sound tools.
 
 ## Give your agent a bug you just played
 
@@ -42,7 +42,7 @@ See [recording controls](authoring/AGENT.md#turn-a-window-recording-into-a-test)
 
 ## Give an agent a question about a film
 
-Create a [Lantern Run trailer](games/clocktower/README.md#follow-a-lantern-run-performance) and open its local index.html. Enter frame **2159**. Choose **Pin a note**, type the question below and save the JSON.
+Create a [Lantern Run trailer](starters/clocktower/README.md#follow-a-lantern-run-performance) and open its local index.html. Enter frame **2159**. Choose **Pin a note**, type the question below and save the JSON.
 
 > The tram arrived with three lamps. Where did the fourth come from? Show me the moment we earned it.
 
@@ -52,7 +52,7 @@ From the game directory, use the actual paths to the note and reel. The command 
 ./game notes ../feedback.json --reel ../lantern-cut --history lamps
 ```
 
-The note points to picture 9166. The count reached four at picture 8625, between two shots. The history shows `in_original_reel: false` for that event. A retained [full film](games/clocktower/README.md#follow-a-lantern-run-performance) lets you cut a reply without rendering the game again.
+The note points to picture 9166. The count reached four at picture 8625, between two shots. The history shows `in_original_reel: false` for that event. A retained [full film](starters/clocktower/README.md#follow-a-lantern-run-performance) lets you cut a reply without rendering the game again.
 
 To show the missing moment, cut a short reply from the original footage. The command includes your question on the local page. Open `../answer/index.html` and choose **Show change**. The frame number there belongs to the reply.
 
@@ -201,15 +201,15 @@ Finish the [checkout setup](BUILD.md#quick-start) through the engine build. Nigh
 | `empty` | A camera, a rule and a smoke test | Define your first world and actions |
 | `switchback` | A rolling mail capsule | Compare a win and a fall |
 | `bells` (default) | Two workers carrying a parcel | Change grip forgiveness |
-| `night-service` | [Six connected stages](games/clocktower/NIGHT.md) | Diagnose a [dropped clock](games/clocktower/README.md#reproduce-the-off-center-drop) or drive the last tram |
-| `lantern-run` | [Deliver a fourth lamp](games/clocktower/README.md#add-the-optional-lantern-run) | Add an optional winch relay to The Night Service. Drive and hoist together through six gates, finish a handoff, or skip to the bells. |
-| `night-crossing` | [A mountain tram](games/crossing/README.md) | Change wind strength and check the last safe braking tick |
-| `firefly-junction` | [A tabletop railway](games/signal/README.md) | Set a switch, time the brake and reverse out of a wrong turn |
-| `willow-mill` | [A waterwheel at dusk](games/mill/README.md) | Pulse the sluices, brake the axle and carry a firefly to three lanterns |
-| `lantern-line` | [Both Firefly chapters](games/mill/LINE.md) | Save the train delivery and retry the wheel after dawn |
-| `comet-cafe` | [A rooftop kitchen](games/comet/README.md) | Catch stars and block peppers |
-| `fogline` | [A listening puzzle](games/fogline/README.md) | Follow the sound of the harbor |
-| `slipstream` | [A card race](games/deck/README.md) | Change a card and replay the race |
+| `night-service` | [Six connected stages](starters/clocktower/NIGHT.md) | Diagnose a [dropped clock](starters/clocktower/README.md#reproduce-the-off-center-drop) or drive the last tram |
+| `lantern-run` | [Deliver a fourth lamp](starters/clocktower/README.md#add-the-optional-lantern-run) | Add an optional winch relay to The Night Service. Drive and hoist together through six gates, finish a handoff, or skip to the bells. |
+| `night-crossing` | [A mountain tram](starters/crossing/README.md) | Change wind strength and check the last safe braking tick |
+| `firefly-junction` | [A tabletop railway](starters/signal/README.md) | Set a switch, time the brake and reverse out of a wrong turn |
+| `willow-mill` | [A waterwheel at dusk](starters/mill/README.md) | Pulse the sluices, brake the axle and carry a firefly to three lanterns |
+| `lantern-line` | [Both Firefly chapters](starters/mill/LINE.md) | Save the train delivery and retry the wheel after dawn |
+| `comet-cafe` | [A rooftop kitchen](starters/comet/README.md) | Catch stars and block peppers |
+| `fogline` | [A listening puzzle](starters/fogline/README.md) | Follow the sound of the harbor |
+| `slipstream` | [A card race](starters/deck/README.md) | Change a card and replay the race |
 
 For example, to watch the full co-op route and take control at the tram, run these commands in order. The first command generates both source games and their connecting stages. It can take a minute.
 
@@ -232,23 +232,24 @@ For a reproducible check run `python3 -B -m unittest -v authoring.test_project` 
 
 ## Build an original game from the empty template
 
-[Sunwake](games/sunwake/README.md) is a small co-op game with spring lines, shoals, crosswinds, a solo companion, authored sound, a saved checkpoint and a game-specific check. Press **C** to follow the crew or pull back to the full chart. [Watch both cameras on one crossing](docs/showcase/sunwake.mp4).
-
 ```sh
-python3 -B games/sunwake/make.py projects/sunwake
-cd projects/sunwake
-./game play --fresh
+./auteur new projects/my-game --template empty
+cd projects/my-game
+./game check
 ```
 
-[Moonwell](games/moonwell/README.md) is a deck game with two design panels. [Line Twelve](games/twelve/README.md) is a branching mystery with a switchboard, two callers and four endings. Both projects start from the same empty template.
+Open `PLAY.md` in the generated project and follow **Stop on mint**.
+The exercise adds a timing rule, keyboard and pointer input, and recorded
+success and failure cases. Keep the recordings as you change the rule.
 
-```sh
-python3 -B games/moonwell/make.py projects/moonwell
-python3 -B games/twelve/make.py projects/twelve
-./auteur branches projects/twelve --limit 100
-./auteur play projects/twelve --fresh
-```
+For a larger example, [build The Sable Orchard](games/briar/README.md)
+in a fresh directory. Its two endings use the same controls as the
+playable release. [The playtest log](games/briar/design/PLAYTEST.md#spindrift)
+records which changes altered the picture, motion or sound.
 
 ## Build a tool inside a game
 
-[Last Ferry](games/ferry/README.md) starts from an empty project. Help four people reach a boat, change the tide and inspect who gets stranded. A project-defined map connects the roads and houses to recorded rules. The player, test writer and agent can inspect the same turn. The example includes a misleading instruction that survives a balance change and a warning that arrives after the road has flooded.
+A project can define a tool in its own extension. The [authoring guide](authoring/AGENT.md)
+covers inspecting the project and asking for evidence. In the generated
+bells starter, start with `extensions/grip` and the
+[one-tick carry experiment](#replay-the-grip-experiment).

@@ -1,6 +1,6 @@
 # Watch 07
 
-[Watch the 12-second costume and motion test](../../../docs/showcase/watch-07.mp4) · [See the parent game](../../../games/saltline/README.md)
+[Watch the 12-second costume and motion test](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/docs/showcase/watch-07.mp4) · [See the parent game](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/saltline/README.md)
 
 A storm rescue worker for an Auteur walker. The orange drysuit, balaclava, articulated sleeves, gloves and boots form one closed skin. A yellow helmet with a smoked visor follows the head. The chest carries a red flotation vest, grab handle, signal beacon and coiled radio lead. The belt and leg ties move with the hips.
 

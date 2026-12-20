@@ -198,7 +198,7 @@ fn changing_bindings_invalidate_contacts_without_a_proxy_or_an_unrelated_layer()
 
 #[test]
 fn the_fitted_standing_rig_uses_its_own_bind_centres() {
-    let mut w = store::load(Path::new("../../games/sundae/game.world")).unwrap();
+    let mut w = store::load(Path::new("../../fixtures/sundae/game.world")).unwrap();
     let states = Kernel::new(&w.scene).bodies();
     w.lighting.stains.insert(1010);
     let body = &w.skins[&1010];

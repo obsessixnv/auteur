@@ -2,8 +2,8 @@
 
 **provisional, chosen unattended**
 
-Keep [the games](../../games/PARTY.md) and their data inside `games/`.
-[One shared TypeScript file](../../games/shared/party.ts) assigns four
+Keep [the games](../../fixtures/PARTY.md) and their data inside `games/`.
+[One shared TypeScript file](../../fixtures/shared/party.ts) assigns four
 stations to two, three or four participants. The first keyboard can
 supply secondary actions as in Hoist. In separate windows every player
 can use the same pair of keys or their controller. No new runtime action

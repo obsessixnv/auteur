@@ -2,7 +2,7 @@
 
 Provisional, chosen unattended. Extends [0186](0186-additive-pipelines.md).
 
-In [Shroudtide](../../games/shroudtide/BRIEF.md) the first target lock put four bone inlays on the screen. A release build stopped submitting new pictures for more than 100 ms. A private probe on Bevy 0.20.1 traced a shadow depth specialization at tick 77 and two more at 791. The latter were the camera prepass and opaque colour pass for a stride of 24 bytes, positions and normals. From the start of drawing to cleanup on the lock frame the probe observed 461.27 ms. The same segment with the change took 4.84 ms. The probe also writes diagnostic lines, so use the uninstrumented measurements below for pacing.
+In [Shroudtide](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/shroudtide/BRIEF.md) the first target lock put four bone inlays on the screen. A release build stopped submitting new pictures for more than 100 ms. A private probe on Bevy 0.20.1 traced a shadow depth specialization at tick 77 and two more at 791. The latter were the camera prepass and opaque colour pass for a stride of 24 bytes, positions and normals. From the start of drawing to cleanup on the lock frame the probe observed 461.27 ms. The same segment with the change took 4.84 ms. The probe also writes diagnostic lines, so use the uninstrumented measurements below for pacing.
 
 ## Decision
 

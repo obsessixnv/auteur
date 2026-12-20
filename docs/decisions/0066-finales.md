@@ -29,7 +29,7 @@ a single clamp after adding simultaneous sounds. Save the original
 mix as 16-bit PCM WAV. The same FFmpeg used for films encodes the audio
 in the MP4. There is no sound device and no effect on simulation time.
 
-[Check all three games](../../games/check_finals.py) against the full
+[Check all three games](../../fixtures/check_finals.py) against the full
 recordings. Independently mix the source notes, compare every WAV
 sample and check the decoded video soundtrack, including the last
 chord, against the reference. The audio in the video is lossy.

@@ -106,7 +106,7 @@ class Gestures(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
             game = folder/"garden"
-            subprocess.run([sys.executable,"-B",ROOT/"games/moonwell/make.py",game],
+            subprocess.run([sys.executable,"-B",ROOT/"fixtures/moonwell/make.py",game],
                            check=True,capture_output=True,timeout=140)
             config = ROOT/"authoring/gestures/moonwell.json"
             out = folder/"annotation"
@@ -134,7 +134,7 @@ class Gestures(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
             game = folder/"garden"
-            subprocess.run([sys.executable,"-B",ROOT/"games/moonwell/make.py",game],
+            subprocess.run([sys.executable,"-B",ROOT/"fixtures/moonwell/make.py",game],
                            check=True,capture_output=True,timeout=140)
             source = Project(game)
             before = inventory(game)

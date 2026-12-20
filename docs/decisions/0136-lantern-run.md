@@ -1,6 +1,6 @@
 # 0136 · A fourth lamp on the way home
 
-Provisional, chosen unattended. Add a [separate campaign starter](../../games/clocktower/README.md#add-the-optional-lantern-run) for a longer game. Keep Night Service available with the original level graph. A changed graph can invalidate progress, so keep each save with the build that made it. Hold G through the tram stop to take the detour. The other route still goes to the bells.
+Provisional, chosen unattended. Add a [separate campaign starter](../../starters/clocktower/README.md#add-the-optional-lantern-run) for a longer game. Keep Night Service available with the original level graph. A changed graph can invalidate progress, so keep each save with the build that made it. Hold G through the tram stop to take the detour. The other route still goes to the bells.
 
 Amber drives and Red raises the lamp. The distance and height live in world values in centimetres. The authored travel limits stop a trolley outside a blocked opening and constrain height inside it. The model shows this motion. It does not simulate a swinging rope. Gate and basket heights change on each of three trips. A stopped operator can back up or change height. Keep a driver-only recording to catch accidentally passable gates.
 

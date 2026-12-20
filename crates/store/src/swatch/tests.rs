@@ -149,7 +149,7 @@ fn detail_and_seed_change_measured_surfaces_at_the_same_resolution() {
 #[test]
 fn scan_keeps_source_colour_height_ao_and_both_legacy_conversions() {
     let mut s = parse(&example("scan"));
-    let root = repo().join("games/vesper/materials");
+    let root = repo().join("fixtures/scans");
     let Surface::Scan {
         base, height, arm, ..
     } = &s.surface

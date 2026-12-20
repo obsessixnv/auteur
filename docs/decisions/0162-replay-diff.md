@@ -18,4 +18,4 @@ The optional export builds two ordinary reels with their own takeover links. Eve
 
 ## Checks
 
-Run `python3 -B -m unittest authoring.test_replay_diff` and, with the native renderer and ffmpeg, `python3 -B -m unittest authoring.test_media.RenderedEvidence.test_compare_inputs`. The [Saltline instructions](../../games/saltline/README.md#recover-from-a-loose-line) reproduce a real failure and a successful recovery from the same warning.
+Run `python3 -B -m unittest authoring.test_replay_diff` and, with the native renderer and ffmpeg, `python3 -B -m unittest authoring.test_media.RenderedEvidence.test_compare_inputs`. The [Saltline instructions](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/saltline/README.md#recover-from-a-loose-line) reproduce a real failure and a successful recovery from the same warning.

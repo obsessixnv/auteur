@@ -3,7 +3,7 @@ use kernel::{BodyKind, Edit, InputLog, Kernel};
 use std::path::Path;
 
 fn operators(game: &str) {
-    let dir = Path::new("../../games").join(game);
+    let dir = Path::new("../../fixtures").join(game);
     let world = store::load(&dir.join("game.world")).unwrap();
     let rig = store::load(Path::new("../../scenes/body/walk.world"))
         .unwrap()

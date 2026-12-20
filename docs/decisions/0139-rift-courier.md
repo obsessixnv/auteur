@@ -2,7 +2,7 @@
 
 Provisional, chosen unattended. Human review is open.
 
-[Rift Courier](../../games/rift/README.md) tests how much one broad brief can produce using the public empty template. The agent chose the genre, wrote and revised the game, generated art, inspected frames and tested the package across multiple iterations. No runtime changes were needed.
+[Rift Courier](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/rift/README.md) tests how much one broad brief can produce using the public empty template. The agent chose the genre, wrote and revised the game, generated art, inspected frames and tested the package across multiple iterations. No runtime changes were needed.
 
 ## Test boundaries
 

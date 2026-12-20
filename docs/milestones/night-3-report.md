@@ -6,7 +6,7 @@ overnight. At the director's request, I then pushed `night/3` to `origin`
 and checked [the hosted jobs](https://github.com/obsessixnv/auteur/actions/workflows/ci.yml?query=branch%3Anight%2F3). `main` stayed at `14e016b`.
 The director's own M5 film decision remains pending.
 
-[Five-second Topple clip](night-3-films/topple-highlight.mp4) · [five steps](night-3-films/walk.mp4) · [new games](../../games/SPREAD.md) · [author transcript](night-3-author/) · [two pending reach options](../../review/queue/faabd8594fbb4923.json)
+[Five-second Topple clip](night-3-films/topple-highlight.mp4) · [five steps](night-3-films/walk.mp4) · [new games](../../fixtures/SPREAD.md) · [author transcript](night-3-author/) · [two pending reach options](../../review/queue/faabd8594fbb4923.json)
 
 The 100 ms run is the known failing network test. The host started three
 collisions and every client received the expected events. The minimum
@@ -290,7 +290,7 @@ that guarantees at least four contacts independently of input timing?
 ## 6. Fresh author test
 
 **Passed.** A separate agent used the original guide, its own files
-and the actual MCP server to build [Skywire](../../games/skywire/).
+and the actual MCP server to build [Skywire](../../fixtures/skywire/).
 The [transcript and findings](night-3-author/README.md) include all
 32 sessions, 256 client messages, 224 responses, the original game
 versions, four inspected pictures and every guide gap the author found.
@@ -710,7 +710,7 @@ wire format on both ends together to return to the text baseline.
 
 ## 14. Pointer and interface parts
 
-**Passed.** [Menu film](night-3-films/menu.mp4) · [editing a name](night-3-films/menu.png) · [input log](../../games/menu/pointer.log) · [author guide](../game-author.md#pointer-buttons-and-text).
+**Passed.** [Menu film](night-3-films/menu.mp4) · [editing a name](night-3-films/menu.png) · [input log](../../fixtures/menu/pointer.log) · [author guide](../game-author.md#pointer-buttons-and-text).
 Click a caption or its switch, type a profile name and click Done.
 The original keyboard test still closes with one switch on.
 A window running the pointer log, its recorded replay and the film
@@ -750,7 +750,7 @@ maps unsupported glyphs to a question mark.
 
 ## 15. Second spread test
 
-**Passed with zero required core changes.** [How to play](../../games/SPREAD.md) · [all outcomes](night-3-spread.txt) · [timings](night-3-games-performance.txt).
+**Passed with zero required core changes.** [How to play](../../fixtures/SPREAD.md) · [all outcomes](night-3-spread.txt) · [timings](night-3-games-performance.txt).
 The test runner lives outside the crates. It starts two processes per
 scenario and compares their full output. The three generators reproduced
 21 files byte for byte.
@@ -808,7 +808,7 @@ Move the runner and update the one CI step to undo its placement.
 
 ## 16. Highlight film
 
-**Passed.** [Five-second film](night-3-films/topple-highlight.mp4) · [recorded inputs](../../games/topple/session.log) · [before](night-3-films/topple-350.png) · [fall](night-3-films/topple-395.png) · [after](night-3-films/topple-425.png).
+**Passed.** [Five-second film](night-3-films/topple-highlight.mp4) · [recorded inputs](../../fixtures/topple/session.log) · [before](night-3-films/topple-350.png) · [fall](night-3-films/topple-395.png) · [after](night-3-films/topple-425.png).
 
 A real play window recorded 840 ticks, including five seconds of quiet
 before the original Topple inputs. Body 105 starts at 2.8 m. It was still

@@ -12,7 +12,7 @@ fn event(kind: u8, index: u8, value: i16) -> [u8; 8] {
 #[test]
 fn shared_keyboard_and_gamepad_generate_every_tick_of_each_winning_recording() {
     for name in ["sundae", "piggy", "tub"] {
-        let dir = Path::new("../../games").join(name);
+        let dir = Path::new("../../fixtures").join(name);
         let keys = Keys::parse(&std::fs::read_to_string(dir.join("play.keys")).unwrap()).unwrap();
         let log = InputLog::load(&dir.join("shared.log")).unwrap();
         let mut pad = State::default();

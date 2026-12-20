@@ -8,7 +8,7 @@ from bindings import terms
 from score import replay
 from studio import HERE, ROOT
 
-sys.path.insert(0, str(ROOT / "games"))
+sys.path.insert(0, str(ROOT / "fixtures"))
 from local_party import Window, edits, ENG
 
 

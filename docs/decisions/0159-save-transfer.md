@@ -16,6 +16,6 @@ The two engines earn their own saves. Normal load checks stay intact. The proof 
 
 ## Trials
 
-The original packaged [Saltline](../../games/saltline/README.md) at `3513639` earned a win on picture 2,306. With the same game sources and the newer script prelude, direct loading reported a different revision. All 2,307 states matched on replay and the new save reopened at 6,275 points. On the revised driving mission the same inputs still won, but the first difference was picture 1. No output project was created.
+The original packaged [Saltline](https://github.com/obsessixnv/auteur/blob/9cb816ff79d40639304e5190bb462dd814d4ee7c/games/saltline/README.md) at `3513639` earned a win on picture 2,306. With the same game sources and the newer script prelude, direct loading reported a different revision. All 2,307 states matched on replay and the new save reopened at 6,275 points. On the revised driving mission the same inputs still won, but the first difference was picture 1. No output project was created.
 
 Run `python3 -B -m unittest -v authoring.test_upgrade`. Switchback tests a later score change, a changed carried value, the removal of an earlier checkpoint, a modified live save, damaged input, incorrect engine selection and output collisions.

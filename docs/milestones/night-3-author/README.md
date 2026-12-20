@@ -26,7 +26,7 @@ source inspection, other games, accounts, remote access or commits.
   Paths to temporary films were local to the original run.
 - [First ring at tick 179](evidence/aligned.png) and [second ring at tick 180](evidence/next.png)
   are successive MCP frames. [Win](evidence/won.png) and [loss](evidence/lost.png) show the final ring with both or neither pilot moving.
-- [Final files](../../../games/skywire/) contain the recorded inputs, world,
+- [Final files](../../../fixtures/skywire/) contain the recorded inputs, world,
   key table and TypeScript.
 
 The author's `python3 ../../author-server.py duet.log` was a recording

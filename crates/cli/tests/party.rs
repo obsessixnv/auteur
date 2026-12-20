@@ -13,7 +13,7 @@ enum Run {
 }
 
 fn play(game: &str, mode: Run, files: &[(String, String)]) {
-    let dir = Path::new("../../games").join(game);
+    let dir = Path::new("../../fixtures").join(game);
     let world = store::load(&dir.join("game.world")).unwrap();
     let mut rules = script::Rules::load(files).unwrap();
     let mut k = Kernel::new(&world.scene);
@@ -110,7 +110,7 @@ fn play(game: &str, mode: Run, files: &[(String, String)]) {
 }
 
 fn suite(game: &str) {
-    let dir = Path::new("../../games").join(game);
+    let dir = Path::new("../../fixtures").join(game);
     let files = script::compile(
         &dir.join("rules"),
         &Path::new(env!("CARGO_TARGET_TMPDIR")).join(game),
