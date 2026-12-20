@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0295](../decisions/0295-campaign-reads.md) pairs texture sets for campaigns with at least 512 pending models. All 198 store tests passed. Four paired imports averaged 15.96 s before and 13.63 s after. The model records and retained texture bytes matched. Peak resident memory rose by about 133 MiB.
+
 - [0294](../decisions/0294-mip-rounding.md) uses exact sRGB byte intervals and integer texture strides. The 55 material tests passed. Direct comparisons found no changed mip bytes in 1,497 input sizes. Filtering the larger samples took 4.37 s against 8.44 s previously on this machine.
 
 - [0293](../decisions/0293-mesh-connectivity.md) replaces per-vertex adjacency lists with disjoint sets. All 1,024 connectivity comparisons passed, including unused duplicates and signed zeros. Summed validation time fell from 10.77–11.58 s to 6.55–6.75 s in a large campaign. Overall import still took about 13 s.
