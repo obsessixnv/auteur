@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0315](../decisions/0315-survey-views.md) adds `eng survey --views 3,8,4`. The castle check measured six angles in 41.7 seconds. Individual captures took 130.2 seconds in total. Every PNG, visibility file and state log matched. Architecture comparisons and the castle inspector now group their camera requests.
+
 - [0314](../decisions/0314-ground-fog.md) separates still ground fog from the moving mist and the distant skyline. Set the base in metres and the thickness of the taper above it. PBR and Balanced matched on all eight measured red levels. With the new field absent, six 1080p game frames matched the prior renderer exactly.
 
 - [0313](../decisions/0313-check-traces.md) selects the values a check and its required tools read. The 31 campaign reports matched the full runs apart from elapsed time. The long retry case wrote 2.8 MB of trace data, down from 372.6 MB. The older engine still passed the interface check using its original trace.

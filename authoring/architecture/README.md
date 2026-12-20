@@ -321,6 +321,14 @@ Inspect the counts in `report.json`.
 3. **Light the scene.** `lights` accepts `sun`, `ambient`, `skylight`, `fog`, `mist`, `halos`, `clarity` and the boolean `reflections` in the [native units](../../docs/game-author.md). For example, `"clarity": [0.35, 0.2]` lifts fine details and adds a little contrast to the full frame. Both controls range from 0 to 1. `sky` requires a sun and four sRGB hex colours named `zenith`, `horizon`, `ground` and `cloud`. Optional `cover` is in 0–1. `width` is a multiple of four from 128 to 2048. Each `lamp` has `id`, `at`, sRGB `colour` in 0–1, `lumens` and `range`. Place it inside its luminous fixture. Each `view` specifies `id`, `at`, `target` and vertical `fov` in degrees.
 4. **Compare at a useful distance.** Use `compare` with one to sixteen distinct camera IDs, or omit `--views` to use every authored view. The build runs `eng survey` with native PBR at tick 0. `comparison.json` binds the engine, drawing and each PNG by SHA-256, records state across views, lists nearest visible samples by assembly and counts changed luma samples. A camera with no visible model fails. `--step` is odd from 1 to 15. `--minimum` sets the fraction of all samples that must change by at least 8 encoded luma levels. The default is 0.01 and each view requires at least one changed sample. An unmet threshold returns failure and retains the evidence. This measures a visible change. Review both PNGs for continuity, glare, shadow, surface scale, silhouette and focal hierarchy before choosing the result.
 
+For a set of fixed cameras, [survey several views together](../../docs/decisions/0315-survey-views.md). The following call loads the world once and creates `eyes/porch` and `eyes/exit`, each with the tick zero PNG, its visibility data and the shared state log. Use IDs from your drawing. All output names must be new.
+
+```python
+from authoring import architecture
+
+architecture.survey_views("castle/scene.world", "eyes", {1: "porch", 7: "exit"})
+```
+
 The [decision and reproduction commands](../../docs/decisions/0237-architecture.md) give the full two-scene comparison and a short native test. The tests for pictures are separate from routine CPU checks.
 
 ## Connect the levels

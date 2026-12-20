@@ -39,3 +39,17 @@ class Pictures(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invisible architecture"):
                 compare(source, folder/"miss", views=[2], size="640x360")
             self.assertFalse((folder/"miss").exists())
+
+            # Keep the original frame and sample map when a second
+            # lens looks across the same wall in the same process.
+            drawing["views"].append(dict(id=3, at=[2.5,.4,3.8], target=[0,0,0], fov=48))
+            source.write_text(json.dumps(drawing))
+            pair = folder/"pair"
+            repeated = compare(source, pair, views=[3,1], size="640x360")
+            first, second = repeated["views"]
+            self.assertEqual([first["camera"]["view"], second["camera"]["view"]], ["3","1"])
+            for variant in ("blockout", "finished"):
+                self.assertNotEqual(first[variant]["sha256"], second[variant]["sha256"])
+                self.assertEqual(first[variant]["state"], second[variant]["state"])
+                self.assertEqual(row[variant]["visible_samples"], second[variant]["visible_samples"])
+                self.assertEqual(row[variant]["sha256"], second[variant]["sha256"])

@@ -492,3 +492,87 @@ fn the_clearance_volume_tracks_a_non_solid_gable_and_rejects_stale_data() {
     }
     assert!(!f.0.join("bad.ts").exists());
 }
+
+#[test]
+fn survey_shares_one_replay_across_moving_views() {
+    let f = Fixture::new("views");
+    let file = f.0.join("start.world");
+    let original = fs::read_to_string(&file).unwrap();
+    fs::write(
+        &file,
+        format!("41.view 59\n41.position 4 2 -1\n41.target 0 1 0\n{original}"),
+    )
+    .unwrap();
+    fs::create_dir(f.0.join("rules")).unwrap();
+    fs::write(
+        f.0.join("rules/camera.ts"),
+        "rule('lens', w => {
+        const a=w.view(20)!, b=w.view(41)!
+        a.look(a.position,a.target,47+w.tick)
+        b.look({x:4,y:2,z:-1-w.tick},b.target)
+    })",
+    )
+    .unwrap();
+    let common = [
+        "--pictures",
+        "0,3,7",
+        "--size",
+        "160x90",
+        "--step",
+        "3",
+        "--rules",
+        "rules",
+    ];
+    let pair = [&common[..], &["--views", "41,20", "--out", "paired"]].concat();
+    f.execute("survey", &pair, true);
+    let states = fs::read(f.0.join("paired/states.log")).unwrap();
+    assert_eq!(states.iter().filter(|&&c| c == b'\n').count(), 8);
+    for id in ["20", "41"] {
+        let single = [&common[..], &["--view", id, "--out", id]].concat();
+        f.execute("survey", &single, true);
+        assert_eq!(states, fs::read(f.0.join(id).join("states.log")).unwrap());
+        for tick in [0, 3, 7] {
+            let frame = format!("tick_{tick:06}.survey");
+            let expected = fs::read(f.0.join(id).join(&frame)).unwrap();
+            let measured =
+                fs::read(f.0.join("paired").join(format!("view_{id}")).join(frame)).unwrap();
+            assert!(
+                measured == expected,
+                "different survey for view {id} at {tick}"
+            );
+        }
+    }
+    f.execute("survey", &pair, false);
+    for list in [
+        "",
+        "41,",
+        "20,41,20",
+        "20,020",
+        "-20",
+        "+20",
+        "20,0x29",
+        "20,77",
+        "18446744073709551616",
+    ] {
+        f.execute(
+            "survey",
+            &["--views", list, "--pictures", "0", "--out", "invalid"],
+            false,
+        );
+        assert!(!f.0.join("invalid").exists());
+    }
+    for option in [
+        ["--view", "20"],
+        ["--levels", "test.levels"],
+        ["--views", "20"],
+        ["--pictures", "0,1,2,3"],
+    ] {
+        let mut args = vec!["--views", "41,20", "--out", "invalid"];
+        if option[0] != "--pictures" {
+            args.extend(["--pictures", "0"]);
+        }
+        args.extend(option);
+        f.execute("survey", &args, false);
+        assert!(!f.0.join("invalid").exists());
+    }
+}

@@ -58,6 +58,7 @@ struct Writer<'a> {
     groups: Vec<Subject>,
     grid: Grid,
     out: &'a Path,
+    separate_views: bool,
     mode: RenderMode,
     profile: &'a str,
     renderer: Option<Renderer>,
@@ -94,7 +95,12 @@ impl Writer<'_> {
                 )
             })
             .transpose()?;
-        let name = self.out.join(format!("tick_{:06}", shot.tick));
+        let file = format!("tick_{:06}", shot.tick);
+        let name = if self.separate_views {
+            self.out.join(format!("view_{}", shot.view.id)).join(file)
+        } else {
+            self.out.join(file)
+        };
         if let Some(frame) = &picture {
             File::create_new(name.with_extension("png"))?.write_all(&frame.png()?)?;
         }
@@ -187,9 +193,40 @@ impl Writer<'_> {
     }
 }
 
+/// Bound the total number of measurements as well as the number of ticks.
+/// Check every requested lens before creating any part of the survey.
+fn camera_ids(args: &Args, world: &store::World, pictures: usize) -> Result<Vec<u64>> {
+    let Some(list) = args.opt("views") else {
+        return Ok(vec![crate::view_of(world, args)?]);
+    };
+    let mut ids = Vec::new();
+    for field in list.split(',') {
+        let id = field
+            .parse::<u64>()
+            .ok()
+            .filter(|_| field.bytes().all(|c| c.is_ascii_digit()))
+            .ok_or("--views expects comma-separated decimal view IDs")?;
+        if ids.contains(&id) {
+            return Err(format!("--views repeats view {id}").into());
+        }
+        if !world.scene.views.iter().any(|v| v.id == id) {
+            return Err(format!("the world file has no view {id}").into());
+        }
+        ids.push(id);
+        if ids.len() * pictures > 6 {
+            return Err("survey supports at most six pictures across all views".into());
+        }
+    }
+    Ok(ids)
+}
+
 pub(super) fn run(args: &Args) -> Result<()> {
     args.unique()?;
     let levels = args.opt("levels").is_some();
+    let separate_views = args.opt("views").is_some();
+    if separate_views && (levels || args.opt("view").is_some()) {
+        return Err("use --views without --levels or --view".into());
+    }
     args.allow(&[
         "pictures",
         "subjects",
@@ -200,6 +237,7 @@ pub(super) fn run(args: &Args) -> Result<()> {
         "blood",
         "inputs",
         "rules",
+        "views",
         if levels { "levels" } else { "view" },
     ])?;
     let ticks = crate::levels::pictures(args.req("pictures")?)?;
@@ -232,7 +270,7 @@ pub(super) fn run(args: &Args) -> Result<()> {
     if out.try_exists()? {
         return Err("survey needs a new output directory".into());
     }
-    let start = || -> Result<_> {
+    let start = |ids: &[u64]| -> Result<_> {
         let renderer = if draw {
             let mut renderer =
                 Renderer::with_mode(grid.size, mode)?.ok_or("no graphics adapter for survey")?;
@@ -242,12 +280,18 @@ pub(super) fn run(args: &Args) -> Result<()> {
             None
         };
         fs::create_dir(out)?;
+        if separate_views {
+            for id in ids {
+                fs::create_dir(out.join(format!("view_{id}")))?;
+            }
+        }
         let states = BufWriter::new(File::create_new(out.join("states.log"))?);
         Ok((
             Writer {
                 groups,
                 grid,
                 out,
+                separate_views,
                 mode,
                 profile,
                 renderer,
@@ -257,7 +301,7 @@ pub(super) fn run(args: &Args) -> Result<()> {
     };
     if levels {
         let (mut game, _) = Journey::open(args)?;
-        let (mut writer, mut states) = start()?;
+        let (mut writer, mut states) = start(&[])?;
         loop {
             let tick = game.now;
             writeln!(states, "{tick} {:016x}", game.hash)?;
@@ -292,10 +336,10 @@ pub(super) fn run(args: &Args) -> Result<()> {
         states.flush()?;
     } else {
         let world = store::load(&path)?;
-        let id = crate::view_of(&world, args)?;
+        let ids = camera_ids(args, &world, ticks.len())?;
         let mut session =
             Session::new(Kernel::new(&world.scene), args, Some(world.sounds.clone()))?;
-        let (mut writer, mut states) = start()?;
+        let (mut writer, mut states) = start(&ids)?;
         for tick in 0..=last {
             if tick > 0 {
                 session.step()?;
@@ -307,25 +351,29 @@ pub(super) fn run(args: &Args) -> Result<()> {
             }
             let bodies = session.kernel.bodies();
             let scene = session.kernel.structure();
-            let view = scene
-                .views
-                .iter()
-                .find(|v| v.id == id)
-                .ok_or("survey camera was removed")?
-                .clone();
-            writer.write(
-                Shot {
-                    tick,
-                    local: tick,
-                    hash,
-                    level: "",
-                    world: &world,
-                    scene,
-                    bodies: &bodies,
-                    view,
-                },
-                Looks::from(&world).at_tick(tick),
-            )?;
+            // Rules can move the lens. Resolve each pose from this
+            // tick while sharing the same bodies, materials and hash.
+            for &id in &ids {
+                let view = scene
+                    .views
+                    .iter()
+                    .find(|v| v.id == id)
+                    .ok_or("survey camera was removed")?
+                    .clone();
+                writer.write(
+                    Shot {
+                        tick,
+                        local: tick,
+                        hash,
+                        level: "",
+                        world: &world,
+                        scene,
+                        bodies: &bodies,
+                        view,
+                    },
+                    Looks::from(&world).at_tick(tick),
+                )?;
+            }
         }
         states.flush()?;
     }

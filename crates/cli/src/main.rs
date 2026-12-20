@@ -53,7 +53,7 @@ usage:
       (--out <new-file.ts> | --check <existing-file.ts>)
   eng survey <game.world> --pictures T,... --out <new-dir> [--subjects 10:19,40/50]
       [--step 3] [--size WxH] [--render geometry|pbr|balanced|judge|rays]
-      [--levels <file> | --view ID] [--rules <dir>] [--inputs <log>]
+      [--levels <file> | --view ID | --views ID,...] [--rules <dir>] [--inputs <log>]
   eng raycast <scene> --origin P --target P [--from T] [--ignore ID,ID]
       [--inputs <log>] [--rules <dir>] [--levels <file>]
       P is camera, look, x,y,z, body:ID or body:ID@x,y,z for a local offset in metres.

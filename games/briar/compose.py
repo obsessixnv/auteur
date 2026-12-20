@@ -427,11 +427,10 @@ def survey(dest, views, engine, size="1280x720"):
     for name in views:
         if name not in CAMERAS:
             raise ValueError(f"Unknown camera {name!r}")
-        where = dest/"pictures"/name
-        where.parent.mkdir(exist_ok=True)
-        args = [engine, "survey", dest/"scene.world", "--view", str(1+list(CAMERAS).index(name)),
-                "--step", "9", "--render", "pbr", "--pictures", "0", "--out", where, "--size", size]
-        subprocess.run(args, check=True)
+    if views:
+        cameras = {1+list(CAMERAS).index(name): name for name in views}
+        architecture.survey_views(dest/"scene.world", dest/"pictures", cameras,
+                                  size=size, step=9, engine=engine)
 
 
 def main():
