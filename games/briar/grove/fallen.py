@@ -5,7 +5,7 @@ from random import Random
 
 from authoring.architecture.space import X, Y, Z, add, cross, mul, seed_for, unit
 from .carve import LEAF, Surface, radial, stem
-from .spurs import CARMINE, blade
+from .spurs import CARMINE
 from .winter import folded
 
 DUFF = Surface('autumn', .24)
@@ -55,37 +55,42 @@ def scatter(yard,rng,p,size,fresh):
 
 def line_of_frost(yard,seed):
     """The wall is on the +Z side. Fine debris catches against its base."""
+    from .verglas import cast
     rng = Random(seed_for(seed,'thaw'))
     phase = rng.uniform(0,tau)
     for i in range(14):
         x = (i-6.5)*.148+rng.uniform(-.066,.062)
-        z = .297+.112*cos(i*.62+phase)+rng.uniform(-.062,.084)
-        width = rng.uniform(.097,.253)
-        depth = rng.uniform(.121,.24)
-        soil(yard,rng,x,z,width,depth,rng.uniform(.009,.031),
-             HOAR if sin(i+phase)>-.36 else FROST)
+        z = .237+.086*cos(i*.62+phase)+rng.uniform(-.122,.053)
+        width = rng.uniform(.093,.248)
+        depth = rng.uniform(.087,.227)
+        soil(yard,rng,x,z,width,depth,rng.uniform(.012,.036),
+             HOAR if sin(i+phase)>.062 else FROST,level=-.006)
         for j in range(3):
-            p = (x+rng.uniform(-width,width),rng.uniform(.003,.011),
-                 z+rng.uniform(-.28,.14))
-            vein = add(radial(X,Z,rng.uniform(0,tau)),(0,.254,0))
-            blade(yard,p,vein,cross(vein,Y),rng.uniform(.071,.164),
-                  rng.uniform(.229,.417),rng.uniform(-.36,-.012),DUFF)
+            p = (x+rng.uniform(-width,width),-.006,z+rng.uniform(-.258,.085))
+            cast(yard,rng,p,rng.uniform(.076,.163),DUFF,flat=True)
     # These are the last leaves the wind has carried across the walk.
-    for i in range(10):
-        p = (rng.uniform(-.896,.914),rng.uniform(-.005,.002),
-             -rng.uniform(.128,.615) if i<7 else -rng.uniform(.647,1.379))
-        scatter(yard,rng,p,rng.uniform(.089,.207),rng.random()<.39)
+    wind = Random(seed_for(seed,'outer'))
+    for i in range(wind.randrange(7,14)):
+        p = (wind.uniform(-.856,.894),-.006,
+             -wind.uniform(.108,.623) if i>2 else -wind.uniform(.623,1.263))
+        cast(yard,wind,p,wind.uniform(.089,.2),CARMINE if wind.random()<.31 else DUFF)
 
 
 def litter(yard, seed):
+    from .verglas import cast, swept, threshold, tyre
+    track = swept(yard)
+    if track == 'sill':
+        return threshold(yard,seed)
+    if track == 'wheel':
+        return tyre(yard,seed)
     rng = Random(seed)
     line_of_frost(yard,seed)
     piles = [(rng.uniform(-.826,.826), rng.uniform(-.31,.31)) for _ in range(5)]
     for x,z in piles:
         for i in range(4):
             soil(yard,rng,x+rng.uniform(-.15,.15),z+rng.uniform(-.09,.09),
-                 rng.uniform(.084,.258),rng.uniform(.073,.181),rng.uniform(.008,.026),
-                 HOAR if i==0 or (i==3 and z>.09) else FROST)
+                 rng.uniform(.084,.258),rng.uniform(.073,.181),rng.uniform(.011,.026),
+                 HOAR if i==0 or (i==3 and z>.09) else FROST,level=-.006)
     # A few newly shed leaves settle over older, wet, frost-bitten ones.
     for i in range(63):
         if i < 43:
@@ -96,25 +101,32 @@ def litter(yard, seed):
             x,z = rng.uniform(-.95,.95),rng.uniform(-.46,.46)
         fresh = rng.random() < .16
         length = rng.uniform(.087,.161) * (1.29 if fresh else 1)
-        p = (x, rng.uniform(-.006,-.001), z)
-        v = radial(X,Z, rng.uniform(0,tau))
-        vein = add(v, (0,rng.uniform(.17,.43),0))
-        side = add(cross(v,Y), (0,rng.uniform(-.25,.25),0))
-        blade(yard,p,vein,side,length,rng.uniform(.221,.376),rng.uniform(-.28,.071),
-              LEAF if fresh else DUFF, fine=not yard.draft)
+        p = (x,-.006,z)
+        cast(yard,rng,p,length,LEAF if fresh else DUFF,flat=True,
+             lift=rng.uniform(-.008,.014))
     for i in range(8):
         x,z = rng.choice(piles)
         v = radial(X,Z, rng.uniform(0,tau))
-        p = (x,-.013,z)
-        q = add(add(p,mul(v,rng.uniform(.071,.148))),(0,.036,0))
+        p = (x,-.033,z)
+        q = add(add(p,mul(v,rng.uniform(.071,.148))),(0,.064,0))
         r = add(q,mul(add(v,(rng.uniform(-.23,.23),-.16,.19)),rng.uniform(.094,.26)))
         stem(yard,[(*p,.009),(*q,.006),(*r,.002)],4,REED,'spent petiole',phase=rng.random())
 
 
 def grass(yard, seed):
+    from .verglas import swept
+    # On the west side the first upright blades grow in the sheltered
+    # bay between the sill and the cart. Local +X runs north here.
+    shift = 0
+    track = swept(yard)
+    if track:
+        from castle import joinery
+        z = add(yard.origin,yard.point((0,0,0)))[2]
+        edge = joinery.drum(3)[2]+.713 if track=='sill' else joinery.drum(4)[2]-1.729
+        shift = (z-edge)/yard.scale
     rng = Random(seed)
     for j in range(6):
-        x,z = rng.uniform(-.61,.61),rng.uniform(-.25,.25)
+        x,z = shift+rng.uniform(-.61,.61),rng.uniform(-.25,.25)
         soil(yard,rng,x,z,.119,.09,.028)
         height = rng.uniform(.16,.47)
         for k in range(17):

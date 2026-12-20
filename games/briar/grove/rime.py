@@ -187,6 +187,8 @@ def corners(yard, seed):
     """Wind has scoured the middle clean. A few wet pockets persist on the
     west, opposite a longer band on the open side of the stair."""
     from castle import site
+    from .verglas import stairs
+    stairs(yard, seed)
     worn(yard, seed)
     for side,steps in ((-1,(0,1,4,8,11,12,15)),
                        (1,(0,1,2,4,6,7,8,10,11,14,15))):
@@ -230,18 +232,20 @@ def corners(yard, seed):
 def margin(yard, seed):
     """Shards of dirty ice among older leaves on the approach."""
     from castle import site
+    from .verglas import lower
+    lower(yard,seed)
     for side,marks in [
-            (-1,(10.94,12.051,13.63,14.381,14.951,17.963,18.588,19.732,21.361)),
+            (-1,(10.94,12.051,13.63,14.381,18.489,18.923,19.533,20.781,21.361)),
             (1,(10.81,11.413,12.221,14.566,14.984,15.731,16.948,17.512,
                 17.973,18.506,19.971,20.441,21.112,22.72))]:
         for i,z in enumerate(marks):
             rng = Random(seed+side*7+i*51)
-            x = site.LEFT+.476 if side<0 else site.RIGHT-.688
-            x -= side*rng.uniform(-.138,.231)
+            x = site.LEFT+.361 if side<0 else site.RIGHT-.489
+            x -= side*rng.uniform(-.042,.149)
             v = z-site.FOOT-7
             if i%3!=2:
                 w = rng.uniform(.173,.521)
-                crust(yard,rng,(x,0,v),w,.16,rng.uniform(.027,.047),.391,long=True)
+                crust(yard,rng,(x,0,v),w,.194,rng.uniform(.018,.041),.368,long=True)
             for j in range(11):
                 u = x+rng.uniform(-.216,.198)
                 t = v+rng.uniform(-.31,.327)

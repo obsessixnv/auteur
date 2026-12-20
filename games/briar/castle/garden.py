@@ -6,7 +6,7 @@ beyond them is separate from the living fruit carried by the Grafter.
 
 from math import cos, sin, tau
 
-from . import carving, choirstalls, court, method, toll, winterrose
+from . import belfry, carving, choirstalls, court, method, toll, winterrose
 from .mason import along, block, bond, cap, group, line, opening, piece, turn
 
 Y = court.Y
@@ -173,9 +173,10 @@ def throat(t):
         depth=BELFRY-JAMB
         xx=sign*(GAP+.323)
         t.wall(xx-.323,xx+.323,JAMB-.192,BELFRY,Y-.117,Y+1.62)
-        t.geometry(name,[bond("basalt",(0,.698,0),(.659,1.417,depth+.381),4,1),
-                         block("nosing",(0,1.443,0),(.732,.133,depth+.521),.027),
-                         block("copper",(0,1.564,0),(.641,.128,depth+.349),.017)],
+        t.geometry(name,[bond("basalt",(0,.698,0),(.641,1.417,depth+.381),4,1),
+                         *belfry.saddle(depth),
+                         block("copper",(0,1.564,0),(.641,.128,depth+.349),.017),
+                         *belfry.guide(sign,depth)],
                    at=(xx,Y,(JAMB+BELFRY)/2))
     width = court.WIDTH
     depth = S-BELFRY
@@ -190,20 +191,22 @@ def throat(t):
             block("plinth",(0,.312,-depth/2), (b-a+.021,.714,.269),.047),
             block("slate",(0,5.992,0),(b-a+.356,.199,depth+.103),.068),
             group((0,0,-depth/2),court.cornice(b-a),180),
-            group((0,0,-depth/2-.078),court.frieze(b-a,6.441,.298,8),180)
+            group((0,0,-depth/2-.078),court.frieze(b-a,6.441,.298,8),180),
+            belfry.elevation(sign,abs(u),depth),
+            belfry.passage(sign,(b-a)/2)
         ],at=(u,Y,(S+BELFRY)/2))
         t.box((sign*(GAP+.405),Y+1.755,BELFRY-.25),(1.3,3.611,1.373))
         t.geometry(title+"post",[
             group((0,0,0),[court.pier(0,0,4.683)],180),
             turn("nosing",(0,4.699,0),[(.688,0),(.683,.227),(.501,.371),
-                (.361,1.932),(.453,2.143),(.081,4.36),(.013,4.7)],8,smooth=False)
+                (.361,1.932),(.453,2.143),(.081,4.36),(.013,4.7)],8,smooth=False),
+            *belfry.pier(sign)
         ],at=(sign*(GAP+.411),Y,BELFRY-.256))
         t.wall(*sorted((sign*width/2,sign*GAP)),S-2.072,S-.427,Y-.45,Y+3.696)
         t.geometry(title+"bench",[
             group((0,0,0),[court.pier(0,0,3.428)],-90*sign),
             group((-.422*sign,1.886,-.996),carving.droplight(),-90*sign),
-            block("iron",(0,2.074,-.979),(1.216,.094,.237),.022),
-            block("courses",(0,2.045,-.556),(1.135,4.139,1.117),.038)],
+            *belfry.bracket(sign), *belfry.straps(sign)],
             at=((width/2+GAP)/2*sign,Y,S-.986))
         t.light(((width/2-.065)*sign,Y+2.142,S-1.998),COAL,20010,6.131)
     t.geometry("call",[
@@ -212,7 +215,8 @@ def throat(t):
         group((0,4.683,.437),carving.archivolt(2*GAP,3.882)),
         group((0,4.683,-.438),carving.archivolt(2*GAP,3.882,9,False),180),
         piece("arch_rail","gilt",(0,4.683,-.514),span=2*GAP,rise=3.882,
-              offset=.337,radius=.027)],at=(0,Y,BELFRY))
+              offset=.337,radius=.027),
+        belfry.yoke(JAMB-BELFRY)],at=(0,Y,BELFRY))
 
 
 def build(t):

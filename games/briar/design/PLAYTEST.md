@@ -503,3 +503,24 @@ All 31 draft cases passed over 159,967 ticks before the final mist
 adjustment. With that adjustment at full detail, the approach matched
 735 states and 323 sound cues. The full route matched 14,346 states,
 the watched values, events and all 4,207 cues through the crown ending.
+
+### The comb and the frost
+
+Watch the memorial grille while it descends. Its teeth used to cut into
+the plinth by 43 mm. There are now channels in the stone, seats for the
+bell bearings and a loop at each hanging lamp. Across 81 positions the
+moving iron had at least 12.5 mm of guide clearance. In the 73 pictures
+of the salute, all 2,190 rays still cleared the garden. The same test
+across the longer transition would be wrong here. The descending iron
+deliberately passes in front of Avel before the salute.
+
+On the way up the stairs look for the windward edges of the leaves and
+low weeds. Ice lies flat at the sill so the doors can turn above it.
+The closest measured gap to a leaf of the door was 6.72 mm. The detailed
+garden grew by 95,264 triangles in 12 batches. Frost on the approach
+costs a further 44,304 triangles in four batches.
+
+The 31 cases passed over 159,967 draft ticks. Against the previous
+detailed build the approach matched all 735 states and 323 sound cues.
+The crown route matched all 14,346 states and 4,207 cues. Both recordings
+also matched the watched values and events.
