@@ -321,3 +321,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0316](0316-stone-treads.md) | Wear down the leading edge of a busy stone tread |
 | [0317](0317-paint-order.md) | Paint the largest tiles first and preserve the order of results |
 | [0318](0318-survey-faces.md) | Find a drawing feature from a picture |
+| [0319](0319-filmed-result.md) | Resolve case outcomes after the last cut |

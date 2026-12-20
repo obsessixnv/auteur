@@ -133,6 +133,62 @@ fn full_soundtrack_matches_the_mix_without_a_picture_list() {
 }
 
 #[test]
+fn sparse_cuts_record_the_final_values_even_after_the_last_picture() {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("end-{}", std::process::id()));
+    fixture(&root);
+    let world = root.join("scene.world");
+    let text = fs::read_to_string(&world).unwrap().replace(
+        "world.complete",
+        "value.first 0\nvalue.last 0\nvalue.old 1\nvalue.close 0.99999\nworld.complete",
+    );
+    fs::write(world, text).unwrap();
+    fs::write(
+        root.join("rules/test.ts"),
+        r#"rule("flags", w => {
+            if (w.tick === 4) {
+                w.set("last", 1)
+                w.set("old", 0)
+                w.set("first", 1)
+            }
+        })"#,
+    )
+    .unwrap();
+    let status = Command::new(env!("CARGO_BIN_EXE_eng"))
+        .current_dir(&root)
+        .args([
+            "run",
+            "scene.world",
+            "--levels",
+            "game.levels",
+            "--rules",
+            "rules",
+            "--cuts",
+            "0:1",
+            "--mix",
+            "clip",
+            "--hashes",
+            "states",
+            "--ticks",
+            "5",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        status.status.success(),
+        "{}",
+        String::from_utf8_lossy(&status.stderr)
+    );
+    let states = fs::read_to_string(root.join("states")).unwrap();
+    let hash = states.lines().last().unwrap().strip_prefix("5 ").unwrap();
+    assert_eq!(
+        fs::read_to_string(root.join("clip/final.tsv")).unwrap(),
+        format!("5\t{hash}\t2\nfirst\nlast\n")
+    );
+    assert!(!String::from_utf8_lossy(&status.stdout).contains("outcome "));
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn muted_replacement_still_stops_the_old_loop_and_keeps_moving_sound_tails() {
     let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("mix-{}", std::process::id()));
     fixture(&root);

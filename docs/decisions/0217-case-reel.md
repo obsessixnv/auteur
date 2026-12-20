@@ -14,7 +14,7 @@ header parser for standalone recordings. An isolated stage has no campaign
 clock, so it remains on the [multi-case reel](../../authoring/reel.py) path.
 
 The report adds the case name and expected outcome for a named case. Compare
-them with the actual outcome in `end`. A successful edit proves matching
+them with the [resolved case outcome](0319-filmed-result.md) in `case_result`. A successful edit proves matching
 replays. Use `check` to evaluate the project's assertions. Optional `--hashes`
 on either path still checks every tick before drawing, even past the final cut.
 Both paths use the same [campaign renderer and mixer](0185-journey-reel.md).

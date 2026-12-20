@@ -138,6 +138,22 @@ pub(super) fn run(args: &Args) -> Result<()> {
     writer.flush()?;
     if ticks.is_some() {
         fs::write(dir.join("timeline.tsv"), metadata)?;
+        // A named case can use values as outcomes. Record the names
+        // equal to exactly one after the whole take, including its
+        // unfilmed tail. Only the authoring layer knows the case order.
+        let values = &game.session.kernel.structure().values;
+        let active = values.iter().filter(|(_, value)| **value == 1.);
+        let mut file = io::BufWriter::new(fs::File::create_new(dir.join("final.tsv"))?);
+        writeln!(
+            file,
+            "{end}\t{:016x}\t{}",
+            game.hash,
+            active.clone().count()
+        )?;
+        for (name, _) in active {
+            writeln!(file, "{name}")?;
+        }
+        file.flush()?;
     }
     crate::write_file(path, &hashes)?;
     println!("{}", game.status());

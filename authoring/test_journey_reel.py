@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from .journey_reel import frames, input_source, read_states, selection
+from .journey_reel import filmed_outcome, final_values, frames, input_source, read_states, selection
 from .project import Project, create
 from .soundcheck import BLOCK, pcm
 
@@ -29,6 +29,39 @@ class CampaignCuts(unittest.TestCase):
             spec["stage"] = game.first
             with self.assertRaisesRegex(ValueError,"isolated stage"):
                 input_source(game,None,"win")
+
+    def test_case_outcome_uses_the_declared_order_and_a_complete_tail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("check","film"):
+                (root/name).mkdir()
+            spec = dict(expect="amber", outcomes=["red","blue","amber"])
+            end = dict(ticks=6, hash="a"*16, result="unfinished", score=None)
+            def result(stills=False):
+                return filmed_outcome(root, spec, end, stills=stills)
+            self.assertEqual(result(), dict(case_result=None, outcome_source="unavailable"))
+            data = "6\t"+"a"*16+"\t2\nblue\nred\n"
+            film = root/"film/final.tsv"
+            check = root/"check/final.tsv"
+            film.write_bytes(data.encode())
+            self.assertEqual(result(True), dict(case_result="red", outcome_source="value"))
+            with self.assertRaisesRegex(ValueError,"changed during filming"):
+                result()
+            check.write_bytes(data.replace("blue","amber").encode())
+            with self.assertRaisesRegex(ValueError,"changed during filming"):
+                result()
+            check.write_bytes(data.encode())
+            self.assertEqual(result()["case_result"], "red")
+            spec["outcomes"] = ["amber"]
+            self.assertEqual(result(), dict(case_result="unfinished", outcome_source="none"))
+            end.update(result="lost", score=0)
+            spec["outcomes"] = ["red"]
+            self.assertEqual(result(), dict(case_result="lost", outcome_source="report"))
+            for bad in (data[:-1], data.replace("blue","red"), data.replace("blue","white"),
+                        data.replace("2","3"), data[1:],data.replace("a","d"),data+"z\n"):
+                film.write_bytes(bad.encode())
+                with self.assertRaises(ValueError,msg=bad):
+                    final_values(film, end)
 
     def test_strict_cut_boundaries(self):
         chosen,shots = selection("0:0,35999:36000,216000:216000",216000)

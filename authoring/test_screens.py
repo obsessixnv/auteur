@@ -49,6 +49,9 @@ class Pictures(unittest.TestCase):
             recorded = export("recorded","--recording",take)
             self.assertEqual(named["case"],"win")
             self.assertEqual(named["expected"],named["end"]["result"])
+            self.assertEqual(named["case_result"],named["expected"])
+            self.assertEqual(named["outcome_source"],"report")
+            self.assertNotIn("case_result",recorded)
             self.assertEqual(named["stills"],recorded["stills"])
             self.assertEqual([row["tick"] for row in named["stills"] if not row["local"]],[0,508,1061])
             for row in named["stills"]:

@@ -1949,6 +1949,12 @@ Use 1–64 ascending, disjoint ranges with at most 36,000 pictures in total. Bot
 
 The [campaign reel](decisions/0185-journey-reel.md) writes `film.mp4`, `timeline.wav`, `frames.tsv` and `journey-reel.json` into a new folder. Each row points back to the original input tick, level, local clock, camera and state. A bell that rang in the trimmed gap can still be heard in the next shot. Sound cuts directly between the original sample blocks. The picture and sample hashes identify the uncompressed source. Use `reel` for repeated shots, different takes or retained frames.
 
+For a named case, compare `expected` with [`case_result`](decisions/0319-filmed-result.md).
+Check `outcome_source` to see whether the game reported an outcome or set
+a final world value. A game can keep running after a choice and still
+show `unfinished` in the raw `end` record. Run `check` for the full set
+of gameplay requirements.
+
 ### Checking camera framing
 
 To check a close-up, point `--target` at the eye or prop you want sharp. [Focus measurements](decisions/0196-focal-plane.md) use the signed depth along the lens axis. Set `--lens-height 900` for a 1600 × 900 film. Add `--max-blur-px 1` to fail a shot if the nominal blur radius at the target ever exceeds one pixel. Without a height, this limit uses 1080 pixels tall. The report lists the worst frame, the first failure and how many samples had an open iris.

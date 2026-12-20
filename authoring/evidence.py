@@ -168,6 +168,19 @@ def check_fields(spec, tools):
         return ",".join(names) or "-"
 
 
+def case_outcome(spec, terminal, active):
+    """Use a native outcome first, then the first declared value equal to one."""
+    if terminal is not None:
+        return terminal, "report"
+    names = spec.get("outcomes", [])
+    if names and active is None:
+        return None, "unavailable"
+    for key in names:
+        if key in active:
+            return key, "value"
+    return "unfinished", "none"
+
+
 def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None,
            motion_trace=False, mounted=False, report_time=False, prepared=None, for_delivery=False):
     spec = game.cases[key]
@@ -274,9 +287,8 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
                     peak[field] = max(float(fields[field]),peak.get(field,float("-inf")))
     terminal = next((s.split()[1:] for s in log.splitlines() if s.startswith("outcome ")), [])
     expect = spec["expect"]
-    verdict = terminal[0] if terminal else "unfinished"
-    if not terminal:
-        verdict = next((k for k in spec.get("outcomes",[]) if fields.get(k) == "1"), verdict)
+    verdict, _ = case_outcome(spec, terminal[0] if terminal else None,
+                              {key for key, value in fields.items() if value == "1"})
     missing = [s for s in spec.get("require",[]) if not any(s in line for line in log.splitlines())]
     result = dict(case=key, passed=verdict==expect and not missing, result=verdict,
                   score=int(terminal[1]) if terminal else None, missing=missing,

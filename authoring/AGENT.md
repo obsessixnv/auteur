@@ -927,7 +927,7 @@ Choose 1–64 increasing global ticks from zero through the last picture. At 60 
 
 One native replay draws only the requested pictures. It checks each picture against the campaign timeline and checks the final state. Add `--hashes` to compare **every** state with the original, including ticks after the last requested picture. A mismatch prevents publication. Without a reference, `matched_states` is zero.
 
-Open `tick_000508.png` and find its entry in `report.json` under `stills` for the level, local clock, camera, state hash and SHA-256 digests of the raw RGBA and PNG. Use `check` separately to evaluate a case's requirements.
+Open `tick_000508.png` and find its entry in `report.json` under `stills` for the level, local clock, camera, state hash and SHA-256 digests of the raw RGBA and PNG. For named stills and reels compare `case_result` with `expected`. The [resolved result](../docs/decisions/0319-filmed-result.md) accounts for final value flags even when the game lets the player keep walking. Use `check` separately to evaluate a case's requirements.
 
 ### Find a message the player missed
 

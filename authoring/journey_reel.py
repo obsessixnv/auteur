@@ -13,6 +13,7 @@ import threading
 import wave
 import zlib
 
+from .evidence import case_outcome
 from .journey import LIMIT, states, status
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
 from .recording import parse_recording, recording_file
@@ -156,6 +157,36 @@ class Stills:
         return rows
 
 
+def final_values(path, end):
+    """Names with value one on the final tick, even when it follows the last cut."""
+    if not path.exists():
+        return None  # Older engines only print explicit outcomes.
+    with path.open("rb") as file:
+        header = re.fullmatch(rb"([0-9]+)\t([0-9a-f]{16})\t([0-9]+)\n", file.readline(80))
+        require(header and header[1] == str(end["ticks"]).encode() and
+                header[2] == end["hash"].encode(), "Final values disagree with the replay")
+        names = set()
+        last = ""
+        for line in file:
+            require(re.fullmatch(rb"[a-z_][a-z0-9_]*\n", line), "Invalid final value")
+            name = line[:-1].decode()
+            require(name > last, "Expected unique, sorted final values")
+            names.add(name)
+            last = name
+        require(str(len(names)).encode() == header[3], "Incomplete or extra final values")
+    return names
+
+
+def filmed_outcome(work, spec, end, *, stills):
+    active = final_values(work/"film/final.tsv", end)
+    if not stills:
+        require(active == final_values(work/"check/final.tsv", end),
+                "Replay changed during filming (final values)")
+    terminal = end["result"] if end["score"] is not None else None
+    result, source = case_outcome(spec, terminal, active)
+    return dict(case_result=result, outcome_source=source)
+
+
 def input_source(project, recording, case):
     """The manifest owns the whole case, including quiet time after the last input."""
     require((case is None) != (recording is None),"Choose exactly one case or recording")
@@ -226,6 +257,8 @@ def _export(project,recording,cuts,out,case,hashes,size,render,*,stills):
         end = status(work/"film.log",ticks)
         track = read_states(work/"film.states",ticks,end,recorded)
         report.update(end=end,states_sha256=digest(work/"film.states"),events_sha256=digest(work/"film.log"))
+        if case is not None:
+            report.update(filmed_outcome(work, game.cases[case], end, stills=stills))
         if stills:
             report["matched_states"] = len(track) if recorded is not None else 0
             report["stills"] = video.evidence(game,work/"film/timeline.tsv",chosen,track,pixels)

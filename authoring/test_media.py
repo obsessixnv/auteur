@@ -12,6 +12,33 @@ from .soundcheck import soundcheck
 
 
 class RenderedEvidence(unittest.TestCase):
+    def test_case_values_in_an_unfilmed_tail_match_the_check(self):
+        from .evidence import check
+        from .journey_reel import journey_reel, journey_stills
+        from .project import write_json
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            create(root/"game","empty")
+            game = Project(root/"game")
+            world = game.root/"scene.world"
+            world.write_text("value.first 0\nvalue.second 0\n"+world.read_text())
+            (game.root/"rules/main.ts").write_text(
+                'rule("late", w => { if (w.tick === 59) { w.set("first",1); w.set("second",1) } })\n')
+            game.cases["smoke"].update(outcomes=["second","first"],expect="first")
+            write_json(game.root/"auteur.json",game.data)
+            game = Project(game.root)
+            original = check(game,"smoke")
+            self.assertFalse(original["passed"])
+            self.assertEqual(original["result"],"second")
+            for capture, ticks, name in [(journey_reel,"0:1","movie"),(journey_stills,"0,1","photos")]:
+                report = capture(game,None,ticks,root/name,case="smoke",size="320x180")
+                self.assertEqual(report["case_result"],original["result"])
+                self.assertEqual(report["outcome_source"],"value")
+                self.assertEqual(report["expected"],"first")
+                self.assertEqual(report["end"]["hash"],original["hash"])
+                self.assertEqual(report["end"]["result"],"unfinished")
+                self.assertNotIn("passed",report)
+
     def test_journey_reel_keeps_exact_pixels_across_a_gap(self):
         from hashlib import sha256
         from .project import ROOT, inventory, read
@@ -56,6 +83,9 @@ class RenderedEvidence(unittest.TestCase):
             resolved = json.loads(output.stdout)
             self.assertEqual(resolved["case"],"win")
             self.assertEqual(resolved["expected"],case["expect"])
+            self.assertEqual(resolved["case_result"],resolved["end"]["result"])
+            self.assertEqual(resolved["outcome_source"],"report")
+            self.assertNotIn("case_result",report)
             self.assertEqual(resolved["inputs"],sha256(game.local(case["inputs"]).read_bytes()).hexdigest())
             for key in ["shots","ticks","states_sha256","end","events_sha256"]:
                 self.assertEqual(resolved[key],report[key],key)
