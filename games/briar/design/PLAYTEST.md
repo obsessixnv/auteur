@@ -353,3 +353,13 @@ the sword leaves the picture, the shape of the moonlit path, the legibility
 of the Warden behind the lamps and whether the gate reads from the landing.
 The image on the left is the [generated concept](CONCEPT.md). Only the
 pictures on the right are game frames.
+
+### Returning below the cloister
+
+Raising the gate lamps opened the sight line to the Warden at the top
+of the stair. Root scars, spurs, weathered fruit cages and the fittings
+of the Lower Root now share the walk. The tightest tested return corner
+left 367 mm to the Grafter's centre on the rehearsed track against a
+349 mm radius. The fourteen repeated cases, including both wing orders,
+both endings, the lift, retry and all three listening positions, covered
+106,326 ticks. All fourteen final state hashes matched the previous draft.

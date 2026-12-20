@@ -212,6 +212,38 @@ def triple():
     return group((0, site.LANDING+h, .279), groups)
 
 
+def brazier(side):
+    # Centre of the flame. Both the casting and the two light beams
+    # use this anchor on the 1.45 m face of the gate pier.
+    return (3.151*side, site.LANDING+2.996, 1.928)
+
+
+def shoe(side):
+    """The brazier sits on two scrolled cheeks, well above the fight."""
+    from .carving import droplight
+    x,y,z = brazier(side)
+    plate = 1.456-z
+    parts = [
+        group((0,0,0),droplight()),
+        block("iron",(0,-.071,plate/2+.021),(.193,.082,.578),.019),
+        block("iron",(0,-.097,plate),(.281,.607,.073),.017),
+        block("copper",(0,-.361,plate+.039),(.181,.166,.021),.009,rotate=(0,0,45)),
+        turn("iron",(0,0,0),[(.04,-.14),(.064,-.127),(.077,-.077),
+             (.072,-.062),(.078,-.042),(.135,.004)],12),
+    ]
+    for s in (-1,1):
+        for h in (-.28,.116):
+            parts.append(turn("verdigris",(.091*s,h,plate+.036),
+                         [(.028,0),(.025,.01),(.016,.022)],6,rotate=(90,0,0)))
+        parts.extend([
+            line("iron",(.066*s,0,0),[(0,-.333,plate),(0,-.309,-.212),
+                 (0,-.111,-.27),(0,-.101,.022)],.021,7,cubic=9),
+            line("copper",(.067*s,0,0),[(0,-.111,-.263),(0,-.233,-.299),
+                 (0,-.206,-.385),(0,-.118,-.406)],.013,6,cubic=8,end_radius=.016),
+        ])
+    return group((x,y-site.LANDING-.222,z),parts)
+
+
 def gateway():
     """Deep reveal and clerestory. Vertical members rise out of the landing."""
     from .carving import capital, archivolt, droplight
@@ -229,10 +261,7 @@ def gateway():
             turn("calcite", (s*2.718,0,.987),
                  [(.169,0),(.172,.201),(.129,.423),(.081,.494),(.081,h-.27),(.153,h)], 10),
             block("nosing", (s*2.574, h-.091, 1.078), (.896,.227,.793), .034),
-            group((s*2.983, 2.155, 2.043), droplight()),
-            block("iron", (s*2.983, 2.163, 1.734), (.166,.09,.699), .023),
-            line("iron", (s*2.983, 1.391, 1.273), [(0,0,0), (0,.195,.211),
-                 (0,.685,.693), (0,.828,.868)], .043, 8, cubic=4),
+            shoe(s),
         ]
         for z in (-.99, -4.133, -7.344):
             parts.extend([

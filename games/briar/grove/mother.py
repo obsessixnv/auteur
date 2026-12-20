@@ -9,6 +9,7 @@ from .canopy import SPRAYS, sprays
 from .carve import RIND, SHOOT, WOOD, orthogonal, radial, stem
 from .elder import ARM, BOLE, channel, flaws, hollow, ridges
 from .offerings import cinch, votive
+from .scars import scars, shoulder
 from .spurs import sprig
 from .shell import graft, scales, splinter, strips, wax
 
@@ -25,7 +26,7 @@ def furrow(p, ring, theta, t):
     extension = (-1.02*g*d + 1.08*g*flank + .143*lower*cos(theta*7 + .25*h)
                  + .025*sin(theta*25 + 2.6*t) + .019*sin(theta*37 + h))
     # Where the graft was lost there is a second, deeper cavity.
-    if 9.17 < h < 13.81:
+    if 9.17 < h < 15.26:
         extension -= channel(ring, theta)
     x, y, z = add(p, mul(ring.spoke(theta), extension*min(1,ring.radius*2)))
     # The return wall of the mill flattens the south face of the bole.
@@ -142,17 +143,19 @@ def mother(yard, seed):
     graft(yard, trunk, 4.65, .041, .073, .93)
     graft(yard, trunk, 3.28, .36, .054, .82)
     graft(yard, trunk, 7.87, -.38, .083, 1.42)
+    scars(yard, trunk, 'heart', seed)
     ridges(yard, trunk, Random(seed_for(seed, 'bole')), 28 if yard.draft else 58, bole=True)
     detail = Random(seed_for(seed, 'markings'))
     wax(yard, trunk, detail, 3.58, .048, 1.36)
     wax(yard, trunk, detail, 2.17, .158)
     wax(yard, trunk, detail, 2.33, -.21)
     if not yard.draft:
-        strips(yard, trunk, detail, 20, .04, .85, large=True)
+        strips(yard, trunk, detail, 20, .04, .85, large=True, narrow=True)
         scales(yard, trunk, detail, 91, .062, .66)
     for t, a in ((.22, .39),(.55, -.64),(.73, 1.05),(.58, -1.32)):
         splinter(yard, trunk, detail, t, a, .79)
     roots(yard, seed)
+    shoulder(yard)
     buds(yard, 'heart', HEART, seed)
     limbs = {}
     for name, arm in ARMS.items():
@@ -171,16 +174,19 @@ def mother(yard, seed):
             if name == key:
                 cinch(limb,arm[index][:3],size)
         if not yard.draft and heavy:
-            strips(yard, limb, rng, 6, .09, .85, large=True)
+            strips(yard, limb, rng, 6, .09, .85, large=True, narrow=name in ('reach','stair'))
             scales(yard, limb, rng, 5, .1, .61)
         if heavy:
             ridges(yard, limb, Random(seed_for(seed, 'flutes-'+name)), 9 if yard.draft else 16)
             if old:
                 flaws(yard, limb, name)
+            scars(yard, limb, name, seed)
             broken = Random(seed_for(seed, name + '-broken'))
+            # The break on the west palm stops short of the brass cup.
+            span = .314 if name == 'palm' else .9
             for _ in range(2):
                 splinter(yard, limb, broken, broken.uniform(.21, .79),
-                         broken.uniform(0, tau), broken.uniform(.26,.51 if name=='palm' else .9))
+                         broken.uniform(0, tau), broken.uniform(.26, span))
         buds(yard, name, arm, seed)
         limb.wounds.clear()
     for i, (name, index, drop, size) in enumerate(OFFERINGS):

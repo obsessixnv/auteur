@@ -171,9 +171,10 @@ world.horizon air.png 360 {HORIZON} 0
     light += spot(8037, (1.24,4.07,-3.771),(-1.943,4.6,-6.121),(1,.817,.596),109000,12,62,23,.434)
     light += spot(8038, (-1.81,4.29,-4.01),(2.24,5.081,-8.694),(1,.767,.475),148211,10.77,47,17,.314)
     for i, s in enumerate((-1,1)):
-        light += spot(8030+i, (s*2.962, 5.013, 2.167), (s*2.241, 4.77, .246),
+        lx,ly,lz = crown.brazier(s)
+        light += spot(8030+i, (lx,ly,lz+.125), (s*2.241, 4.77, .246),
                       (1, .694, .331), 12878, 4.8, 74, 22, .199)
-        light += spot(8032+i, (s*2.911, 5.152, 2.209), (s*1.883, 2.669, 3.706),
+        light += spot(8032+i, (lx-s*.071,ly+.137,lz+.166), (s*1.883, 2.669, 3.706),
                       (1, .621, .339), 24296, 7.59, 66, 21, .316)
     # A cold opening above the riverside of the stair. Rake the mouldings
     # across their profiles, leaving the gate reveal to the hanging lamps.

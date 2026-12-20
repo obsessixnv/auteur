@@ -8,16 +8,15 @@ from .carve import LAC, PIT, RAW, RIND, WOOD, Surface, lerp, stem
 from .shell import face_angle
 
 
-BOLE = Surface('elder', 3.46, relief=.011, detail=(.703, 442))
-ARM = Surface('elder', 2.67, relief=.009, detail=(.77, 346))
-BLEACHED = Surface('elder', 1.53, (1, .982, .95), relief=.006)
+BOLE = Surface('grain', 4.37, relief=.013, detail=(.703, 442))
+ARM = Surface('grain', 3.33, relief=.011, detail=(.77, 346))
+BLEACHED = Surface('grain', 2.42, (1, .982, .95), relief=.007)
 SERE = Surface('elder', 1.76, (.444, .375, .314), relief=.0046)
-NAVEL = Surface('bark', .79, (.28, .222, .19))
 
-HEIGHT = 12.318
-HALF = 1.074
-WIDTH = .166
-FACE = -.053
+HEIGHT = 12.818
+HALF = 1.541
+WIDTH = .197
+FACE = -.107
 
 
 def warp(a):
@@ -46,7 +45,7 @@ def hollow(yard, limb, seed):
         i = next(i for i, ring in enumerate(rings) if ring.p[1] >= h)
         lo = rings[i-1].p[1]
         return (i-1) + (h-lo)/(rings[i].p[1]-lo)
-    def shell(a, width, lift):
+    def curve(a, width, lift):
         x, y = width*warp(a)*cos(a), width*warp(a)*sin(a)
         s = station(HEIGHT + HALF*(y+.418*x))
         i = int(s)
@@ -55,38 +54,52 @@ def hollow(yard, limb, seed):
         delta = (face_angle(rings[i+1])-face+.5) % 1 - .5
         u = face + delta*(s-i) + FACE + WIDTH*(x-.10*y)
         p = limb.rind(s, u)
-        motion = (.97 + .59*sin(a-.14) + .23*sin(a*3+1.6) + .12*cos(a*8-.73)
-                  + .063*sin(a*17-.37) + .041*cos(a*24+.77))
+        motion = .97 + min(1.,width*1.771)*(
+            .59*sin(a-.14) + .23*sin(a*3+1.6) + .12*cos(a*8-.73)
+            + .063*sin(a*17-.37) + .041*cos(a*24+.77))
         return add(p, mul(unit(sub(p, centre)), lift*max(.31, motion)))
 
-    sides = 48 if yard.draft else 78
+    def shell(a, width, lift):
+        # Scars outlive the individual flakes. Ease the lip around the
+        # broader bends while retaining the deep grain of the inner wall.
+        p = curve(a,width,lift)
+        q = add(curve(a-.073,width,lift),curve(a+.073,width,lift))
+        r = add(curve(a-.143,width,lift),curve(a+.143,width,lift))
+        return add(mul(p,.362),add(mul(q,.221),mul(r,.098)))
+
+    sides = 59 if yard.draft else 96
     def ring(mat, profile):
-        rows, coords = [], []
+        rows = [[shell(tau*j/sides,u,depth) for j in range(sides)]
+                for u,depth in profile]
+        # Run the fibres round the actual perimeter of the scar, including
+        # its return beneath the brow. Square projection stretches the lip.
+        rim = rows[len(rows)//2]
+        arcs = [0]
+        for a,b in zip(rim,rim[1:]+rim[:1]):
+            arcs.append(arcs[-1]+length(sub(b,a)))
+        laps = max(1,round(arcs[-1]/mat.span))
+        along = [laps*(.36*j/sides+.64*s/arcs[-1]) for j,s in enumerate(arcs)]
+        coords = []
         run = [.116]*sides
-        # Measure the curved depth at each spoke. In particular the narrow
-        # lip curls nearly back on itself, with grain parallel to the rim.
-        pitch = round(6.6/mat.span)
-        for u, depth in profile:
-            row = [shell(tau*j/sides, u, depth) for j in range(sides)]
-            if rows:
+        for i,row in enumerate(rows):
+            if i:
                 for j, p in enumerate(row):
-                    run[j] += length(sub(p,rows[-1][j]))/mat.span
-            uv = [(run[j%sides], .76+j*pitch/sides) for j in range(sides+1)]
-            rows.append(row)
-            coords.append(uv)
+                    run[j] += length(sub(p,rows[i-1][j]))/mat.span
+            mean = sum(run)/sides
+            coords.append([(.72*run[j%sides]+.28*mean,.76+along[j]) for j in range(sides+1)])
         yard.patch(mat, rows, coords, 'branch collar', wrap=True)
     ring(BLEACHED, [(1.224,-.115), (1.14,.015), (1.039,.111), (1.016,.158),
                     (.965,.115), (.931,.215), (.87,.305), (.854,.273), (.811,.399)])
-    ring(RIND, [(.811,.399), (.756,.456), (.721,.437), (.667,.363)])
-    ring(SERE, [(.667,.363), (.65,.294), (.625,.224), (.579,.161)])
-    ring(RAW, [(.579,.161), (.548,.147), (.51,.124), (.476,.11)])
-    ring(NAVEL, [(.476,.11), (.439,.114), (.36,.082), (.293,.071)])
+    ring(RIND, [(.811,.399), (.773,.466), (.741,.411), (.718,.364)])
+    ring(SERE, [(.718,.364), (.689,.294), (.66,.224), (.617,.161)])
+    ring(RAW, [(.617,.161), (.596,.147), (.58,.124), (.554,.11)])
+    ring(RAW, [(.554,.11), (.493,.131), (.426,.15), (.356,.159)])
     rows, coords = [], []
-    for r, depth in ((.293,.071), (.226,.062), (.155,.059), (.074,.055)):
+    for r, depth in ((.356,.159),(.261,.128),(.157,.111),(.074,.096),(.024,.091)):
         rows.append([shell(tau*j/sides, r, depth) for j in range(sides)])
-        coords.append([(r*cos(tau*j/sides), -r*sin(tau*j/sides)) for j in range(sides+1)])
+        coords.append([(2.17*r*cos(tau*j/sides), -1.41*r*sin(tau*j/sides)) for j in range(sides+1)])
     yard.patch(PIT, rows, coords, 'hollow', wrap=True)
-    p = yard.point(shell(0,0,.054))
+    p = yard.point(shell(0,0,.09))
     for j in range(sides):
         a, b = [yard.point(rows[-1][k%sides]) for k in (j,j+1)]
         n = unit(cross(sub(a,p),sub(b,p)))
@@ -101,18 +114,21 @@ def hollow(yard, limb, seed):
         width = rng.uniform(.017,.044)
         phase = rng.uniform(0,tau)
         mat = rng.choice((BLEACHED, WOOD, RIND, SERE))
+        if r < .71:
+            mat, width, lift = RAW, width*.61, .234
         grid, uv = [], []
-        steps = max(6, int((b-a)*sides/tau))
+        steps = max(6, round(1.256*(b-a)*sides/tau))
         for k in range(steps+1):
             t = k/steps
             angle = a + (b-a)*t
-            grow = sin(t*pi)**.63
+            grow = sin(t*pi)**.74
             radius = r + .024*sin(t*7.26+phase)
             row, tex = [], []
-            for d, h in ((-1,-.121),(-.43,.066),(.32,.081),(1,-.108)):
-                rise = lift + h*grow - .17*(1-grow)
-                row.append(shell(angle, radius+d*width, rise))
-                tex.append((.5+.05*d,phase-t*(b-a)))
+            for d, h in ((-1,-.121),(-.41,.039),(.184,.088),(.67,.043),(1,-.108)):
+                rise = lift + h*grow - .178*(1-grow)
+                w = width*(.36+.61*grow+.19*sin(phase+2.78*angle))
+                row.append(shell(angle, radius+d*w, rise))
+                tex.append((.5+.048*d+.014*sin(angle*5.96),phase-t*(b-a)*.74))
             grid.append(row)
             uv.append(tex)
         yard.patch(mat, grid, uv, 'shelf')
@@ -137,8 +153,42 @@ def hollow(yard, limb, seed):
                        (*add(r,(0,-.021,0)),.016), (*add(r,(.001,-.053,0)),.003)],
                  6,LAC,'clotted sap')
     middle = station(HEIGHT)
+    fray(yard, shell, seed)
     limb.wounds.append((middle, face_angle(rings[int(middle)])+FACE,
                         station(HEIGHT+HALF)-middle, WIDTH))
+
+
+def fray(yard, shell, seed):
+    """The broken collar is packed with dark ragged splinters on one side."""
+    rng = Random(seed_for(seed,'frayed edge'))
+    for j in range(13 if yard.draft else 23):
+        a = rng.choice((.517,2.139,2.43,2.611,3.546,5.225))
+        a += rng.uniform(-.234,.29)
+        root = shell(a, .647, .103)
+        bend = shell(a+.041, .611, .261)
+        tip = shell(a+rng.uniform(-.16,.33),rng.uniform(.307,.496),rng.uniform(.244,.429))
+        tip = add(tip,(.057,-rng.uniform(.023,.16),.011))
+        main = unit(sub(tip,bend))
+        width = rng.uniform(.013,.052)
+        row = [(root,width*.96), (bend,width*1.14),
+               (add(lerp(bend,tip,.23),(.017,-.022,.031)),width),
+               (add(lerp(bend,tip,.72),(.025,-.007,.014)),width*.48),
+               (tip,width*.21)]
+        stem(yard,[(*p,w) for p,w in row],5,SERE if j%3 else RAW,
+             'splinters',phase=rng.random(),flutes=1.21)
+        if width>.031:
+            back = row[2][0]
+            free = rng.uniform(.33,.86)*length(sub(bend,tip))
+            v = add(mul(main,free),(-.069,.018,.024))
+            stem(yard,[(*back,width*.63),(*add(back,mul(v,.43)),width*.47),
+                       (*add(back,v),width*.13)],4,RAW,'splinters',flutes=1.43)
+        if j in (0,3,7,10):
+            p = row[3][0]
+            drop = rng.uniform(.054,.327)
+            stem(yard,[(*p,.017),(*add(p,(.007,-.035,.007)),.013),
+                       (*add(p,(.014,-drop,.009)),.008),
+                       (*add(p,(.014,-drop-.021,.011)),.019),
+                       (*add(p,(.014,-drop-.043,.011)),.004)],6,LAC,'clotted sap')
 
 
 def flaws(yard, limb, name):
@@ -204,7 +254,10 @@ def ridges(yard, limb, rng, count, *, bole=False):
         sweep = rng.uniform(.006,.026)
         depth = rng.uniform(.09,.263)
         breadth = rng.uniform(.013,.032)
-        bright = rng.choice((RIND, BLEACHED, WOOD))
+        # Weathered strips on the bole have shed the dark outer layer.
+        # A younger limb keeps a line of grey rind against its pale seam.
+        bank = (BLEACHED if k%3 == 0 else WOOD) if bole else RIND
+        bright = rng.choice((bank, BLEACHED if bole or k%2 else ARM, WOOD))
         rows, coords = [], []
         under, dark = [], []
         for i in range(steps+1):

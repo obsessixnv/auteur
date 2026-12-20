@@ -7,7 +7,7 @@ from .carve import GILT, Surface, radial, stem
 from .spurs import BRASS, collar
 
 IRON = Surface('gilt', .516, (.259, .294, .36))
-AMBER = Surface('honey', .861, emission=(2.492, 1.45, .511))
+AMBER = Surface('honey', .861, emission=(1.847, .954, .321))
 
 
 def link(yard, centre, angle, radius, height, wire, metal):
@@ -70,31 +70,54 @@ def sling(yard, limb, p, drop, size, phase):
 
 
 def amber(yard, point, size, phase):
-    """The brightest part lies beneath the pear's broad shoulder."""
-    profile = [(.353,.019),(.448,.074),(.561,.116),(.738,.164),(.866,.246),
-               (.951,.292),(1.074,.304),(1.181,.285),(1.248,.242),
-               (1.326,.149),(1.344,.092),(1.311,.008)]
-    sides = 12 if yard.draft else 18
+    """Five lobes swell around the spindle. The neck bends to follow the
+    woody stem and the blossom end has folded in on itself."""
+    profile = [(.282,.019),(.303,.068),(.364,.089),(.49,.117),(.615,.155),
+               (.727,.199),(.848,.277),(.937,.328),(1.055,.359),(1.171,.316),
+               (1.251,.263),(1.307,.193),(1.347,.116),(1.334,.063),(1.311,.009)]
+    sides = 15 if yard.draft else 22
     rows, coords = [], []
     for i,(t,r) in enumerate(profile):
         row = []
         for j in range(sides):
-            a = tau*j/sides + phase + t*.14
-            q = point(t, r*(1+.051*sin(a*5-.43+t)), a)
-            row.append(add(q,(size*.028*cos(t*4.8),0,size*.014*sin(t*4))))
+            a = tau*j/sides+phase+t*.263
+            lobe = sin(a*5-.43+t+.27*phase)
+            bulge = .044*lobe+.063*sin(a*2-.49*phase)+.013*sin(a*7-t*.72)
+            flex = t + .079*r*cos(a+.713*phase) + .016*lobe*t*t
+            q = point(flex,r*(1+bulge),a)
+            row.append(add(q,(size*.041*sin(t*5.08),0,size*.021*sin(t*3.4+phase))))
         rows.append(row)
-        v = (t-.346) if i<len(profile)-1 else 1.015
-        coords.append([(j/sides,v) for j in range(sides+1)])
+        v = (.024+.809*(t-.282)) if i<13 else .954+.033*(i-13)
+        coords.append([(j/sides+phase*.47,v) for j in range(sides+1)])
     yard.patch(AMBER,rows,coords,'amber',wrap=True)
-    # The little bent stalk is clamped into the bearing above.
-    path = [(0,.106,.017,.041),(.042,.194,.013,.028),(.061,.32,.01,.021),
-            (.026,.359,.003,.026),(-.012,.415,.006,.02)]
+    path = [(0,.083,.01,.044),(-.039,.176,.015,.037),(-.007,.215,.012,.026),
+            (.037,.241,.001,.024),(.061,.263,.004,.03),(.052,.37,.017,.029)]
     stem(yard,[(*add(point(t), (x*size,0,z*size)),r*size) for x,t,z,r in path],
-         6,GILT,'stalk')
+         6,BRASS,'stalk',flutes=1.28)
+
+
+def clasp(yard, point, size, angle, metal):
+    """Pressed leaves curl up from the cup, each on a single pin."""
+    rows, coords, spine = [], [], []
+    guide = [(1.479,.116,.016),(1.409,.267,.041),(1.347,.337,.057),
+             (1.289,.406,.063),(1.193,.474,.048),(1.129,.484,.024),(1.06,.493,.002)]
+    for j,(t,r,w) in enumerate(guide):
+        th = angle+.11*sin(t*7.9)
+        row, uv = [], []
+        for u in (-1,-.28,0,.28,1):
+            rad = r+(.006 if not u else -.009*abs(u))
+            row.append(point(t,rad,th+u*w/r))
+            uv.append((angle+.131*u,.27*j))
+        rows.append(row)
+        coords.append(uv)
+        spine.append((*point(t,r+.004,th),size*(.006+.011*(1-j/7))))
+    yard.patch(metal,rows,coords,'pressed leaf',both=True)
+    if not yard.draft:
+        stem(yard,spine,4,GILT,'midrib')
 
 
 def votive(yard, limb, p, drop, size, phase):
-    """The pear is caged in a turned cup with eight open ribs."""
+    """A six-ribbed clutch closes round a piece of living amber."""
     size *= 1.076
     sling(yard,limb,p,drop,size,phase)
     crown = add(p,(0,-drop,0))
@@ -106,23 +129,21 @@ def votive(yard, limb, p, drop, size, phase):
     post(IRON,[(-.037,.018),(.002,.076),(.044,.094),(.079,.081),
                (.129,.168),(.155,.145)],'bearing')
     amber(yard,point,size,phase)
-    profile = [(.131,.139),(.273,.171),(.529,.204),(.756,.31),(.885,.417),
-               (.999,.48),(1.128,.487),(1.237,.453),(1.334,.366),(1.403,.242)]
-    for j in range(8):
+    profile = [(.131,.139),(.243,.184),(.392,.176),(.529,.231),(.722,.331),
+               (.88,.446),(.999,.5),(1.128,.503),(1.237,.453),(1.334,.366),(1.403,.242)]
+    for j in range(6):
         path = []
         for t,r in profile:
-            a = phase+tau*j/8+.126*sin(t*4.79)
-            width = size*(.023+.008*abs(1-t))
+            a = phase+tau*j/6+.21*sin(t*4.79)
+            width = size*(.019+.013*abs(1-t)+.006*sin(7*t))
             path.append((*point(t,r,a),width))
-        stem(yard,path,4 if yard.draft else 5,BRASS if j in (1,3,5) else IRON,'votive rib')
-    for t,r,w,mat in ((.035,.079,.023,GILT),(.14,.155,.029,GILT),(.327,.184,.023,BRASS),
-                      (1.063,.486,.023,BRASS),(1.338,.363,.029,GILT),(1.409,.255,.036,IRON)):
+        stem(yard,path,4 if yard.draft else 5,BRASS if j%2 else IRON,'votive rib')
+        clasp(yard,point,size,phase+tau*(j+.21)/6,GILT if j%2 else BRASS)
+        stud = ((1.205,.013),(1.243,.046),(1.291,.016))
+        stem(yard,[(*point(t,.456-1.024*(t-1.243),phase+tau*j/6-.046),r*size)
+                   for t,r in stud],5,GILT,'stud')
+    for t,r,w,mat in ((.035,.079,.023,GILT),(.14,.155,.029,GILT),(.222,.176,.014,BRASS),
+                      (1.325,.367,.028,GILT),(1.409,.255,.036,IRON)):
         collar(yard,point(t),r*size,w*size,mat,12 if yard.draft else 17)
-    post(BRASS,[(1.36,.231),(1.389,.285),(1.437,.211),(1.486,.11),
-                (1.523,.083),(1.551,.104),(1.676,.012)],'calyx')
-    if not yard.draft:
-        for j in range(8):
-            a = phase+tau*j/8-.098
-            # Small gilt lozenges at the widest binding.
-            path = [(1.003,.014),(1.061,.043),(1.122,.013)]
-            stem(yard,[(*point(t,.492,a),w*size) for t,w in path],5,GILT,'stud')
+    post(BRASS,[(1.371,.211),(1.389,.27),(1.437,.211),(1.486,.11),
+                (1.523,.067),(1.551,.081),(1.633,.019)],'calyx')

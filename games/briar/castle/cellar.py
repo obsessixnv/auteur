@@ -2,8 +2,8 @@
 
 from math import cos, sin, tau
 
-from . import carving, court, figures, method, objects, oratory, procession, service, sluice
-from .mason import along, block, bond, group, line, piece, turn
+from . import court, figures, method, objects, oratory, procession, runnel, service, sluice, stockroom
+from .mason import block, group, line, piece, turn
 
 X = procession.X
 N = procession.PORCH
@@ -24,17 +24,26 @@ MELT = (.489,.724,.915)
 
 
 def embankment(t):
-    method.floor(t,"cellar",W,E,N,S,0,material="soaked",pitch=(1.61,.987),wear=.879)
-    method.stone(t,"westpool",N,S,W,0,H,axis="z",columns=1.285,course=.717,core="basalt")
-    method.stone(t,"southpool",W,E,S,0,H,side=-1,columns=1.7,course=.78,core="plinth")
+    runnel.flags(t,W,E,N,S)
+    runnel.bank(t,"westpool",N,S,W,H,axis="z",columns=1.285,course=.717,
+                core="basalt",seed=311,worn=True,details=stockroom.stays(west=True),
+                runs=[(-6.224,3.54,.431),(-2.732,2.822,.239),(-.405,2.161,.314),
+                      (2.116,3.577,.273),(4.417,2.845,.481)])
+    runnel.bank(t,"southpool",W,E,S,H,side=-1,columns=1.7,course=.78,
+                core="plinth",seed=128,worn=True,details=stockroom.stays(),
+                runs=[(-7.835,3.71,.431),(-3.515,2.94,.239),(-.372,3.706,.651),
+                      (5.354,3.757,.285),(8.417,2.205,.34)])
     for s in (-1,1):
         a,b = sorted((X+s*U/2,X+s*U*1.5))
-        method.stone(t,"resting"+str(s+1),a,b,N,0,H,core="plinth",columns=1.23,course=.723)
+        runnel.bank(t,"resting"+str(s+1),a,b,N,H,core="plinth",columns=1.23,
+                    course=.723,seed=249+s,runs=[(-2.112,3.573,.585),(.76,2.086,.274)])
     method.portal(t,"stairbottom",(X,0,N),procession.SPAN,U,H,
                   spring=2.74,rise=2.332,stone="basalt",both=False)
     passage = 6.449
     edge = procession.Z-passage/2
-    method.stone(t,"eastpool",N,edge,E,0,H,axis="z",side=-1,core="plinth",columns=1.28,course=.781)
+    runnel.bank(t,"eastpool",N,edge,E,H,axis="z",side=-1,core="plinth",columns=1.28,
+                course=.781,seed=464,details=stockroom.hurdle(),
+                runs=[(-2.112,2.974,.481),(.78,2.236,.356)])
     method.stone(t,"endpool",edge+passage,S,E,0,H,axis="z",side=-1,cut=True,skirt=False)
     method.portal(t,"lastwalk",(E,0,procession.Z),procession.WIDE,passage,H,
                   axis="z",side=-1,spring=2.71,rise=2.124,stone="plinth",both=False)
@@ -66,15 +75,35 @@ def vaults(t):
         u,v=i*U/2,j*V/2
         t.box((X+u,SPRING/2,Z+v),(1.282,SPRING,1.282))
         parts += [court.pier(u,v,SPRING,small=True)]
+        for y in (.849,2.66):
+            parts.append(turn("iron",(u,y,v),[(.487,-.075),(.507,-.067),
+                         (.507,-.039),(.494,-.023),(.494,.047),(.51,.058),(.504,.072)],
+                         8,smooth=False,rotate=(0,22.5,0)))
+            parts.append(turn("copper",(u,y,v),[(.501,-.018),(.501,.032)],
+                         8,smooth=False,rotate=(0,22.5,0)))
         for s in (-1,1):
-            parts.append(group((u,1.746,v+s*.588),procession.sconce(),180 if s<0 else 0))
+            # The root on the west pier leads runners close to its
+            # north corner. Set the bracket on the far edge of the face.
+            hook = u-.157 if i<0 and s<0 else u
+            parts.append(group((hook,1.746,v+s*.588),procession.sconce(),180 if s<0 else 0))
             t.light((X+u,2.025,Z+v+s*.995),procession.FIRE,9534,4.356)
+    parts += runnel.drain(E-W)
+    for i,(x,z,yaw,n) in enumerate([
+            (-U/2+.752,-V-.57,90,25),(-U/2+.731,-V+1.,90,18),
+            (-U/2-.951,V/2-.435,19,17),(.754,V*1.5-.865,180,22),
+            (-4.906,V*1.5-.839,180,25),(-1.5*U+.814,2.529,90,21),
+            (-1.5*U+.813,1.211,90,15),(1.5*U-.771,-2.871,-90,26),
+            (U/2+1.53,-V*1.5+.707,0,18),(.783,-V*1.5+.492,23,11)]):
+        parts.append(group((x,0,z),stockroom.sweep(1048+i,n),yaw))
     t.geometry("rainvault",parts,at=(X,0,Z))
 
 
 def apse(t):
-    method.stone(t,"aside",N,BAR,CUP+U/2,0,H,axis="z",side=1,
-                 core="basalt",columns=1.34,course=.73)
+    runnel.bank(t,"aside",N,BAR,CUP+U/2,H,axis="z",side=1,core="basalt",columns=1.34,
+                course=.73,seed=692,worn=True,stop=.785,
+                details=stockroom.rack()+stockroom.back(),
+                runs=[(-1.834,2.942,.268),(-1.428,2.093,.361),(.231,3.538,.453),
+                      (.973,4.291,.482),(2.108,2.869,.327)])
     method.portal(t,"snare",(CUP,0,BAR),4.661,U,H,spring=2.705,rise=2.423,stone="basalt",
                   both=False)
     method.grate(t,"tithe",(CUP,0,BAR+.081),4.735,3.763)

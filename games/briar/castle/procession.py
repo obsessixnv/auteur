@@ -2,7 +2,7 @@
 
 from math import degrees, atan2, hypot
 
-from . import carving, joinery, method, objects, wax
+from . import carving, joinery, method, objects, runnel, stockroom, wax
 from .mason import along, block, bond, group, line, piece, turn
 
 X, HEAD = wax.STAIR, wax.SOUTH+.816
@@ -19,12 +19,20 @@ FIRE = (1,.512,.192)
 
 def sconce():
     arm = [
+        block("iron",(0,.052,-.093),(.164,.336,.216),.014,.193),
+        turn("shade",(0,.22,.23),[(.006,-.013),(.005,.032)],5),
+        line("wax",(0,.198,.274),[(0,0,0),(.011,-.078,.003),(.019,-.098,.023),
+                      (.022,-.109,.079),(.019,-.139,.093)],.011,5,end_radius=.004),
         block("iron",(0,.091,0),(.241,.566,.091),.027),
         line("iron",(0,0,0),[(0,-.153,.014),(0,-.19,.137),
             (0,-.024,.207),(0,.047,.237)],.022,7,cubic=9),
         turn("copper",(0,.044,.232),[(.039,-.026),(.086,-.013),(.148,.042),
-            (.155,.066),(.122,.088)],10),
-        turn("wax",(0,.121,.23),[(.054,-.012),(.053,.081),(.046,.111)],10),
+            (.155,.066),(.131,.081),(.122,.088)],14),
+        turn("gilt",(0,.088,.232),[(.153,-.003),(.154,.005)],14),
+        turn("iron",(0,.089,.232),[(.126,.04),(.073,.046)],11),
+        turn("wax",(0,.121,.23),[(.054,-.012),(.053,.081),(.046,.111)],12),
+        line("wax",(0,.194,.23),[(.037,.001,.02),(.054,-.057,.011),
+            (.103,-.063,.014),(.141,-.114,.024),(.139,-.132,.033)],.009,5),
         turn("flame",(0,.237,.23),[(.014,0),(.022,.031),(.018,.056),(.002,.13)],
              8,rotate=(0,0,4)),
     ]
@@ -88,10 +96,16 @@ def return_walk(t):
     end = SEAM-.642
     # Three ribbed bays interrupted by the spare gate bars in the western
     # niches. A single line of candles points at the round end of the bolt.
-    method.floor(t,"returning",END,end,Z-half,Z+half,0,material="plinth",pitch=(1.166,.81))
+    runnel.walk(t,END,end,Z,half)
     for s in (-1,1):
-        method.stone(t,"sunken"+str(s+1),END,end,Z+s*(half+.384),0,5.931,
-                     side=-s,core="basalt",columns=1.242,course=.732)
+        metal = [group((0 if s>0 else -5.541,0,0),stockroom.spare(2.396,395+s))]
+        if s<0:
+            metal += stockroom.locker()
+        runnel.bank(t,"sunken"+str(s+1),END,end,Z+s*(half+.384),5.931,
+                    side=-s,core="basalt",columns=1.242,course=.732,seed=421+s,
+                    details=metal,
+                    runs=[(-6.134,3.672,.378),(-2.162,2.867,.44),
+                          (1.767,3.517,.532),(5.292,2.173,.299)])
     for i in range(3):
         length = (end-END)/3
         x=END+(i+.5)*length

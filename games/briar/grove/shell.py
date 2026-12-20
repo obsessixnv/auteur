@@ -10,7 +10,7 @@ def face_angle(ring):
     return atan2(ring.side[2], ring.axis[2]) / tau
 
 
-def strips(yard, limb, rng, count, lo, hi, *, large=False):
+def strips(yard, limb, rng, count, lo, hi, *, large=False, narrow=False):
     """Raise longitudinal strips. The thin lips pull away from the core."""
     width = rng.uniform(.016, .043)
     for k in range(count):
@@ -21,8 +21,14 @@ def strips(yard, limb, rng, count, lo, hi, *, large=False):
         phase, phase_2 = rng.random(), rng.random()
         depth = rng.uniform(.048, .148) * (1 if large else .89)
         sections = max(5, int((end-start)*len(limb.skin)*.85))
+        if narrow:
+            sections = round(1.43*sections)
         fold = rng.uniform(.006, .018)
         mat = rng.choice((RIND, WOOD, WOOD))
+        profile = ((-1,-.38), (-.36,.71), (.14,1), (.64,.47), (1,-.48))
+        if narrow:
+            profile = ((-1,-.38), (-.74,.36), (-.31,.84),
+                       (.08,1.02), (.52,.66), (.79,.22), (1,-.48))
         grid, uv = [], []
         for i in range(sections+1):
             t = i/sections
@@ -32,12 +38,20 @@ def strips(yard, limb, rng, count, lo, hi, *, large=False):
             s = (sin(t*pi) ** .68) * (.92 + .16 * wave)
             centre = a + t*angle + fold*wave
             turn = width * (.27+.82*s)
+            if narrow:
+                turn *= .384+.217*sin(phase*tau)**2+.108*cos(t*13.4+phase)
             row, coords = [], []
-            for side, rise in ((-1,-.38), (-.36,.71), (.14,1), (.64,.47), (1,-.48)):
+            for side, rise in profile:
                 p = limb.offset(n, centre+turn*side,
                                 station.radius * depth * (s*rise - (1-s)*.35))
                 row.append(p)
-                coords.append((phase_2 + side*width * 2.8, phase - n/(3*mat.span)))
+                if narrow:
+                    u = phase_2 + side*.081
+                    v = phase - station.run/mat.span
+                    v -= (n-int(n))*(limb.stations[int(n)+1].run-station.run)/mat.span
+                else:
+                    u, v = phase_2 + side*width * 2.8, phase - n/(3*mat.span)
+                coords.append((u,v))
             grid.append(row)
             uv.append(coords)
         yard.patch(mat, grid, uv, 'lifted grain')

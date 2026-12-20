@@ -148,6 +148,40 @@ function elder(u, v, grit) {
           mix(pb+light-3, wood-5, deep), sat(height), matte+.15*deep-.18*flake, 0];
 }
 
+// The old weight-bearing wood has lost most of its cortex. Long fibres
+// run beneath the shorter, irregular plates that still carry the bloom.
+function grain(u, v, grit) {
+  const sweep = noise(u,v,4,4,461), warp = noise(u,v,13,7,462);
+  const curl = noise(u,v,31,16,463), dry = noise(u,v,91,67,464);
+  const tooth = noise(u,v,191,117,465), fine = noise(u,v,527,293,466);
+  const x = u+.029*sweep+.013*warp+.0043*curl+.0018*dry+.00089*tooth+.00043*fine;
+  const y = v+.022*noise(u,v,7,6,467)+.015*curl+.0046*dry+.0017*tooth;
+  const fluting = noise(x,y,11,3,471), rail = noise(x,y,26,4,472);
+  const tendon = noise(x,y,66,8,473), sliver = noise(x,y,193,23,474);
+  const hair = noise(x,y,482,29,475), silk = noise(x,y,931,67,476);
+  const [cut, age] = plates(x+.003*tendon, y, 17, 4,481);
+  const [split, tilt] = plates(x+.0013*sliver, y, 63, 11,487);
+  const bite = .41*rail+.23*tendon+.19*curl+.17*tooth+.38*fluting;
+  const groove = gate(-bite+.28*sliver+.13*grit,.214,.643);
+  const field = .41*sweep+.36*warp+.26*fluting+.23*tooth+.27*dry;
+  const mature = gate(field+.22*rail,-.51,.157);
+  const crack = (1-gate(cut,.014,.194+.061*rail)) * gate(.27*dry+.44*warp+.61*age,.09,.38);
+  const rim = gate(cut,.047,.176)*(1-gate(cut,.194,.303));
+  const seam = (1-gate(split,.009,.127)) * gate(-.39*field+.42*tilt+.24*dry,-.14,.36);
+  const fibres = .47*sliver+.48*hair+.21*silk+.107*grit;
+  const fur = gate(-.73*fibres-.42*tendon-.17*curl,.296,.832);
+  const wax = gate(.63*noise(x,y,59,25,493)+.47*dry+.42*fine,.558,.819);
+  const wash = sat(.826*crack+.492*seam+.642*groove+.419*fur+.14*wax);
+  const crest = 23*rim+23*(tilt-.51)+22*(age-.49)+32*bite+29*fibres+19*grit;
+  const grey = 167+55*mature+crest;
+  const dark = 49+26*rail+22*tooth+17*grit;
+  const heat = 5+14*(1-mature)+5*curl;
+  const relief = .59+.12*fluting+.11*bite+.064*rim+.054*fibres+.028*age
+                 -.16*groove-.16*crack-.18*seam-.119*fur+.04*grit;
+  return [mix(grey+heat,dark+12,wash),mix(grey,dark+4,wash),
+          mix(grey-heat-7,dark,wash),sat(relief),.625+.13*dry+.109*tilt+.088*wash-.219*wax,0];
+}
+
 function gilt(u, v, grit) {
   const blot = noise(u, v, 5, 6, 73), stroke = noise(u, v, 37, 8, 74);
   const ding = noise(u, v, 47, 42, 75), fine = noise(u, v, 167, 193, 76);
@@ -174,9 +208,16 @@ function honey(u, v, grit) {
   const bubbles = gate(wash+.41*speck+.22*grit, .92, 1.31);
   const sun = sat((1-gate(abs(v-.649),.003,.57)) * .71 + .21*lens
                 + .19*cloud + .14*fibre + .08*speck + .12*spindle + .14*wash + .23*bubbles);
-  const body = 1-.64*vein-.28*gate(cloud+.5*lens,.67,.91);
-  return [(125+169*sun)*body,(54+164*sun)*body,(15+124*sun*sun)*body,
-          .53+.071*cloud+.042*spindle+.027*speck-.036*vein, .22+.12*cloud+.12*wash,0];
+  const [cuticle,spot] = plates(x+.013*lens, y, 83, 37, 608);
+  const pips = gate(cuticle,.439,.562)*gate(spot,.406,.584);
+  const blemish = gate(.67*lens+.42*cloud+.24*spindle+.21*wash,.37,.73);
+  const core = gate(v+.058*wash+.042*spindle,.066,.401)*gate(v,.956,.713);
+  const russet = gate(.58*cloud+.43*fibre+.37*spindle+.25*speck,.203,.641);
+  const body = sat(.714+.306*core-.62*vein-.44*blemish-.38*pips+.103*wash);
+  return [(148+137*sun+33*core)*body,(67+121*sun+32*core-34*russet)*body,
+          (12+125*sun*sun+11*core-23*russet)*body,
+          .53+.071*cloud+.042*spindle+.027*speck-.036*vein-.122*pips,
+          .29+.12*cloud+.12*wash+.279*russet,0];
 }
 
 function wax(u, v, grit) {
@@ -421,6 +462,7 @@ function paint(name, n, surface, slope, relief = false) {
 
 if (wanted.includes('bark')) paint('bark', draft ? 512 : 2048, bark, .008, true);
 if (wanted.includes('elder')) paint('elder', draft ? 512 : 1024, elder, .013, true);
+if (wanted.includes('grain')) paint('grain', draft ? 512 : 1024, grain, .0096, true);
 if (wanted.includes('gilt')) paint('gilt', draft ? 128 : 512, gilt, .004);
 if (wanted.includes('honey')) paint('honey', draft ? 128 : 512, honey, .003);
 if (wanted.includes('lac')) paint('lac', draft ? 64 : 256, wax, .004);
