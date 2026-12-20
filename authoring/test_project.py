@@ -915,6 +915,21 @@ value.screen 1
         report = json.loads(self.run_cli("assets","--query","dawn.png",status=1))
         self.assertEqual(report["issues"][0]["file"], "models/dawn.png")
 
+    def test_horizon_detail_has_its_own_asset_dependency(self):
+        tile = self.game/"models/moon.png"
+        tile.write_bytes((self.game/"models/matte.png").read_bytes())
+        world = self.game/"pines.world"
+        world.write_text("world.horizon models/matte.png 360 .8 -35 blend 5 "
+                         "detail models/moon.png 30 18 10\n" + world.read_text())
+        report = json.loads(self.run_cli("assets","--query","moon.png"))
+        self.assertTrue(report["passed"])
+        usage = report["assets"][0]["usage"]
+        self.assertEqual(usage["users"], ["level:pines"])
+        self.assertEqual(usage["levels"], ["pines"])
+        tile.unlink()
+        missing = json.loads(self.run_cli("assets","--query","moon.png",status=1))
+        self.assertEqual(missing["issues"][0]["file"], "models/moon.png")
+
     def test_irradiance_dependencies(self):
         from .project import ENGINE
         grid = self.game/"models/light.irr"

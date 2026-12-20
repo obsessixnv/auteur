@@ -1,5 +1,6 @@
 //! A panorama painted by direction. Only the viewpoint's rotation
 //! matters. The six faces use one function, including at the edges.
+mod detail;
 mod panorama;
 use super::{HAZE, SUN};
 use bevy::{

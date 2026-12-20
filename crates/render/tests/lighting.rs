@@ -87,6 +87,7 @@ world.complete",
         row: 0.5,
         yaw: 0.,
         blend: 0.,
+        detail: None,
         texture: store::model::Texture {
             width: 8,
             height: 4,
@@ -121,6 +122,35 @@ world.complete",
     // The front of the sphere faces the half of the sky behind the viewer.
     assert!(a[ball + 2] > a[ball].saturating_add(40));
     assert!(b[ball] > b[ball + 2].saturating_add(40));
+    // A detail is fixed to a bearing. Move it behind the camera and
+    // check the very same texels contribute to the sphere's lighting.
+    let mut inset = red.clone();
+    inset.lighting.horizon.as_mut().unwrap().detail = Some(store::lighting::SkyDetail {
+        file: "detail.png".into(),
+        texture: store::model::Texture {
+            width: 24,
+            height: 24,
+            rgba: [0, 253, 0, 255].repeat(24 * 24).into(),
+            base_level_only: true,
+        },
+        angles: [0., 0., 114.],
+    });
+    let front = draw(&inset, 0.);
+    let translated = draw(&inset, 50.);
+    assert!(front[edge + 1] > front[edge].saturating_add(100));
+    assert_eq!(front[edge..edge + 3], translated[edge..edge + 3]);
+    inset
+        .lighting
+        .horizon
+        .as_mut()
+        .unwrap()
+        .detail
+        .as_mut()
+        .unwrap()
+        .angles[0] = 180.;
+    let behind = draw(&inset, 0.);
+    assert_eq!(behind[edge..edge + 3], a[edge..edge + 3]);
+    assert!(behind[ball + 1] > a[ball + 1].saturating_add(40));
     assert!(draw(&red, 0.) == a, "panorama changed on seek");
     assert!(draw(&original, 0.) == base, "panorama leaked across cut");
 }

@@ -46,6 +46,37 @@ fn the_sunlit_plane_matches_the_lambertian_integral_and_an_overhang_blocks_it() 
 }
 
 #[test]
+fn turning_a_sky_detail_invalidates_the_bake_even_with_the_same_pixels() {
+    let mut world = scene("");
+    let texture = store::model::Texture {
+        width: 2,
+        height: 2,
+        rgba: [255; 16].into(),
+        base_level_only: true,
+    };
+    world.lighting.horizon = Some(store::lighting::Horizon {
+        file: "sky.png".into(),
+        revision: 1,
+        full: true,
+        row: 0.5,
+        yaw: 0.,
+        blend: 0.,
+        texture: texture.clone(),
+        detail: None,
+    });
+    let plain = signature(&world, &plan()).unwrap();
+    let mut keys = std::collections::BTreeSet::from([plain]);
+    for angles in [[0., 0., 12.], [1., 0., 12.], [0., 1., 12.], [0., 0., 13.]] {
+        world.lighting.horizon.as_mut().unwrap().detail = Some(store::lighting::SkyDetail {
+            file: "moon.png".into(),
+            angles,
+            texture: texture.clone(),
+        });
+        assert!(keys.insert(signature(&world, &plan()).unwrap()));
+    }
+}
+
+#[test]
 fn face_scheduling_is_irrelevant_and_a_camera_does_not_invalidate_lighting() {
     let w = scene("2.body static\n2.shape ball .2\n2.position .3 1 0\n2.light 0 .4 1 500 2\n");
     let p = Plan {

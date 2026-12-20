@@ -490,6 +490,85 @@ fn distant_art_is_packaged_fixed_and_independent_of_physics() {
 }
 
 #[test]
+fn a_sky_inset_preserves_alpha_and_tracks_its_pixels_in_the_panorama() {
+    let flag = Flag::new("sky-detail");
+    let sky = flag.dir.join("art/moon.png");
+    let paint = |a| fs::write(&sky, png(1, 1, ColorType::Rgba, &[200, 222, 230, a])).unwrap();
+    paint(117);
+    let base = store::load(&flag.file()).unwrap();
+    let spec = "art/flag.png 360 0.6 -30 blend 7 detail art/moon.png 35 17 10";
+    fs::write(flag.file(), format!("world.horizon {spec}\n{WORLD}")).unwrap();
+    let (a, paths) = store::package::load_with_files(&flag.file()).unwrap();
+    let patch = a
+        .lighting
+        .horizon
+        .as_ref()
+        .unwrap()
+        .detail
+        .as_ref()
+        .unwrap();
+    assert_eq!(patch.texture.rgba[3], 117);
+    assert_eq!(patch.angles, [35., 17., 10.]);
+    assert!(paths.contains(&PathBuf::from("art/moon.png")));
+    assert_eq!(base.scene, a.scene);
+    assert_eq!(
+        store::parse_in(&flag.dir, &store::to_text(&a), "").unwrap(),
+        a
+    );
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut k = Kernel::new(&a.scene);
+    k.step(Input::default());
+    let hash = k.state_hash();
+    paint(92);
+    let changes = store.sync(&mut k).unwrap();
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0].key, "world.horizon");
+    assert_ne!(changes[0].old, changes[0].new);
+    assert_eq!(k.state_hash(), hash);
+    fs::write(flag.dir.join("flag.director"), "74.fixed world.horizon\n").unwrap();
+    let mut fixed = store::Store::open(&flag.file()).unwrap();
+    paint(117);
+    refused_sync(&mut fixed, &mut k, &["world.horizon", "fixed by 74"]);
+    fs::write(sky, b"bad").unwrap();
+    refused_sync(
+        &mut fixed,
+        &mut k,
+        &["world.horizon", "invalid sky detail PNG"],
+    );
+}
+
+#[test]
+fn a_detail_has_one_local_image_and_three_bounded_angles() {
+    let flag = Flag::new("sky-angle");
+    let load = |s: &str| {
+        store::parse_in(
+            &flag.dir,
+            &format!("world.horizon art/flag.png 180 0.6 0 detail {s}\n{WORLD}"),
+            "",
+        )
+    };
+    for good in ["art/flag.png -360 -90 120", "art/flag.png 360 90 1"] {
+        assert!(load(good).is_ok());
+    }
+    for bad in [
+        "",
+        "art/flag.png 0 2",
+        "art/flag.png 0 0 -3",
+        "art/flag.png 361 0 3",
+        "art/flag.png 0 0 121",
+        "art/flag.png 0 -91 6",
+        "art/flag.png 0 NaN 3",
+        "art/flag.png 0 0 inf",
+        "art/flag.png 0 0 2 detail art/flag.png 0 0 3",
+        "art/flag.png 0 0 2 blend 5",
+        "../flag.png 0 0 3",
+        "art/flag.gltf 0 0 3",
+    ] {
+        assert!(load(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
 fn a_panorama_needs_a_local_still_png_and_bounded_projection() {
     let flag = Flag::new("projection");
     let load =

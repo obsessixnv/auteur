@@ -153,6 +153,10 @@ class Index:
             key, _, attr = field.partition(".")
             if field in ("world.horizon","world.irradiance"):
                 self.link(level, attr, asset_name(file,first), file, line)
+                if field == "world.horizon" and "detail" in rest:
+                    start = rest.index("detail")+1
+                    if start < len(rest):
+                        self.link(level, "sky_detail", asset_name(file,rest[start]), file, line)
                 continue
             if field == "world.atlas":
                 self.link(level, "atlas", asset_name(file,atlas), file, line)

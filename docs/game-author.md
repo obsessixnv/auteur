@@ -265,6 +265,14 @@ Use `360` for an equirectangular image whose horizontal edges join. Use `180` fo
 
 Look behind the starting camera. If the two ends of a full sky have slightly different cloud cover, try `world.horizon models/dawn.png 360 .668 0 blend 8`. The renderer [overlaps the edges](decisions/0169-panorama-overlap.md) by eight degrees on each side. Use a width greater than zero and at most 30 degrees. Omit the option for a seamless source or a half turn.
 
+For a small distant object, [add a patch of finer detail](decisions/0324-sky-detail.md) to the same sky.
+
+```text
+world.horizon models/dawn.png 360 .668 0 blend 8 detail models/moon.png 38 23 12
+```
+
+This centres the second PNG 38 degrees to the right of the panorama centre and 23 degrees above the horizon. Its horizontal field of view is 12 degrees. Draw it as a normal perspective view. Leave the edges transparent for an irregular outline. Use any heading from −360 to 360, elevation from −90 to 90 and width from 1 to 120 degrees. The patch appears once even on a half turn. It turns with the sky and contributes to reflections. Use a single RGB or RGBA PNG up to 16 MiB, 4,096 pixels on either side and 4,194,304 pixels total.
+
 Choose `world.sun` separately to line up the shadows with the light in the image. `world.skylight` changes how strongly the sky lights objects. The horizon has no depth or collider. Use geometry for nearby ground and water. The fixed `judge` renderer keeps its original sky. See [the projection and lighting checks](decisions/0151-panorama.md).
 
 

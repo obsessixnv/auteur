@@ -153,6 +153,16 @@ pub struct Lighting {
     pub opacities: BTreeMap<u64, String>,
 }
 
+/// A single rectilinear image laid on the sky in angular coordinates.
+/// Heading is relative to the panorama, elevation is above the horizon,
+/// and the last angle gives the horizontal field of view, all in degrees.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SkyDetail {
+    pub file: String,
+    pub texture: model::Texture,
+    pub angles: [f32; 3],
+}
+
 /// A distant environment, shared by the sky and its lighting. No scene body.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Horizon {
@@ -167,12 +177,13 @@ pub struct Horizon {
     pub yaw: f32,
     /// Width to overlap on each side of a full panorama's join, in degrees.
     pub blend: f32,
+    pub detail: Option<SkyDetail>,
 }
 
 impl Horizon {
     pub(crate) fn load(dir: &Path, value: &str) -> Result<Self> {
-        let usage = "expected world.horizon file.png 180|360 eye_row yaw_degrees [blend degrees]";
-        let mut words = value.split_whitespace();
+        let usage = "expected world.horizon file.png 180|360 eye_row yaw_degrees [blend degrees] [detail file.png heading elevation width_degrees]";
+        let mut words = value.split_whitespace().peekable();
         let file = words.next().filter(|s| s.ends_with(".png")).ok_or(usage)?;
         let full = match words.next() {
             Some("180") => false,
@@ -189,14 +200,33 @@ impl Horizon {
             .and_then(|v| v.parse().ok())
             .filter(|v| (-360.0..=360.0).contains(v))
             .ok_or("yaw_degrees must be in -360..360")?;
-        let blend = match words.next() {
-            None => 0.,
-            Some("blend") if full => words
+        let blend = if full && words.next_if_eq(&"blend").is_some() {
+            words
                 .next()
                 .and_then(|v| v.parse::<f32>().ok())
                 .filter(|v| *v > 0. && *v <= 30.)
-                .ok_or("panorama blend must be positive and at most 30 degrees")?,
-            _ => return Err(usage.into()),
+                .ok_or("panorama blend must be positive and at most 30 degrees")?
+        } else {
+            0.
+        };
+        let inset = if words.next_if_eq(&"detail").is_some() {
+            let path = words.next().filter(|s| s.ends_with(".png")).ok_or(usage)?;
+            let range = "detail expects heading -360..360, elevation -90..90, width 1..120 degrees";
+            let mut degrees = |lo, hi| {
+                words
+                    .next()
+                    .and_then(|v| v.parse::<f32>().ok())
+                    .filter(|v| (lo..=hi).contains(v))
+                    .ok_or(range)
+            };
+            let angles = [
+                degrees(-360., 360.)?,
+                degrees(-90., 90.)?,
+                degrees(1., 120.)?,
+            ];
+            Some((path, angles))
+        } else {
+            None
         };
         if words.next().is_some() {
             return Err(usage.into());
@@ -204,9 +234,26 @@ impl Horizon {
         let bytes = asset::bytes(dir, Path::new(file), model::ASSET_BYTES)?;
         let mut revision = Fnv64::new();
         revision.write(&bytes);
+        let texture = model::image(&bytes, false).map_err(|e| format!("invalid PNG: {e}"))?;
+        let detail = if let Some((path, angles)) = inset {
+            let image = asset::bytes(dir, Path::new(path), model::ASSET_BYTES)?;
+            let texture = model::sprite_sheet(&image, model::ImageUse::Projected)
+                .map_err(|e| format!("invalid sky detail PNG: {e}"))?;
+            revision.write(b"/sky-detail/1");
+            revision.write_u64(bytes.len() as u64);
+            revision.write(&image);
+            Some(SkyDetail {
+                file: path.into(),
+                texture,
+                angles,
+            })
+        } else {
+            None
+        };
         Ok(Self {
             file: file.into(),
-            texture: model::image(&bytes, false).map_err(|e| format!("invalid PNG: {e}"))?,
+            texture,
+            detail,
             revision: revision.finish(),
             full,
             row,
@@ -217,12 +264,18 @@ impl Horizon {
 
     pub(crate) fn record(&self) -> String {
         let arc = if self.full { 360 } else { 180 };
-        let base = format!("{} {arc} {} {}", self.file, self.row, self.yaw);
+        let mut base = format!("{} {arc} {} {}", self.file, self.row, self.yaw);
         if self.blend > 0. {
-            format!("{base} blend {}", self.blend)
-        } else {
-            base
+            base.push_str(&format!(" blend {}", self.blend));
         }
+        if let Some(detail) = &self.detail {
+            let [yaw, elevation, width] = detail.angles;
+            base.push_str(&format!(
+                " detail {} {yaw} {elevation} {width}",
+                detail.file
+            ));
+        }
+        base
     }
 }
 

@@ -318,6 +318,7 @@ enum Sky {
         row: f32,
         yaw: f32,
         blend: f32,
+        detail: Option<[f32; 3]>,
     },
 }
 
@@ -348,6 +349,7 @@ impl Rig {
             row: h.row,
             yaw: h.yaw,
             blend: h.blend,
+            detail: h.detail.as_ref().map(|d| d.angles),
         });
         let env = look.map(|l| l.environment).unwrap_or_default();
         let grid = look.and_then(|l| l.irradiance.as_ref()).filter(|_| {

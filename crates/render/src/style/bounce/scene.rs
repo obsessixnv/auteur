@@ -218,6 +218,10 @@ fn collect(w: &store::World, ids: &[[u64; 2]], pass: Pass) -> Result<Collected> 
         target.hash.write_u64(h.revision);
         target.hash.write(&[h.full as u8]);
         target.hash.write_f32s(&[h.row, h.yaw, h.blend]);
+        if let Some(detail) = &h.detail {
+            target.hash.write(b"/sky-detail/1");
+            target.hash.write_f32s(&detail.angles);
+        }
     }
     let covered: BTreeSet<_> = w
         .skins

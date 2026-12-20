@@ -1,11 +1,12 @@
 //! Angular strips in the same frame as the default painted sky. The
 //! equirectangular image need not extend all the way to the poles.
-use super::{Skybox, Vec3, World, blend, cube, direction};
+use super::{Skybox, Vec3, World, blend, cube, detail::Detail, direction};
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use store::{lighting::Horizon, model::Texture};
 
 pub(in crate::style) struct Panorama<'a> {
     image: &'a Texture,
+    detail: Option<Detail<'a>>,
     full: bool,
     overlap: f32,
     yaw: f32,
@@ -33,6 +34,7 @@ impl<'a> Panorama<'a> {
         };
         Self {
             image,
+            detail: source.detail.as_ref().map(|d| Detail::new(d, source.yaw)),
             full: source.full,
             overlap: if source.full { source.blend / 360. } else { 0. },
             yaw: source.yaw.to_radians(),
@@ -44,6 +46,13 @@ impl<'a> Panorama<'a> {
     }
 
     pub(in crate::style) fn sample(&self, ray: Vec3) -> [u8; 3] {
+        let strip = self.strip(ray);
+        self.detail
+            .as_ref()
+            .map_or(strip, |detail| detail.over(ray, strip))
+    }
+
+    fn strip(&self, ray: Vec3) -> [u8; 3] {
         let lon = ray.x.atan2(-ray.z) - self.yaw;
         let pitch = ray.y.clamp(-1., 1.).asin();
         let u = if self.full {
@@ -115,6 +124,7 @@ impl<'a> Panorama<'a> {
         let side = (self.pixels_per_radian * FRAC_PI_2)
             .ceil()
             .clamp(64., 1024.) as u32;
+        let side = side.max(self.detail.as_ref().map_or(0, Detail::cube_side));
         let coord = |p| (2 * p + 1) as f32 / side as f32 - 1.;
         let data = super::pixels(side, 1, |face, x, y| {
             let [r, g, b] = self.sample(direction(face, coord(x), coord(y)));
@@ -146,6 +156,7 @@ mod tests {
             yaw,
             row,
             blend: 0.,
+            detail: None,
         }
     }
 

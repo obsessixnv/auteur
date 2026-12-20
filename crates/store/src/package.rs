@@ -336,6 +336,13 @@ fn load(path: &Path, campaign: Option<&mut Campaign>) -> Result<(crate::World, V
         .values()
         .map(|s| &s.file)
         .chain(world.lighting.horizon.iter().map(|h| &h.file))
+        .chain(
+            world
+                .lighting
+                .horizon
+                .iter()
+                .filter_map(|h| h.detail.as_ref().map(|d| &d.file)),
+        )
         .chain(world.lighting.irradiance.iter().map(|g| &g.file))
         .chain(world.lighting.atlas.iter().map(|a| &a.file))
         .chain(world.lighting.projections.iter().map(|a| &a.file))
