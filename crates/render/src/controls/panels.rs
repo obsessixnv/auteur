@@ -118,6 +118,21 @@ impl Layer {
         for p in lighting.panels.values() {
             p.draw_tiles(values, |q, tile| self.scratch.push((q, tile)));
         }
+        // A lock-on or first hit can reveal a hidden HUD. Resolve the
+        // overlay camera, texture and blend pipeline during window
+        // preparation, before any input. The first live update removes
+        // this transparent pixel if the panels still have no content.
+        if self.scratch.is_empty() && !lighting.panels.is_empty() && crate::play::preparing(world) {
+            let crop = [0., 0., 1., 1.];
+            self.scratch.push((
+                Quad {
+                    rect: crop,
+                    crop,
+                    opacity: 0.,
+                },
+                crop,
+            ));
+        }
         let same = self
             .sheet
             .as_ref()

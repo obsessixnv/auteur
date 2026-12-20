@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0296](../decisions/0296-hidden-panels.md) prepares an initially hidden atlas during window opening. The first lock at tick 45 no longer caused the worst frame in either playback. Four runs matched all 735 states. A larger mip queue can use eight workers. Window pacing still needs work.
+
 - [0295](../decisions/0295-campaign-reads.md) pairs texture sets for campaigns with at least 512 pending models. All 198 store tests passed. Four paired imports averaged 15.96 s before and 13.63 s after. The model records and retained texture bytes matched. Peak resident memory rose by about 133 MiB.
 
 - [0294](../decisions/0294-mip-rounding.md) uses exact sRGB byte intervals and integer texture strides. The 55 material tests passed. Direct comparisons found no changed mip bytes in 1,497 input sizes. Filtering the larger samples took 4.37 s against 8.44 s previously on this machine.

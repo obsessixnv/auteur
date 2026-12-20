@@ -298,3 +298,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0293](0293-mesh-connectivity.md) | Count welded mesh components as triangles arrive |
 | [0294](0294-mip-rounding.md) | Reuse exact sRGB rounding while filtering textures |
 | [0295](0295-campaign-reads.md) | Read adjacent sets of campaign meshes together |
+| [0296](0296-hidden-panels.md) | Prepare a hidden interface before the first lock |

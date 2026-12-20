@@ -123,6 +123,12 @@ impl Opening {
     }
 }
 
+pub(super) fn preparing(world: &World) -> bool {
+    world
+        .get_resource::<Opening>()
+        .is_some_and(|opening| !opening.0.load(Ordering::Acquire))
+}
+
 fn after_draw(opening: Res<Opening>, cache: Res<PipelineCache>, mut clear: Local<Settling>) {
     if !opening.0.load(Ordering::Acquire) {
         opening.observe(
@@ -417,6 +423,52 @@ fn open(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hidden_panels_warm_up_only_in_the_opening_window() {
+        let mut game = store::parse_in(
+            "../../scenes/body/post".as_ref(),
+            "world.atlas models/inks.png
+value.enabled 0
+1.panel 20 24 200 60
+1.crop 0 0 64 128
+1.show enabled 1
+world.complete",
+            "",
+        )
+        .unwrap();
+        let mut world = World::new();
+        world.register_required_components::<Mesh3d, Visibility>();
+        world.init_resource::<Assets<Image>>();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        let mut panels = crate::controls::Layer::new(&mut world, None).panels;
+        let mut draw = |world: &mut World, game: &store::World| {
+            panels.prepare(world, Some(&game.lighting), &game.scene.values);
+            panels.visible(world, true)
+        };
+        // Headless renders have no window or warm-up phase.
+        assert!(!draw(&mut world, &game));
+        assert_eq!(world.resource::<Assets<Image>>().len(), 0);
+
+        let opening = Opening::default();
+        world.insert_resource(opening.clone());
+        assert!(draw(&mut world, &game));
+        assert!(draw(&mut world, &game));
+        assert_eq!(world.resource::<Assets<Mesh>>().len(), 1);
+        assert_eq!(world.resource::<Assets<Image>>().len(), 1);
+        let materials = world.resource::<Assets<StandardMaterial>>().len();
+
+        opening.0.store(true, Ordering::Release);
+        assert!(!draw(&mut world, &game));
+        game.scene.values.insert("enabled".into(), 1.);
+        assert!(draw(&mut world, &game));
+        assert_eq!(world.resource::<Assets<Image>>().len(), 1);
+        assert_eq!(
+            world.resource::<Assets<StandardMaterial>>().len(),
+            materials
+        );
+    }
 
     #[test]
     fn failure_survives_the_runner_consuming_the_world() {

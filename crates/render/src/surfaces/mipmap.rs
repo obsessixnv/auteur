@@ -45,8 +45,9 @@ impl Pending {
             .filter(|(_, _, image)| image.texture_descriptor.mip_level_count == 1)
             .collect();
         if queue.len() > 1 {
+            let cap = if queue.len() >= 48 { 8 } else { 4 };
             let workers =
-                thread::available_parallelism().map_or(1, |n| n.get().min(4).min(queue.len()));
+                thread::available_parallelism().map_or(1, |n| n.get().min(cap).min(queue.len()));
             queue.sort_unstable_by_key(|(_, _, image)| image.data.as_ref().unwrap().len());
             // Start the biggest images first. Always work on the calling
             // thread too, including when the OS cannot create another.
