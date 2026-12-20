@@ -656,3 +656,33 @@ views.
 All 31 draft reports matched across 159,967 ticks excluding elapsed
 time. Both full-detail routes matched the preceding build exactly,
 including all 735 and 14,346 states and all 323 and 4,206 sounds.
+
+### The Warden at his post
+
+Run straight at the pavise. At a distance the Warden rests the blade
+and looks downhill. He follows the approach before he brings the
+shield up. In the trial at tick 174, the visible fraction of the
+helmet past the rim rose from 5.5% to about 40%. His stance closes
+for the thrust. The first 183 states carry the new preparation.
+
+On the last cut the Grafter turns the left shoe about the ankle.
+At ticks 701–704 this removed the heel intersections without moving
+the shins. The shoe checks the next riser before turning. The first
+change on the gate route occurs at tick 694.
+
+The two changes were first played alone, then together. The combined
+735 states reproduced the Warden trial up to tick 182, the preceding
+build from 183 to 693, and the heel trial from 694 to the end. All
+watched fields and 323 sounds matched the preceding build. Only
+`gate`, `return`, `smoke` and `stone` changed their final hashes.
+The 31 cases matched all outcomes, events and peaks over 159,967
+ticks. The full-detail and packaged crown routes each matched all
+14,346 states on the same input.
+
+Two heavily concurrent captures timed out near the same point in
+the Regent fight. A separate instrumented draft run stalled at tick
+1,862 with a major page fault, 348 ms elapsed and about 3 ms of
+thread CPU time. In a full-detail run with concurrent rendering
+held back, the script took 1.17 and 1.16 ms at 12,516 and 12,517.
+The first failures have no per-thread counters. No timeout or input
+was changed.

@@ -8,7 +8,7 @@ type BriarFree = [x: number,y: number,z: number,yaw: number]
 type BriarMark = [picture: number,body: BriarBody,hilt: BriarHilt,free?: BriarFree]
 type BriarStep = [side: -1 | 1,lift: number,land: number,x: number,z: number,yaw: number]
 interface BriarClip { marks: BriarMark[], steps: BriarStep[] }
-interface BriarPerformance { body: BriarBody, hilt: BriarHilt, free: BriarFree }
+interface BriarPerformance { body: BriarBody, hilt: BriarHilt, free: BriarFree, gaze?: number }
 
 function briarRadians(value: number): number { return value * Math.PI / 180 }
 
@@ -77,16 +77,17 @@ function briarStance(w: World,f: CombatView,kind: BriarKind): BriarPerformance {
         }
     }
     if (kind === "warden") {
-        if (f.guard) return {
+        const pose: BriarPerformance = f.guard ? {
             body: [x-.022,.839+up,-.046,16-9*arms,28+7*arms,15-air,-3+tilt,5,.25],
             hilt: [.462,1.107+up,.073+.11*arms,27+3*drag,56+2*air,128],
             free: [-.048,1.075+up,-.419-.032*arms,1]
-        }
-        return {
+        } : {
             body: [x,.923+up,0,9-9*arms,13+11*arms,3.8+7*move-.7*air,tilt,4+.6*air,.12],
             hilt: [.402,1.131+up-.061*arms,-.237+.117*arms,21+2*sway,74-11*move+3*arms+drag,84],
             free: [-.256,1.024+up+.04*arms,-.452-.08*arms-.017*drag,-9+2*sway]
         }
+        briarVigil(w,f,pose,air,sway,drag)
+        return pose
     }
     if (kind === "cutter") return {
         body: [x+.028,.827+up,0,16-13*arms,33+21*arms+3*sway,20+10*run-2*air,tilt-7,1+2*drag,.22],
@@ -118,7 +119,7 @@ function briarLayer(f: CombatView,pose: BriarPerformance,look?: Vec3): HumanoidL
     const {body,hilt,free} = pose
     const point = (p: number[]) => motionVec(p[0]*size,p[1]*size,p[2]*size)
     const rad = briarRadians
-    let yaw = rad(.145*body[4]), nod = rad(body[7])
+    let yaw = rad(.145*body[4])+(pose.gaze ?? 0), nod = rad(body[7])
     if (look) {
         const target = motionRotate(motionInverse(motionYaw(f.yaw)),motionSub(look,f.position))
         const dist = Math.sqrt(target.x**2 + target.z**2)

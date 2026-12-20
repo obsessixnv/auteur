@@ -542,6 +542,34 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
     foot.rotation = q
 }
 
+// A short recovery after the first cut can bring the returning heel
+// alongside the flared back of the planted shoe. Straighten the shoe
+// slightly about its ankle without moving either shin or the landing.
+function briarHeelTurn(left: MotionPart,right: MotionPart,ground: MotionGround) {
+    const frame = motionInverse(right.rotation)
+    const heel = motionLocal(left,motionVec(0,.026,.105))
+    const d = motionRotate(frame,motionSub(heel,right.position))
+    if (d.x<=-.139 || d.x>=-.03) return
+    const front = motionRotate(frame,motionRotate(left.rotation,motionVec(0,0,-1)))
+    const spread = motionSmooth(d.x,-.139,-.086)*motionSmooth(d.x,-.03,-.061)
+    const close = motionSmooth(Math.abs(d.z-.064),.223,.022)*motionSmooth(Math.abs(d.y-.027),.245,.124)
+    const turn = .215*spread*close*motionSmooth(front.x,-.36,-.57)
+    if (!turn) return
+    const b = humanoidBlock
+    const pivot = motionVec(0,b.ankle,b.heel)
+    const q = motionCompose(motionYaw(turn),left.rotation)
+    const foot = motionFrame(motionSub(motionLocal(left,pivot),motionRotate(q,pivot)),q)
+    // Keep the original shoe on a narrow tread if turning would put
+    // either edge over the next riser.
+    for (const x of [-.055,.055]) for (const z of [-.17,.127]) {
+        const point = motionLocal(foot,motionVec(x,0,z))
+        const step = ground(point)
+        if (!step || step.point.y>point.y+.001) return
+    }
+    left.position = foot.position
+    left.rotation = q
+}
+
 // The Grafter loads the rear toe while the lead heel travels. A flat
 // rear boot on a lower tread would drag the pelvis down into a split.
 // Both knees need solving again after this change in support.

@@ -1,3 +1,55 @@
+// The gatekeeper shifts the weight of his pavise as the Grafter
+// climbs. Once pressed, he drops behind its rim in the ordinary guard.
+function briarVigil(w: World,f: CombatView,pose: BriarPerformance,air: number,
+                    sway: number,drag: number): void {
+    if (f.actor.id!==200 || f.move || f.fallen || f.stagger) return
+    const hero = f.fresh ? undefined : w.body(100)
+    const gap = hero && motionSub(hero.position,f.position)
+    const d = gap ? Math.sqrt(gap.x*gap.x+gap.z*gap.z) : 20
+    const open = motionSmooth(d,2.65,3.24)
+    if (!open) return
+    const {body,hilt,free} = pose
+    const hear = motionSmooth(d,12.4,7.36)
+    const rest = 1-hear
+    const carry = motionSmooth(d,3.72,4.76)
+    const bearing = gap ? humanoidTurn(f.yaw,Math.atan2(gap.x,-gap.z)) : 0
+    const track = motionSmooth(Math.abs(bearing),2.7,.72)
+    const turn = motionClamp(bearing,-.21,.21)*track*hear*carry
+    const ready = 180/Math.PI*turn
+    const shift = .017*sway-.036*rest+.022*hear
+    body[0] += (shift+(f.guard ? .025 : 0))*open
+    body[1] += .116*open*Number(f.guard) - .023*rest
+    body[2] -= (f.guard ? .086 : .039)*open
+    body[3] += (5*rest-2*hear)*open+.67*ready
+    body[4] += (.93*air-6*hear+7*rest)*open+ready
+    body[5] += (2.1-.52*drag)*open
+    body[7] += (2+5*hear+.92*drag)*open
+    pose.gaze = .855*turn+briarRadians(1.7*sway*rest)
+    if (f.guard) {
+        hilt[0] += .018*open
+        hilt[1] += .024*open
+        hilt[2] -= .055*open
+        return
+    }
+    if (!carry) return
+    body[6] *= 1-.93*carry
+    body[6] += (1.8*drag+3.1*rest-1.6*hear)*carry
+    free[0] -= (.05-.016*sway)*carry
+    free[1] -= (.106+.043*rest+.011*drag)*carry
+    free[2] += (.066*rest-.018*hear+.012*air)*carry
+    free[3] += (-5*rest+1.6*drag)*carry+ready
+    hilt[0] += (.042*rest-.013*drag)*carry
+    hilt[1] -= (.172*rest+.012*drag)*carry
+    hilt[2] += (.162*rest+.015*sway)*carry
+    hilt[3] += 14*rest+ready
+    hilt[4] -= 18*rest+1.1*air*carry
+    for (const seat of [free,hilt]) {
+        const p = motionRotate(motionYaw(turn),motionVec(seat[0],0,seat[2]))
+        seat[0] = p.x
+        seat[2] = p.z
+    }
+}
+
 // The Warden lifts the sword almost vertically so the shield can fold
 // against the left arm during his chop. The ram uses the shield's own face.
 const briarWarden: Record<number,BriarClip> = {
