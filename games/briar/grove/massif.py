@@ -791,12 +791,12 @@ def haze():
     """Local scattering between the nearer cliffs and the two crossings."""
     from authoring.architecture.project import mist_volumes
     return mist_volumes([
-        dict(id=8095,at=(17.41,-4.91,-2.86),size=(16.2,13.33,19.7),
-             colour=(.672,.774,.922),density=.074,radiance=.411),
-        dict(id=8096,at=(32.18,-4.18,-17.63),size=(21.2,13.71,23.5),
-             colour=(.684,.757,.922),density=.08,radiance=.72),
-        dict(id=8097,at=(19.46,-1.974,-4.862),size=(14.2,5.462,11.76),
-             colour=(.718,.787,.913),density=.057,radiance=.786),
+        dict(id=8095,at=(17.034,6.476,-2.605),size=(13.104,11.8,15.3),
+             colour=(.704,.783,.897),density=.055,radiance=.703),
+        dict(id=8096,at=(36.81,.427,-24.217),size=(18.4,9.48,21),
+             colour=(.684,.757,.922),density=.098,radiance=.45),
+        dict(id=8097,at=(19.46,-1.422,-4.862),size=(11.2,4.243,12.9),
+             colour=(.718,.787,.913),density=.084,radiance=.526),
     ])
 
 

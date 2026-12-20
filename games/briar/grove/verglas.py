@@ -15,6 +15,9 @@ from .thaw import THAW
 # The split outer grain of the white tree doubles as the fibrous coat
 # of a frozen spur. Its cool side catches the reflected sky.
 GLAZE = Surface('bark', 2.45, (.836,.953,1))
+BRUISED = Surface('crimson',.18,(.596,.793,.822))
+SPENT = Surface('autumn',.24,(.585,.592,.551))
+SLUSH = Surface('thaw',.912,(.643,.711,.742))
 
 
 def cast(yard, rng, at, size, mat, *, lift=0, angle=None, flat=False):
@@ -58,12 +61,12 @@ def cast(yard, rng, at, size, mat, *, lift=0, angle=None, flat=False):
     yard.patch(mat,grid,uv,'blown leaf',both=not flat)
 
 
-def fringe(yard, seed, at, axis, span, reach, nap, count, *, moss=False):
+def fringe(yard, seed, at, axis, span, reach, nap, count, *, moss=False, frozen=THAW):
     """A torn lip of snow following a damp joint. The oldest growth pushes
     up through it, twisting towards the light as the tips ice over.
     """
     rng = Random(seed)
-    material = BEARD if moss else THAW
+    material = BEARD if moss else frozen
     out = cross(Y,axis)
 
     def point(u,v,h):
@@ -119,7 +122,7 @@ def fringe(yard, seed, at, axis, span, reach, nap, count, *, moss=False):
         elbow = add(elbow,mul(out,.517*pitch*length))
         if yard.draft and i%3==2:
             continue
-        mat = BEARD if moss and i%3==1 else THAW
+        mat = BEARD if moss and i%3==1 else frozen
         ear(buried,elbow,top,w,turn,mat)
         if not yard.draft and i%3:
             fork = add(elbow,mul(axis,(.028 if i%2 else -.034)))
@@ -247,6 +250,8 @@ def lower(yard, seed):
                       (2.411,17.338,1.877), (-2.386,17.025,-.316)):
         cast(yard,rng,(x,0,z-street),.177,CARMINE,lift=.009,angle=angle)
 
+    sill(yard,seed,street)
+
 
 def swept(yard):
     """Keep stems out of the oak doors and the iron tyres behind them."""
@@ -271,6 +276,33 @@ def tyre(yard, seed):
             cast(yard,rng,point,rng.uniform(.069,.127),LEAF if j==4 else DUFF,flat=True)
 
 
+def pinned_leaf(yard, rng, p, mat):
+    """Press the blade into a crevice and lift just the midrib."""
+    axis = radial(X,Z,rng.uniform(0,tau))
+    side = cross(axis,Y)
+    length = rng.uniform(.071,.161)
+    width = rng.uniform(.222,.342)*length
+    curl = rng.uniform(-.004,.003)
+    pressure = rng.uniform(.002,.0068)
+    grid, uv = [], []
+    narrow = ((-.111,.082),(.094,.512),(.432,1),(.796,.587),(1,.043))
+    full = ((-.117,.057),(.032,.219),(.125,.705),(.249,.973),(.477,1),
+            (.561,.862),(.816,.475),(.951,.163),(1,.027))
+    phase = length*187
+    for t,w in narrow if yard.draft else full:
+        h = pressure if t>0 else -.029
+        c = add(add(p,mul(axis,t*length)),(0,h,0))
+        c = add(c,mul(side,width*t*t*.527*sin(phase)))
+        wings = []
+        for sign in (-1,1):
+            fold = sin(phase+.91*sign+21*t)
+            edge = add(c,mul(side,sign*w*width*(1+.11*fold)))
+            wings.append(add(edge,(0,w*(curl*sign+.00237*fold),0)))
+        grid.append((wings[0],add(c,(0,.004*w,0)),wings[1]))
+        uv.append(((.5-w*.49,t),(.5,t),(.5+w*.49,t)))
+    yard.patch(mat,grid,uv,'pressed leaf')
+
+
 def threshold(yard, seed):
     """The oak doors push a few brittle leaves over the sill. The bottom
     edge passes nineteen millimetres above the flags.
@@ -280,27 +312,46 @@ def threshold(yard, seed):
     # Keep an interruption between each pair of dirty ice patches.
     for i,x in enumerate((-.704,-.215,.153,.787)):
         p = x,-.006,.572-.089*x+rng.uniform(-.041,.042)
-        fringe(yard,seed+7*i,p,X,rng.uniform(.396,.642),.157,.009,11,moss=i==2)
+        fringe(yard,seed+7*i,p,X,rng.uniform(.276,.418),.114,.006,19,moss=i==2,frozen=SLUSH)
     for j in range(69):
         p = rng.uniform(-.899,.946),-.006,rng.uniform(-.327,.432)
         if j>=35:
             p = rng.uniform(-.97,.944),-.006,rng.uniform(.31,.581)
-        axis = radial(X,Z,rng.uniform(0,tau))
-        side = cross(axis,Y)
-        length = rng.uniform(.083,.175)
-        width = rng.uniform(.214,.358)*length
-        curl = rng.uniform(-.005,.004)
-        pressure = rng.uniform(.002,.007)
-        grid, uv = [], []
-        for t,w in ((-.093,.057),(.152,.69),(.46,1),(.812,.552),(1,.043)):
-            h = pressure if t>0 else -.029
-            c = add(add(p,mul(axis,t*length)),(0,h,0))
-            left = add(c,mul(side,-w*width))
-            right = add(c,mul(side,w*width))
-            grid.append((add(left,(0,curl*w,0)),add(c,(0,.004*w,0)),add(right,(0,-curl*w,0))))
-            uv.append(((.5-w*.49,t),(.5,t),(.5+w*.49,t)))
-        mat = CARMINE if j%11==8 else LEAF if j%4==0 else DUFF
-        yard.patch(mat,grid,uv,'pressed leaf')
+        mat = BRUISED if j%9 in (0,5) else SPENT if j%3==1 else DUFF
+        pinned_leaf(yard,rng,p,mat)
+
+
+def sill(yard, seed, street):
+    """The doors brush the middle clear. Broken ice clings to the ends
+    and a few leaves have frozen through under the straps.
+    """
+    from castle import joinery, site
+    rng = Random(seed_for(seed,'sill'))
+    end = joinery.DOOR_Z - street
+    start = joinery.PINTLE_X
+    for i,(dz, width, reach, nap, leaves) in enumerate((
+            (-1.481,.463,.139,.009,14), (-1.09,.307,.077,.007,4),
+            (-.693,.229,.096,.008,3), (.481,.198,.064,.006,2),
+            (1.021,.39,.142,.008,8), (1.452,.46,.184,.009,11))):
+        x = start+.062+rng.uniform(-.031,.057)
+        z = end+dz
+        salt = seed_for(seed, 'jamb'+str(i))
+        fringe(yard,salt,(x,.002,z),Z,width,reach,nap,9,frozen=SLUSH)
+        if leaves>=8:
+            fringe(yard,salt+7,(site.LEFT-.089,.001,z+.091),Z,width*.54,.079,.008,19)
+        for j in range(leaves):
+            p = rng.uniform(start+.02,site.LEFT-.006),.001,z+rng.uniform(-width*.55,width*.55)
+            mat = BRUISED if j%11==1 else SPENT if j%3!=1 else DUFF
+            pinned_leaf(yard,rng,p,mat)
+    for dz, w in [(-1.04,.739),(-.417,.256),(.604,.419),(1.389,.517)]:
+        fringe(yard,rng.randrange(1<<24),(site.LEFT-.035,0,end+dz),Z,w,.085,.007,13,frozen=SLUSH)
+    for j in range(19):
+        # The frozen crust breaks into beads either side of the foot line.
+        sign = -1 if j%2 else 1
+        z = end+sign*rng.uniform(.274,1.495)
+        x = start+.082 if j%4<2 else site.LEFT-.054
+        p = x+rng.uniform(-.041,.081),.001,z
+        fringe(yard,seed+21*j,p,Z,rng.uniform(.07,.166),.055,.007,3)
 
 
 def stairs(yard, seed):

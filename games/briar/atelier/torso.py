@@ -1,6 +1,6 @@
 """Gorgets, breastplates and the articulation below the floating ribs."""
 from math import cos, sin, pi
-from .cut import Y, frame, band, hoop, pulse, smooth
+from .cut import Y, unit, sub, cross, frame, band, hoop, pulse, smooth
 from .palette import BLUE, SABLE, OLD, BRASS, HIDE, INK, WHEAT, filets, dash, stroke, score, chase
 from .portrait import boss
 
@@ -123,16 +123,16 @@ def _fauld(form):
 
 
 def _clasp(form, side):
-    # Two enormous clasps, intentionally asymmetrical in the bind pose.
+    # Two clasps sit at slightly different heights on the collar.
     # The cape starts inside their turned bases.
-    p = (128*side, 102+side*2, 143)
+    p = (106*side, 104+side*2, 147)
     normal = (.34*side, .19, .97)
     mount = form.turn(p, frame(normal))
-    mount.loft(HIDE, [(-59, 39, 37), (-18, 35, 33), (-3, 34, 34)],
+    mount.loft(HIDE, [(-61, 8, 8), (-44, 11, 12), (-18, 29, 28), (-3, 30, 30)],
                18, caps="lh", free="v1")
     # Pierced brass plate with six overlapping lobes, peened over a
     # dished steel washer. Both shoulders show the same maker's punch.
-    mount.loft(SABLE, [(-8, 39, 39), (-5, 40, 40), (-2, 39, 39),
+    mount.loft(SABLE, [(-8, 33, 33), (-5, 36, 36), (-2, 37, 37),
                        (2, 34, 34), (3, 26, 26)], 26, caps="h", free="v0")
     def lobes(p, a, t):
         x, y, z = p
@@ -151,9 +151,54 @@ def _clasp(form, side):
     mount.bead(OLD, (0, 18, 0), (6., 3.8, 6.), n=8, steps=4)
 
 
+def _stay(h, plate):
+    # The outer half of the backplate opens below the right arm. Carry
+    # a short, replaceable strap between two riveted leather beds and
+    # tuck the doubled end under a keeper, clear of the moving plates.
+    from .belts import buckle
+
+    def along(t, width=0., lift=0.):
+        return h.place(plate, .994-.157*t+width*.00041, .138+.18*t+width*.00253, lift)
+
+    leather = dict(HIDE, colour=(104, 66, 42), raw=(162, 119, 76),
+                   wear=.63, crease=.79, grime=.66)
+    section = ((-1., 1.), (-.987, 3.2), (-.861, 4.8), (-.574, 5.3), (-.136, 5.6),
+               (.15, 5.6), (.478, 5.4), (.854, 4.8), (.986, 3.4), (1., 1.),
+               (.79, -.43), (.16, -.57), (-.46, -.48), (-.917, -.19), (-1., 1.))
+    def band(spec, mat):
+        rows = [[along(t, u*width, z+height)[0] for u, z in section]
+                for t, width, height in spec]
+        strip = h.sheet(rows, mat, flip=True, wrap=True, free="v0 v1", caps="lh", density=1.5)
+        for k in (3, 6):
+            stroke(strip, [(strip.us[k], .03), (strip.us[k], .96)], 1.46, (191, 142, 93),
+                   dash=.0057, proud=.00032)
+        return strip
+
+    arm = band([(.0, 7., .0), (.027, 13., .0), (.062, 17., .0), (.118, 18., .24),
+                (.271, 16., .91), (.371, 16., 1.83), (.428, 15., 3.16), (.51, 15., .77),
+                (.574, 15., .18), (.715, 15., .0), (.831, 17., .04), (.872, 18., .0),
+                (.933, 19., .0), (.994, 11., .0)], leather)
+    for t in (.073, .171, .848, .934):
+        h.pin(arm, OLD, arm.us[4], t, 5.1)
+    for t in (.225, .319):
+        x, y = arm.xy(.5*(arm.us[4]+arm.us[5]), t)
+        arm.mark("dent", x=x, y=y, r=.0038, depth=.00092, sx=1.31)
+        arm.mark("blot", x=x, y=y, r=.00317, run=1.3, hard=.61,
+                 colour=(19, 9, 6), opacity=.92)
+
+    p, face = along(.533, lift=9.8)
+    axis = unit(sub(along(.574)[0], along(.484)[0]))
+    buckle(h.turn(p, frame(cross(face, axis), axis)), 22., 18.5, 3.15, OLD)
+    tongue = band([(.438, 14., 3.8), (.464, 14., 3.8), (.539, 13., 4.6),
+                   (.691, 14., 5.8), (.743, 13., 6.), (.784, 8., 5.2), (.802, 4., 4.7)], HIDE)
+    h.pin(tongue, OLD, tongue.us[5], .796, 3.3, n=7)
+    band([(.679, 16.3, 10.1), (.692, 17.4, 10.9),
+          (.723, 17.4, 10.7), (.735, 16.2, 10.1)], leather)
+
+
 def grafter(b):
     form = b.form(2)
-    _breast(form)
+    _stay(form, _breast(form))
     _gorget(form)
     for side in (-1, 1):
         _clasp(form, side)

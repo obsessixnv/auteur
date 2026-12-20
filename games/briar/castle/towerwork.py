@@ -84,7 +84,7 @@ def belfry(at, radius, height, spire, lit, needle, detailed=False):
     tangent=radius*cos(radians(22.5))
     corner=radius*sin(radians(22.5))
     drum=[
-        turn("courses",(0,0,0),[(radius*.962,-.106),(radius*1.079,-.027),
+        turn("calcite" if detailed else "courses",(0,0,0),[(radius*.962,-.106),(radius*1.079,-.027),
                                 (radius*1.052,.094),(radius,.158),(radius,height-.224),
                                 (radius*1.063,height-.124)],8,rotate=(0,22.5,0),smooth=False),
         turn("calcite",(0,height,0),[(radius*1.005,-.221),(radius*1.093,-.126),
@@ -145,7 +145,7 @@ def bridge_lamp(x,deck,z,radius):
              .081,6)
     ]
     result=[
-        turn("courses",(0,0,0),[(1.26*radius,-32-deck),(1.091*radius,-8.356),
+        turn("calcite",(0,0,0),[(1.26*radius,-32-deck),(1.091*radius,-8.356),
                                  (radius,-5.447),(radius,sill-.471),(1.096*radius,sill-.326),
                                  (1.104*radius,sill-.181),(1.16*radius,sill)],8,
              smooth=False,rotate=(0,22.5,0)),
@@ -155,11 +155,23 @@ def bridge_lamp(x,deck,z,radius):
         group((0,0,0),flanks,repeat=radial(8)),
         pont.lamp_base(tangent),
         pont.seal(tangent),
-        belfry((0,sill,0),1.044*radius,2.902,4.151,(0,2,6,7),.792,detailed=True),
+        belfry((0,sill+.869,0),1.022*radius,2.83,4.426,(0,2,6,7),.639,detailed=True),
     ]
     # Two little lights below the walk mark the stair descending to the quay.
     for facing in (0,-45):
         result.append(group((0,-3.293,0),lamp(.267,1.293,tangent+.044,"ember"),facing))
+    # Narrow drain slots in the raised neck of the lantern chamber.
+    result += [
+        turn("calcite",(0,sill,0),[(1.161*radius,-.061),(1.162*radius,.071),
+             (1.031*radius,.19),(1.031*radius,.704),(1.088*radius,.826)],
+             8,smooth=False,rotate=(0,22.5,0)),
+        group((0,sill,0),[
+            turn("nosing",(corner,.083,tangent*1.042),[(.158,-.007),(.109,.192),(.115,.651),
+                 (.171,.747)],7,smooth=False),
+            block("shade",(0,.464,tangent*1.04),(.112,.376,.053)),
+            block("frost",(0,.246,tangent*1.062),(.231,.078,.164)),
+        ],repeat=radial(8)),
+    ]
     return group((x,deck,z),result)
 
 
@@ -202,9 +214,9 @@ def valance():
     for k in range(2):
         mid=pitch*(k+.5)
         parts += [
-            piece("arch","plinth",(mid,spring,0),span=gap,rise=rise,thickness=.299,
+            piece("arch","nosing",(mid,spring,0),span=gap,rise=rise,thickness=.299,
                   depth=.308,stones=8,bevel=.019,joint=.01,key=.045),
-            piece("haunch","basalt",(mid,spring,-.063),span=gap,rise=rise,width=pitch,
+            piece("haunch","courses",(mid,spring,-.063),span=gap,rise=rise,width=pitch,
                   offset=.299,depth=.141,stones=8),
             piece("arch_rail","calcite",(mid,spring,.149),span=gap,rise=rise,
                   offset=.059,radius=.052,sides=6),
@@ -222,7 +234,7 @@ def valance():
             block("calcite",(x,spring,.01),(.701,.158,.647),.022),
             turn("plinth",(x,0,.067),[(.169,-.139),(.182,.231),(.137,.784),
                                        (.197,.876),(.185,1.168)],7,smooth=False),
-            pinnacle((x,1.059,.087),1.419 if k==1 else .882),
+            pinnacle((x,1.059,.087),.761 if k==1 else .882),
         ]
     for x in (pitch*.5,pitch*1.5):
         parts += [pinnacle((x,.916,.021),.676)]
@@ -237,6 +249,20 @@ def valance():
         line("iron",(tip,0,0),[(0,-2.319,0),(-.073,-1.839,0),(-.617,-.796,0),
                             (-1.234,-.645,0)],.084,6,cubic=9),
         pinnacle((tip,1.18,.023),.707)
+    ]
+    # The outer corner is carried back to the last oak post. Its broad
+    # shoulder takes the thrust from the flying brace under the gallery.
+    parts += [
+        piece("panel","courses",(tip,-.417,.031),depth=.438,
+              points=[(-1.28,-.022),(-1.26,-.556),(-.37,-1.676),(.185,-1.676),(.185,-.022)]),
+        block("nosing",(tip-.511,-.646,.091),(1.727,.224,.474),.016),
+        turn("plinth",(tip-.131,0,.098),
+             [(.113,-2.671),(.252,-2.419),(.34,-2.212),(.425,-2.187),
+              (.43,-2.004),(.307,-1.895),(.247,-1.039),(.433,-.829)],8,smooth=False),
+        line("nosing",(tip,-.499,.258),
+             [(-1.21,-.466,0),(-.663,-.594,0),(-.571,-.98,0),(-.297,-1.531,0)],.084,7),
+        turn("iron",(tip-.131,0,.098),[(.417,-2.191),(.449,-2.171),(.445,-2.081),
+             (.419,-2.061)],8,smooth=False),
     ]
     return group((u,catwalk.Y,catwalk.FRONT+.253),parts)
 
@@ -285,7 +311,7 @@ def bridge_tower(x,z,radius,top,lantern):
     """The return brackets rest on spurs beyond the south parapet."""
     angle=22.5
     parts=[
-        turn("courses",(0,0,0),[(1.238*radius,-.284),(1.262*radius,.429),
+        turn("calcite",(0,0,0),[(1.238*radius,-.284),(1.262*radius,.429),
                        (radius,.83),(radius,top-.394),(1.117*radius,top-.163),
                        (1.186*radius,top)],8,rotate=(0,angle,0),smooth=False),
         turn("nosing",(0,0,0),[(1.242*radius,.482),(1.176*radius,.626),
@@ -303,7 +329,18 @@ def bridge_tower(x,z,radius,top,lantern):
     if lantern:
         parts.append(belfry((0,top-.067,0),radius*1.126,2.394,3.407,(0,1,7),.473,detailed=True))
     else:
-        parts.append(fleche((0,top+.035,0),1.236*radius,1.923,8))
+        face=radius*cos(radians(angle))
+        parts += [
+            fleche((0,top+.035,0),1.236*radius,2.597,10),
+            turn("nosing",(0,top,0),[(1.136*radius,-.188),(1.24*radius,-.135),
+                 (1.219*radius,-.039)],8,rotate=(0,angle,0),smooth=False),
+            group((0,top-1.773,0),[
+                piece("panel","shade",(0,0,face+.007),depth=.029,
+                      points=[(-.059,0),(.059,0),(.059,.884),(0,1.076),(-.059,.884)]),
+                block("nosing",(0,-.053,face+.028),(.223,.092,.139)),
+                block("frost",(0,.004,face+.043),(.172,.027,.107)),
+            ],repeat=radial(8)),
+        ]
     return group((x,5.138,z),parts)
 
 
@@ -311,25 +348,27 @@ def braces():
     from . import catwalk
     a=catwalk.LANDING+.579
     end=catwalk.FRONT+.253
-    spans=[(24.068,-14.324,a), (27.977,-12.493,a+4.797),
-           (33.721,-12.493,a+9.594)]
+    # The first ties bed into the long posts. The last lands higher up,
+    # inside the ring around the outer corbel.
+    spans=[(24.068,-14.324,a,8.961), (27.142,-12.493,a+4.797,8.961),
+           (32.334,-12.493,catwalk.EAST-.131,9.593)]
     parts=[
-        bridge_tower(*spans[1][:2],.573,2.984,True),
-        bridge_tower(*spans[2][:2],.514,3.396,False),
+        bridge_tower(*spans[1][:2],.456,2.908,True),
+        bridge_tower(*spans[2][:2],.462,5.536,False),
     ]
-    for x,z,b in spans:
+    for x,z,b,pin in spans:
         length=hypot(b-x,end-z)
         angle=degrees(atan2(z-end,b-x))
         staff=[
-            line("plinth",(0,0,0),
+            line("nosing",(0,0,0),
                  [(0,8.073,0),(.18*length,8.392,0),(.584*length,9.264,0),
-                  (length,9.971,0)],.237,6),
-            line("calcite",(0,0,0),
+                  (length,9.971,0)],.167,6),
+            line("frost",(0,0,0),
                  [(0,8.229,0),(.18*length,8.564,0),(.584*length,9.441,0),
-                  (length,10.155,0)],.083,6),
+                  (length,10.155,0)],.056,6),
             line("iron",(0,0,0),
                  [(0,7.636,0),(.245*length,8.346,0),(.608*length,9.217,0),
-                  (length,8.961,0)],.091,6,cubic=9),
+                  (length,pin,0)],.046,6,cubic=9),
         ]
         parts.append(group((x,0,z),staff,angle))
     return parts
@@ -346,7 +385,7 @@ def vestry():
     eave=7.141
     slope=2.074
     shell=[
-        block("courses",(0,2.601,0),(width,8.934,1.027),.056),
+        block("calcite",(0,2.601,0),(width,8.934,1.027),.056),
         block("basalt",(0,-5.854,-.063),(width,9.417,.97),.033),
         block("nosing",(0,eave-.124,0),(width+.079,.229,1.422),.036),
         block("plinth",(0,3.392,0),(width,.253,1.46),.034),
@@ -382,58 +421,67 @@ def vestry():
 
 
 def river_piers():
-    """The long span sits below the steps. A half-span crosses the tail race."""
-    from . import winter
+    """A single high crossing. The landing stands on two spreading piers."""
+    from . import tailrace, winter
     deck=winter.DECK
     width=winter.PITCH
     front=width/2
     west,east=winter.FIRST,winter.LAST
-    heel=39.12
-    parts=[]
-    for a,b,rise in ((west,heel,7.436),(heel,east,3.319)):
-        pitch=b-a
-        mid=(a+b)*.5
-        span=pitch-2.067
-        spring=deck-rise-1.339
-        # On the west bank the lift descends below deck height.
-        # Set the back of the spandrel within the outer wall.
-        setback=.841 if a==west else 0
-        parts += [
-            piece("arch","courses",(mid,spring,0),span=span,rise=rise,thickness=.653,
-                  depth=width,stones=16,bevel=.028,joint=.019,key=.057),
-            piece("haunch","plinth",(mid,spring,setback),span=span,rise=rise,width=pitch,
-                  offset=.653,depth=width-.137-2*setback,stones=16),
-        ]
-        for sign in (-1,1):
-            for m,r,offset in (("basalt",.103,.552),("nosing",.061,.193)):
-                parts.append(piece("arch_rail",m,(mid,spring,sign*front),span=span,
-                                   rise=rise,offset=offset,radius=r,sides=7))
-            for side in (-1,1):
-                x=(a+1.463) if side<0 else (b-1.463)
-                for i in range(2 if rise>4 else 1):
-                    u=x-side*i*.903
-                    h=rise*(.381 if i==0 else .19)
-                    parts += [
-                        piece("panel","shade",(u,spring+rise-h-.439,sign*(front-.067)+(1-sign)*setback),
-                              points=[(-.128,0),(.128,0),(.128,h),(0,h+.269),(-.128,h)],
-                              depth=.035),
-                        block("nosing",(u,spring+rise-h-.501,sign*(front-.065)+(1-sign)*setback),
-                              (.43,.121,.189),.017),
-                    ]
-    for x in (west,heel,east):
+    pier=east-2.31
+    pitch=pier-west
+    mid=(west+pier)*.5
+    span=pitch-2.067
+    rise=10.051
+    spring=deck-rise-1.088
+    # On the west bank the lift descends below deck height.
+    # Set the back of the spandrel within the outer wall.
+    setback=.841
+    parts=[
+        group((mid,spring,0),[
+            piece("arch","basalt",(0,0,-.122),span=span,rise=rise,thickness=.52,
+                  depth=width-.244,stones=24,bevel=0,joint=.021,key=.093),
+            piece("arch","calcite",(0,0,front-.109),span=span,rise=rise,thickness=.558,
+                  depth=.279,stones=24,bevel=.032,joint=.032,key=.101),
+        ]),
+        piece("haunch","courses",(mid,spring,setback),span=span,rise=rise,width=pitch,
+              offset=.52,depth=width-.137-2*setback,stones=24),
+        block("plinth",((pier+east)*.5,deck-15.532,0),
+              (east-pier+.117,29.872,width-.196),.046),
+    ]
+    for sign in (-1,1):
+        for m,r,offset in (("basalt",.091,.477),("frost",.067,.112)):
+            parts.append(piece("arch_rail",m,(mid,spring,sign*front),span=span,
+                               rise=rise,offset=offset,radius=r,sides=7))
+        z=sign*(front-.067)+(1-sign)*setback
+        for side in (-1,1):
+            x=west if side<0 else pier
+            cuts=(4.056,2.233,1.306,.784,.396)
+            for i,h in enumerate(cuts if sign>0 else cuts[:-1]):
+                u=x-side*(1.556+1.023*i)
+                parts += [
+                    piece("panel","shade",(u,spring+rise-h-.306,z),
+                          points=[(-.128,0),(.128,0),(.128,h),(0,h+.269),(-.128,h)],
+                          depth=.035),
+                    block("nosing",(u,spring+rise-h-.364,z),(.43,.121,.189),.017),
+                ]
+    for x in (west,pier,east):
         setback=.841 if x==west else 0
-        parts += [
-            block("plinth",(x,deck-15.532,setback),(2.067,29.872,width-.153-2*setback),.064),
-            turn("basalt",(x,0,front),[(.937,-25.2),(.79,-4.711),
+        parts.append(group((x,0,0),[
+            block("plinth",(0,deck-15.532,setback),(2.067,29.872,width-.153-2*setback),.064),
+            turn("basalt",(0,0,front),[(.937,-25.2),(.79,-4.711),
                                         (.692,.152),(.512,deck-.841)],8,smooth=False),
-            turn("courses",(x,0,front),[(.693,deck-1.32),(.764,deck-1.173),
+            turn("courses",(0,0,front),[(.693,deck-1.32),(.764,deck-1.173),
                                         (.772,deck-.914),(.709,deck-.651)],8),
-            block("nosing",(x,deck-.584,front),(.979,.173,1.235),.029),
-        ]
+            block("nosing",(0,deck-.584,front),(.979,.173,1.235),.029),
+        ]))
+    # Keep fifty entries below the walk. The two coping runs follow this
+    # group and their exact wear pattern is seeded by their item numbers.
     length=east-winter.E
     parts += [
         block("nosing",((east+winter.E)/2,deck-.532,0),(length,.673,width+.081),.029),
         block("courses",((east+west)*.5,deck-.614,front), (east-west,.447,.443),.037),
+        tailrace.lower_gate(),
+        tailrace.cordons(),
     ]
     return parts
 

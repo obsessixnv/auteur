@@ -199,8 +199,26 @@ def _bridle(h):
                                    (-18, 12, 4, 0, -13)], 12, power=.51, caps="lh")
         mount.pin(rolled, _IRON, 0., .127, r=4.48)
 
-    buckle(h.turn((65, 37, 141), ry(.33)), 22., 22., r=4.11, mat=_IRON)
-    keeper(h, (85, 61, 131), (86, 23, 133), size=.47, tip=False)
+    # The lower bridle passes under the bar, through the frame, then
+    # back over the belt into a stitched keeper on the sword side.
+    latch = h.turn((65, 37, 141), ry(.33))
+    fold = latch.turn((0, 0, 0), rz(-pi/2))
+    tab = fold.loft(_WAX, [(-52, 11., 3., 4, -15), (-39, 16., 3., 3, -9.),
+                           (-26, 17., 3., 1, -6.5), (-18, 17., 3., 0, -4.1),
+                           (-8, 17., 3.1, 0, -1.7), (0, 16., 3., 0, -1.2),
+                           (21, 12., 3., -5., -2.), (32, 10.5, 3.5, -10., -3.2),
+                           (40, 10., 3.8, -11., -4.3), (46, 9.5, 3.4, -12., -5.8),
+                           (50, 7., 3., -12., -7.), (53, 5., 2.6, -13., -8.)],
+                    14, power=.51, density=1.5, caps="lh", free="v0 v1")
+    for u in (.143, .859):
+        stroke(tab, [(u, .028), (u, .932)], 1.52, _FLAX, dash=.0057)
+    for u in (.0, 1.):
+        for v in (.271, .456, .635):
+            x, y = tab.xy(u, v)
+            tab.mark("hole", x=x, y=y, r=.0038, rim=(170, 120, 73))
+    fold.pin(tab, _IRON, .0, .895, 4.1)
+    buckle(latch, 22., 22., r=4.11, mat=_IRON)
+    keeper(latch, (34, 24, .45), (31, -2, .2), size=.37, tip=False, mat=_BARK)
 
 
 def _seat(h, chart, u, v, lift=0.):

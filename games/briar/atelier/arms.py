@@ -1,6 +1,7 @@
 """The Grafter's pauldrons, couters and jointed finger plates."""
 from math import cos, sin, pi
 from .cut import X, Y, Z, O, frame, band, hoop, lin, mesh, arc, smooth
+from .temper import RUBBED
 from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, WHEAT, GLOVE, filets, dash,
                       stroke, nail, score, chase)
 
@@ -27,10 +28,28 @@ def pauldron(h, side, rich=True):
     size = 1. if free else 1.113
     origin = side*pi/2
     count = (2 if free else 3) if rich else 1
-    h.loft(GLOVE, [(-167, 66, 68), (-126, 74, 79), (-67, 87, 90),
-                   (-22, 87, 96), (36, 76, 79), (68, 46, 49)], 18, caps="h", density=.46)
-    strap = band(h, HIDE, -138 if free else -185, 74, 79, 24, n=20,
-                 warp=lambda p, a, t: (p[0], p[1]-8*cos(a), p[2]))
+    lining = h.loft(GLOVE, [(-167, 65, 63), (-126, 72, 72), (-67, 87, 90),
+                           (-22, 87, 96), (36, 76, 79), (68, 46, 49)],
+                    18, caps="h", density=.81)
+    u = .067 if free else .934
+    for v in (.18, .314):
+        nail(lining, u, v, 3.4, (104, 78, 53))
+    for sign in (-1, 1):
+        inset = .027*sign
+        line = [(u+inset, .0), (u+inset-.024*side, .204),
+                (u+inset-.018*side, .347), (u+inset-.05*side, .64)]
+        stroke(lining, line, 4.1, (39, 22, 14), smooth=13, depth=-.00066)
+        stroke(lining, line, 1.33, (153, 109, 78), smooth=13, dash=.0057)
+
+    def return_edge(p, a, t):
+        x, y, z = p
+        y -= 8*cos(a)
+        if not free:
+            y += 8*smooth(z, 37., 72.)
+            z -= 11.6*smooth(z, 32., 75.)
+        return x, y, z
+
+    strap = band(h, HIDE, -138 if free else -185, 74, 79, 24, n=20, warp=return_edge)
     dash(strap, pitch=6.)
     # Each lame laps under the one above and the arm can rise under the
     # cap. The sword arm has a shorter hem and one fewer plate.
@@ -40,13 +59,21 @@ def pauldron(h, side, rich=True):
         d = (106-9*index)*size
         def flare(p, a, t):
             x, y, z = p
-            return x+9*side, y-18*cos(a-origin)-11*cos(a-origin)**7, z
+            y -= 18*cos(a-origin)+11*cos(a-origin)**7
+            # The backs must clear the rosettes at full draw. Turn
+            # each free corner under the leather stay on the sleeve.
+            cut = max(0., -cos(a))**1.62
+            recess = .72 if free else 1.15
+            z -= cut*recess*(8. + 16.*smooth(y, -51., -112.))
+            return x+9*side, y+cut*recess*(11.+6.*index), z
         extent = 1.73-index*.055
-        plate = h.loft(BLUE if index%2 == 0 else SABLE,
+        rear = pi*.5-.067
+        span = origin-(extent if free else rear), origin+(rear if free else extent)
+        plate = h.loft(RUBBED if index%2 == 0 else SABLE,
                        [(y, w, d), (y+4, w+2, d+1), (y+11, w-2, d-3),
                         (y+37, w-4, d-8), (y+71, w-7, d-11)], 19,
-                       span=(origin-extent, origin+extent), warp=flare,
-                       free="u0 u1 v0", density=1.2)
+                       span=span, warp=flare,
+                       free="u0 u1 v0", density=1.34)
         filets(plate, count=9)
         h.trim(plate, OLD, v=.05, r=2.21, n=6)
         for u in (.082, .918):
@@ -64,12 +91,12 @@ def pauldron(h, side, rich=True):
         # Scoop the armhole and lift the inside against the collar.
         return (x+side*7, y+(33*max(0., -outside)-17*max(0., outside)**6)*(1-t),
                 z*(1-.055*cos(4*a)*(1-t)))
-    cap = h.loft(BLUE, [(-52, 103*size, 119*size), (-46, 105*size, 120*size),
+    cap = h.loft(RUBBED, [(-52, 103*size, 119*size), (-46, 105*size, 120*size),
                         (-36, 101*size, 117*size), (-16, 97*size, 114*size),
                         (12, 91*size, 108*size), (39, 81*size, 97*size),
                         (61, 70*size, 80*size), (78, 53*size, 61*size),
                         (91, 29*size, 38*size), (95, 10, 14), (96, 0, 0)],
-                 32, warp=mould, density=1.28, free="v0")
+                 32, warp=mould, density=1.49, free="v0")
     filets(cap, count=19)
     h.trim(cap, OLD, v=.029, r=2.81, n=6)
     h.trim(cap, FROST, v=.003, r=1.72, n=5)
@@ -94,7 +121,7 @@ def pauldron(h, side, rich=True):
     if rich:
         rows = []
         height = 28 if free else 39
-        edge = 109 if free else 117
+        edge = 106 if free else 109
         for v in lin(6):
             row = []
             for t in lin(25):
@@ -103,7 +130,7 @@ def pauldron(h, side, rich=True):
                             -24+107*sin(a)+v*(15+height*sin(a)**2),
                             (edge+v*17)*cos(a)))
             rows.append(row)
-        stop = h.sheet(rows, BLUE, flip=not free, free="v1", density=1.33)
+        stop = h.sheet(rows, RUBBED, flip=not free, free="v1", density=1.33)
         h.sheet(rows, HIDE, flip=free, density=.51)
         filets(stop, border="v1", count=8)
         h.trim(stop, SABLE, v=.969, r=4.8, n=7, caps="lh")
@@ -113,18 +140,27 @@ def pauldron(h, side, rich=True):
             foot = h.turn(p, frame(axis))
             foot.loft(SABLE, [(-7, 14, 14), (3, 15, 15), (5, 14, 14)],
                       14, caps="lh")
+            # The shank peens over a smaller washer on the return.
+            foot.loft(FROST, [(-10., 8., 8.), (-9.1, 10.1, 10.1), (-6.6, 12., 12.)],
+                      12, caps="l", density=.89)
+            foot.bead(OLD, (0, -9.8, 0), (6.1, 3.7, 6.1), n=9, steps=4)
             hoop(foot, OLD, (0, 5, 0), (12, 12), 1.47, normal=Y, n=15, k=5)
             foot.bead(BRASS, (0, 6, 0), (7.5, 5., 7.5), n=10, steps=4)
         for u in (.114, .287, .721, .882):
             h.pin(stop, BRASS, u, .518, 3.4)
         # A stay from the rear rivet to the last lame, bedded on the
         # dark band around the mail. A worn end shows under the cap.
-        x = side*9
+        x = side*16
         d = 106*size
+
+        def stay(p, a, t):
+            x, y, z = p
+            return x, y+13.*(1-t), z-(9. if free else 22.)*smooth(t, .84, .35)
+
         tongue = h.loft(HIDE, [(-146, 9, 4, x, d-22), (-132, 13, 5, x, d-12),
                                (-103, 13, 4, x, d-7), (-72, 12, 4, x, d-6),
                                (-43, 13, 5, x, d+4), (-25, 14, 4, x, d+5)],
-                        10, power=.51, caps="lh")
+                        10, power=.51, caps="lh", warp=stay)
         for u in (.133, .867):
             stroke(tongue, [(u, .112), (u, .717)], 1.49, WHEAT, dash=.0053)
         for v in (.162, .46):

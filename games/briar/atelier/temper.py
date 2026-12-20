@@ -9,23 +9,28 @@ from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, SOLE, GLOVE,
 # separately. The finish burns off the former long before the latter two.
 _IRON = dict(amount=.381, bloom=(127, 74, 42), deep=(51, 35, 29))
 _OIL = dict(BLUE, tint=(183, 188, 193), rough=.398, wear=.69, scratch=.56,
-            coat=dict(colour=(82, 81, 80), metal=.6, rough=.321, hold=-.081),
+            coat=dict(colour=(81, 85, 93), metal=.6, rough=.321, hold=-.081),
             patina=_IRON, hammer=.000145, grime=.86)
 _BLUE = dict(SABLE, tint=(166, 168, 167), rough=.39, wear=.59, scratch=.49,
              coat=dict(colour=(62, 58, 55), metal=.59, rough=.338, hold=.008),
              patina=dict(_IRON, amount=.39), hammer=.000174)
+# The broad outer caps and the proud ridges above each shoulder are
+# rubbed down with pumice. The return still carries its old oil black.
+RUBBED = dict(_OIL, tint=(191, 200, 213), wear=.715, scratch=.78, grime=.78,
+              coat=dict(colour=(109, 119, 134), metal=.62, rough=.369, hold=-.191),
+              patina=dict(_IRON, amount=.306))
 # Most of the gold is old brass. Leave the filework light.
-_LATTEN = dict(BRASS, tint=(204, 160, 104), film=.81, rough=.394,
+_LATTEN = dict(BRASS, tint=(197, 161, 113), film=.81, rough=.394,
                patina=dict(BRASS['patina'], amount=.45))
-_BROWN = dict(OLD, tint=(186, 138, 82), film=.84, rough=.43,
+_BROWN = dict(OLD, tint=(181, 142, 94), film=.84, rough=.43,
               patina=dict(OLD['patina'], amount=.47))
-_DYE = dict(WINE, colour=(137, 34, 30), weft=(113, 30, 26), fade=.17, relief=.49,
+_DYE = dict(WINE, colour=(117, 34, 35), weft=(103, 28, 29), fade=.264, relief=.49,
             mud=dict(WINE['mud'], colour=(76, 48, 34), amount=.64),
-            damp=dict(WINE['damp'], amount=.53), rough=.77)
+            damp=dict(WINE['damp'], amount=.53), rough=.81, wrinkle=2.3)
 _SWATCHES = [
     (BLUE, _OIL), (SABLE, _BLUE), (BRASS, _LATTEN), (OLD, _BROWN),
     (FROST, dict(FROST, tint=(191, 188, 180), filmColour=(84, 76, 65))),
-    (WIRE, dict(WIRE, pitch=.0086, tint=(132, 129, 125), under=(33, 25, 21), rough=.457)),
+    (WIRE, dict(WIRE, pitch=.0108, tint=(122, 127, 134), under=(21, 17, 15), rough=.399)),
     (HIDE, dict(HIDE, colour=(89, 57, 39), raw=(153, 114, 75), crease=.83, wear=.63)),
     (RUSSET, dict(RUSSET, colour=(138, 86, 51), raw=(182, 136, 88), crease=.76, wear=.58)),
     (SOLE, dict(SOLE, colour=(57, 43, 32), raw=(101, 80, 57))),
@@ -72,7 +77,7 @@ def _finish(material):
 def grafter(b):
     for i, atlas in enumerate(b.books):
         for j, c in enumerate(atlas.charts):
-            if c.material in (BLUE, SABLE):
+            if c.material in (BLUE, SABLE, RUBBED):
                 _pits(c, Random(i*10007+j))
             c.material = _finish(c.material)
             for zone in c.zones:

@@ -1,5 +1,6 @@
 """Weighted undergarments and boots' flexible ankle and wrist closures."""
 from math import cos, sin, pi
+from random import Random
 from .cut import mesh, pair, pulse, smooth
 from .palette import WIRE, CINDER, GLOVE, HIDE, LINING, MADDER, nail, stroke
 
@@ -14,7 +15,7 @@ def foundation(b):
                        (211, 135, 97), (273, 144, 106), (332, 155, 110),
                        (384, 163, 115), (434, 172, 113), (479, 185, 103),
                        (506, 181, 92), (535, 151, 81), (552, 89, 73)], 24,
-               power=.93, caps="lh", density=.68)
+               power=.93, caps="lh", density=.42 if b.hero else .68)
     coif = b.seam(2, lambda p: pair(2, 3, smooth(p[1], 154, 299)))
     coif.loft(WIRE, [(85, 91, 80), (132, 85, 74), (166, 78, 70), (197, 73, 71),
                      (229, 70, 72, 0, -4), (261, 79, 81, 0, -11), (295, 76, 80, 0, -15)],
@@ -22,6 +23,42 @@ def foundation(b):
     for side in (-1, 1):
         sleeve(b, side)
         hose(b, side)
+
+
+def _links(c, side, *, rear=False):
+    # Foreshorten alternate rows of rings towards the body. The backs
+    # stay blackened, with a steel glint on the forward part of each link.
+    rng = Random(3783+side)
+    low, high, edge = (.061, .97, c.us[8]) if rear else (.34, .786, 1.)
+    start, stop = low*c.h, high*c.h
+    c.zone(dict(name="plain", colour=(31, 24, 21), vary=.42, rough=.83),
+           v0=low, v1=high, u1=edge)
+    cols = round(c.w/.0091)
+    pitch = c.w/cols
+    step = pitch*.61
+    shapes = [(sin(k*pi/6), cos(k*pi/6)) for k in range(13)]
+    for j in range(round((stop-start)/step)+1):
+        turn = -1 if j % 2 else 1
+        for i in range(cols+1):
+            t = (i+.5*(j % 2))/cols
+            if t > edge-(.5/cols if rear else 0.):
+                continue
+            x = t*c.w
+            y = start+step*j+.00115*sin(8*pi*t+.3*j)+.00092*cos(12*pi*t-.11*j)
+            radius = .445*pitch
+            angle = .29*turn+.097*cos(10*pi*t-.387*j)
+            slope = 1.+.21*sin(j*.41+i*.513)
+            path = [(x+radius*(a-angle*b), y+radius*.823*b) for a, b in shapes]
+            back, front = (path[:7], path[6:]) if turn > 0 else (path[6:], path[:7])
+            c.mark("line", pts=back, width=.00167, depth=.00065, colour=(94, 89, 84),
+                   opacity=.91, rough=.55, metal=.75, round=True)
+            grey = round(rng.uniform(118, 144)*slope)
+            c.mark("line", pts=front, width=.00172, depth=.00085, colour=(grey, grey+1, grey+3),
+                   metal=.84, rough=rng.uniform(.38, .525), round=True, taper=.0023)
+            if rng.random() < .119:
+                x, y = front[3]
+                c.mark("blot", x=x, y=y, r=.00148, run=.86, rough=.62,
+                       colour=(129, 83, 43), opacity=.68)
 
 
 def sleeve(b, side):
@@ -54,6 +91,8 @@ def sleeve(b, side):
         shape[:2] = [(-596, 31, 31), (-586, 34, 33)]
     sleeve = arm.loft(sleeve_mat, shape, 18, warp=fold, caps="lh", density=1.09)
     if b.hero:
+        sleeve.density = 1.32
+        _links(sleeve, side)
         sleeve.zone(HIDE, v0=0., v1=.123, h=.0011)
     if b.hero and side > 0:
         # A replaceable friction wrap moves with the shaft in the
@@ -94,7 +133,7 @@ def hose(b, side):
                             (-399, 62, 62), (-376, 64, 63), (-344, 67, 68),
                             (-294, 72, 75), (-229, 81, 81), (-168, 85, 89), (-110, 93, 94),
                             (-68, 95, 107), (0, 95, 115), (43, 80, 99)],
-                    18, caps="lh", density=.72)
+                    18, caps="lh", density=.56 if b.hero else .72)
     mesh.zone(CINDER, v0=.55, v1=1., h=.0012)
     mesh.zone(WIRE, v0=.647, v1=.91, h=.002)
 
@@ -152,6 +191,7 @@ def _riding_mail(b):
               .779, .825, .862, .901, .937, .971, 1.)
     rows = [[edge(u, t) for u in across] for t in (1., .939, .83, .67, .5, .34, .17, 0.)]
     rear = fall.sheet(rows, links, density=1.59, free="u0 u1 v0")
+    _links(rear, 0, rear=True)
     rear.zone(HIDE, v0=0., v1=.041, h=.0011)
     stroke(rear, [(0., .022), (1., .022)], 1.15, (144, 105, 75), dash=.0063)
     binding = dict(MADDER, colour=(141, 91, 67), weft=(117, 75, 58), fade=.36)

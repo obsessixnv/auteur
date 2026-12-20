@@ -705,3 +705,29 @@ the full bake matched the 1,024-pixel test cut.
 All 31 draft reports matched across 159,967 ticks apart from elapsed
 time. The full-detail gate and crown routes matched all 735 and
 14,346 states, watched fields and 323 and 4,206 sounds respectively.
+
+### Rimefall
+
+Look through the bridge from beside the votive. A pale ring follows
+the climb above the arch. The inner soffit stays dark. The gallery
+returns to a stone corbel on the last flying brace. A lower shelf
+breaks the cliff into two silhouettes. The tower group gained 2,674
+triangles and the cliffs gained 7,140 at full detail. Looking back toward the lift, the raised
+lantern spire can still pass behind the hanging pear.
+
+Under the west doors, 42 leaves and strips of dirty frost gather
+around the jambs. The highest tip is 12.99 mm above the floor,
+leaving 5.51 mm under the doors. The middle of the sill stays clear.
+
+The Grafter has a recut collar, clasp and shoulder stays. The old
+clasp crossed the left sleeve at 112 gate ticks and the right at four.
+The new metal cleared both sleeves in 2,897 sampled poses across five
+takes. The closest left-arm gap was 2.04 mm in practice. The waist
+bridge came within 1.48 mm of the right tether during the gate fight.
+The outfit uses 141,640 visible triangles in the existing 18 models.
+
+Two draft runs hit the script deadline during concurrent tests,
+`retry` and `sever`. Both passed in isolation with the same build,
+inputs and deadline. All 31 reports across 159,967 ticks matched
+the previous run apart from elapsed time. The full-detail gate and
+crown routes matched all states, watched fields and sound cues.

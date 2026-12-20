@@ -1,70 +1,139 @@
 """The parted mantle of the Grafter, and the remains of a longer riding coat."""
-from math import sin, cos, pi, tau
+from math import sin, cos, pi, tau, exp, atan2
 from random import Random
 from .cut import smooth, arc, lin, pair, spline
-from .palette import WINE, MADDER, LINING, WHEAT, leaf, dash, stroke, nail
+from .palette import HIDE, OLD, WINE, MADDER, LINING, WHEAT, leaf, dash, stroke, nail
 
 
 def _embroider(c):
-    # The taper, branching and rhythm of the embroidery are meant to stay
-    # legible even when the mantle occupies only 65 pixels across.
-    ivory = (255, 237, 199)
-    silk = dict(colour=ivory, dull=(157, 113, 70), silk=(145, 83, 45),
-                wear=.053, tied=.16, tarnish=.043, metal=.035, h=.00084, rough=.5)
+    # A branch of pale floss, with the cord couched down the centre and
+    # herringbone stitches turning to either side of every midrib.
+    ivory = (255, 239, 199)
+    silk = dict(colour=ivory, dull=(144, 99, 60), silk=(134, 83, 49),
+                wear=.131, tied=.251, tarnish=.096, metal=.09, h=.0013, rough=.48)
+
     def cord(path, mm, tint=ivory):
-        pts = [c.xy(*p) for p in arc(path, 11)]
+        pts = [c.xy(*p) for p in arc(path, 13)]
         c.mark("line", pts=pts, width=mm*.001+.0051, colour=(52, 18, 19),
                opacity=.56, rough=.79, depth=-.00043, shade=.055)
         c.mark("stitch", pts=pts, width=mm*.001, **dict(silk, colour=tint))
-    def foliage(start, tip, breadth):
-        border, rib = leaf(c.xy(*start), c.xy(*tip), breadth*.001)
-        c.mark("line", pts=border+[border[0]], width=.0043, colour=(48, 22, 16),
-               rough=.88, depth=-.00037, shade=.12, opacity=.69)
-        c.mark("stitch", pts=border, **silk)
-        c.mark("line", pts=rib, width=.0031, colour=(102, 59, 39),
-               depth=-.00043, opacity=.89, taper=.011)
+        if mm > 7.5:
+            c.mark("line", pts=pts, width=.0024, colour=(179, 132, 74),
+                   depth=-.00032, shade=.18, opacity=.69)
+            c.mark("line", pts=pts, width=.00158, colour=(255, 233, 192),
+                   dash=.0059, proud=.00043)
+
+    def foliage(start, tip, breadth, bow=.105):
+        a, b = c.xy(*start), c.xy(*tip)
+        border, rib = leaf(a, b, breadth*.001, bow)
+        c.mark("line", pts=border+[border[0]], width=.0054, colour=(39, 13, 11),
+               rough=.88, depth=-.00036, shade=.12, opacity=.57)
+        theta = atan2(b[1]-a[1], b[0]-a[0])
+        for sign, side in ((1, border[:12]), (-1, [border[0]]+border[:10:-1])):
+            pts = side+rib[10:0:-1]
+            tint = ivory if sign > 0 else (237, 217, 166)
+            c.mark("stitch", pts=pts, angle=theta-sign*.69,
+                   **dict(silk, colour=tint, wear=.139))
+        c.mark("line", pts=rib, width=.00263, colour=(88, 52, 31),
+               depth=-.00043, opacity=.93, taper=.011)
         for i in (3, 5, 7):
-            a = rib[i]
             for j in (i+2, -i-2):
-                b = border[j]
-                c.mark("line", pts=[a, b], width=.0016, colour=(139, 77, 42),
-                       depth=-.00018, opacity=.66, taper=.002)
-    # The root crosses three folds. Only the knot at the base is thick.
-    cord([(.515, .306), (.478, .397), (.551, .488), (.413, .601), (.498, .697)], 17.1)
-    cord([(.498, .697), (.533, .762), (.446, .843), (.496, .914), (.518, .981)], 12.5)
-    cord([(.511, .308), (.522, .253), (.435, .206)], 7., WHEAT)
+                c.mark("line", pts=[rib[i], border[j]], width=.00182,
+                       colour=(143, 83, 41), depth=-.00034, opacity=.79, taper=.003)
+
+    # Work up the stem in successively finer pairs of thread.
+    cord([(.516, .287), (.473, .392), (.542, .501), (.417, .605)], 15.8)
+    cord([(.417, .605), (.491, .681), (.512, .756), (.458, .806)], 12.7)
+    cord([(.458, .806), (.454, .852), (.512, .904), (.513, .977)], 8.3)
+    cord([(.516, .291), (.522, .253), (.416, .198)], 6.9, (211, 176, 127))
     for stem, fork, end, size in [
-        ((.473, .393), (.343, .361), (.29, .317), 6.),
-        ((.547, .512), (.658, .556), (.765, .566), 8.),
-        ((.427, .576), (.285, .617), (.146, .634), 9.),
-        ((.427, .66), (.622, .71), (.791, .72), 9.),
-        ((.521, .755), (.376, .787), (.234, .795), 8.),
-        ((.453, .845), (.633, .886), (.78, .891), 7.),
-        ((.491, .907), (.362, .919), (.28, .947), 5.),
-        ((.497, .699), (.434, .724), (.293, .743), 5.7),
-        ((.436, .604), (.572, .635), (.754, .639), 5.8),
-        ((.529, .766), (.537, .782), (.574, .795), 5.2),
-        ((.504, .942), (.64, .958), (.754, .966), 6.),
-        ((.518, .254), (.634, .272), (.744, .265), 5.),
+        ((.473, .391), (.324, .358), (.293, .301), 6.),
+        ((.537, .472), (.706, .499), (.761, .527), 6.8),
+        ((.466, .562), (.337, .582), (.171, .62), 8.7),
+        ((.467, .657), (.592, .68), (.802, .697), 8.9),
+        ((.51, .745), (.361, .762), (.227, .803), 7.2),
+        ((.45, .824), (.557, .856), (.714, .87), 6.5),
+        ((.481, .885), (.379, .888), (.311, .908), 5.),
+        ((.468, .658), (.404, .686), (.278, .701), 5.4),
+        ((.418, .609), (.549, .62), (.724, .61), 5.2),
+        ((.524, .737), (.539, .763), (.655, .788), 5.9),
+        ((.518, .25), (.644, .269), (.719, .267), 5.),
     ]:
         cord([stem, fork, end], size)
     for start, tip, width in [
-        ((.299, .329), (.165, .331), 36), ((.302, .33), (.375, .264), 41),
-        ((.685, .563), (.839, .596), 33), ((.675, .563), (.841, .544), 29),
-        ((.311, .613), (.278, .674), 44), ((.246, .624), (.119, .64), 38),
-        ((.283, .621), (.162, .666), 34), ((.653, .715), (.767, .765), 53),
-        ((.678, .713), (.879, .736), 49), ((.677, .712), (.826, .687), 41),
-        ((.364, .79), (.303, .849), 42), ((.339, .788), (.203, .789), 34),
-        ((.711, .891), (.84, .865), 33), ((.647, .89), (.739, .925), 38),
-        ((.337, .926), (.262, .963), 28), ((.351, .92), (.194, .916), 27),
-        ((.66, .962), (.78, .969), 29), ((.624, .269), (.692, .312), 29),
-        ((.625, .709), (.712, .657), 34), ((.191, .634), (.082, .599), 34),
-        ((.567, .872), (.65, .899), 29), ((.538, .779), (.588, .821), 29),
+        ((.295, .311), (.158, .32), 35), ((.302, .33), (.375, .264), 41),
+        ((.693, .497), (.829, .54), 33), ((.647, .488), (.821, .478), 29),
+        ((.317, .586), (.266, .648), 38), ((.23, .608), (.123, .625), 33),
+        ((.245, .601), (.131, .567), 33), ((.697, .69), (.746, .75), 39),
+        ((.742, .696), (.895, .719), 44), ((.615, .683), (.789, .655), 36),
+        ((.329, .769), (.328, .831), 38), ((.289, .778), (.157, .825), 33),
+        ((.33, .77), (.164, .758), 29), ((.683, .869), (.789, .841), 28),
+        ((.648, .866), (.783, .894), 33), ((.521, .848), (.549, .887), 22),
+        ((.354, .895), (.287, .917), 23), ((.341, .899), (.237, .867), 23),
+        ((.627, .268), (.697, .309), 29), ((.716, .269), (.838, .236), 26),
+        ((.618, .615), (.773, .604), 27), ((.592, .776), (.67, .81), 27),
+        ((.313, .699), (.208, .719), 24),
     ]:
         foliage(start, tip, width)
-    for u, v in ((.196, .778), (.799, .675), (.214, .479), (.539, .449), (.612, .823), (.798, .414)):
+    for u, v in ((.194, .855), (.828, .626), (.233, .456), (.604, .575),
+                 (.734, .795), (.788, .418), (.18, .664), (.409, .721), (.41, .521)):
         c.mark("stitch", pts=[c.xy(u+x, v+y) for x, y in
-               ((-.014, 0), (0, .013), (.015, .002), (.007, -.009))], **silk)
+               ((-.012, 0), (0, .009), (.011, .002), (.007, -.006))], **silk)
+
+
+def _creasing(c):
+    # The nap of the wool lightens on the high creases. Let their
+    # shallow shadows run out where the pleats fall open on the bias.
+    for a, b, d in ((.172, .218, .259), (.781, .702, .68)):
+        points = [(a, .943), (b, .824), (d, .597)]
+        stroke(c, points, 18., (56, 13, 16), opacity=.48, depth=-.0014,
+               shade=.24, smooth=11, soft=2.1, taper=.087)
+        stroke(c, [(u+.075, v) for u, v in points], 13., (165, 63, 54),
+               opacity=.192, depth=.00092, smooth=11, soft=2.5, taper=.12)
+    for a, b, d, length in ((.107, .141, .169, .139), (.199, .254, .364, .208),
+                            (.751, .678, .585, .161), (.818, .914, .93, .201)):
+        points = [(a, .952), (b, .952-length*.38), (d, .952-length)]
+        stroke(c, points, 6.1, (29, 13, 18), opacity=.34, depth=-.0012,
+               shade=.24, smooth=11, soft=2.4, taper=.053)
+
+
+def _weather(c):
+    # The rim is bound in twill tape. Across the two repaired tears the
+    # edge of the tape buckles inwards under a run of coarse thread.
+    flax = (196, 146, 98)
+    rng = Random(8807)
+    for side in (-1, 1):
+        def hem(inset, v):
+            return (.5+side*(.5-inset), v)
+        for k in range(13):
+            y = .149+k*.061+rng.uniform(-.027, .027)
+            x = rng.uniform(.009, .032)
+            stroke(c, [hem(x*.79, y), hem(x, y+.034), hem(x*.63, y+.086)],
+                   rng.uniform(2.6, 8.6), (173, 100, 67), depth=.00059, rough=.78,
+                   opacity=rng.uniform(.25, .66), taper=.014)
+        for root, n in ((.241, 9), (.488 if side < 0 else .761, 6)):
+            welt = [hem(.0, root-.031), hem(.046, root), hem(.053, root+.019),
+                    hem(.011, root+.054)]
+            stroke(c, welt, 8.1, (45, 16, 11), opacity=.78, taper=.028,
+                   depth=-.00086, smooth=9)
+            for k in range(n):
+                y = root+.008*k
+                a = hem(rng.uniform(.011, .026), y)
+                b = hem(rng.uniform(.059, .076), y+.007*rng.uniform(-.4, .9))
+                stroke(c, [a, b], 2.71, flax, depth=.00087, taper=.006, rough=.77)
+                for uv in (a, b):
+                    x, v = c.xy(*uv)
+                    c.mark("blot", x=x, y=v, r=.0027, colour=(31, 16, 13), opacity=.92)
+    # Fine streaks of ash, dried rain and the broken ends of yarn.
+    for i in range(57):
+        u, v = rng.uniform(.012, .988), .156+rng.random()**1.65*.792
+        x, y = c.xy(u, v)
+        for j in range(rng.randint(2, 8)):
+            px, py = rng.gauss(x, .0071), rng.gauss(y, .013)
+            c.mark("scrape", x0=px, y0=py, x1=px+rng.uniform(-.004, .004),
+                   y1=py+rng.uniform(.0018, .0091), width=rng.uniform(.0013, .0057),
+                   colour=rng.choice(((194, 143, 104), (144, 98, 75), (39, 21, 21))),
+                   under=(62, 26, 21), deep=.17, rough=.76, opacity=.85)
 
 
 def _distress(c, seed, amount=.46, *, earth=False):
@@ -217,15 +286,23 @@ def mantle(b):
         y += lean*(32*cos(pi*(s+.14))-41*s+28)*t + 13*edge*sin(11*t+3*u)
         z += 13*(1-s*s) + (13+25*t)*fold + t*31*sin(u*tau*1.41+t*8)
         z += 26*edge*cos(21*t-s) - (22-12*t)*s*s
+        # Two long pleats open as they come off the mounting plates.
+        # Leave the lower sweep and the gap around the tool case free.
+        pull = smooth(t, .048, .159)*(1.-smooth(t, .267, .39))
+        ridge = exp(-((u-.29-.144*t)/.061)**2)+exp(-((u-.864+.21*t)/.055)**2)
+        hollow = exp(-((u-.185-.168*t)/.049)**2)+exp(-((u-.762+.22*t)/.056)**2)
+        z += pull*(20.2*ridge-7.5*hollow)
+        y += pull*(-7.3*ridge+6.6*hollow)
         # Compress two folds where the weight is carried. The upper seam
         # and both pin seats are rigid on the chest above skin y=1400.
         gather = (1.-s*s)*(1.-smooth(t, .03, .17))
         y -= gather*(17+6*sin(4*s+19*t))+(1.-fall)*5*s
         z += gather*(9*sin(151*t+2.7*s)+5*sin(83*t+2*s))
         for side in (-1, 1):
-            d = ((x-128*side)**2+(y-1453-2*side)**2)**.5
-            z += (137-.326*(x-128*side)*side-.18*(y-1453)-z)*(1.-smooth(d, 24, 68))
-        return x, y-958, z
+            d = ((x-106*side)**2+(y-1453-2*side)**2)**.5
+            z += (141-.326*(x-106*side)*side-.18*(y-1453)-z)*(1.-smooth(d, 24, 68))
+        tuck = smooth(abs(s), .536, .99)*(1.-smooth(t, .002, .055))
+        return x-31.*s*tuck, y-958-9.*tuck, z+9.*tuck
     heights = [0., .013, .027, .045, .066, .089, .115]
     heights += [.148+.69*x for x in lin(21)]
     heights += [.873, .9, .92, .936, .949, .962, .974, .987, 1.]
@@ -246,9 +323,12 @@ def mantle(b):
         (.827, .313, .031, .016), (.846, .34, .028, .021), (.801, .355, .009, .016),
         (.14, .405, .018, .013), (.664, .048, .017, .019)))
     _selvedge(panel, 453, .219)
+    _creasing(panel)
     _embroider(panel)
     _distress(panel, 83, .67, earth=True)
+    _weather(panel)
     _roll(b.form(2), panel)
+    _yoke(b.form(2), panel)
     # A few broken yarns below the cut read in profile against the light.
     # Anchor every yarn to an intact triangle above the notch.
     corners = (coat.part.verts[i] for tri in coat.part.tris for i in tri)
@@ -271,13 +351,79 @@ def _roll(h, panel):
             (1., 1, 6), (1., 4, 3), (1., 6, -5)]
     rows = [[fold(u, v, y, z) for u in panel.us] for v, y, z in band]
     for depth, dip in ((10., 3), (17., -10), (28., -26)):
-        rows.append([(x*(1.-depth*.004), y+dip, min(z-depth, 132.-.16*abs(x)))
+        rows.append([(x*(1.-depth*.009), y+dip, min(z-depth, 132.-.16*abs(x)))
                      for x, y, z in rows[5]])
     seam = h.sheet(rows, WINE, density=1.09)
     stroke(seam, [(0., .114), (1., .114)], 1.65, (196, 124, 81),
            rough=.83, dash=.0057, proud=.00032)
     for u in (0., 1.):
         h.trim(seam, LINING, u=u, r=3., n=5)
+
+
+def _yoke(h, panel):
+    # The first handspan of the mantle is tucked back. The lower lip
+    # sweeps obliquely to the right catch. Both ends are crushed flat
+    # under the rosettes, with fullness left at the nape.
+    columns = lin(39)
+    profile = [(-.041, 0., -5.), (.0, -2., 3.), (.046, -2., 8.), (.104, -.5, 10.),
+               (.223, .0, 9.5), (.315, 0., 4.), (.412, 0., 2.7),
+               (.452, -1., 8.), (.501, -1., 12.5), (.566, 0., 15.),
+               (.706, 0., 10.), (.912, 0., 4.5), (.974, .0, 3.),
+               (1., 1., 2.), (1., 1., -3.)]
+    def gather(t, v, dy, dz):
+        s = 2*t-1.
+        u = .504+.311*s
+        low = .925+.019*s*s+.011*s+.009*sin(tau*(1.15*t+.111))
+        x, y, z = h.place(panel, u, low+v*(.994-low))[0]
+        pinch = 1.-smooth(abs(s), .648, .964)
+        return x, y+pinch*(dy+3.1*sin(9*t+2*v)), z-5.7+(dz+5.7)*pinch
+    rows = [[gather(t, *row) for t in columns] for row in profile]
+    twill = dict(WINE, weave="twill", colour=(128, 35, 29), weft=(105, 30, 21),
+                 wrinkle=2.4, relief=.61, rough=.78, grime=.74)
+    yoke = h.sheet(rows, twill, density=1.77)
+    for k in (6, 12):
+        stroke(yoke, [(.087, yoke.vs[k]), (.919, yoke.vs[k])], 9.2, (48, 17, 9),
+               depth=-.00097, taper=.059, shade=.39, opacity=.46)
+    stroke(yoke, [(.018, yoke.vs[3]), (.975, yoke.vs[3])], 2.31, (195, 141, 91),
+           dash=.0063, proud=.00032)
+    for k in (.16, .319, .61, .649, .766):
+        stroke(yoke, [(k, .012), (k-.011, .241), (k-.037, .317)], 4.3,
+               (170, 83, 49), smooth=7, taper=.01, depth=.00086, opacity=.37)
+    for side in (-1, 1):
+        _loop(h, panel, side)
+
+
+def _loop(h, panel, side):
+    # Doubled, box-stitched leather goes over the turned edge of the
+    # mantle and secures the mount to the underside of the gorget.
+    centre = .217 if side < 0 else .852
+    axis = .927 if side < 0 else .934
+    first = .913 if side < 0 else .914
+
+    def line(v, half, rise, height):
+        row = []
+        for s in (-1., -.936, -.745, -.428, .0, .396, .727, .929, 1.):
+            u = centre+half*s-side*.024*cos(26*(v-axis))+side*.078*smooth(v, .941, .997)
+            x, y, z = h.place(panel, u, v)[0]
+            y += height+5.7*s*s*s*s*(1.-smooth(v, first, axis))
+            z += rise-.5*abs(s)-2.4*s**10
+            row.append((x, y, z))
+        return row
+    rows = [line(first, .052, 1., 0.), line(first+.003, .064, 3., 0.),
+            line(first+.009, .069, 5., 0.), line(axis, .067, 6., 0.),
+            line(axis+.024, .053, 4., 0.), line(.969, .052, 4.7, 0.),
+            line(.987, .051, 7.4, 0.), line(1., .055, 9., 1.5),
+            line(1., .055, 6., 6.7), line(1., .055, .0, 9.),
+            line(1., .057, -8., 7.)]
+    corner = rows[-1]
+    for step in (13, 22, 27):
+        rows.append([(x-.34*step*side, y-.137*step, z-step) for x, y, z in corner])
+    strap = h.sheet(rows, HIDE, density=1.65, free="u0 u1 v0")
+    for u in (.127, .869):
+        stroke(strap, [(u, .046), (u, .87)], 1.65, (192, 139, 89), dash=.0069)
+    stroke(strap, [(.12, .046), (.88, .046)], 1.65, (192, 139, 89), dash=.0061)
+    for u in (.296, .71):
+        h.pin(strap, OLD, u, .074, 3.54, n=7)
 
 
 def scarf(b):
