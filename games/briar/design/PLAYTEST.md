@@ -461,3 +461,17 @@ triangles, and the garden has 774,796 triangles. All 31 cases passed over
 159,967 ticks. At full detail, the approach replay matched all 735 states
 and 323 cues from Thaw. The longer route matched all 14,346 states,
 the watched values, events and all 4,207 cues through the crown ending.
+
+### Rebuilding with multiple workers
+
+`--jobs` also limits the number of independent prop collections baked
+at once. Finish the main grove before planting the upper garden. The
+garden uses the materials exported by the grove. Assemble the resulting
+fragments in declaration order every time. The banners and the
+living pear both write to the rules directory, each to its own file.
+
+With a warm architecture cache, rebuilding the seed wheel drawing at
+2048 pixels took 172.8 s with one worker and 81.5 s with seven. Each
+directory matched all 6,783 files from the original serial build byte for
+byte. These are local timings with other work running. They exclude
+character outfits, final assembly, validation and play.

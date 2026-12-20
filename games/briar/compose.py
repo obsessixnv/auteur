@@ -303,6 +303,43 @@ def drawing(plan):
                             for i,(start,_,side) in enumerate(DOORS)]+plan.assemblies)
 
 
+def _plant(dest, plants, *, draft):
+    # The upper garden uses the same material library as the main grove.
+    import grove
+    from grove import garth
+    main = grove.build(dest, planting()+plants+grove.weather(), draft=draft)
+    return main + garth.bake(dest, draft=draft)
+
+
+def _cliffs(dest, flat, *, draft):
+    import grove
+    return grove.cliffs(dest, draft=draft) + ("" if flat else grove.haze())
+
+
+def furnish(dest, plants, *, jobs, draft, flat):
+    """Build disjoint asset sets concurrently, retaining their declaration order."""
+    from concurrent.futures import ProcessPoolExecutor
+    from functools import partial
+    import cord, effigies, knot, mycelium
+
+    work = [
+        partial(standards.bake, dest, ascent.STANDARDS, draft=draft),
+        partial(effigies.bake, dest, wax.PLACEMENTS, draft=draft),
+        partial(mycelium.bake, dest, draft=draft),
+        partial(_plant, dest, plants, draft=draft),
+        partial(_cliffs, dest, flat, draft=draft),
+        partial(knot.bake, dest, garden.KNOT, draft=draft),
+        partial(cord.bake, dest, garden.KNOT, draft=draft),
+    ]
+    if jobs == 1:
+        fragments = [bake() for bake in work]
+    else:
+        with ProcessPoolExecutor(max_workers=min(jobs, len(work))) as pool:
+            tasks = [pool.submit(bake) for bake in work]
+            fragments = [task.result() for task in tasks]
+    return "".join(fragments)
+
+
 def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=None):
     started = time.monotonic()
     plan = path.entrance()
@@ -357,19 +394,7 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
         base += cloister_light()
     (dest/'walk.json').write_text(json.dumps(plan.controls(),allow_nan=False),encoding='utf-8')
     if tree:
-        base += standards.bake(dest,ascent.STANDARDS,draft=resolution < 1024)
-        import effigies
-        base += effigies.bake(dest,wax.PLACEMENTS,draft=resolution < 1024)
-        base += mycelium.bake(dest,draft=resolution < 1024)
-        import grove
-        from grove import garth
-        base += grove.build(dest, planting()+plan.plants+grove.weather(), draft=resolution < 1024)
-        base += garth.bake(dest,draft=resolution < 1024)
-        base += grove.cliffs(dest, draft=resolution < 1024)
-        if not flat:
-            base += grove.haze()
-        base += knot.bake(dest,garden.KNOT,draft=resolution < 1024)
-        base += cord.bake(dest,garden.KNOT,draft=resolution < 1024)
+        base += furnish(dest, plan.plants, jobs=jobs, draft=resolution < 1024, flat=flat)
     base = hinged_door(base,[dest/"ilex.fragment",side/"garth.fragment"],plan,
                        report["models"]+dial["models"])
     stem = base.removesuffix("world.complete\n")
