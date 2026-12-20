@@ -172,12 +172,24 @@ def _stains(c, rng):
                    rough=.72, opacity=.64, h=.00015)
 
 
-def _cloth(form, rows, fabric, *, reverse=False, holes=(), density=1.):
+def _cloth(form, rows, fabric, *, reverse=False, holes=(), density=1., fitted=None):
     """Front and reverse have distinct finishes and share the same tears."""
     part = form.part
     def panel(mat, flip, density):
         first = len(part.tris)
         c = form.sheet(rows, mat, flip=flip, density=density, free="u0 u1 v0")
+        if fitted is not None:
+            # Gather the cut cloth in place. Keep the pattern coordinates,
+            # weights and tears from the flat piece on both sides.
+            end = len(part.verts)
+            edge = len(part.tris)
+            form.sheet(fitted, mat, flip=flip, chart=c)
+            for k, (p, n, *_) in enumerate(part.verts[end:]):
+                c.points[k], c.normals[k] = p, n
+                i = end-len(c.points)+k
+                part.verts[i] = (p, n, *part.verts[i][2:])
+            del part.verts[end:]
+            del part.tris[edge:]
         # Holes are cuts in the mesh. Keep both faces and the shadow open.
         if holes:
             def keep(tri):
@@ -264,7 +276,7 @@ def mantle(b):
     rail = [(-5, 1510, 149, 142), (-18, 1397, 167, 162), (-51, 1272, 162, 183),
             (-93, 1146, 151, 212), (-145, 1024, 139, 255), (-182, 911, 136, 302),
             (-236, 803, 156, 354), (-281, 706, 183, 393), (-324, 617, 193, 415)]
-    def cut(k, u, v):
+    def cut(k, u, v, seated=False):
         loss = _fray(u, k, 3)
         t = 1.-v-loss*(1-v)**8
         center, y, width, z = spline(rail, t)
@@ -299,6 +311,17 @@ def mantle(b):
         gather = (1.-s*s)*(1.-smooth(t, .03, .17))
         y -= gather*(17+6*sin(4*s+19*t))+(1.-fall)*5*s
         z += gather*(9*sin(151*t+2.7*s)+5*sin(83*t+2*s))
+        if seated:
+            # Ease the cloth into both rosettes before it spreads over
+            # the backplate, keeping the folded ends under the hardware.
+            ease = smooth(t, .002, .047)*(1.-smooth(t, .137, .442))
+            x += ease*(.673*max(-x-88., 0.)-.129*max(x-65., 0.))
+            # Turn the deep pleat away from the embroidered fork and
+            # ease the gathered width out over the back of the left pin.
+            relief = smooth(t, .052, .141)*(1.-smooth(t, .277, .399))
+            crest = exp(-((u-.367)/.161)**2)
+            x += 22.*crest*relief
+            z += 31.*relief*(exp(-((u-.153)/.118)**2)-.37*crest)
         for side in (-1, 1):
             d = ((x-106*side)**2+(y-1453-2*side)**2)**.5
             z += (141-.326*(x-106*side)*side-.18*(y-1453)-z)*(1.-smooth(d, 24, 68))
@@ -308,7 +331,8 @@ def mantle(b):
     heights += [.148+.69*x for x in lin(21)]
     heights += [.873, .9, .92, .936, .949, .962, .974, .987, 1.]
     rows = [[cut(k, u, v) for k, u in enumerate(lin(53))] for v in heights]
-    panel = _cloth(coat, rows, WINE, density=1.56, holes=(
+    fitted = [[cut(k, u, v, True) for k, u in enumerate(lin(53))] for v in heights]
+    panel = _cloth(coat, rows, WINE, density=1.56, fitted=fitted, holes=(
         (.199, .071, .052, .017), (.223, .092, .019, .024), (.343, .026, .016, .023),
         (.734, .057, .025, .022), (.068, .135, .016, .014), (.591, .084, .017, .011),
         (.817, .158, .019, .019), (.896, .226, .016, .012), (.128, .289, .014, .012),

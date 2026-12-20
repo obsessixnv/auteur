@@ -932,7 +932,7 @@ The Grafter’s right pauldron wraps around the mail. Look for the two
 returned edges as the arm comes forward. The adjusted left stop
 clears the back of the helmet by at least 5 mm in a search of 19,510
 sampled poses. Each shoulder clears its rosette by at least 3.6 mm.
-The cloth still crosses the sleeve in some high poses. The 18 rigid
+The cloth still crosses the sleeve in some high poses. The 18 visible
 meshes gained 2,310 triangles. The full bake matched all 370 expected
 files across eight costumes.
 
@@ -953,3 +953,26 @@ return walk. The 31 previous case reports still agreed except for
 runtime and hashes. All 32 cases passed over 172,957 ticks.
 The full-size opening and crown replays matched the previous 735
 and 14,346 states and the 323 and 4,206 cue records.
+
+### Leaflight
+
+In the first bay, look along the oak door towards the hanging lantern.
+The edge of its beam stops on the stone carving, leaving the ironwork
+legible against much darker wood. A little reflected light reaches the
+feet of the columns, the inside of the parapet and the middle steps.
+Pass under the bridge on the way back. The narrowed bank of lit air
+now leaves the upper lintel in shade.
+
+The Grafter’s cloak gathers under the two pins, then opens into a
+pleat just beneath the embroidered fork. The upper fold moved by up
+to 69.43 mm in the bind pose. The cloth below 1.078 m retained its
+shape. The 144,362 triangles, tear pattern, weights and cloth UVs
+are unchanged. Both upper arms and both cuffs cleared the cloth in
+19,510 sample instances, including repeated movements across cases.
+The earlier garment had seven contacts on the right arm, 126 on the
+left and 23 on the left cuff. This check covers the cloth. The sword
+can still cross the right arm when raising guard.
+
+Both full-detail replays retained all 735 and 14,346 states and the
+323 and 4,206 cue records. The eight costumes matched all 370 files
+from their individual bakes. All 32 cases passed over 172,957 ticks.

@@ -792,8 +792,8 @@ def haze():
     from authoring.architecture.project import mist_volumes
     return mist_volumes([
         # Daylight in the gap between the south arcade and the return walk.
-        dict(id=8094,at=(30.741,10.783,-14.737),size=(22.914,5.884,2.986),
-             colour=(.765,.814,.936),density=.374,radiance=.774),
+        dict(id=8094,at=(29.776,10.86,-14.83),size=(13.162,5.618,2.914),
+             colour=(.765,.814,.936),density=.453,radiance=.823),
         dict(id=8095,at=(17.034,6.476,-2.605),size=(13.104,11.8,15.3),
              colour=(.704,.783,.897),density=.055,radiance=.703),
         dict(id=8096,at=(36.81,.427,-24.217),size=(18.4,9.48,21),
