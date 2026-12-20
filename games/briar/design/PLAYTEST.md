@@ -976,3 +976,23 @@ can still cross the right arm when raising guard.
 Both full-detail replays retained all 735 and 14,346 states and the
 323 and 4,206 cue records. The eight costumes matched all 370 files
 from their individual bakes. All 32 cases passed over 172,957 ticks.
+
+### Russet
+
+Look under the hinges on the oak doors. The stain sits on each leaf
+and follows it as the doors open. At the threshold the light skims the
+flutes above the plinth. The stone directly beneath the lantern stays
+pale. In the shrine and behind the carving there is a deeper trace of
+soot. The nine assemblies use a reach between 35 and 128 mm.
+Of 980,016 corners in the 103 receiving batches, 779,662 showed some
+shelter. The washes added 5,528,859 bytes including glTF metadata.
+The 808,430 triangles and the layout of all 1,456 batches stayed fixed.
+
+On the silver pear, follow the grain around an old bud. The thin fibres
+curl, then break at the drying cracks. The four grain maps changed.
+The wood keeps the lighter worn ridges. Repeated bakes agreed at both
+resolutions, including the wrap around the stem.
+
+The approach and the full route through the crown kept all 735 and
+14,346 states and all 323 and 4,206 cue records. The 32 draft playtests
+reproduced the previous results through 172,957 simulated ticks.

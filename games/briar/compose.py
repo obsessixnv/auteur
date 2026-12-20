@@ -178,17 +178,18 @@ world.horizon air.png 360 {HORIZON} 0
                       (1, .694, .331), 12878, 4.8, 74, 22, .199)
         light += spot(8032+i, (lx-s*.071,ly+.137,lz+.166), (s*1.883, 2.669, 3.706),
                       (1, .621, .339), 24296, 7.59, 66, 21, .316)
-    # A cold opening above the riverside of the stair. Rake the mouldings
-    # across their profiles, leaving the gate reveal to the hanging lamps.
-    light += spot(8040, (1.456,4.941,19.024),(-3.74,1.15,16.986),(.902,.947,1),54741,11.63,39,16,.65)
+    # Rake the flutes from the wet road. The higher courses catch the
+    # open sky above the river, leaving the gate reveal to the lamps.
+    light += spot(8040, (-1.144,2.058,17.076),(-3.426,1.982,14.232),
+                  (1,.904,.747),61174,8.144,20,8,.223)
     light += spot(8041,(1.842,8.933,14.671),(-3.813,3.719,9.83),(.878,.921,1),189204,15.26,53,21,.58)
     light += spot(8042,(5.921,12.284,7.829),(-.49,8.761,1.077),(.781,.869,1),197990,18,42,18,.48)
     light += spot(8043, (7.022,8.382,18.647),(3.957,.971,14.981),(.815,.88,1),40425,13,38,12,.44)
     # Bounce from the wet paving onto the bases and the inside face of
     # the parapet. Spill a little light back from the first lantern.
-    light += spot(8045, (-1.398,1.743,16.912),(-3.774,.376,14.825),
-                  (1,.849,.639),56234,6.12,34,12,.195)
-    light += spot(8046, (.53,3.08,17.082),(3.721,.42,13.551),(1,.709,.488),115841,8.52,37,13,.369)
+    light += spot(8045, (-1.398,1.743,16.912),(-3.774,.461,15.099),
+                  (1,.826,.571),54893,6.12,35,15,.225)
+    light += spot(8046, (1.267,2.421,17.041),(4.05,.382,13.016),(1,.697,.43),95410,8.52,27,11,.312)
     light += spot(8047, (-1.103,4.173,11.027),(-3.731,2.376,14.049),
                   (1,.734,.456),78732,8.16,28,12,.222)
     light += spot(8044,(18.36,15.294,7.018),(7.22,8.524,-.637),(.753,.877,1),196731,24,44,21,.47)
@@ -313,11 +314,11 @@ def drawing(plan):
              ("glasshouse", crown.outer()), ("tympanum", crown.gateway())]
     return dict(name="ilex", version=1, seed=81531, materials=mason.masonry(), budget=4_720_000,
                 assemblies=[dict(name=name, id=10000+i*512, material="bed", items=parts,
-                                 washes=list(rainfall.marks(name)))
+                                 **rainfall.weathering(name))
                             for i, (name, parts) in enumerate(pairs)] +
                            [dict(name=f"leaf_{i}", id=start, material="oak",
                                  at=joinery.pivot(side), items=[joinery.half(side)],
-                                 washes=list(rainfall.marks(f"leaf_{i}")))
+                                 **rainfall.weathering(f"leaf_{i}"))
                             for i,(start,_,side) in enumerate(DOORS)]+plan.assemblies)
 
 

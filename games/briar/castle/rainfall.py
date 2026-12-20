@@ -38,3 +38,27 @@ def marks(name):
             z = site.FOOT-(site.FOOT-site.HEAD)*f
             yield stain((site.RIGHT-.301,site.LANDING*f+.678,z),
                         (.482,.385,.363), (.277,.292,.203), .726)
+
+
+def weathering(name):
+    """The oak leaves turn on separate pintles. Each carries its own stains."""
+    result = dict(washes=list(marks(name)))
+    # Short reach under the lantern. A wider band of soot lingers inside
+    # the carving and the recesses of the candle niche.
+    deposits = {
+        "walk": (.049, (.155, .104, .082)),
+        "guard": (.056, (.238, .174, .126)),
+        "west": (.047, (.370, .239, .147)),
+        "porch": (.045, (.479, .347, .261)),
+        "entrance": (.104, (.235, .163, .098)),
+        "orrisshrine": (.109, (.104, .057, .032)),
+        "tympanum": (.128, (.166, .112, .073)),
+    }
+    if name in ("leaf_0", "leaf_1"):
+        result["recess"] = dict(materials=["oak"], radius=.035, tint=(.153, .103, .069))
+    elif name in deposits:
+        radius, tint = deposits[name]
+        stock = ["walk", "nosing", "basalt"] if name == "walk" else [
+            "calcite", "courses", "nosing", "plinth", "basalt"]
+        result["recess"] = dict(materials=stock, radius=radius, tint=tint)
+    return result

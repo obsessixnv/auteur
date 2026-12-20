@@ -148,47 +148,98 @@ function elder(u, v, grit) {
           mix(pb+light-3, wood-5, deep), sat(height), matte+.15*deep-.18*flake, 0];
 }
 
-// The old weight-bearing wood has lost most of its cortex. Long fibres
-// run beneath the shorter, irregular plates that still carry the bloom.
+// Where a dead limb has dried inside its rind, the wood opens along the
+// grain. Two slips can meet at a ragged tip or run past one another.
+// Only one bank of a split curls back to catch the light.
+function shakes(u, v, w, h, tag) {
+  const x = u*w, y = v*h, col = floor(x), row = floor(y);
+  let cut = 0, lip = 0, shade = 0;
+  for (let j = row-1; j <= row+1; j++) for (let i = col-1; i <= col+1; i++) {
+    const k = (i+w)%w, l = (j+h)%h;
+    const centre = i+.12+.76*hash(k,l,tag);
+    if (abs(x-centre)>.61) continue;
+    const t = (y-j-.13-.74*hash(k,l,tag+1)) / (.197+.613*hash(k,l,tag+2));
+    if (abs(t)>=1) continue;
+    const profile = 1-t*t;
+    const age = hash(k,l,tag+3), lean = hash(k,l,tag+4)-.5;
+    const bend = .428*lean*t + .416*(age-.46)*profile*(t+.13);
+    const width = (.027+.114*age*age)*profile*(.83+t*lean);
+    const d = (x-centre-bend) * (lean<0?-1:1);
+    const a = abs(d) / max(.002,width);
+    const force = profile*(.684+.439*age);
+    cut = max(cut,(1-gate(a,.025,1.04))*force);
+    lip = max(lip,gate(d,0,width*.91)*(1-gate(d,width,2.52*width))*force);
+    shade = max(shade,(1-gate(a,0,3.8))*force);
+  }
+  return [sat(cut),sat(lip),sat(shade)];
+}
+
+// The fibres crossing an old bud turn in on themselves. An elliptical
+// twist bends the fibres around it before they straighten out again.
+function eye(u,v,x,y,w,h,angle) {
+  const a = u-x-Math.round(u-x), b = v-y-Math.round(v-y);
+  const r = 1-(a*a/(w*w)+b*b/(h*h));
+  if (r<=0) return [u,v];
+  const c = Math.cos(angle*r*r), s = Math.sin(angle*r*r);
+  return [u+a*(c-1)-b*s*w/h,v+b*(c-1)+a*s*h/w];
+}
+
+// The old branches have shed most of their outer bark.
+// Bundles of silver fibres bow round denser patches of winter growth. A few
+// islands of amber wood remain where the outer plates have just peeled.
 function grain(u, v, grit) {
-  const sweep = noise(u,v,4,4,461), warp = noise(u,v,13,7,462);
-  const curl = noise(u,v,31,16,463), dry = noise(u,v,91,67,464);
-  const tooth = noise(u,v,191,117,465), fine = noise(u,v,527,293,466);
-  const x = u+.029*sweep+.013*warp+.0043*curl+.0018*dry+.00089*tooth+.00043*fine;
-  const y = v+.022*noise(u,v,7,6,467)+.015*curl+.0046*dry+.0017*tooth;
-  const fluting = noise(x,y,11,3,471), rail = noise(x,y,26,4,472);
-  const tendon = noise(x,y,66,8,473), sliver = noise(x,y,193,23,474);
-  const hair = noise(x,y,482,29,475), silk = noise(x,y,931,67,476);
-  const [cut, age] = plates(x+.0017*tendon, y, 18, 3,481);
-  const [split, tilt] = plates(x+.0008*sliver, y, 58, 9,487);
-  const [scale, curlAge] = plates(x+.0004*hair, y, 89, 39,490);
-  const pulp = noise(x,y,132,17,495), long = noise(x,y,227,6,496);
-  const stain = noise(x,y,15,8,497), salt = noise(x,y,248,207,498);
-  const silhouette = .31*sweep+.44*warp+.26*fluting+.18*tooth+.23*dry;
-  const mature = gate(silhouette+.189*rail,-.479,.145);
-  const crown = .31*rail+.22*tendon+.19*curl+.13*tooth+.41*fluting;
-  const fibres = .31*sliver+.306*hair+.113*silk+.23*long+.19*pulp+.137*grit;
-  // The split is narrow even when its lip has lifted. On the sheltered
-  // side, short islands of cork interrupt the longer ribbons of sapwood.
-  const open = gate(.21*dry+.34*warp+.63*age+.19*rail,.09,.421);
-  const crack = (1-gate(cut,.003,.081+.033*tendon))*open;
-  const lip = gate(cut,.009,.061)*(1-gate(cut,.079,.173))*(.36+.64*open);
-  const seam = (1-gate(split,.004,.099))*gate(-.47*silhouette+.42*tilt+.29*dry,-.14,.36);
-  const field = .36*age+.22*curlAge+.26*stain+.31*dry+.19*tooth+.17*fine;
-  const scab = gate(field,.347,.634);
-  const chip = (1-gate(scale,.013,.149)) * (.19+.81*scab);
-  const groove = gate(-crown+.089*sliver+.11*salt,.307,.873);
-  const pith = gate(-.76*fibres-.46*tendon-.15*curl,.313,.793);
-  const dust = gate(.61*fine-.33*pulp+.21*stain+.37*grit,.49,.93);
-  const wash = sat(.827*crack+.528*seam+.414*groove+.43*pith+.218*dust+.354*chip);
-  const crest = 29*lip+19*(tilt-.51)+17*(age-.49)+21*crown+41*fibres+12*grit+13*salt;
-  const grey = 166+42*mature+19*scab+crest;
-  const dark = 48+22*rail+19*tooth+13*grit;
-  const heat = 4+11*(1-mature)+4*curl-4*scab;
-  const relief = .58+.088*fluting+.133*crown+.059*lip+.076*fibres+.028*age+.056*scab
-                 -.138*groove-.27*crack-.136*seam-.092*pith-.074*chip+.018*grit;
-  return [mix(grey+heat,dark+11,wash),mix(grey,dark+4,wash),
-          mix(grey-heat-4,dark,wash),sat(relief),.68+.086*dry+.093*tilt+.132*wash-.147*scab,0];
+  const swell = noise(u,v,4,2,461), fork = noise(u,v,7,5,462);
+  const kink = noise(u,v,17,11,463), dry = noise(u,v,53,27,464);
+  const tooth = noise(u,v,143,89,465), fine = noise(u,v,381,215,466);
+  const [a,b] = eye(u,v,.113,.561,.087,.148,1.31);
+  const [c,d0] = eye(a,b,.631,.946,.082,.181,-1.62);
+  const [s,t] = eye(c,d0,.738,.353,.071,.168,.96);
+  const sweep = .036*noise(u,v,2,3,452)+.013*Math.sin(6*Math.PI*t+1.6*swell);
+  const x = s+sweep+.044*swell+.015*fork+.0059*kink+.0024*dry+.0011*tooth+.00061*fine;
+  const y = t+.036*noise(u,v,7,5,467)+.015*kink+.0066*dry+.0027*tooth;
+  const roll = noise(x,y,13,3,471), rail = noise(x,y,29,4,472);
+  const strand = noise(x,y,54,9,473), sliver = noise(x,y,186,17,474);
+  const hair = noise(x,y,353,32,475), silk = noise(x,y,682,87,476);
+  const [cut, lip, under] = shakes(x+.0034*strand, y, 13, 3, 481);
+  const [split, edge, shadow] = shakes(x+.0015*sliver, y, 37, 6, 487);
+  const ripple = .54*strand+.28*sliver+.18*dry+.14*tooth;
+  const fibre = .37*hair+.21*silk+.29*sliver+.18*noise(x,y,263,7,496);
+  const stain = noise(x,y,11,7,497), salt = noise(x,y,252,174,498);
+  const cork = gate(.67*stain+.32*kink+.47*rail+.23*tooth+.16*salt,.285,.764);
+  const [d, age] = plates(x+.0023*sliver,y,47,14,504);
+  const [tear] = plates(x+.0019*hair,y+.011*dry+.004*salt,25,7,511);
+  const spent = .5+.5*noise(x,y,18,4,515);
+  const depth = gate(tooth*.21+age*.47+stain*.14+dry*.23+salt*.17,.14,.53);
+  const chip = (1-gate(d,.003,.119))*(.29+.71*cork)*gate(dry-.214*rail,-.43,.152);
+  const cuticle = (1-gate(tear,.012,.097+.018*tooth))*gate(spent-depth*.34+dry*.26,.17,.48);
+  // Fine, broken edges of the surviving cork cast a short shadow even
+  // where the larger grain is smooth. Let them follow the older fibres.
+  const [flake, bark] = plates(x+.0013*hair,y+.0023*fine,97,37,523);
+  const nick = (1-gate(flake,.009,.138))*(.21+.53*depth+.26*cork);
+  const tow = noise(x+.0006*salt,y+.0013*fine,613,81,535);
+  const thread = .53*tow+.38*fine+.18*tooth+.15*grit;
+  const scar = .34*noise(x,y,735,284,536)+.67*noise(x,y,421,44,537);
+  const pore = .64*noise(x,y,157,717,538)+.36*noise(u,v,296,381,539);
+  const ridge = .52*roll+.29*rail+.21*ripple+.10*kink;
+  const gulf = gate(-ridge-.14*strand-.21*fibre-.09*dry+.172*fork,.246,.812);
+  const pin = gate(-fibre-.36*ripple-.18*tooth,.313,.803);
+  const wear = gate(.44*roll+.27*fork+.33*kink+.27*rail+.13*tooth,-.31,.327);
+  const seam = .83*noise(x,y,5,7,519)+.47*dry+.22*salt+.21*strand;
+  const seal = gate(seam+.27*cork+.18*spent,-.36,.74);
+  const opening = (.84*cut+.232*under+.552*split+.182*shadow)*(1-.446*seal);
+  const wash = sat(opening+.349*gulf+.34*pin+.561*chip+.509*cuticle+.321*nick);
+  const frost = 26*lip+17*edge+18*ridge+19*ripple+49*fibre+10*tooth+11*grit+10*salt;
+  const grey = 173+32*wear+13*age+13*depth+22*spent+frost-24*cork
+               +32*thread+14*(bark-.5)+16*scar+23*pore;
+  const dark = 50+18*rail+14*tooth+8*grit+21*split+17*thread+18*scar+21*pore;
+  const heat = 1+10*(1-wear)+3*kink+13*cork;
+  const relief = .522+.132*ridge+.085*ripple+.084*fibre+.036*wear+.048*cork
+                 +.066*lip+.048*edge-.316*opening-.078*gulf-.101*pin
+                 -.119*chip+.017*grit-.177*cuticle+.074*spent+.035*depth
+                 +.038*thread+.024*(bark-.5)-.089*nick+.018*scar+.042*pore;
+  const rough = .708+.072*dry+.13*cork+.148*wash-.17*wear+.018*thread+.024*pore;
+  return [mix(grey+heat,dark+8,wash),mix(grey,dark+4,wash),
+          mix(grey-heat-2,dark+1,wash),sat(relief),rough,0];
 }
 
 function gilt(u, v, grit) {
