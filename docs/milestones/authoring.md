@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0293](../decisions/0293-mesh-connectivity.md) replaces per-vertex adjacency lists with disjoint sets. All 1,024 connectivity comparisons passed, including unused duplicates and signed zeros. Summed validation time fell from 10.77–11.58 s to 6.55–6.75 s in a large campaign. Overall import still took about 13 s.
+
 - [0292](../decisions/0292-local-mist.md) adds up to 16 local banks of mist. Place one behind an actor with `architecture.mist_volumes` or a drawing’s `mist_volumes` list. Inspect both approaches. Depth clips the view and increasing IDs set overlap order. PBR and Balanced passed the wall, inside, cut and slot tests. All 735 states of the gate fight matched on the completed run.
 
 ## Handover · 19 December

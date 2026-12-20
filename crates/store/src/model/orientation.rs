@@ -1,22 +1,28 @@
 //! A reversed patch disappears under back-face culling. Check the source
 //! before simplification, then the actual mesh that will reach the renderer.
 use kernel::Result;
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 
 struct Vertex {
     index: u32,
     supported: bool,
 }
 
-#[derive(Default)]
 pub(super) struct Check {
     // Weld UV splits and unindexed copies, including signed zero. A hard
     // normal seam can separate two independently drawn sides of a sheet.
-    vertices: BTreeMap<(u32, [u32; 3]), Vertex>,
-    directed_edges: BTreeMap<(u32, u32), usize>,
+    vertices: HashMap<(u32, [u32; 3]), Vertex>,
+    directed_edges: HashMap<(u32, u32), usize>,
 }
 
 impl Check {
+    pub fn new(vertices: usize, corners: usize) -> Self {
+        Self {
+            vertices: HashMap::with_capacity(vertices),
+            directed_edges: HashMap::with_capacity(corners),
+        }
+    }
+
     pub fn triangle(
         &mut self,
         face: usize,
@@ -63,7 +69,14 @@ impl Check {
     }
 
     pub fn finish(self) -> Result<()> {
-        if let Some(v) = self.vertices.values().find(|v| !v.supported) {
+        // Keep the first unsupported normal in welded position and
+        // normal-bit order, independent of the order of the lookup table.
+        if let Some((_, v)) = self
+            .vertices
+            .iter()
+            .filter(|(_, vertex)| !vertex.supported)
+            .min_by_key(|(key, _)| *key)
+        {
             return Err(format!(
                 "normal at vertex {} opposes all adjacent triangles",
                 v.index
@@ -102,4 +115,30 @@ fn winding_crosses_a_split_in_uvs_but_distinguishes_hard_normal_seams() {
     m.normals[..3].fill([0., 0., 1.]);
     m.normals[3..].fill([0., 1., 0.]);
     m.validate(2).unwrap();
+}
+
+#[test]
+fn the_lowest_welded_key_reports_an_unsupported_normal_in_any_order() {
+    let normals = [
+        [0., 0., 1.],
+        [0., 0., 1.],
+        [0., 0., -1.],
+        [0., 0., 1.],
+        [0., 0., 1.],
+        [0., 0., -1.],
+    ];
+    for reverse in [false, true] {
+        let mut check = Check::new(6, 6);
+        for n in 0..2 {
+            let k = if reverse { 1 - n } else { n };
+            let triangle = [[0, 1, 2], [3, 4, 5]][k];
+            check
+                .triangle(n, triangle, triangle, &normals, [0., 0., 1.])
+                .unwrap();
+        }
+        assert_eq!(
+            check.finish().unwrap_err().to_string(),
+            "normal at vertex 2 opposes all adjacent triangles"
+        );
+    }
 }

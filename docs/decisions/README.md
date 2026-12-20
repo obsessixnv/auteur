@@ -295,3 +295,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0290](0290-broken-paving.md) | Split flagstones with a shared grain and continuous support |
 | [0291](0291-mineral-deposits.md) | Bake wet rings and mineral crust into stone maps |
 | [0292](0292-local-mist.md) | Clip lit local mist at the lens and visible surfaces |
+| [0293](0293-mesh-connectivity.md) | Count welded mesh components as triangles arrive |

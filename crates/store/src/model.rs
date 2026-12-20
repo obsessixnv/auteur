@@ -1,6 +1,7 @@
 //! Checked triangle meshes and rigs. The kernel only receives physical geometry.
 //! This is an offline subset of glTF 2.0. See decision 0023.
 mod basis;
+mod connectivity;
 mod enamel;
 mod fit;
 mod gltf;
@@ -242,21 +243,12 @@ impl Model {
         let span = (0..3).map(|i| max[i] - min[i]).fold(0.0, f32::max);
         check_scale(span).map_err(|e| format!("{e} m for longest side"))?;
 
-        let mut points = BTreeMap::new();
-        let mut used = vec![false; self.positions.len()];
-        let mut adjacent = vec![Vec::<u32>::new(); self.positions.len()];
-        let mut orientation = orientation::Check::default();
+        let mut graph = connectivity::Connectivity::new(self.positions.len());
+        let mut orientation = orientation::Check::new(self.positions.len(), self.indices.len());
         for (face, triangle) in self.indices.as_chunks::<3>().0.iter().enumerate() {
             let mut ids = [0; 3];
             for (dest, &idx) in ids.iter_mut().zip(triangle) {
-                let v = idx as usize;
-                let p = self
-                    .positions
-                    .get(v)
-                    .ok_or_else(|| format!("glTF index {idx} outside vertex range"))?;
-                used[v] = true;
-                let key = p.map(|x| if x == 0.0 { 0 } else { x.to_bits() });
-                *dest = *points.entry(key).or_insert(idx);
+                *dest = graph.weld(&self.positions, idx)?;
             }
             let [a, b, c] = ids;
             if a == b || b == c || c == a {
@@ -273,25 +265,10 @@ impl Model {
                 return Err("degenerate triangle with collinear vertices".into());
             }
             orientation.triangle(face, *triangle, ids, &self.normals, normal)?;
-            // Each triangle is a cycle. Reachability along these directed
-            // edges is equivalent to reachability in the undirected mesh.
-            adjacent[a as usize].push(b);
-            adjacent[b as usize].push(c);
-            adjacent[c as usize].push(a);
+            graph.join(a, b);
+            graph.join(b, c);
         }
-        let mut stack = Vec::new();
-        let mut count = 0;
-        for &root in points.values() {
-            if adjacent[root as usize].is_empty() {
-                continue;
-            }
-            count += 1;
-            stack.push(root);
-            while let Some(i) = stack.pop() {
-                stack.append(&mut adjacent[i as usize]);
-            }
-        }
-        let unused = used.iter().filter(|x| !**x).count();
+        let (count, unused) = graph.counts();
         if count != parts || unused != 0 {
             let expected = if parts == 1 {
                 "one connected mesh".to_string()
