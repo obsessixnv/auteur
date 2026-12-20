@@ -26,7 +26,6 @@ from household import CAST
 from authoring import combat, followcam, impact, templates
 from authoring.project import Project, destination
 
-TITLE = "The Sable Orchard"
 INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,repose=0,
                dead=0,leave=0,clean=0,boom=0,fallen=0,returns=0,
                scene=1,cue=0,chapter=0,entered=0,bloom=0,charges=3,reach=0,ink=0,arrived=0,
@@ -114,7 +113,7 @@ def assemble(root, stage, *, attire=None, draft=True):
     scene += impact.sounds(root)
     scene += music.bake(root,draft=draft)
     scene += feedback.build(root)
-    scene += front.build(root,draft=draft,lines=inscriptions.LINES,
+    scene += front.build(root,draft=draft,name=inscriptions.TITLE,lines=inscriptions.LINES,
                          titles=inscriptions.TITLES,prompts=inscriptions.PROMPTS)
     (root/"scene.world").write_text(scene+"world.complete\n",encoding="utf-8")
     rules(root/"rules",terrain,CAST)
@@ -122,7 +121,7 @@ def assemble(root, stage, *, attire=None, draft=True):
     project = followcam.install(root,[2])
     shutil.copy2(KEYS,root/"play.keys")
     shutil.copy2(HERE/"PLAY.md",root/"PLAY.md")
-    project.data["title"] = TITLE
+    project.data.update(title=inscriptions.TITLE,cover=front.COVER)
     suite.install(root,project)
     verify.install(root,project)
     templates.write_json(root/"auteur.json",project.data)
@@ -145,7 +144,7 @@ def main():
                                 cache=args.cache)
         assemble(out,stage,attire=args.attire,draft=args.draft)
         Project(out)
-    print(f"Built {TITLE} in {args.project}")
+    print(f"Built {inscriptions.TITLE} in {args.project}")
 
 
 if __name__=="__main__":

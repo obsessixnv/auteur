@@ -1,7 +1,9 @@
 # The Sable Orchard
 
 In an editable project, start with `./game play --fresh`. In a standalone
-build, run `./game`. Press Escape to close the game.
+build, run `./game`. The thorn-bound pear stays on screen while Castle
+Ilex loads. Wait for the stair before moving. Press Escape to close
+the game.
 
 Find two living grafts to open the Crown Garden. The two routes start at
 the bench in the Court of Names. You can take them in either order. The

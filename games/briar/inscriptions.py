@@ -1,9 +1,11 @@
 """Visible type, keyed by story cue. Keep short enough to read on the stair."""
 
+TITLE = "The Sable Orchard"
+
 TITLES = [
     "Graft Stair", "Court of Names", "Winter Press", "Long Walk",
     "House of Wax", "Lower Root", "Crown Garden", "At the Root",
-    "A Mortal Spring", "The Grafted Queen", "Returned to the Soil", "The Sable Orchard"
+    "A Mortal Spring", "The Grafted Queen", "Returned to the Soil", TITLE
 ]
 
 LINES = {

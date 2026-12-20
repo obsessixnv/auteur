@@ -524,3 +524,14 @@ The 31 cases passed over 159,967 draft ticks. Against the previous
 detailed build the approach matched all 735 states and 323 sound cues.
 The crown route matched all 14,346 states and 4,207 cues. Both recordings
 also matched the watched values and events.
+
+### The frontispiece
+
+The gold lettering, thorn and cut pear are drawn by the same press as
+the inscriptions. Two independent full builds printed the same
+1,920 × 1,080 PNG. Adding the cover left the in-game sheet, scene and
+rules byte-identical with matching costumes. In a private window the
+picture was visible in a capture completed within 2.9 seconds. All 735
+states on the approach matched the uncovered game. Try a tall window
+as well as a wide one. The pear and all of the title should stay in
+frame. The opening art belongs to the window and stays out of the film.

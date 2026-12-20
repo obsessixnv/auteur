@@ -12,6 +12,7 @@ import subprocess
 
 
 Copy = Mapping[int, str] | Sequence[str]
+COVER = "frontispiece.png"
 
 
 def _indexed(copy: Copy, label: str) -> dict[int, str]:
@@ -30,14 +31,15 @@ def _indexed(copy: Copy, label: str) -> dict[int, str]:
     return result
 
 
-def build(root: Path, *, draft: bool, lines: Copy = (), titles: Copy = (),
+def build(root: Path, *, draft: bool, name: str, lines: Copy = (), titles: Copy = (),
           prompts: Copy = ()) -> str:
-    """Emit the atlas, the briarFront rule helper and matching world records."""
+    """Press the opening leaf, atlas and matching world records."""
     root = Path(root)
     here = Path(__file__).parent
     rules = root / "rules"
     rules.mkdir(exist_ok=True, parents=True)
-    job = dict(draft=draft, lines=_indexed(lines, "caption"), titles=_indexed(titles, "title"),
+    job = dict(draft=draft, name=name, cover=str(root / COVER),
+               lines=_indexed(lines, "caption"), titles=_indexed(titles, "title"),
                prompts=_indexed(prompts, "prompt"), out=str(root / "front.png"))
     result = subprocess.run(["node", here / "plates.mjs"], input=json.dumps(job),
                             stdout=subprocess.PIPE, text=True, check=True, timeout=120)

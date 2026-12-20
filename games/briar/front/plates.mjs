@@ -8,6 +8,7 @@ import { line } from './letters.mjs'
 import { charges, graft, inlay, medallion, mist, scabbard } from './fret.mjs'
 import { crest, divider } from './crests.mjs'
 import { prompt } from './keys.mjs'
+import { printCover } from './cover.mjs'
 
 const job=JSON.parse(readFileSync(0,'utf8'))
 const art=new Press(job.draft)
@@ -133,6 +134,7 @@ function captions(copy) {
     }
 }
 
+printCover(job.cover,job.name,job.draft)
 gauges()
 titles(job.titles)
 captions(job.lines)
