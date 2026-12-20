@@ -76,6 +76,24 @@ impl Pending {
     }
 }
 
+// The rounded sRGB byte is constant on most short intervals in
+// linear space. A bin that straddles a rounding boundary takes the
+// ordinary transfer function. Binary fractions keep bin edges exact.
+fn encoded(c: f32) -> u8 {
+    const N: usize = 8192;
+    fn transfer(v: f32) -> u8 {
+        (f64::from(Srgba::gamma_function_inverse(v)) * 255.).round() as u8
+    }
+    static TABLE: LazyLock<[u8; N + 1]> =
+        LazyLock::new(|| std::array::from_fn(|i| transfer(i as f32 / N as f32)));
+    let bin = (c * N as f32) as usize;
+    if bin < N && TABLE[bin] == TABLE[bin + 1] {
+        TABLE[bin]
+    } else {
+        transfer(c)
+    }
+}
+
 impl Map {
     fn decode(self, [r, g, b, _]: [u8; 4]) -> DVec3 {
         match self {
@@ -101,9 +119,10 @@ impl Map {
 
     fn encode(self, mean: DVec3) -> [u8; 4] {
         let rgb = match self {
-            Self::Colour => mean
-                .to_array()
-                .map(|c| f64::from(Srgba::gamma_function_inverse(c as f32)) * 255.),
+            Self::Colour => {
+                let [r, g, b] = mean.to_array().map(|c| encoded(c as f32));
+                return [r, g, b, 255];
+            }
             Self::Normal => mean
                 .normalize_or(DVec3::Z)
                 .to_array()
@@ -196,10 +215,16 @@ impl Level {
         // A source row can straddle at most one output boundary.
         let carry = bottom % height;
         let complete = carry < h;
+        let full = width.is_multiple_of(w);
+        let step = width / w;
         let mut left = DVec3::ZERO;
         for (x, sum) in self.row.iter_mut().enumerate() {
             let edge = (x + 1) * width;
-            let (i, part) = (edge / w, edge % w);
+            let (i, part) = if full {
+                ((x + 1) * step, 0)
+            } else {
+                (edge / w, edge % w)
+            };
             let mut right = prefix[i] * w as f64;
             if part != 0 {
                 right += (prefix[i + 1] - prefix[i]) * part as f64;

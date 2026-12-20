@@ -5,9 +5,31 @@ use super::super::{Maps, Surface, Texture, style::RenderMode};
 use super::Map;
 use bevy::{
     image::{ImageAddressMode, ImageFilterMode, ImageSampler},
-    prelude::{Assets, Image, World},
+    prelude::{Assets, Image, Srgba, World},
     render::render_resource::TextureFormat,
 };
+
+#[test]
+fn srgb_table_matches_direct_rounding_at_edges_and_between_them() {
+    let check = |x: f32| {
+        let expected = (f64::from(Srgba::gamma_function_inverse(x)) * 255.).round() as u8;
+        assert_eq!(super::encoded(x), expected, "{x:?}");
+    };
+    for i in 0..=65536 {
+        let x = i as f32 / 65536.;
+        check(x.next_down());
+        check(x);
+        check(x.next_up());
+    }
+    // Test the floats on both sides of every mathematical half-byte
+    // boundary, including the linear toe of the curve.
+    for byte in 0..255 {
+        let threshold = linear((f64::from(byte) + 0.5) / 255.) as f32;
+        for bits in threshold.to_bits() - 8..=threshold.to_bits() + 8 {
+            check(f32::from_bits(bits));
+        }
+    }
+}
 
 fn unit(v: [f64; 3]) -> [f64; 3] {
     let len = v.iter().map(|x| x * x).sum::<f64>().sqrt();
