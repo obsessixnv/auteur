@@ -686,3 +686,22 @@ thread CPU time. In a full-detail run with concurrent rendering
 held back, the script took 1.17 and 1.16 ms at 12,516 and 12,517.
 The first failures have no per-thread counters. No timeout or input
 was changed.
+
+### Under the west doors
+
+Follow the grain up through the straps on each half of the door. The
+older timber is now split and bleached at the ends. Two riveted plates
+protect the lower boards on each leaf. Three courses of worn slabs
+replace the smooth block below them. The castle gained 5,742 triangles
+in the existing batches. Inspect from the porch, then return through
+the drawbar passage to watch the turn.
+
+The highest point on the new stones stands 3.48 mm above the floor.
+The lowest corner on the moving model clears it by 15.02 mm and
+the added ironwork by 22.02 mm. Both plates on each leaf fit within
+the moving box throughout the 115 hinge poses. All five wood maps in
+the full bake matched the 1,024-pixel test cut.
+
+All 31 draft reports matched across 159,967 ticks apart from elapsed
+time. The full-detail gate and crown routes matched all 735 and
+14,346 states, watched fields and 323 and 4,206 sounds respectively.

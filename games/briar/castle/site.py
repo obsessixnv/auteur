@@ -95,17 +95,21 @@ def arcade():
     a = [vestry.upper_walk()]
     for i in range(4):
         z = 12.12 + i*4.324
+        has_door = i == 1
         parts = opening(3.55, 3.771, 2.43, 4.324, .297, .795, "courses", 7)
         parts += [
             bond("courses", (0, 7.609, 0), (4.324, 2.267, .794), 6, 6),
             block("plinth", (0, 6.615, .14), (4.329, .232, .79), .028),
             block("calcite", (0, 6.773, .14), (4.334, .124, .96), .024),
             bond("basalt", (0, 5.124, -1.215), (4.322, 2.968, .339), 6, 5),
-            block("plinth", (0, -.14, -.59), (4.329, .275, 1.824), .024),
+            (bond("nosing", (0, -.1345, -.59), (4.322, 1.824, .276), 3, 11,
+                  .012, joint=.007, wear=.73, variation=.287, flush=True,
+                  recess=.0025, rotate=(-90,0,0)) if has_door else
+             block("plinth", (0, -.14, -.59), (4.329, .275, 1.824), .024)),
             piece("vault", "basalt", (0, 3.831, -.455), span=3.55, depth=2.06, rise=2.17,
                   shell=.28, ribs=dict(radius=.072, material="calcite")),
         ]
-        if i != 1:
+        if not has_door:
             parts.append(bond("basalt", (0,1.799,-1.215), (4.324,3.682,.344), 7,5))
         a.append(group((LEFT-.32, 0, z), parts, 90, name=f"west_{i}"))
     a.extend([bond("courses", (LEFT-.5, 4.332, 4.919), (10.02, 8.69, 1.02), 18, 12,

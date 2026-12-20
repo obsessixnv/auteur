@@ -146,10 +146,34 @@ def handle(s):
     return group((x,1.757,0),parts)
 
 
+def shoe(s):
+    """Fold two riveted sheets around the wet ends of the boards.
+    Leave room for the bottom pivots and the three upright straps.
+    """
+    parts = []
+    for side in (-1,1):
+        a,b = (.194,.778) if side<0 else (.822,1.417)
+        middle = s*(a+b)/2
+        parts.extend([
+            block("iron",(middle,.073,.043),(b-a,.095,.028),.004,.82),
+            block("iron",(middle,.045,.058),(b-a-.011,.016,.009),.003,.51),
+            block("copper",(middle,.097,.057),(b-a-.013,.004,.004)),
+        ])
+        for i in range(4):
+            x=s*(a+.047+i*(b-a-.094)/3)
+            parts.append(nail((x,.069,.056),.013))
+            if i in (0,3):
+                parts.append(block("iron",(x,.115,.049),
+                                   (.046,.046,.026),.005,.34,rotate=(0,0,45)))
+                parts.append(nail((x,.119,.062),.009,"copper"))
+    return parts
+
+
 def front(s, length, height):
     parts = [handle(s),*stiles(s,height)]
     for i,y in enumerate(BANDS):
         parts += strap(y,s,length,i)
+    parts += shoe(s)
     return parts
 
 
