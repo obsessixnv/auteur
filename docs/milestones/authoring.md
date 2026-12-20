@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0298](../decisions/0298-window-drawing.md) lets native windows submit one picture while the owner handles the next input. All seven window tests ran in KWin. The same 735 states reproduced in each gate run. The two overlapped runs skipped 1 and 146 poses. First interaction and heavy concurrent work still cause stalls.
+
 - [0297](../decisions/0297-concept-review.md) compares a concept PNG with selected journey stills in the offline viewer. Check each game frame against both recorded digests. Native paired surveys still require matched cameras. Fourteen tests and two Chromium layouts passed.
 
 - [0296](../decisions/0296-hidden-panels.md) prepares an initially hidden atlas during window opening. The first lock at tick 45 no longer caused the worst frame in either playback. Four runs matched all 735 states. A larger mip queue can use eight workers. Window pacing still needs work.

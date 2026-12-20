@@ -6,6 +6,8 @@
 //! game decides how many ticks have passed.
 
 mod warmup;
+#[cfg(not(target_arch = "wasm32"))]
+mod worker;
 
 use crate::{Colours, Label, Result, Size, Stage, View, WindowInput, surfaces::prefilter};
 use bevy::{
@@ -417,6 +419,10 @@ fn open(
     let ended = Ended::default();
     app.insert_non_send(ended.clone());
     app.add_systems(Update, frame);
+    #[cfg(not(target_arch = "wasm32"))]
+    if !app.is_plugin_added::<bevy::render::pipelined_rendering::PipelinedRenderingPlugin>() {
+        app.add_plugins(worker::WindowDrawing);
+    }
     ended.result(app.run())
 }
 
