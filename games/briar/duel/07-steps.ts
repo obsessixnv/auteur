@@ -36,7 +36,7 @@ function briarTread(ground: MotionGround, size: number, level: number, found: ()
 // The weight transfers across a tread rather than jumping the instant
 // the controller crosses a riser. Keep all other movement in world metres.
 function briarCarriage(w: World,f: CombatView,ground: MotionGround,pose: BriarPerformance,
-                       walk = 0,supportDelta?: Vec3): CombatView {
+                       walk = 0,supportDelta?: Vec3,travel = 0): CombatView {
     const root = f.position
     let rise = 0, slope = motionVec()
     for (const axis of [motionVec(0,0,1),motionVec(1)]) {
@@ -53,15 +53,24 @@ function briarCarriage(w: World,f: CombatView,ground: MotionGround,pose: BriarPe
     }
     if (!f.move && !f.stagger && !f.fallen) {
         const up = motionClamp(motionDot(slope,f.velocity)/.56,-1,1)
-        pose.body[5] += up*7
+        pose.body[5] += up*(7-2*travel)
         pose.body[2] += .044*up
         if (!f.fresh) {
+            if (travel) {
+                const spine = w.body(f.actor.id+2)!.rotation
+                const front = motionRotate(spine,motionVec(0,0,-1))
+                const previous = -Math.asin(motionClamp(front.y,-1,1))*180/Math.PI
+                pose.body[5] += .66*travel*motionClamp(previous-pose.body[5],-8,8)
+            }
             const pelvis = w.body(f.actor.id)!.position
             const hip = pose.body[1]*f.actor.height/humanoidBlock.height
             // Apply the tread limits in the support's frame. On the lift,
             // the entire rider moves faster than a relaxed heel can rise.
             const lag = pelvis.y+(supportDelta?.y ?? 0)-root.y-hip
-            rise = motionClamp(rise,lag-.065,lag+.071-.038*walk)
+            // Even after lowering the blade for an encounter, keep
+            // the waist on the running slope of the stair.
+            const climbing = up>0 ? travel*motionSmooth(motionLength(f.velocity),4.56,3.32) : 0
+            rise = motionClamp(rise,lag-.065,lag+.071-Math.max(.038*walk,.037*climbing))
         }
     }
     if (!rise) return f
@@ -230,19 +239,156 @@ function briarStrikeCap(p: Vec3,q: Quat,ground: MotionGround,left: boolean,swing
     return retreat || rise || advance ? motionAdd(motionAlong(p,axis,retreat-advance),motionVec(0,rise)) : p
 }
 
+// A reversal can put the next heel on the wrong side of both knees.
+// Open the swing into the turn, then keep the new contact through
+// support. Only the displayed boot changes. The step clock stays put.
+function briarOpen(w: World,f: CombatView,slot: number,age: number,span: number,
+                   old: MotionFrame,boot: MotionFrame,ground: MotionGround) {
+    const sign = slot===12 ? -1 : 1
+    const base = humanoidPrefix(f.actor.id)
+    const key = base+(sign<0 ? "l" : "r"), other = base+(sign<0 ? "r" : "l")
+    const turn = humanoidTurn(w.value(base+"yaw"),f.yaw)
+    const b = humanoidBlock
+    if (age>0) {
+        const turnInStep = Math.abs(humanoidTurn(w.value(key+"yaw"),f.yaw))
+        const open = Math.max(motionSmooth(Math.abs(turn),.04,.127),
+                              motionSmooth(turnInStep,.225,.519))
+        if (!open || w.value(key+"step")!==1) return
+        const speed = motionLength(f.velocity)
+        if (speed<.47) return
+        const aim = Math.atan2(f.velocity.x,-f.velocity.z)
+        const lead = motionClamp(humanoidTurn(f.yaw,aim),-.64,.64)
+        const side = motionRotate(motionYaw(f.yaw+lead),motionVec(sign))
+        const next = motionAlong(f.position,f.velocity,.016)
+        const lateral = motionDot(side,motionSub(boot.position,next))
+        const origin = motionVec(w.value(key+"x"),0,w.value(key+"z"))
+        const ahead = motionDot(side,motionSub(origin,next))
+        const carry = motionSmooth(ahead,.04,-.037)
+        const ease = Math.max(carry,motionSmooth((age+1)/span,.035,.61))
+        const shift = open*ease*motionSmooth(lateral,.125,.027)*motionClamp(.182-lateral,0,.49)
+        if (age+1===span && shift<.071) return
+        let p = motionAlong(boot.position,side,shift)
+        const held = w.value(other+"age")
+        const drop = w.value(key+"y")-w.value(other+"y")
+        // When the inside foot comes off the higher tread, open
+        // along its old heading until the lower leg has passed.
+        if (sign*turn>.061 && age<held && drop>.045) {
+            const axis = motionRotate(motionYaw(w.value(key+"yaw")),motionVec(sign))
+            const scale = motionSmooth((age+1)/span,.05,.42)*motionSmooth((age+1)/span,.85,.58)
+            p = motionAlong(p,axis,.18*scale)
+        }
+        const outside = motionSmooth(-sign*turn,.033,.116)
+        if (outside && held<=0) {
+            const support = motionVec(w.value(other+"x"),0,w.value(other+"z"))
+            // The outside foot has to go around the newly landed
+            // heel before leading the next step on level ground.
+            if (held>=-7 && Math.abs(drop)<.045) {
+                const amount = motionSmooth(motionDot(side,motionSub(support,next)),-.24,-.105)
+                const phase = motionSmooth((age+1)/span,.25,.58)*motionSmooth((age+1)/span,.96,.63)
+                p = motionAlong(p,side,phase*outside*amount*.228)
+            }
+            if (held<=-4) {
+                const axis = motionRotate(motionYaw(f.yaw),motionVec(sign))
+                const across = motionDot(axis,motionSub(support,f.position))
+                const pass = motionSmooth((age+1)/span,.37,.69)*motionSmooth(span-age-1,0,4)
+                const space = outside*motionSmooth(across,-.01,.219)*pass
+                const away = motionRotate(motionYaw(f.yaw),motionVec(.13*sign,0,.008))
+                p = motionAlong(p,away,space)
+            }
+        }
+        // Preserve the tread selected by the step planner.
+        const y = ground(boot.position)?.point.y
+        if (ground(p)?.point.y === y) boot.position = p
+        else {
+            const x = motionVec(p.x,p.y,boot.position.z),z = motionVec(boot.position.x,p.y,p.z)
+            if (ground(x)?.point.y===y) boot.position = x
+            else if (ground(z)?.point.y===y) boot.position = z
+        }
+        return
+    }
+    // If the planted foot blocks the retreat, peel it away on the
+    // inside of the pivot. Respect the travel limit during release.
+    const before = motionRotate(old.rotation,motionVec(0,0,1))
+    const prior = Math.atan2(-before.x,before.z)
+    const up = motionRotate(boot.rotation,motionVec(0,0,1))
+    const heading = Math.atan2(-up.x,up.z)
+    const slope = before.y>0 ? -b.toe : b.rear
+    const point = motionLocal(old,motionVec(0,0,slope))
+    const centre = motionAlong(point,motionRotate(motionYaw(prior),motionVec(0,0,1)),-slope)
+    const d = motionVec(centre.x-w.value(key+"x"),0,centre.z-w.value(key+"z"))
+    const axis = motionRotate(motionYaw(f.yaw),motionVec(sign))
+    const across = -motionDot(axis,motionSub(boot.position,f.position))
+    const release = motionSmooth(turn*sign,.045,.134)*motionSmooth(across,.098,.309)
+    if (release && age<=-6 && motionLength(f.velocity)>.47) {
+        const over = motionRotate(motionYaw(f.yaw),motionVec(sign*.317,.087,.303))
+        boot.position = humanoidLimitReach(old.position,motionAlong(boot.position,over,release),.16,false)
+        return
+    }
+    // Reconstruct the changed mark from the actual heel or toe.
+    // Small differences are ordinary toe rolls against a riser.
+    if (motionLength(d)<.064) return
+    const fixed = motionCompose(motionYaw(prior-heading),boot.rotation)
+    const pivot = motionVec(0,0,up.y>0 ? -b.toe : b.rear)
+    const joint = motionAdd(centre,motionRotate(motionYaw(prior),pivot))
+    boot.rotation = fixed
+    boot.position = motionSub(joint,motionRotate(fixed,pivot))
+}
+
+// If both steps begin to fly at once, finish rolling over the rear
+// toe first. Never pin a sprint, a pivoting release or a landing.
+function briarSupport(w: World,f: CombatView,parts: MotionPart[],slot: number,
+                      age: number,span: number,swing: boolean,ground: MotionGround): boolean {
+    if (motionLength(f.velocity)>=3.62 || (age>0 && !swing)) return false
+    const other = humanoidPrefix(f.actor.id)+(slot===12 ? "r" : "l")
+    const lead = w.value(other+"age")
+    if (lead<=0 || lead+1>=w.value(other+"span") || age>=lead) return false
+    const b = humanoidBlock
+    const foot = parts[slot], old = w.body(foot.id)!
+    if (age<=-6 && motionLength(motionSub(foot.position,old.position))>.07) return false
+    if (age>0) {
+        const sign = slot===12 ? -1 : 1
+        const turn = humanoidTurn(w.value(humanoidPrefix(f.actor.id)+"yaw"),f.yaw)
+        const side = motionRotate(motionYaw(f.yaw),motionVec(sign))
+        if (sign*turn>.061 && motionDot(side,motionSub(old.position,f.position))<.021) return false
+    }
+    const q = foot.rotation
+    const marker = motionVec(0,0,motionRotate(q,motionVec(0,0,1)).y>0 ? -b.toe : b.rear)
+    const mark = motionLocal(old,marker), support = ground(mark)?.point
+    if (!support || Math.abs(support.y-mark.y)>=.003) return false
+    const at = (turn: Quat) => motionSub(support,motionRotate(turn,marker))
+    const ankle = motionVec(0,b.ankle,b.heel)
+    const distance = (turn: Quat) => motionLength(motionSub(
+        motionAdd(at(turn),motionRotate(turn,ankle)),parts[slot-2].position))
+    const reach = b.thigh+b.shin-.001
+    const upper = ground(parts[slot===12 ? 15 : 12].position)?.point
+    const climb = upper && upper.y>support.y+.05
+    const loss = distance(q)-reach
+    const push = marker.z<0 ? motionClamp((climb ? 7.8 : 6.6)*loss,0,climb ? .275 : .259) : 0
+    const roll = motionCompose(q,humanoidPitch(-push))
+    const end = at(roll)
+    const room = age<=0 ? .112 : Math.min(.38,.132*(span-age-1))
+    const stretch = distance(roll)-reach
+    if (motionLength(motionSub(foot.position,end))>=room || stretch>(climb ? .016 : 0)) return false
+    foot.position = motionAdd(end,motionVec(0,Math.max(0,stretch*1.35)))
+    foot.rotation = roll
+    return true
+}
+
 // A swinging sabaton has to clear the next riser before the ankle
 // passes over it. Limit steering in flight, then solve the links again
 // around the constrained ankle. Contact poses keep the original anchor.
 function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,ground: MotionGround,
-                   align = false,walk = 0,sabaton = false) {
+                   align = false,walk = 0,sabaton = false,travel = false) {
     if (f.fresh || f.fallen) return
     const mem = humanoidPrefix(f.actor.id)+(slot === 12 ? "l" : "r")
     const age = w.value(mem+"age")
     const span = w.value(mem+"span")
     const foot = parts[slot], old = w.body(foot.id)!
     const size = f.actor.height/humanoidBlock.height
-    const swing = age > 0 && age+1 < span
+    let swing = age > 0 && age+1 < span
     const b = humanoidBlock
+    if (travel) briarOpen(w,f,slot,age,span,old,foot,ground)
+    if (travel && briarSupport(w,f,parts,slot,age,span,swing,ground)) swing = false
     let pos = foot.position, q = foot.rotation
     if (swing) {
         // Lower just the swinging boot on a level crossing. Keep the
@@ -273,14 +419,39 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
                 pos = motionAlong(pos,delta,motionSmooth(walk,0,.32))
         }
     }
+    // Roll a long trailing leg up onto the toe, keeping a soft knee.
+    // The projected steel must have room before the next riser.
+    if (travel && age<span*.5) {
+        const heel = motionAdd(pos,motionRotate(q,motionVec(0,b.ankle,b.heel)))
+        const axis = motionSub(heel,parts[slot-2].position)
+        const extra = motionLength(axis)-.819
+        if (extra>0) {
+            const back = motionDot(axis,motionRotate(motionYaw(f.yaw),motionVec(0,0,1)))
+            const pitch = Math.asin(motionClamp(motionRotate(q,motionVec(0,0,1)).y,-1,1))
+            const rim = motionAdd(pos,motionRotate(motionYaw(f.yaw),motionVec(0,0,-.208)))
+            const surface = ground(rim)
+            const room = motionSmooth(motionLength(motionSub(pos,old.position)),.195,.176)
+            const load = surface && surface.point.y>pos.y+.018 ? 0 : room*motionSmooth(back,.18,.322)
+            const a = load*motionClamp(6.9*extra,0,motionClamp(.929-pitch,0,.263))
+            const toe = motionVec(0,0,-b.toe)
+            const r = motionCompose(q,humanoidPitch(-a))
+            pos = motionAdd(pos,motionSub(motionRotate(q,toe),motionRotate(r,toe)))
+            q = r
+        }
+    }
     const next = motionFrame(pos,q)
     const velocity = motionSub(pos,old.position)
     let lift = 0
+    const flight = swing && sabaton && !f.move
+    const pivot = flight ? Math.abs(humanoidTurn(w.value(humanoidPrefix(f.actor.id)+"yaw"),f.yaw)) : 0
+    const arc = flight ? (age+1)/span : 0
+    const liftOff = motionSmooth(pivot,.034,.125)*motionSmooth(arc,.94,.68)
+    const clearance = flight ? (.018+.046*liftOff)*Math.sin(Math.PI*arc) : 0
     for (const z of [-b.toe,b.rear]) for (const side of [-1,1]) {
         const p = motionLocal(next,motionVec(.042*size*side,0,z*size))
         const here = ground(p)
         if (!here) continue
-        lift = Math.max(lift,here.point.y-p.y)
+        lift = Math.max(lift,here.point.y+clearance-p.y)
         if (swing && age < span*.76) {
             const there = ground(motionAdd(p,velocity))
             if (there && there.point.y > here.point.y+.05) {
@@ -349,11 +520,20 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
             lift = Math.max(lift,hip.y-Math.sqrt(Math.max(.04,limit*limit-hip.x*hip.x-hip.z*hip.z)))
         }
     }
-    if (!align && lift < .00001 && pos === foot.position && q === foot.rotation) return
+    if (!align && !travel && lift < .00001 && pos === foot.position && q === foot.rotation) return
     const ankle = motionAdd(motionLocal(next,motionVec(0,b.ankle*size,b.heel*size)),motionVec(0,lift))
     const thigh = parts[slot-2], knee = parts[slot-1]
     const axis = motionRotate(thigh.rotation,motionVec(1))
-    const pole = motionCross(axis,motionSub(ankle,thigh.position))
+    let pole = motionCross(axis,motionSub(ankle,thigh.position))
+    if (travel) {
+        // Lead the turn with the knee to keep the shins clear.
+        const outward = motionRotate(motionYaw(f.yaw),motionVec(slot===12 ? -1 : 1))
+        const gap = motionDot(outward,motionSub(ankle,thigh.position))
+        const other = parts[slot===12 ? 15 : 12]
+        const crossing = motionDot(outward,motionSub(other.position,parts[0].position))
+        pole = motionAlong(pole,outward,.72*motionSmooth(gap,-.015,-.24)+
+                               .58*motionSmooth(crossing,.085,.275))
+    }
     const leg = motionHinge(thigh.position,ankle,pole,b.thigh*size,b.shin*size)
     thigh.rotation = motionAlign(motionSub(thigh.position,leg.joint),axis)
     knee.position = leg.joint

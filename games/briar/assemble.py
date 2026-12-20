@@ -17,6 +17,7 @@ import compose
 import hunt
 import music
 import feedback
+from grove import gust
 import front
 import inscriptions
 import suite
@@ -115,6 +116,7 @@ def assemble(root, stage, *, attire=None, draft=True):
     scene += impact.sounds(root)
     scene += music.bake(root,draft=draft)
     scene += feedback.build(root)
+    scene += gust.bake(root,stage)
     scene += front.build(root,draft=draft,name=inscriptions.TITLE,lines=inscriptions.LINES,
                          titles=inscriptions.TITLES,prompts=inscriptions.PROMPTS)
     (root/"scene.world").write_text(scene+"world.complete\n",encoding="utf-8")

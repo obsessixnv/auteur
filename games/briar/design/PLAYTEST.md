@@ -606,3 +606,32 @@ over 159,967 ticks excluding elapsed time. The 735-state gate fight
 and 14,346-state crown route matched the preceding hashes, watched
 values, events and all 323 and 4,207 cues respectively. The salute
 kept all 2,190 sight lines open.
+
+### Footwork and windfalls
+
+Walk up the Graft Stair, back off after the first cut and watch the
+leaves on the return. The first three catch the wind before the player
+reaches them. Seven more move with the approach. The four release
+times survive a reversal. The bake reads the top of the actual paving
+under each leaf. Ten fixtures reuse two materials and add 2,680
+triangles. Across 532 sampled poses there were no intersections with
+the paving and the closest contacts were within 0.79 mm. The nearest
+leaf kept 20 cm clear of the player on the gate route.
+
+The Grafter turns over the planted shoe and carries the shoulders
+higher on the climb. On the isolated walk, mean chest pitch fell
+from 18.7° to 10.2° and peak waist rise per tick from 70.6 to 34 mm.
+Avel's six tested retreats lost eight frames of crossed boots across
+277 poses. The short hook needs a separate look. During the Grafter's
+last cut the heels still meet at ticks 701–704.
+
+The 31 cases matched the previous outcomes, ticks, events and peaks
+over 159,967 ticks. All hashes changed with the added bodies. The
+735 states of the gate fight matched the previous watched values
+and all 323 sounds. The complete crown route reached the same ending
+in 14,346 states. Only the player's horizontal coordinates changed
+in the watched values, by less than a tenth of a nanometre. All 2,964
+sounds other than steps matched. One footfall moved from 13,054 to
+13,057 at the same spot. At 13,455 the two simultaneous cues at one
+position became one. Some footstep variants also changed. The 2,190
+salute rays stayed clear.

@@ -204,3 +204,90 @@ const briarRegent: Record<number,BriarClip> = {
         ]
     }
 }
+
+// The leap and the landing are different beats. The arms keep carrying
+// the shaft for a moment after the knees take the returning weight.
+function briarRetreat(t: number,d: Vec3,pose: BriarPerformance) {
+    const body = [...pose.body], hilt = [...pose.hilt]
+    const load = humanoidPulse(t,0,8,8,15)
+    const catchStep = humanoidPulse(t,13,22,25,43)
+    const cross = humanoidPulse(t,2,12,16,35)
+    const hands = humanoidPulse(t,5,14,22,41)
+    const sail = humanoidPulse(t,7,13,14,21)
+    const bend = .79*load + catchStep
+    body[0] += (.031*cross+.027*catchStep)*d.x
+    body[1] = motionMix(body[1],.733,load)
+    body[1] = motionMix(body[1],.798,sail)
+    body[1] = motionMix(body[1],.707,catchStep)
+    body[2] += (.051*cross+.017*load)*d.z
+    body[3] += (9*cross+7*catchStep)*d.x
+    body[4] += (12*d.x-11*d.z)*cross
+    body[5] += (14-6*d.z)*bend+4*hands
+    body[6] += (-9*cross+4*catchStep)*d.x
+    body[7] += 7*bend
+    hilt[0] -= .046*d.x*hands
+    hilt[1] += .044*sail-.105*bend
+    hilt[2] += .04*d.z*cross
+    hilt[4] = motionMix(hilt[4],21,hands)
+    hilt[5] = motionMix(hilt[5],164,hands)
+    return {body,hilt}
+}
+
+// The last stride can still pull the first tick of a turn sideways.
+// Keep each heel in its own plant slot even when the lead changes.
+function briarGatherHeel(w: World,f: CombatView,d: Vec3,marks: HumanoidPlant[]): HumanoidPlant[] {
+    const move = f.move!, t = f.age+1
+    // Brake for one beat if the old walk can mask the new direction.
+    if (!f.age && !f.fresh) {
+        const prefix = combatPrefix(f.actor.id)
+        const stride = motionVec(w.value(prefix+"vx"),0,w.value(prefix+"vz"))
+        if (motionLength(stride)>f.actor.speed*.4) return []
+    }
+    if (!f.fresh && t===4) {
+        const heel = w.body(f.actor.id+(marks[1].side===1 ? 15 : 12))!.position
+        const lag = motionDot(motionSub(f.position,heel),motionRotate(motionYaw(f.yaw),d))
+        if (lag>.54) marks[1].lift = t-1
+    }
+    // A heel already in a walking stride must touch down before it
+    // can push off. Keep twelve beats for that flight even if late.
+    const key = humanoidPrefix(f.actor.id)
+    for (const mark of marks) {
+        const which = key+(mark.side<0 ? "l" : "r")
+        const begun = f.age && w.value(which+"step")>=5
+        const age = w.value(which+"age")
+        if (begun && age<=0) continue
+        const land = begun ? t+w.value(which+"span")-age-1 :
+                     Math.max(mark.land,Math.min(t+11,move.windup+move.active+move.recovery))
+        if (land === mark.land) continue
+        mark.z += motionTravelDelta(move,t,land) - motionTravelDelta(move,t,mark.land)
+        mark.land = land
+    }
+    if (marks[0].side===1) marks.reverse()
+    return marks
+}
+
+// The heavy boots travel in a much flatter arc than a running stride.
+// Keep a little flex in each knee and leave both contact marks alone.
+function briarSkim(f: CombatView,parts: MotionPart[],ground: MotionGround) {
+    const t = f.age+1
+    if (t <= 3 || t >= 32 || f.fresh || f.fallen || f.stagger) return
+    const s = f.actor.height/humanoidBlock.height
+    const b = humanoidBlock
+    const reach = s*(b.thigh+b.shin-.008)
+    for (const slot of [12,15]) {
+        const boot = parts[slot]
+        const sole = ground(boot.position)
+        if (!sole || sole.normal.y < .999 || Math.abs(sole.point.y-f.position.y) > .003) continue
+        const local = (z: number) => motionLocal(boot,motionVec(0,0,z*s)).y
+        const height = Math.min(local(-b.toe),local(b.rear))-sole.point.y
+        if (height <= .003) continue
+        const ankle = motionLocal(boot,motionVec(0,b.ankle*s,b.heel*s))
+        const hip = motionSub(parts[slot-2].position,ankle)
+        const limit = Math.sqrt(Math.max(0,reach*reach-hip.x*hip.x-hip.z*hip.z))-hip.y
+        const lower = Math.min(limit,height*.59*humanoidPulse(t,3,7,25,32))
+        if (lower <= .0001) continue
+        boot.position = motionSub(boot.position,motionVec(0,lower))
+        const right = motionRotate(parts[slot-2].rotation,motionVec(1))
+        briarBentLeg(parts,slot,s,right)
+    }
+}

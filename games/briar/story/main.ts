@@ -74,6 +74,7 @@ rule("orchard",w=>{
     orchardIron(w,battle)
     orchardThreads(w,battle)
     orchardImpacts(w,battle)
+    briarGust(w,battle.actors[0].position)
     orchardShears(w,battle.actors[0],take)
     orchardGather(w,battle.actors[0],take)
     const lens = orchardCamera(w,plan,battle,reset,watching)

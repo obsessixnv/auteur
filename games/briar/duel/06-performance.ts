@@ -41,6 +41,8 @@ function briarEvade(w: World,f: CombatView,kind: BriarKind,pose: BriarPerformanc
     const d = motionRotate(motionYaw(facing-f.yaw),motionVec(0,0,-1))
     const lead = Math.abs(d.x) > .41 ? Math.sign(d.x) : d.z > 0 ? 1 : -1
     const land = move.windup + move.active
+    const weight = kind === "regent" ? humanoidPulse(t,3,7,30,38) : 0
+    const retreat = weight ? briarRetreat(t,d,pose) : undefined
     const spring = humanoidPulse(t,move.windup-1,land*.58,land*.66,land+.5)
     const low = humanoidPulse(t,0,move.windup+2,land+1,land+move.recovery)
     const load = low*(1-.63*spring)
@@ -58,6 +60,10 @@ function briarEvade(w: World,f: CombatView,kind: BriarKind,pose: BriarPerformanc
     if (kind === "regent") {
         hilt[4] = motionMix(hilt[4],21,low)
         hilt[5] = motionMix(hilt[5],164,low)
+        if (retreat) {
+            for (let i=0;i<body.length;++i) body[i] = motionMix(body[i],retreat.body[i],weight)
+            for (let i=0;i<hilt.length;++i) hilt[i] = motionMix(hilt[i],retreat.hilt[i],weight)
+        }
     } else {
         hilt[0] += .087*low
         hilt[3] = motionMix(hilt[3],141 - 29*d.z,low)
@@ -66,10 +72,11 @@ function briarEvade(w: World,f: CombatView,kind: BriarKind,pose: BriarPerformanc
         free[2] -= .201*low
     }
     const foot: -1 | 1 = lead > 0 ? 1 : -1
-    return briarFeet(f,[
+    const marks = briarFeet(f,[
         [foot,0,land-1,.194*lead+.16*d.x,-.039+.208*d.z,21*lead],
         [foot === 1 ? -1 : 1,move.windup,land+4,-.203*lead-.058*d.x,-.038-.118*d.z,-19*lead]
     ],false,d)
+    return kind === "regent" ? briarGatherHeel(w,f,d,marks) : marks
 }
 
 function briarRecoil(f: CombatView,kind: BriarKind,p: BriarPerformance): void {
@@ -277,7 +284,7 @@ function briarFallen(f: CombatView,kind: BriarKind): HumanoidLayer {
 // Carry the weight over the planted boot. The unsupported side of the
 // pelvis drops while the shoulders counter it. The sword hand follows
 // the turn a little later and travels less than the unladen hand.
-function briarMarch(w: World,f: CombatView,pose: BriarPerformance,weight: number): number {
+function briarMarch(w: World,f: CombatView,pose: BriarPerformance,rest: number,travel: number): number {
     const key = humanoidPrefix(f.actor.id)
     const get = (s: string) => f.fresh ? 0 : w.value(key+s)
     const walk = get("speed")
@@ -289,14 +296,19 @@ function briarMarch(w: World,f: CombatView,pose: BriarPerformance,weight: number
     const facing = motionInverse(motionYaw(f.yaw))
     const v = motionRotate(facing,f.velocity)
     const reach = motionClamp(-v.z/1.26,-1,1)
+    // A long racing stride still needs a high carriage. Keep the
+    // fighting stance once a locked charge slows to striking speed.
+    const rush = motionSmooth(get("run"),.48,1)*walk
+    const weight = Math.max(rest,(.82-.238*rush)*walk*travel*motionSmooth(-v.z,.05,3.04))
+    if (!weight) return 0
     const step = get("beat")*walk*reach
-    const trailing = .96*step + .26*balance*reach
+    const trailing = .91*step + .39*balance*reach
     const turn = f.fresh ? 0 : humanoidTurn(get("yaw"),f.yaw)
     const tilt = motionClamp(-turn*32-v.x*1.6,-10,10)
     const breath = f.clock*.041+f.actor.id*1.37
     const air = Math.sin(breath)+.16*Math.sin(2*breath+.6)
     const sway = Math.sin(breath*.53+.46), drag = Math.sin(breath-.69)
-    const up = .038*(balance*balance-.62*walk)+.006*air
+    const up = .033*(balance*balance-.51*walk)+.006*air-.012*rush
     let shift = 0
     // A heel already in flight can land well ahead of a sudden stop.
     // Follow it with the hips, then straighten as that foot comes back.
@@ -304,21 +316,45 @@ function briarMarch(w: World,f: CombatView,pose: BriarPerformance,weight: number
         const joint = (i: number) => w.body(f.actor.id+i)!.position
         const centre = motionBlend(joint(12),joint(15),.5)
         const z = motionRotate(facing,motionSub(centre,f.position)).z+.043
-        const wide = motionSmooth(Math.abs(z),.098,.298)
-        shift = motionClamp(.54*z,-.124,.124)*(1-walk*(1-wide))
+        shift = motionClamp(.48*z,-.113,.113)*(1-walk)
     }
     const mix = (before: number[],after: number[]) => {
         for (let i=0;i<before.length;++i) before[i] = motionMix(before[i],after[i],weight)
     }
-    mix(pose.body,[.027*balance+.007*sway-.031*(1-walk),.923+up,shift-.016-.017*walk,
-                   5-11*step,4+10*step+1.4*sway,2.4+2.7*walk-.76*air,
-                   -1.6-2.7*balance+tilt,2.6+.7*drag,.027*walk])
-    mix(pose.hilt,[.371+.012*balance+.008*walk,.813+up+.026*walk-.016*trailing,
-                   shift+.081+.133*trailing+.009*drag,140+8*walk+2*trailing+1.4*sway,
-                   -31+9*walk+2.6*trailing+.8*drag,55+4*trailing])
-    mix(pose.free,[-.344+.017*balance,.782+up+.042*walk+.057*step,
-                   shift-.108-.208*step-.015*drag,-24+7*step])
-    return weight*(4.4*balance-1.6*(1-walk))
+    mix(pose.body,[.034*balance+(.003+.007*rush)*step+.006*sway-.031*(1-walk),.919+up,shift-.018-.020*walk-.009*rush,
+                   4+5*rush-(9.7+3*rush)*step-.9*balance,4+10*step+2.4*balance+1.4*sway,
+                   1.55+2.8*walk+9.9*rush-.72*air,
+                   -1.6-2.8*balance+tilt,2.1+.74*drag,.023*walk+.034*rush])
+    mix(pose.hilt,[.363+.012*balance+.012*walk+.021*rush,.807+up-.008*walk+.101*rush-.021*trailing+.006*drag,
+                   shift+.074+.124*trailing+.039*rush+.011*drag,140+5*walk+2.1*trailing+1.5*sway-2*rush,
+                   -31+2.3*walk+2.7*trailing+1.26*drag+4*rush,68+6*trailing+6*rush])
+    mix(pose.free,[-.378+.016*balance-.007*rush,.782+up+.043*walk+.116*rush+.053*step,
+                   shift-.111-.212*step+.026*balance-.024*drag-.054*rush,-24+7*step])
+    if (!f.fresh) {
+        // Lower the hips on a hard pivot. Lift the free hand clear
+        // of the wax knife as that shoulder sweeps back.
+        const crossing = (i: number,s: number) => motionRotate(facing,
+            motionSub(w.body(f.actor.id+i)!.position,f.position)).x*s
+        const overlap = Math.max(crossing(12,1),crossing(15,-1))
+        const turnOut = motionSmooth(Math.abs(turn),.035,.13)*motionSmooth(weight,0,.66)
+        pose.free[0] -= .076*turnOut
+        pose.free[1] += .073*turnOut
+        const lower = .054*motionSmooth(overlap,.018,.27)*motionSmooth(Math.abs(turn),.035,.112)
+        pose.body[1] -= lower
+        pose.hilt[1] -= lower
+        pose.free[1] -= lower
+        // Read the two actual bearings from the previous pose. The
+        // ribcage follows the hips and the blade lags a little longer.
+        const trail = (slot: number,axis: Vec3,goal: number,drag: number) => {
+            const previous = w.body(f.actor.id+slot)!.rotation
+            const d = motionRotate(facing,motionRotate(previous,axis))
+            const lag = humanoidTurn(briarRadians(goal),Math.atan2(d.x,-d.z))
+            return goal + drag*weight*motionClamp(lag,-.49,.49)*180/Math.PI
+        }
+        pose.body[4] = trail(2,motionVec(0,0,-1),pose.body[4],.42)
+        pose.hilt[3] = trail(16,motionVec(0,1),pose.hilt[3],.66)
+    }
+    return weight*((4.4-rush)*balance-1.6*(1-walk))
 }
 
 function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGround,
@@ -357,7 +393,11 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     const free = kind==="grafter" && !move && !f.stagger && !f.fallen
     const carry = free ? repose : 0
     const walk = f.guard ? 0 : carry
-    const roll = walk ? briarMarch(w,f,pose,walk) : 0
+    const marching = free && !f.guard && !supportDelta
+    const focused = marching && (w.value("locked") || w.value("duel"))
+    const travel = !marching ? 0 : focused ?
+        motionSmooth(w.value(humanoidPrefix(f.actor.id)+"run"),.63,.968) : 1
+    const roll = marching ? briarMarch(w,f,pose,walk,travel) : 0
     if (kind === "grafter" || kind === "cutter") briarCross(w,driver,pose)
     if (kind === "warden" && f.fallen) {
         // Yield from the killing blow, then fold over the shield side.
@@ -366,7 +406,7 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
         const back = motionRotate(motionYaw(f.yaw),motionVec(-.04,0,.216))
         driver = {...f,position:motionAlong(f.position,back,reel),yaw:f.yaw-.394*reel}
     }
-    driver = briarCarriage(w,driver,ground,pose,walk,supportDelta)
+    driver = briarCarriage(w,driver,ground,pose,walk,supportDelta,travel)
     let stair = false
     const soles = briarTread(ground,f.actor.height/humanoidBlock.height,driver.position.y,()=>{stair=true})
     const layer = f.fallen ? briarFallen(f,kind) : briarLayer(driver,pose,look)
@@ -387,8 +427,10 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     const sabaton = !f.guard && kind === "grafter" && !f.stagger && !f.fallen &&
                     (!move || move.kind === "strike")
     const balance = heave || (walk>0 && briarTransfer(w,driver,parts,walk,supportDelta))
-    briarBoot(w,driver,parts,12,ground,balance,walk,sabaton)
-    briarBoot(w,driver,parts,15,ground,balance,walk,sabaton)
+    briarBoot(w,driver,parts,12,ground,balance,walk,sabaton,marching && !focused)
+    briarBoot(w,driver,parts,15,ground,balance,walk,sabaton,marching && !focused)
+    if (kind === "regent" && move?.kind === "evade")
+        briarSkim(f,parts,ground)
     if (kind === "warden") briarRamStep(w,driver,parts)
     if (!grip && f.fallen < 18) {
         briarGatherArm(w,driver,parts,4)
