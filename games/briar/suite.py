@@ -17,6 +17,11 @@ FOLLOWS = {
 
 
 def recording(name):
+    if name=="harvest":
+        # Release the attack after the strike that opens Avel's second phase.
+        prefix = "".join(row for row in recording("crown").splitlines(True)
+                         if int(row.split()[0])<=12710)
+        return prefix + (TAKES/"harvest.finish").read_text()
     if name=="skip_regent":
         # Skip both scenes. Replay the very same fight relative to the
         # first playable tick (10960 with the skip, 11163 without).
@@ -56,6 +61,7 @@ def install(root,project):
             ("east_first",10660,"litany",["parry","blood","wood"]),
             ("west_first",10830,"litany",["parry","blood","wood"]),
             ("retry",12122,"duel",["parry","blood"]),
+            ("harvest",12990,"duel",["parry","blood","hotmetal"]),
             ("sever",13726,"severed",["parry","blood","wood"]),
             ("crown",14345,"crowned",["blood","wood"]),
             ("early_crown",14236,"crowned",["blood","wood"]),

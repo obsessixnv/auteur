@@ -1,7 +1,8 @@
 """The Grafter's pauldrons, couters and jointed finger plates."""
 from math import cos, sin, pi
 from .cut import X, Y, Z, O, frame, band, hoop, lin, mesh, arc, smooth
-from .temper import RUBBED
+from .seams import _links
+from .temper import RUBBED, PLANISHED
 from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, WHEAT, GLOVE, filets, dash,
                       stroke, nail, score, chase)
 
@@ -28,25 +29,22 @@ def pauldron(h, side, rich=True):
     size = 1. if free else 1.113
     origin = side*pi/2
     count = (2 if free else 3) if rich else 1
+    # The rear of each padded sleeve is compressed by the steel.
+    def cushion(p, a, t):
+        x, y, z = p
+        return x, y, z*(1.-.208*max(0., -cos(a))**2)
     lining = h.loft(GLOVE, [(-167, 65, 63), (-126, 72, 72), (-67, 87, 90),
                            (-22, 87, 96), (36, 76, 79), (68, 46, 49)],
-                    18, caps="h", density=.81)
-    u = .067 if free else .934
-    for v in (.18, .314):
-        nail(lining, u, v, 3.4, (104, 78, 53))
-    for sign in (-1, 1):
-        inset = .027*sign
-        line = [(u+inset, .0), (u+inset-.024*side, .204),
-                (u+inset-.018*side, .347), (u+inset-.05*side, .64)]
-        stroke(lining, line, 4.1, (39, 22, 14), smooth=13, depth=-.00066)
-        stroke(lining, line, 1.33, (153, 109, 78), smooth=13, dash=.0057)
+                    18, warp=cushion, caps="h", density=1.07)
+    # Match the mail visible between the two pieces of the sleeve.
+    _links(lining, side, span=(.087, .718))
 
     def return_edge(p, a, t):
         x, y, z = p
         y -= 8*cos(a)
         if not free:
             y += 8*smooth(z, 37., 72.)
-            z -= 11.6*smooth(z, 32., 75.)
+        z -= (13.7 if free else 11.6)*smooth(z, 32., 75.)
         return x, y, z
 
     strap = band(h, HIDE, -138 if free else -185, 74, 79, 24, n=20, warp=return_edge)
@@ -59,23 +57,39 @@ def pauldron(h, side, rich=True):
         d = (106-9*index)*size
         def flare(p, a, t):
             x, y, z = p
-            y -= 18*cos(a-origin)+11*cos(a-origin)**7
+            outside = cos(a-origin)
+            back = max(0., -cos(a))
+            y -= 18*outside+11*outside**7
             # The backs must clear the rosettes at full draw. Turn
-            # each free corner under the leather stay on the sleeve.
-            cut = max(0., -cos(a))**1.62
-            recess = .72 if free else 1.15
-            z -= cut*recess*(8. + 16.*smooth(y, -51., -112.))
-            return x+9*side, y+cut*recess*(11.+6.*index), z
+            # the corners against the leather stays inside each sleeve.
+            if free:
+                # The lower point of the sword-arm lame turns farther
+                # beneath the upper one to clear the clasp in a roll.
+                lap = smooth(t, .21, .94)
+                turn = smooth(outside, .432, -.486)*back
+                y -= back**3*(15.+4.*index-8.*lap)
+                corner = smooth(y, -109., -140.)
+                ear = 25.*smooth(y, -114., -44.)+22.*corner
+                x += 8.-5.*back**3+turn*(9.+ear)
+                z -= back**3*(1.+3.*lap+14.*smooth(y, -65., -108.))
+                if index:
+                    z -= 8.*turn*corner
+                return x, y-8.*turn, z
+            cut = back**1.62
+            z -= cut*(10.+19.*smooth(y, -50., -112.))
+            return x-9., y+cut*(14.+7.*index), z
         extent = 1.73-index*.055
-        rear = pi*.5-.067
+        rear = pi*.5+(.536-.043*index if free else .124-.042*index)
         span = origin-(extent if free else rear), origin+(rear if free else extent)
-        plate = h.loft(RUBBED if index%2 == 0 else SABLE,
+        plate = h.loft(PLANISHED if not index else RUBBED,
                        [(y, w, d), (y+4, w+2, d+1), (y+11, w-2, d-3),
-                        (y+37, w-4, d-8), (y+71, w-7, d-11)], 19,
+                        (y+37, w-4, d-8), (y+71, w-7, d-11)], 25,
                        span=span, warp=flare,
                        free="u0 u1 v0", density=1.34)
-        filets(plate, count=9)
-        h.trim(plate, OLD, v=.05, r=2.21, n=6)
+        plate.zone(SABLE, v0=.918)
+        plate.zone(FROST, v1=.114, h=.00029)
+        filets(plate, count=8)
+        h.trim(plate, FROST, v=.05, r=2.64, n=6)
         for u in (.082, .918):
             h.pin(plate, FROST, u, .37, r=7.6, n=9)
             h.pin(plate, OLD, u, .37, r=4.98, n=8, lift=3.78)
@@ -83,21 +97,35 @@ def pauldron(h, side, rich=True):
             stroke(plate, [(u, .395), (u, .89)], 3.2, (56, 42, 32), depth=-.00043)
         returned(h, plate, HIDE)
         if rich:
+            # The rivet slides against the same burnished arc on each lame.
+            u = .918 if free else .082
+            stroke(plate, [(u, .191), (u, .49), (u-.026*side, .714)], 17.6,
+                   (184, 176, 157), smooth=10, rough=.41, metal=.79, opacity=.57, taper=.011)
+            if free:
+                scars(plate, .788-.052*index, lean=-1.)
             scars(plate, .262+index*.034)
             stroke(plate, [(.5, .098), (.5, .59)], 1.25, WHEAT, depth=.00024)
     def mould(p, a, t):
         x, y, z = p
         outside = cos(a-origin)
         # Scoop the armhole and lift the inside against the collar.
-        return (x+side*7, y+(33*max(0., -outside)-17*max(0., outside)**6)*(1-t),
-                z*(1-.055*cos(4*a)*(1-t)))
-    cap = h.loft(RUBBED, [(-52, 103*size, 119*size), (-46, 105*size, 120*size),
+        inside = max(0., -outside)
+        back = max(0., -cos(a))
+        edge = 33*inside-17*max(0., outside)**6
+        if free:
+            edge -= 18.*back**5*smooth(outside, -.304, -.014)
+        else:
+            z -= 1.2*back**2*(1.-t)*smooth(outside, .085, .38)
+        x += side*(7.+.7*inside*(1.-t))
+        return x, y+edge*(1.-t), z*(1.-.055*cos(4*a)*(1.-t))
+    cap = h.loft(PLANISHED, [(-52, 103*size, 119*size), (-46, 105*size, 120*size),
                         (-36, 101*size, 117*size), (-16, 97*size, 114*size),
                         (12, 91*size, 108*size), (39, 81*size, 97*size),
                         (61, 70*size, 80*size), (78, 53*size, 61*size),
                         (91, 29*size, 38*size), (95, 10, 14), (96, 0, 0)],
                  32, warp=mould, density=1.49, free="v0")
-    filets(cap, count=19)
+    cap.zone(FROST, v1=.047, h=.00026)
+    filets(cap, count=16)
     h.trim(cap, OLD, v=.029, r=2.81, n=6)
     h.trim(cap, FROST, v=.003, r=1.72, n=5)
     for u in (.046, .954):
@@ -110,6 +138,12 @@ def pauldron(h, side, rich=True):
     scars(cap, crown-.141, lean=-1.)
     scars(cap, crown+.028)
     if rich:
+        # Short diagonal impacts run back over the rolled hem.
+        rear = .914 if free else .086
+        scars(cap, rear, lean=-side, y=.094)
+        for k in range(3):
+            x, y = cap.xy(rear+.038*side+.009*k, .218+.033*k)
+            cap.mark("dent", x=x, y=y, r=.007-k*.001, depth=.00123, sx=1.48)
         for alt in (-1, 1):
             stroke(cap, [(crown, .17), (crown+.04*alt, .25), (crown+.09*alt, .52),
                          (crown+.157*alt, .68)], 1.45, WHEAT, smooth=9, depth=-.0002)
@@ -120,13 +154,15 @@ def pauldron(h, side, rich=True):
     # into the gap at the collar.
     if rich:
         rows = []
-        height = 28 if free else 39
+        # Turn the taller stop away from the helm for the deep bow.
+        cant = 20 if free else 16.2
+        height = 28 if free else 34.4
         edge = 106 if free else 109
         for v in lin(6):
             row = []
             for t in lin(25):
                 a = t*pi
-                row.append((-side*(19+v*20)*sin(a),
+                row.append((-side*(19+v*cant)*sin(a),
                             -24+107*sin(a)+v*(15+height*sin(a)**2),
                             (edge+v*17)*cos(a)))
             rows.append(row)
@@ -148,23 +184,34 @@ def pauldron(h, side, rich=True):
             foot.bead(BRASS, (0, 6, 0), (7.5, 5., 7.5), n=10, steps=4)
         for u in (.114, .287, .721, .882):
             h.pin(stop, BRASS, u, .518, 3.4)
-        # A stay from the rear rivet to the last lame, bedded on the
-        # dark band around the mail. A worn end shows under the cap.
-        x = side*16
-        d = 106*size
-
-        def stay(p, a, t):
-            x, y, z = p
-            return x, y+13.*(1-t), z-(9. if free else 22.)*smooth(t, .84, .35)
-
-        tongue = h.loft(HIDE, [(-146, 9, 4, x, d-22), (-132, 13, 5, x, d-12),
-                               (-103, 13, 4, x, d-7), (-72, 12, 4, x, d-6),
-                               (-43, 13, 5, x, d+4), (-25, 14, 4, x, d+5)],
-                        10, power=.51, caps="lh", warp=stay)
+        # A stitched stay turns down along the inside edge of the
+        # sliding plates. Its foot is bedded in the mail of the sleeve.
+        x = -26 if free else 15
+        d = 58 if free else 60
+        tongue = h.loft(HIDE, [(-151, 9, 3, x+side*2, d-5), (-135, 14, 4, x, d+1),
+                               (-109, 13, 3, x, d+5), (-74, 12, 3, x, d+10),
+                               (-51, 13, 5, x+side*7, d+16), (-31, 14, 4, x+side*16, d+18)],
+                        10, power=.51, caps="lh")
         for u in (.133, .867):
             stroke(tongue, [(u, .112), (u, .717)], 1.49, WHEAT, dash=.0053)
         for v in (.162, .46):
             h.pin(tongue, OLD, .0, v, r=4.82)
+
+
+def _cinch(h, strap, side):
+    # The guide pin is peened over on the inner edge. The two sides
+    # of the buckle turn down to bite into the leather over the wrist.
+    u = .053 if side > 0 else .947
+    p, normal = h.place(strap, u, .5, 2.71)
+    axis = mesh.sub(h.place(strap, u+.021, .5)[0], h.place(strap, u-.021, .5)[0])
+    mount = h.turn(p, frame(normal, axis))
+    rim = [(-12, -1.6, -6), (-10, -1., -10), (6, -.35, -10), (10, -1., -9),
+           (13, -1.7, -5), (13, -1.7, 5), (10, -1., 9), (6, -.35, 10),
+           (-10, -1., 10), (-12, -1.6, 6)]
+    mount.pipe(OLD, rim, 2.3, n=6, guide=Y, loop=True)
+    mount.pipe(BRASS, [(-12, -.3, 0), (-9, 1.8, 0), (8, 1.8, 0), (15, -.4, 0)],
+               1.94, n=6, caps="h", guide=Y)
+    h.pin(strap, FROST, u+.114*side, .5, 3.27, n=7)
 
 
 def vambrace(h, side, rich=True):
@@ -184,11 +231,19 @@ def vambrace(h, side, rich=True):
         x, y, z = p
         f = max(0., cos(a-origin))
         rib = f**26
-        return x*(1+.104*rib), y+(17*f**7+17*f)*t**3, z*(1+.13*rib)
-    plate = h.loft(BLUE, [(-262, 43, 42), (-257, 46, 44), (-247, 43, 42),
+        # A low ridge with two shallow channels catches a long,
+        # narrow reflection on the back of the sword arm.
+        theta = a+side*.176
+        centre = max(0., -cos(theta))**76
+        back = max(0., -cos(theta))**18
+        depth = (4.72*centre-1.94*back)*mesh.pulse(t, .11, .33, .77, 1.)
+        return x*(1+.104*rib), y+(17*f**7+17*f)*t**3, z*(1+.13*rib)+depth
+    plate = h.loft(RUBBED, [(-262, 43, 42), (-257, 46, 44), (-247, 43, 42),
                            (-230, 41, 40), (-184, 44, 44), (-143, 50, 49),
                            (-107, 57, 56), (-82, 61, 59), (-72, 64, 62), (-68, 61, 60)],
-                   24, warp=flute, density=1.27, free="v0 v1")
+                   32, warp=flute, density=1.43, free="v0 v1")
+    plate.zone(PLANISHED, v0=.063, v1=.115, h=.00032)
+    plate.zone(PLANISHED, v0=.842, v1=.899, h=.00024)
     filets(plate, count=10)
     filets(plate, border="v1", count=13)
     h.trim(plate, OLD, v=.982, r=2.4, n=6)
@@ -207,6 +262,13 @@ def vambrace(h, side, rich=True):
             return x*front, y+14*sin(a)*side, z*front
         strap = band(h, HIDE, -202, 46.5, 46, 18, 22, flare=1.6, warp=turn)
         dash(strap, pitch=5., inset=3.)
+        _cinch(h, strap, side)
+        u = .973 if side > 0 else .027
+        h.trim(plate, FROST, u=u, interval=(.366, .831), samples=10, r=2.2, lift=.41)
+        for k in (0, 1):
+            score(plate, (u-.137*side+.029*k, .507), (u-.05*side, .693-k*.07), 1.69-k*.55)
+        for v in (.405, .771):
+            h.pin(plate, OLD, u-.061*side, v, r=3.81)
         h.pin(strap, OLD, center, .45, 4.26)
         h.pin(strap, BRASS, center+side*.135, .47, 3.81)
         h.pin(plate, BRASS, center, .248, 4.)
@@ -225,7 +287,7 @@ def vambrace(h, side, rich=True):
     h.pin(stay, OLD, center, .46, 4.08)
     h.pin(stay, BRASS, center+side*.113, .43, 3.5)
     # Forearm y=0 is the elbow hinge. The raised fan is set outboard.
-    guard = h.loft(BLUE, [(-87, 69, 73), (-81, 72, 76), (-55, 69, 73),
+    guard = h.loft(PLANISHED, [(-87, 69, 73), (-81, 72, 76), (-55, 69, 73),
                            (-24, 72, 76), (0, 76, 80), (16, 73, 72),
                            (35, 60, 59), (56, 46, 42)],
                    23, span=(origin-1.6, origin+1.6), free="u0 u1 v0 v1",

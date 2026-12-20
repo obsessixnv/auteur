@@ -1,6 +1,7 @@
 """Heads, masks and crests. All pieces originate at the pose's head pivot."""
 from math import cos, sin, pi
 from .cut import frame, Y, Z, smooth, hoop, band
+from .temper import RUBBED, PLANISHED
 from .palette import (BLUE, SABLE, FROST, OLD, BRASS, VOID, HIDE, SLATE, WHEAT, GILT, GARNET,
                       filets, chase, stroke, score)
 
@@ -26,7 +27,7 @@ def bud(form, knots, *, sides=7, steps=7, mat=OLD):
 
 
 def _crest(form):
-    # The comb backs the shell seam. Two narrow brass wires follow its ridge.
+    # The comb backs the shell seam. One edge was repaired in steel.
     seam = [(0, 21, -126, 4), (0, 67, -110, 6), (0, 112, -77, 7),
             (0, 142, -31, 8), (0, 152, 15, 8), (0, 142, 60, 7),
             (0, 121, 88, 6), (0, 81, 110, 5), (0, 32, 118, 4), (0, 3, 117, 3)]
@@ -34,7 +35,7 @@ def _crest(form):
         return [(side*r*.9, y + 3*sin(pi*i/9), z-4*cos(pi*i/9)) for i, (x, y, z, r) in enumerate(seam)]
     form.pipe(SABLE, seam, steps=42, n=9)
     for side in (-1, 1):
-        form.pipe(OLD, line(side), 1.65, 5, steps=32)
+        form.pipe(OLD if side < 0 else FROST, line(side), 1.65, 5, steps=32)
     # The stripped scion is deliberately offset so the cut line is visible
     # from behind. Its socket and the four buds are forged pieces.
     socket = form.turn((-11, 144, 30))
@@ -126,7 +127,7 @@ def grafter(b):
                            (117, 68, 82, 0, 12), (133, 52, 64, 0, 14),
                            (145, 33, 41, 0, 15), (151, 15, 19, 0, 15),
                            (153, 0, 0, 0, 15)], 40, warp=brow, free="v0", density=1.54)
-    h.trim(skull, OLD, v=.023, r=2.3, lift=.35)
+    h.trim(skull, FROST, v=.023, r=2.3, lift=.35)
     stroke(skull, [(0., .057), (1., .057)], 1.75, GILT, depth=-.00023, shade=.2)
     for sign in (-1, 1):
         for d, colour in ((.013, (49, 36, 24)), (.021, WHEAT)):
@@ -139,6 +140,13 @@ def grafter(b):
         h.pin(skull, BRASS, u, .091, r=2.5)
     score(skull, (.25, .48), (.315, .12), 1.8)
     score(skull, (.27, .42), (.312, .17), .8)
+    # Two blows on the nape, the less recent one still edged in oxide.
+    for i, u in enumerate((.922, .877)):
+        x, y = skull.xy(u, .207+.164*i)
+        skull.mark("dent", x=x, y=y, r=.0125-.003*i, sx=1.38, depth=.00174)
+        skull.mark("blot", x=x, y=y, r=.013, run=.74, colour=(104, 79, 56),
+                   detail=106, opacity=.49, rough=.61, metal=.35)
+        score(skull, (u+.024, .274+.16*i), (u-.031, .118+.175*i), 1.94-i*.53)
     # The three overlapping lames spread over the back of the gorget.
     for i in range(3):
         y, extent = -108+37*i, 1.87-.09*i
@@ -146,18 +154,19 @@ def grafter(b):
         def tail(p, a, t):
             back = max(0., -cos(a))
             return p[0], p[1]+13*(1-cos(a))-6*back**21*(1-t), p[2]+3.2*back**22
-        plate = h.loft(BLUE if i else SABLE,
+        plate = h.loft((SABLE, RUBBED, BLUE)[i],
                        [(y, w, d), (y+4, w+2, d+2), (y+14, w, d),
                         (y+36, w-3, d-3), (y+49, w-6, d-5)],
                        28, warp=tail, span=(pi-extent, pi+extent), density=1.22, free="v0")
         h.lining(plate, HIDE)
-        h.trim(plate, FROST if i == 2 else OLD, v=0., r=1.97)
-        filets(plate, count=0, width=1.36)
-        h.trim(plate, SABLE, u=.5, samples=6, r=2.69, lift=.41, n=5)
+        plate.zone(PLANISHED, v1=.114, h=.00039)
+        h.trim(plate, SABLE if i == 2 else FROST, v=0., r=1.97)
+        filets(plate, count=0, width=1.36, tint=SLATE)
+        h.trim(plate, OLD, u=.5, samples=6, r=2.69, lift=.41, n=5)
         for u in (.329, .671):
             h.pin(plate, OLD, u, .42, r=5.1, n=7)
             h.pin(plate, SABLE, u, .42, r=2.64, n=6, lift=2.95)
         for u in (.076, .248, .435, .565, .752, .924):
-            h.pin(plate, BRASS, u, .36, r=3.2)
+            h.pin(plate, FROST, u, .36, r=3.2)
     _bevor(h)
     _crest(h)

@@ -16,9 +16,14 @@ _BLUE = dict(SABLE, tint=(166, 168, 167), rough=.39, wear=.59, scratch=.49,
              patina=dict(_IRON, amount=.39), hammer=.000174)
 # The broad outer caps and the proud ridges above each shoulder are
 # rubbed down with pumice. The return still carries its old oil black.
-RUBBED = dict(_OIL, tint=(191, 200, 213), wear=.715, scratch=.78, grime=.78,
+RUBBED = dict(_OIL, tint=(191, 200, 213), wear=.715, scratch=.302, grime=.78,
               coat=dict(colour=(109, 119, 134), metal=.62, rough=.369, hold=-.191),
               patina=dict(_IRON, amount=.306))
+# The exposed edges of a sliding plate lose most of the oil black.
+# Retain a colder band of bluing where it runs under the next plate.
+PLANISHED = dict(RUBBED, tint=(189, 195, 205), rough=.429, wear=.75,
+                 coat=dict(colour=(117, 121, 132), metal=.58, rough=.421, hold=-.258),
+                 patina=dict(_IRON, amount=.24), grime=.73)
 # Most of the gold is old brass. Leave the filework light.
 _LATTEN = dict(BRASS, tint=(197, 161, 113), film=.81, rough=.394,
                patina=dict(BRASS['patina'], amount=.45))
@@ -77,7 +82,7 @@ def _finish(material):
 def grafter(b):
     for i, atlas in enumerate(b.books):
         for j, c in enumerate(atlas.charts):
-            if c.material in (BLUE, SABLE, RUBBED):
+            if c.material in (BLUE, SABLE, RUBBED, PLANISHED):
                 _pits(c, Random(i*10007+j))
             c.material = _finish(c.material)
             for zone in c.zones:

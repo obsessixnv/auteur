@@ -924,3 +924,32 @@ hashes from tick zero. The 31 case reports agreed over 159,967 ticks
 apart from runtime and hashes. The 735-tick gate and 14,346-tick crown
 runs at full detail retained every watched gameplay value and all
 323 and 4,206 cue records respectively.
+
+
+### Harvest
+
+The Grafter’s right pauldron wraps around the mail. Look for the two
+returned edges as the arm comes forward. The adjusted left stop
+clears the back of the helmet by at least 5 mm in a search of 19,510
+sampled poses. Each shoulder clears its rosette by at least 3.6 mm.
+The cloth still crosses the sleeve in some high poses. The 18 rigid
+meshes gained 2,310 triangles. The full bake matched all 370 expected
+files across eight costumes.
+
+The new `harvest` case takes the crown route into Avel’s second phase.
+Evade diagonally under the reaping turn, then commit to the heavy
+counter. At tick 12,989 the Grafter has 2 health left. The blow takes
+47 from Avel, leaving her at 106. The case ends while both fighters are alive.
+
+Avel now turns over the shoulder through that recovery. Of 945 paired
+combat trials, nine lateral attacks now register the breastplate
+instead of the head. All hits and misses agreed, with one contact a
+tick later. In the closer of these experiments the attacking glove
+can enter the folds of Avel’s outer robe. The crown and mask clear
+the chest across 4,133 distinct post-hit samples.
+
+A seventeenth bank of lit air separates the high crossing from the
+return walk. The 31 previous case reports still agreed except for
+runtime and hashes. All 32 cases passed over 172,957 ticks.
+The full-size opening and crown replays matched the previous 735
+and 14,346 states and the 323 and 4,206 cue records.

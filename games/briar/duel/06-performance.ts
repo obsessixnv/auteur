@@ -427,6 +427,7 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     const brace = f.fresh && f.guard && kind === "grafter" && briarBrace(w,f,layer)
     const parts = humanoidPose(w,stride,style)
     if (brace) w.set(humanoidPrefix(f.actor.id)+"blend",1)
+    if (turn && f.age>=76 && !f.stagger && !f.fallen) briarRecoverCrown(parts,f.actor.height)
     if (deflected) briarGlance(f,parts[3],deflected)
     if (stair && stride === driver) briarFinishStep(w,driver,style)
     if (healing) briarSip(w,driver,parts,layer.lift ?? 0)

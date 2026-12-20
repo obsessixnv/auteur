@@ -125,6 +125,12 @@ def install(root,project):
         value("chapter",7,7),value("sworn",0,0),value("scene",0,0),
         value("garden",171,171),value("reach",1,1),value("ink",2,2),
         value("charges",4,4),count("ilex_graft",2)]
+    add("counter","harvest","Pass under Avel's reaping turn and cleave her before she rises.",[
+        *ready, value("duel",1,1),value("returns",0,0),value("challenge",1,1),
+        value("unmasked",1,1),value("cb100_health",2,2),value("cb1400_health",106,106),
+        value("cb100_move",3,3),value("cb1400_move",4,4),
+        value("cb100_age",33,33),value("cb1400_age",129,129),
+        count("ilex_regent",1),count("ilex_death",0)])
     add("reprise","retry","Fall to Avel, rise at her bell and skip directly into a second duel.",[
         *ready, value("duel",1,1),value("returns",1,1),value("challenge",2,2),
         value("locked",3,3),value("answer",0,0),value("unmasked",0,0),
