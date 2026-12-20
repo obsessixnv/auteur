@@ -198,6 +198,41 @@ world.horizon air.png 360 {HORIZON} 0
     return light
 
 
+def cloister_light():
+    # Lit air beyond the battlements separates the dark piers from the
+    # stone at the base of the oratory. Keep the centre of the dial clear.
+    y = garden.Y
+    light = architecture.mist_volumes([
+        dict(id=8089, at=(13.74,y+3.492,-43.756),colour=(.619,.732,.836),
+             size=(7.883,14.735,26.01),density=.279,radiance=.537),
+        dict(id=8090, at=(-9.648,y+1.236,-44.681),colour=(.724,.764,.888),
+             size=(6.834,3.713,22.56),density=.108,radiance=.518),
+        dict(id=8091, at=(.371,y+.638,-54.942),colour=(.837,.823,.871),
+             size=(19.472,2.104,9.814),density=.166,radiance=.585),
+        dict(id=8092, at=(-.663,y+4.766,-58.044),colour=(1,.658,.432),
+             size=(8.989,8.655,9.241),density=.132,radiance=.842),
+        dict(id=8093, at=(.128,y+2.123,-32.303),colour=(.963,.82,.687),
+             size=(17.416,7.764,4.997),density=.124,radiance=.72),
+    ])
+    # The crossing lights the silhouette of the raised blade. Warm
+    # reflection from the pledge bell reveals the gold on the breast.
+    light += spot(8074,(6.78,15.312,-49.694),garden.DIAL,garden.MOON,
+                  191796,23.72,48,18,.491)
+    light += spot(8075,(-6.688,10.741,-55.666),garden.KNOT,
+                  (.861,.939,1),127061,13.881,54,23,.341)
+    light += spot(8076,(.155,12.779,-33.988),garden.PLEDGE,court.GOLD,
+                  62741,12.534,39,11,.479)
+    light += spot(8077,(-1.267,8.643,-34.49),(.158,5.336,-42.109),
+                  (1,.753,.488),75171,14.12,57,19,.711)
+    light += spot(8078,(11.627,8.261,-43.711),(16.12,6.771,-40.556),
+                  (.717,.786,1),106311,14.938,61,24,.672)
+    light += spot(8079,(10.917,11.284,-45.128),(1.432,4.461,-39.174),
+                  (.529,.714,1),173064,22.194,42,19,.489)
+    light += spot(8080,(-7.321,6.313,-46.671),(-2.141,4.099,-42.781),
+                  (1,.623,.441),69577,11.731,48,21,.392)
+    return light
+
+
 def foundation():
     return (f"{HOST}.body static\n{HOST}.position 0 0 0\n"
             f"{HOST}.shape ball .01\n{HOST}.collision off\n")
@@ -300,7 +335,7 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
         knot.install(plan,garden.KNOT)
         cord.install(plan,garden.KNOT)
         plan.light(garden.KNOT,(1,.447,.174),6114,3.124,"budlight")
-    north = dict(version=1,name="garth",seed=6513,materials=mason.masonry(),budget=1_270_000,
+    north = dict(version=1,name="garth",seed=6513,materials=garden.dressing(),budget=1_270_000,
                  assemblies=plan.assemblies[first:])
     side = dest/"garden"
     dial = architecture.build(north,side,resolution=resolution,jobs=jobs,blockout=flat,cache=cache)
@@ -311,12 +346,7 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
     base = foundation() + lighting() + ''.join(plan.rows) + ''.join(plan.lights)
     if not flat:
         base += transom.light(dest,spot)
-        base += spot(8074,(6.78,15.312,-49.694),garden.DIAL,garden.MOON,
-                     191796,23.72,48,18,.491)
-        base += spot(8075,(-6.688,10.741,-55.666),garden.KNOT,
-                     (.861,.939,1),127061,13.881,54,23,.341)
-        base += spot(8076,(.155,12.779,-33.988),garden.PLEDGE,court.GOLD,
-                     62741,12.534,39,11,.479)
+        base += cloister_light()
     (dest/'walk.json').write_text(json.dumps(plan.controls(),allow_nan=False),encoding='utf-8')
     if tree:
         base += standards.bake(dest,ascent.STANDARDS,draft=resolution < 1024)

@@ -445,6 +445,7 @@ def corners(yard, centre):
 def bake(dest: Path, *, draft: bool) -> str:
     """Append to grove.build. All finishes are already in the grove."""
     from castle import garden
+    from . import bloom
     yard = Yard(dest/'grove',draft)
     yard.start, yard.limit = 46_000,47_000
     pitch = (garden.BELFRY-garden.N)/5
@@ -484,4 +485,5 @@ def bake(dest: Path, *, draft: bool) -> str:
     corners(yard,centre)
     gusts(yard,centre)
     fan(yard,centre)
+    bloom.winters(yard,centre)
     return yard.mounts()

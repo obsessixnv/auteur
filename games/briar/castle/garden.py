@@ -30,6 +30,60 @@ def ring(material, radius, width, n, top, *, lost=()):
                  rotate=(-90,0,0),bevel=.004 if width<.075 else .008,wear=.837,omit=lost)
 
 
+def petals(index):
+    """Inlaid brass pears that open toward the missing gnomon."""
+    parts = []
+
+    def inlay(m, x, z, width, radius, depth, peak):
+        # Wide bowl, narrow shoulder. The two sides of the leaf share
+        # a point but have different coining on the rim.
+        outline = [(0,-1),(.61,-.87),(.94,-.63),(1,-.28),(.83,.16),(.5,.587),
+                   (0,1),(-.48,.606),(-.801,.191),(-1,-.266),(-.96,-.603),(-.61,-.897)]
+        return piece("panel",m,(x,peak-depth*.5,z),depth=depth,bevel=.0022,
+                     points=[(width*u,radius*v) for u,v in outline],rotate=(-90,0,0))
+
+    # One unfinished and two damaged petals still show their dark sockets.
+    full = index not in (2,7)
+    if full:
+        parts.append(inlay("copper",0,2.088,.235,.528,.027,.005))
+        if index != 10:
+            parts.append(inlay("iron" if index%3 else "basalt",0,2.087,.21,.478,.016,.008))
+            parts.append(block("gilt",(0,.007,2.161),(.018,.012,.84),.003))
+            for s in (-1,1):
+                for i in range(3):
+                    if index==4 and i==1 and s>0:
+                        continue
+                    length = (.098,.134,.137)[i]
+                    parts.append(group((s*length*.566,0,1.966+.168*i+s*.031),[
+                        inlay("gilt" if i==1 else "copper",0,0,.032,length,.011,.012)
+                    ],-s*(29+9*i)))
+    # Graduations in the band between the two circles. The outer track
+    # preserves the count at places where the central petal is missing.
+    for i in range(5):
+        if (index*3+i)%19 == 3:
+            continue
+        length = (.18,.097,.083,.086,.099)[i]
+        parts.append(group((0,0,0),[
+            block("copper" if i else "gilt",(0,-.003,2.841+length*.5),
+                  (.023 if i else .038,.027,length),.004)
+        ],i*6))
+    for s in (-1,1):
+        for i in range(4):
+            if (index+7*i+3*s)%13 < 2:
+                continue
+            z = 4.549+.258*i
+            x = s*(.112+.075*i)
+            arm = [inlay("iron",0,0,.076,.198,.023,.004),
+                   inlay("copper" if i%2 else "gilt",0,0,.052,.168,.017,.007)]
+            parts.append(group((x,0,z),arm,-s*(36+7*i)))
+    # A missing arm reveals the dowel holes under its two brass heads.
+    for s in (-1,1):
+        for r in (3.194,5.593):
+            cap = "iron" if not full else "gilt"
+            parts.append(turn(cap,(s*.084,-.014,r),[(.034,0),(.035,.021),(.023,.026)],8))
+    return parts
+
+
 def sundial(t):
     # The lost gnomon has left a split socket and three sheared bolts.
     # Run the lower joints under every inlay. All raised edges are <14 mm.
@@ -63,6 +117,7 @@ def sundial(t):
             stem += [group((0,0,0),[
                 block("gilt",(0,.008,5.971),(.025,.011,.104 if q%2 else .197),.0035)
             ],q*6)]
+        stem += petals(j)
         parts.append(group((0,0,0),stem,at))
     for j in range(3):
         a=tau*j/3
@@ -71,8 +126,35 @@ def sundial(t):
     t.geometry("dial",parts,at=DIAL,receives=True)
 
 
+def dressing():
+    from . import mason
+    stocks = mason.masonry()
+    # The wet slate in the Lower Root lies under shelter. This course is
+    # exposed to hail and frost. Its cut faces hold iron and lime.
+    stocks["soaked"] = mason.surface(26,"48464a",.0121,.497,"253337",3.27,
+                                    kind="flagstone",wet=.84,wear=.933,res=2048,
+                                    parallax=True,deposits=("b9b19b",.715))
+    return stocks
+
+
 def deck(t):
-    method.floor(t,"gardenpath",-X,X,N,S,Y,pitch=(1.172,.847),material="soaked",wear=.837)
+    # The daily walk from the oath to the root, and a pair of well-worn
+    # circles where challengers have tried to escape the reach of the shears.
+    mid = (S+N)*.5
+    def track(r,i):
+        a = i*tau/20
+        return r*sin(a),mid-DIAL[2]-r*cos(a)
+    traffic = [(0,mid-PLEDGE[2]-.82,0,mid-KNOT[2],1.39)]
+    for radius in (2.31,5.24):
+        for j in range(20):
+            traffic.append((*track(radius,j),*track(radius,j+1),1.18))
+    t.floor(-X,X,N,S,Y)
+    t.geometry("gardenpath",[
+        bond("soaked",(0,-.116,0),(X*2,S-N,.228),round((S-N)/.864),19,.019,
+             rotate=(-90,0,0),flush=True,joint=.013,wear=.944,variation=.382,
+             recess=.004,traffic=traffic,fracture=.382),
+        block("basalt",(0,-.5815,0),(X*2-.013,.692,S-N-.013))],
+        at=(0,Y,mid),receives=True)
     # The cliff is visible from both bridges and the northern cloister.
     t.geometry("gardenbed",[
         block("courses",(0,-14,0),(X*2,26.4,S-N),.073),

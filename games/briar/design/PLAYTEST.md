@@ -372,3 +372,24 @@ wardrobes reproduced 323 files exactly. The Gate Warden's grip and sword
 checks cover 822 poses. The full castle with the new harness still ends
 the gate case at `68af9ebe730388f5`. Contact at the shield point during
 the fall needs a separate pose pass.
+
+### The dial in winter
+
+Look for the walk worn between the pledge and the knot. Two circles cross
+it where the challengers turn. The graduated brass ring continues past two
+missing petals and a third left unfinished. The flowering wood along the
+wall is trained to the piers. Keep the centre clear so the player can read
+the steel edge against the stone as Avel changes direction.
+
+The changed floor batches add static receiving surfaces. Compare the same
+inputs, all watched values, event and sound rows on both sides of this
+change. All 14,346 rows agreed, with different state hashes as expected.
+In a second run with six 1920 × 1080 captures the state hashes and entire
+trace matched the new reference. The 31 case checks covered 159,967 ticks,
+including the skipped entrance, an early crown attempt, retry, both choices
+and both routes through the wings.
+
+Check the glare near the knot at tick 13,893 of the crown take. The light
+through the eastern opening can hide the surface in the brightest part of
+the reflection. At tick 12,854 also check the long streaks in front of the
+camera where the paving crosses the outer ring.
