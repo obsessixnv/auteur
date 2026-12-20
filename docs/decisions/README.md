@@ -316,3 +316,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0311](0311-heartwood.md) | Follow the grain around knots in weathered wood |
 | [0312](0312-mounted-stains.md) | Choose a fixed attachment to receive contact marks |
 | [0313](0313-check-traces.md) | Record only the observations a campaign check reads |
+| [0314](0314-ground-fog.md) | Keep fog in the valley and clear the air above the roofs |

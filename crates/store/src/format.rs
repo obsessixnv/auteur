@@ -1065,6 +1065,7 @@ fn read(
                         | "fog"
                         | "weather"
                         | "mist"
+                        | "ground_fog"
                         | "halos"
                         | "clarity"
                         | "particles"

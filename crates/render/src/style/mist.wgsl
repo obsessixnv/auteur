@@ -5,6 +5,8 @@ struct Field {
     clip: vec4<f32>,
     air: vec4<f32>,   // linear scattering colour and extinction per metre
     band: vec4<f32>,  // base level, scale height, wind displacement XZ
+    ground: vec4<f32>, // still air, linear colour and density
+    taper: vec4<f32>,  // full below base, reciprocal thickness above it
     centres: array<vec4<f32>, 64>,
     tints: array<vec4<f32>, 64>,
     origins: array<vec4<f32>, 64>,
@@ -104,6 +106,35 @@ fn layer(origin:vec3<f32>, ray:vec3<f32>, d:f32)->vec4<f32> {
     return vec4<f32>(field.air.rgb*alpha,alpha);
 }
 
+// The still layer has a constant part and a linear taper. Clip the
+// segment to each and integrate the taper as a trapezoid. Sorting the
+// endpoints gives the same answer looking up as looking down.
+fn ground_alpha(y:f32, dy:f32, d:f32)->f32 {
+    let a = (y-field.taper.x)*field.taper.y;
+    let delta = dy*field.taper.y;
+    let lo = a+min(delta,0.0);
+    let hi = a+max(delta,0.0);
+    let span = abs(delta);
+    // Rays wholly in the taper, including horizontal ones, use the
+    // midpoint exactly. Divide only when crossing a boundary.
+    var coverage = 1.0-(a+delta*0.5);
+    if lo >= 1.0 {
+        return 0.0;
+    } else if hi <= 0.0 {
+        coverage = 1.0;
+    } else if lo < 0.0 {
+        if hi > 1.0 {
+            coverage = (0.5-lo)/span;
+        } else {
+            coverage = 1.0-0.5*hi*hi/span;
+        }
+    } else if hi > 1.0 {
+        coverage = 0.5*(1.0-lo)*(1.0-lo)/span;
+    }
+    let optical = field.ground.w*d*coverage;
+    return 1.0-exp(-optical*optical);
+}
+
 // Integrate (1 - radius^2)^2 through the ellipsoid. In unit-sphere
 // coordinates t is the signed distance from the closest point on the
 // ray. Both endpoints are clipped, including for a lens inside the mist.
@@ -158,7 +189,16 @@ fn scatter(v:Vertex)->@location(0) vec4<f32> {
         return local_mist(v,ray,d);
     }
     if v.lamp.w == 0.0 {
-        return layer(field.world_from_view[3].xyz,ray,d);
+        let origin = field.world_from_view[3].xyz;
+        var drift = vec4<f32>(0.0);
+        if field.air.w > 0.0 {
+            drift = layer(origin,ray,d);
+        }
+        if field.ground.w > 0.0 {
+            let alpha = ground_alpha(origin.y,ray.y*d,d);
+            return drift+vec4<f32>(field.ground.rgb*alpha,alpha)*(1.0-drift.a);
+        }
+        return drift;
     }
     let r = v.lamp.w;
     let p = dot(ray,v.lamp.xyz);

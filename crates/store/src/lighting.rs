@@ -44,10 +44,20 @@ pub struct Mist {
     pub wind: [f32; 2],
 }
 
+/// Still air with a linear taper above a horizontal plane, in world metres.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GroundFog {
+    pub colour: [f32; 3],
+    pub density: f32,
+    pub base: f32,
+    pub thickness: f32,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Environment {
     pub weather: Option<Weather>,
     pub mist: Option<Mist>,
+    pub ground_fog: Option<GroundFog>,
     /// Scale of the visible scattering close to a local light.
     pub halos: Option<f32>,
     /// Fine detail and tonal contrast after mapping the scene to the display.
@@ -249,6 +259,30 @@ impl Environment {
     pub(crate) fn set(&mut self, field: &str, v: &str, n: usize) -> Result<bool> {
         let duplicate = || format!("line {n}: `world.{field}` is given twice");
         match field {
+            "ground_fog" => {
+                let [r, g, b, density, base, thickness] = read(
+                    v,
+                    n,
+                    field,
+                    [
+                        RGB,
+                        RGB,
+                        RGB,
+                        (0.0001, 0.5),
+                        (-10_000., 10_000.),
+                        (0.1, 1_000.),
+                    ],
+                )?;
+                let fog = GroundFog {
+                    colour: [r, g, b],
+                    density,
+                    base,
+                    thickness,
+                };
+                if self.ground_fog.replace(fog).is_some() {
+                    return Err(duplicate().into());
+                }
+            }
             "mist" => {
                 let [r, g, b, density, base, height, x, z] = read(
                     v,
@@ -374,6 +408,13 @@ impl Environment {
         Ok(true)
     }
     pub(crate) fn records(&self, out: &mut Vec<(String, String)>) {
+        if let Some(f) = self.ground_fog {
+            let [r, g, b] = f.colour;
+            out.push((
+                "world.ground_fog".into(),
+                nums(&[r, g, b, f.density, f.base, f.thickness]),
+            ));
+        }
         if let Some(m) = self.mist {
             let [r, g, b] = m.colour;
             let [x, z] = m.wind;
@@ -790,6 +831,37 @@ world.complete";
         let a = parse(&text).unwrap();
         assert_eq!(a, parse(&to_text(&a)).unwrap());
         assert_eq!(changes(&dry, &a).len(), 2);
+    }
+
+    #[test]
+    fn a_still_ground_layer_is_one_visual_change() {
+        let dry = parse(&format!("{BODY}world.complete\n")).unwrap();
+        let src = format!("{BODY}world.ground_fog .7 .8 .9 .035 -2.5 8\nworld.complete\n");
+        let fixed = parse_files(&src, "3.fixed world.ground_fog\n").unwrap();
+        assert_eq!(dry.scene, fixed.scene);
+        let layer = fixed.lighting.environment.ground_fog.unwrap();
+        assert_eq!(layer.colour, [0.7, 0.8, 0.9]);
+        assert_eq!(
+            (layer.density, layer.base, layer.thickness),
+            (0.035, -2.5, 8.)
+        );
+        let plain = parse(&src).unwrap();
+        assert_eq!(parse(&to_text(&plain)).unwrap(), plain);
+        assert_eq!(changes(&dry, &plain).len(), 1);
+        for bad in [
+            "1 .5 0 .1 -2",
+            "1 .5 0 .1 -2 1 4",
+            "1.1 .5 0 .1 -2 1",
+            "1 .5 0 0 -2 1",
+            "1 .5 0 .51 -2 1",
+            "1 .5 0 NaN -2 1",
+            "1 .5 0 .1 inf 1",
+            "1 .5 0 .1 0 0",
+            "1 .5 0 .1 0 -1",
+            "1 .5 0 .1 0 1\nworld.ground_fog 1 .5 0 .1 0 1",
+        ] {
+            assert!(parse(&format!("{BODY}world.ground_fog {bad}\nworld.complete\n")).is_err());
+        }
     }
 
     #[test]

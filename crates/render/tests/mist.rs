@@ -236,3 +236,88 @@ fn all_volume_slots_draw_and_the_fog_switch_disables_them_together() {
         }
     }
 }
+
+#[test]
+fn ground_fog_integrates_the_ray_between_the_lens_and_the_wall() {
+    const BANK: &str = "world.ground_fog 1 .55 .28 .048 0 2";
+    for mode in [
+        RenderMode::Pbr(Default::default()),
+        RenderMode::Balanced,
+        RenderMode::Pbr(PbrSettings {
+            fog: false,
+            ..Default::default()
+        }),
+    ] {
+        let Some(mut r) = Renderer::with_mode(SIZE, mode).unwrap() else {
+            println!("SKIPPED: no graphics adapter for ground fog");
+            return;
+        };
+        let draw_at = |r: &mut Renderer, weather: &str, y, z| draw(r, weather, 5, [3., y, 0.], z);
+        let clear = draw_at(&mut r, "", -12., -20.);
+        let full = draw_at(&mut r, BANK, -12., -20.);
+        let mixed = format!("{BANK}\n{MIST}\n{VOLUME}");
+        // Pixel 108 is half a pixel below the optical axis. Put the
+        // midpoint of this ray at exactly one metre above the base.
+        let half_pixel = 29_f32.to_radians().tan() / SIZE.height as f32;
+        let mid_eye = |distance| 1. + 0.5 * half_pixel * distance;
+        let middle = draw_at(&mut r, BANK, mid_eye(19.95), -20.);
+        let centre = |img: &[u8]| red(img, 192, 108);
+        if matches!(mode, RenderMode::Pbr(PbrSettings { fog: false, .. })) {
+            assert!(full == clear, "ground fog stayed below the camera");
+            assert!(draw_at(&mut r, &mixed, mid_eye(19.95), -20.) == middle);
+            continue;
+        }
+        // The middle of the taper at full distance and the bottom at
+        // half distance have the same integrated density. The box is
+        // 10 cm thick, so its front face is at 19.95 or 9.975 metres.
+        let near = draw_at(&mut r, BANK, -12., -10.025);
+        let above = draw_at(&mut r, BANK, 16., -20.);
+        assert!(
+            above == draw_at(&mut r, "", 16., -20.),
+            "fog reached clear air"
+        );
+        assert!(centre(&near) > centre(&clear) + 15);
+        assert!(centre(&full) > centre(&near) + 12);
+        assert!(centre(&middle).abs_diff(centre(&near)) < 4);
+        // Trace a diagonal segment through the bottom, taper and clear
+        // air. Reverse it, then lay the same path length horizontally at
+        // half density. All three integrals have the same optical depth.
+        let slope = 79. * half_pixel;
+        let delta = 19.95 * slope;
+        let up = draw_at(&mut r, BANK, 1. - 0.5 * delta, -20.);
+        let down = draw_at(&mut r, BANK, 1. + 0.5 * delta, -20.);
+        let distance = 19.95 * slope.hypot(1.);
+        let flat = draw_at(&mut r, BANK, mid_eye(distance), -(distance + 0.05));
+        let rising = red(&up, 192, 68);
+        let falling = red(&down, 192, 147);
+        println!(
+            "{mode:?} clear {} near {} full {} middle {} up {rising} down {falling} flat {}",
+            centre(&clear),
+            centre(&near),
+            centre(&full),
+            centre(&middle),
+            centre(&flat)
+        );
+        assert!(rising.abs_diff(falling) < 4);
+        assert!(rising.abs_diff(centre(&flat)) < 4);
+        // Cross each boundary on its own. These two triangles of
+        // missing or added density each cover a fraction dy / 16.
+        let slope = 39. * half_pixel;
+        let dy = 19.95 * slope;
+        for (height, fraction) in [(0., 1. - dy / 16.), (2., dy / 16.)] {
+            let crossing = draw_at(&mut r, BANK, height - 0.5 * dy, -20.);
+            let distance = 19.95 * slope.hypot(1.) * fraction;
+            let equivalent = draw_at(&mut r, BANK, -12., -(distance + 0.05));
+            let actual = red(&crossing, 192, 88);
+            println!(
+                "boundary {height} crossed {actual} level {}",
+                centre(&equivalent)
+            );
+            assert!(actual.abs_diff(centre(&equivalent)) < 4);
+        }
+        let together = draw_at(&mut r, &mixed, mid_eye(19.95), -20.);
+        assert!(changed(&together, &middle) > 2000);
+        assert!(draw_at(&mut r, BANK, -12., -20.) == full);
+        assert!(draw_at(&mut r, "", -12., -20.) == clear);
+    }
+}

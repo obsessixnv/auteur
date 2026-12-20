@@ -18,7 +18,7 @@ use bevy::{
     },
 };
 use kernel::BodyState;
-use store::lighting::{Lighting, MAX_MIST_VOLUMES, Mist, MistVolume};
+use store::lighting::{GroundFog, Lighting, MAX_MIST_VOLUMES, Mist, MistVolume};
 
 mod projector;
 
@@ -43,6 +43,7 @@ struct Shadow {
 struct Air {
     camera: Option<Entity>,
     layer: Option<Mist>,
+    ground: Option<GroundFog>,
     volumes: Vec<MistVolume>,
     drift: [f32; 2],
     lamps: Vec<Lamp>,
@@ -93,7 +94,11 @@ pub(crate) fn place(
     let occlusion = style.is_some_and(|s| s.occlusion);
     let Some(lighting) = lighting.filter(|l| {
         let env = l.environment;
-        ((env.mist.is_some() || env.halos.is_some() || !l.mist_volumes.is_empty()) && fog)
+        ((env.mist.is_some()
+            || env.ground_fog.is_some()
+            || env.halos.is_some()
+            || !l.mist_volumes.is_empty())
+            && fog)
             || (occlusion && !l.capsule_shadows.is_empty())
             || (style.is_some() && (!l.projectors.is_empty() || !l.decals.is_empty()))
     }) else {
@@ -121,6 +126,7 @@ pub(crate) fn place(
         next.drift = drift(mist.wind, tick);
     }
     if fog {
+        next.ground = env.ground_fog;
         // Keep a stable order across cuts, even for intersecting volumes.
         next.volumes.extend(
             lighting
@@ -220,6 +226,8 @@ struct Field {
     clip: Vec4,
     air: Vec4,
     band: Vec4,
+    ground: Vec4,
+    taper: Vec4,
     centres: [Vec4; LIGHTS],
     tints: [Vec4; LIGHTS],
     origins: [Vec4; SHADOWS],
@@ -324,6 +332,8 @@ fn draw(
         ),
         air: Vec4::ZERO,
         band: Vec4::ZERO,
+        ground: Vec4::ZERO,
+        taper: Vec4::ZERO,
         centres: [Vec4::ZERO; LIGHTS],
         tints: [Vec4::ZERO; LIGHTS],
         origins: [Vec4::ZERO; SHADOWS],
@@ -353,6 +363,7 @@ fn draw(
         }
     }
     if air.layer.is_none()
+        && air.ground.is_none()
         && air.lamps.is_empty()
         && air.shadows.is_empty()
         && air.volumes.is_empty()
@@ -362,6 +373,10 @@ fn draw(
     if let Some(m) = air.layer {
         data.air = linear(m.colour, m.density);
         data.band = Vec4::new(m.base, m.height, air.drift[0], air.drift[1]);
+    }
+    if let Some(f) = air.ground {
+        data.ground = linear(f.colour, f.density);
+        data.taper = Vec4::new(f.base, f.thickness.recip(), 0., 0.);
     }
     for (i, volume) in air.volumes.iter().enumerate() {
         let span = Vec3::from_array(volume.size);
@@ -416,7 +431,7 @@ fn draw(
     let layer = SHADOWS as u32;
     let lamps = layer + 1;
     let volumes = lamps + LIGHTS as u32;
-    if air.layer.is_some() {
+    if air.layer.is_some() || air.ground.is_some() {
         render.draw(0..4, layer..lamps);
     }
     if !air.volumes.is_empty() {
