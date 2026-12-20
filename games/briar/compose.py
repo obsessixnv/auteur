@@ -128,7 +128,7 @@ def spot(i, xyz, aim, colour, power, reach, cone, inner, size, shadow=False):
 
 def lighting():
     silver = (.892, .934, 1)
-    light = f"""world.sun {row((*MOON, *silver, 9637))}
+    light = f"""world.sun {row((*MOON, *silver, 2574))}
 world.ambient .947 .954 1 502
 world.skylight .614
 world.fog .701 .761 .858 .0121
@@ -323,7 +323,11 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
         mycelium.install(plan)
     standards.install(plan, ascent.STANDARDS)
     thorn.install(plan,[c["base"] for c in CAST if c["kind"]=="sealer"])
-    report = architecture.build(drawing(plan), dest, resolution=resolution, jobs=jobs, blockout=flat,
+    castle = drawing(plan)
+    if not flat:
+        castle["attachments"] = [dict(name="arch_fruit", assemblies=["entrance","tympanum"],
+                                      tolerance=.00015)]
+    report = architecture.build(castle, dest, resolution=resolution, jobs=jobs, blockout=flat,
                                 cache=cache)
     print(f"{report['items']:,} parts, {len(report['models'])} batches, {report['triangles']:,} "
           f"triangles in {time.monotonic()-started:.1f} s", flush=True)
@@ -338,6 +342,9 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
         plan.light(garden.KNOT,(1,.447,.174),6114,3.124,"budlight")
     north = dict(version=1,name="garth",seed=6513,materials=garden.dressing(),budget=1_270_000,
                  assemblies=plan.assemblies[first:])
+    if not flat:
+        north["attachments"] = [dict(name="seedlight", tolerance=.00015,
+                                     assemblies=["wildarch0","wildcrown0","wildcrown1"])]
     side = dest/"garden"
     dial = architecture.build(north,side,resolution=resolution,jobs=jobs,blockout=flat,cache=cache)
     (side/"garth").rename(dest/"garth")

@@ -38,8 +38,8 @@ def frame(yard):
         path = [(x,.137,z,.047),(x,.174,z,.043),
                 (x*.79+head*.21,.213,z,.039),
                 (x*.18+head*.82,.308,z,.043),(head,.349,z,.04),
-                (head,.411,z,.034),(head,.46,z,.031),(head,midpoint,z,.031),
-                (head,h-.132,z,.03),(head,h-.103,z,.044),
+                (head,.411,z,.031),(head,.46,z,.027),(head,midpoint,z,.029),
+                (head,h-.132,z,.025),(head,h-.103,z,.044),
                 (head,h-.011,z,.042),(head,h+.036,z,.053)]
         stem(yard,path,8,IRON,'stanchion',flutes=.31)
         for y,r in ((.167,.052),(.359,.046),(midpoint,.038),(h-.104,.046)):
@@ -60,7 +60,7 @@ def frame(yard):
         for j in range(10):
             t = j/9
             x,y,z = lerp(p,q,t)
-            shoulder.append((x+sway*sin(t*3.14),y+.036*sin(t*3.14),z,.024))
+            shoulder.append((x+sway*sin(t*3.14),y+.036*sin(t*3.14),z,.016))
         stem(yard,shoulder,6,IRON,'bow rail')
         # A smaller hoop stiffens each shoulder at the post.
         for a,b in ((p,q),(q,p)):

@@ -27,7 +27,8 @@ def taper(at, high, width, n=8):
     return group((x, y, z), parts, 180/n)
 
 
-def lantern(x, z, deck, high, radius, lit=0, sides=8, *, rooftop=False):
+def lantern(x, z, deck, high, radius, lit=0, sides=8, *, rooftop=False,
+            crown=None, landings=()):
     """Octagonal stair tower. The stair runs in the opaque lower shell."""
     if rooftop:
         return towerwork.stair_head(x, deck, z, radius)
@@ -47,7 +48,7 @@ def lantern(x, z, deck, high, radius, lit=0, sides=8, *, rooftop=False):
         turn("calcite", (0, dy, 0),
              [(radius, -.45), (1.079*radius, -.216), (1.132*radius, -.11), (1.128*radius, .044)],
              sides, smooth=False, rotate=(0, 180/sides, 0)),
-        taper((0, dy+.065, 0), radius*2.761, 2.163*radius, sides),
+        crown if crown is not None else taper((0, dy+.065, 0), radius*2.761, 2.163*radius, sides),
     ]
     for j in range(sides):
         # The lights are inset in a leaded frame on each facet.
@@ -56,7 +57,8 @@ def lantern(x, z, deck, high, radius, lit=0, sides=8, *, rooftop=False):
         h = top*.468
         front = b*1.04
         s = 2*b*sin(radians(180/sides))
-        section = [
+        # Leave the gallery abutments solid. The lower stair vents remain.
+        section = [] if j in landings else [
             piece("panel", m, (0, h, front),
                   points=[(-span/2, -h), (span/2, -h), (span/2, 0),
                           (.364*span, .351*span), (0, span), (-.364*span, .351*span),
@@ -164,7 +166,7 @@ def chapter():
 
 
 def skyline():
-    from . import ascent, winter
+    from . import aerie, ascent, winter
     long_span = winter.LAST - winter.E
     low = towerwork.river_piers()
     for side in (-1, 1):
@@ -173,8 +175,10 @@ def skyline():
     # The roofed landing carries the spring at the end of the high viaduct.
     upper = viaduct(ascent.RIVER, ascent.WEST, ascent.HIGH, 3, 5.49, ascent.SIDE,
                     join=True, rails=False)
-    return [lantern(4.699, -10.49, 5.83, 14.173, 1.96, 2),
-            lantern(-3.92, -7.919, 6.12, 16.672, 1.491, 0),
+    east, west = (4.699, -10.49), (-3.92, -7.919)
+    return [lantern(*east, 5.83, 14.173, 1.96, 2, landings=(6,7),
+                    crown=aerie.crossing(east, west, 14.173-5.83)),
+            lantern(*west, 6.12, 16.672, 1.491, 0, landings=(2,3)),
             towerwork.bridge_lamp(24.068, winter.DECK, -14.324, 1.496),
             lantern(-8.67, -29.8, 8.63, 23.01, 2.763, 0),
             group((0, 0, winter.BRIDGE), low),

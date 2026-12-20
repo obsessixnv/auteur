@@ -46,6 +46,46 @@ def canopy(bay, *, ruined, closed, i):
     return a
 
 
+def wheel(bay):
+    """Two sight lines meet under the fruit. The iron still carries the outer ribs."""
+    half = (bay-1.159)/2
+    spring = H-.283
+    boss = H+2.061
+    rise = 1.736
+    at = (0,boss,0)
+    parts = [
+        turn("plinth",(0,.943,0),[(.242,0),(.244,.13),(.149,.238),(.124,.414),
+                    (.104,spring-1.16),(.169,spring-.996),(.219,spring-.953),
+                    (.225,spring-.803),(.152,spring-.682)],10,smooth=False),
+        line("nosing",(0,spring,0),[(0,0,0),(0,boss-spring-.837,0)],.132),
+        piece("rim","plinth",at,orbit=.898,radius=.118,sides=8,segments=40),
+        piece("rim","calcite",(0,boss,.066),orbit=.781,radius=.052,segments=40),
+        piece("rim","copper",(0,boss,.134),orbit=.833,radius=.021,segments=40),
+        piece("rim","iron",at,orbit=.212,radius=.059,segments=20),
+        line("iron",at,[(0,.86,0),(0,RISE+H-boss+.187,0)],.07),
+        line("iron",at,[(0,-.911,0),(0,.3,0)],.045),
+        carving.pear((0,boss-.225,.031),"gilt",.455),
+    ]
+    for j in range(6):
+        a = tau*j/6
+        centre = (.487*sin(a),boss+.487*cos(a),0)
+        parts.append(piece("rim","copper",centre,orbit=.243,radius=.041,segments=16))
+    for sign in (-1,1):
+        # The side windows open toward the trees behind Avel.
+        x = sign*half*.5
+        for m,r,z in [("plinth",.132,0),("nosing",.047,.118),("copper",.028,.137)]:
+            parts.append(piece("arch_rail",m,(x,spring,z),span=half-.128,
+                               rise=rise,radius=r,offset=0 if m!="copper" else .053))
+        parts.extend([
+            line("plinth",(0,spring,0),[(sign*(half-.063),0,0),
+                            (sign*(half-.063),.419,0)],.137),
+            line("iron",at,[(sign*.89,-.058,0),(sign*1.41,-.119,0),(sign*1.885,-.441,0)],.066),
+            line("copper",at,[(sign*.539,.711,.024),(sign*.924,.933,.024),
+                              (sign*1.034,.962,.024)],.056),
+            line("iron",at,[(sign*.631,-.612,0),(x,-.636,0)],.062)])
+    return parts
+
+
 def spire(h):
     return turn("nosing",(0,0,0),[(.217,-.159),(.297,.041),(.284,.184),(.223,.217),
                 (.159,h*.56),(.189,h*.61),(.149,h*.65),(.021,h)],8,smooth=False)
@@ -102,6 +142,8 @@ def arcade(t,side,x,y,n,s):
         mid=z+pitch/2
         closed = side<0 and i in (0,1,3,4) or side>0 and i==4
         profile=canopy(pitch,ruined=side>0 and i in (1,3),closed=closed,i=i)
+        if side > 0 and i == 0:
+            profile += wheel(pitch)
         t.geometry(code+"arch"+str(i),[group((0,0,0),profile,yaw)],at=(x,y,mid))
         if closed:
             t.wall(x-.251,x+.251,z,z+pitch,y+.981,y+H+RISE)

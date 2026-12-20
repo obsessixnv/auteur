@@ -131,8 +131,8 @@ def dressing():
     stocks = mason.masonry()
     # The wet slate in the Lower Root lies under shelter. This course is
     # exposed to hail and frost. Its cut faces hold iron and lime.
-    stocks["soaked"] = mason.surface(26,"48464a",.0121,.497,"253337",3.27,
-                                    kind="flagstone",wet=.84,wear=.933,res=2048,
+    stocks["soaked"] = mason.surface(26,"48464a",.0121,.667,"253337",3.27,
+                                    kind="flagstone",wet=.744,wear=.933,res=2048,
                                     parallax=True,deposits=("b9b19b",.715))
     return stocks
 

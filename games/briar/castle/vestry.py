@@ -48,11 +48,13 @@ def surround():
         piece("arch_rail","nosing", (0,h,1.328),span=span, rise=rise, offset=.053, radius=.117),
         piece("arch_rail","plinth", (0,h,1.318),span=span, rise=rise, offset=.156, radius=.047),
         piece("arch_rail","shade", (0,h,1.273),span=span, rise=rise, offset=.013, radius=.041),
-        # Paired stone buds climb towards the two blades above the gate.
+        # Repeat about the spring. Each bud turns with the radius of the arch.
         group((0,h,1.347),[
-            leaf("calcite",(0,-.067,0),.315,7,.139),
-            pear((0,.068,.015),"nosing",.144,(0,0,-12),sides=6)
-        ],repeat=dict(count=28, arch=dict(span=span, rise=rise, offset=.33))),
+            group((0,0,0),[
+                leaf("calcite",(0,-.067,0),.315,7,.139),
+                pear((0,.068,.015),"nosing",.144,(0,0,-12),sides=6)
+            ],repeat=dict(count=28, arch=dict(span=span, rise=rise, offset=.33)))
+        ]),
         turn("plinth", (0,h+rise+.196,1.303), [(.211,0),(.217,.147),(.148,.211),
              (.153,.283),(.181,.312),(.116,.431)],8),
         towerwork.finial((0,h+rise+.599,1.303),.948),

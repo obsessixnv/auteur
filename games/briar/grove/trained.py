@@ -6,14 +6,14 @@ from random import Random
 from authoring.architecture.space import Z, add, cross, mul, seed_for, sub, unit
 from .carve import RAW, RIND, Surface, lerp, orthogonal, radial, stem
 from .canopy import SCARLET
-from . import paling
-from .fallen import FROST, HOAR, scatter, soil
+from . import archroot, paling, spurwood
+from .fallen import DUFF, FROST, HOAR, scatter, soil
 from .spurs import BRASS, CARMINE, CLARET, leaves
 from .winter import DARK, RUSSET, burr, cluster, cork
 
 VINE = Surface('bark', .87, (.598, .496, .424))
-TRAINED = Surface('elder', .463, (.473,.366,.291), relief=.0011, detail=(.81,329))
-RED = (CLARET, CARMINE, SCARLET, SCARLET)
+TRAINED = Surface('elder', .467, (.641,.514,.424), relief=.0013, detail=(.81,329))
+RED = (CLARET, DUFF, CARMINE, CARMINE, SCARLET, CLARET, SCARLET, SCARLET)
 
 
 def twist_tie(yard, p, tangent, r, angle):
@@ -38,7 +38,7 @@ def shoot(yard, rng, p, extent, direction, radius, *, terminal=False):
         q = add(pts[-1], mul(add(axis,delta), extent*.25))
         r = radius * (.86, .61, .325, .095)[j]
         pts.append((*q, max(.0016,r)))
-    stem(yard, pts, 5, DARK, 'pruned spur', phase=rng.random())
+    stem(yard, pts, 5, DARK, 'pruned spur', phase=rng.random(), cap=True)
     if terminal or rng.random() < .421:
         cluster(yard,rng,pts[2:],.712,palette=RED)
     # The second bud sits low on the previous year's living spur.
@@ -50,7 +50,7 @@ def shoot(yard, rng, p, extent, direction, radius, *, terminal=False):
     stem(yard, [(*p,radius*.57), (*b,radius*.31), (*c,.0016)], 4, DARK,
          'pruned spur', phase=rng.random())
     if rng.random() < (.411 if terminal else .167):
-        cluster(yard,rng,(a,b,c),.621,palette=RED)
+        cluster(yard,rng,(p,b,c),.621,palette=RED)
 
 
 def escape(yard, seed, leader):
@@ -67,7 +67,7 @@ def escape(yard, seed, leader):
     ]
     for i,arm in enumerate(arms):
         limb = stem(yard,arm,7,TRAINED,'escaped arm',step=.064,flutes=1.12,
-                    phase=rng.random(),twist=.83)
+                    phase=rng.random(),twist=.83,cap=True)
         cork(yard,limb,rng,5)
         for j in range(2,len(arm)):
             p = arm[j]
@@ -102,19 +102,21 @@ def runner(yard, seed, rack):
             (.922,.925,-4.158,.013),(.91,1.09,-4.32,.006),
             (.942,1.162,-4.573,.003)]
     limb = stem(yard,path,7,TRAINED,'escaped runner',step=.088,
-                flutes=1.179,phase=.641,twist=.317)
+                flutes=1.179,phase=.641,twist=.317,cap=True)
     cork(yard,limb,rng,6)
     for j in (3,5,7,10,11,13,14):
         direction = (rng.uniform(.09,.43),rng.uniform(.11,1.024),-1)
-        shoot(yard,rng,path[j][:3],rng.uniform(.179,.373),direction,.008,terminal=j>9)
+        shoot(yard,rng,path[j][:3],rng.uniform(.179,.373),direction,min(.008,path[j][3]*.71),terminal=j>9)
+    # The upper tip bends back over the gorge, outside the camera's rising
+    # path as the player comes to the last flight of stairs.
     arm = [(*rack[-4][:3],.019),(.299,1.103,-2.34,.016),(.317,1.278,-2.505,.015),
            (.271,1.422,-2.817,.014),(.285,1.486,-2.946,.013),
-           (.196,1.48,-3.242,.011),(.097,1.568,-3.493,.009),
-           (.057,1.659,-3.674,.007),(.083,1.761,-3.768,.003)]
-    stem(yard,arm,6,RUSSET,'windborne bud',step=.136,flutes=1.15,phase=.141)
+           (.262,1.48,-3.242,.011),(.273,1.568,-3.493,.009),
+           (.312,1.659,-3.674,.007),(.402,1.761,-3.768,.003)]
+    stem(yard,arm,6,RUSSET,'windborne bud',step=.136,flutes=1.15,phase=.141,cap=True)
     for j in (3,4,6,8):
         shoot(yard,rng,arm[j][:3],rng.uniform(.144,.308),
-              (rng.uniform(-.52,.26),.65,-.79),.007,terminal=j==8)
+              (rng.uniform(-.52,.26),.65,-.79),min(.007,arm[j][3]*.72),terminal=j==8)
 
 
 def fruitwood(yard, seed, leader):
@@ -129,7 +131,7 @@ def fruitwood(yard, seed, leader):
            (.091,1.385,.744,.011),(.112,1.472,.824,.009),
            (.109,1.55,.93,.003)]
     limb = stem(yard,bow,7,TRAINED,'released tier',step=.083,phase=.738,
-                flutes=1.14,twist=.877)
+                flutes=1.14,twist=.877,cap=True)
     cork(yard,limb,rng,6)
     spur = [(*bow[5][:3],.011),(-.003,1.428,.202,.015),
             (-.042,1.367,.236,.013),(-.086,1.276,.299,.013),
@@ -163,7 +165,8 @@ def espalier(yard, seed):
     ]
     leader = [(x+.007,y,z-.568,r*1.204) for x,y,z,r in leader]
     bole = stem(yard,leader,14 if yard.draft else 19,TRAINED,'trained leader',
-                step=.071 if yard.draft else .047,phase=rng.random(),twist=.42,flutes=1.36)
+                step=.071 if yard.draft else .047,phase=rng.random(),twist=.42,flutes=1.36,cap=True)
+    spurwood.hinge(yard,seed,leader)
     cork(yard,bole,buds,20 if yard.draft else 46)
     for t in (.091,.214,.33,.417,.533,.604,.712,.787,.81):
         burr(yard,bole,buds,t)
@@ -177,11 +180,11 @@ def espalier(yard, seed):
     # junction. Shape the two sides independently around the ironwork.
     tiers = [
         (3,-2.864,(.05,.106,.12,.012,.044,.024,.021,.063,.071,.106,.181)),
-        (4, 2.036,(.061,.12,.12,.06,.09,.16,.155,.14,.19,.21,.174)),
+        (4, 2.036,(.049,.085,.136,.083,.045,.152,.175,.137,.157,.234,.178)),
         (6,-2.691,(.15,.22,.21,.22,.114,.101,.142,.133,.123,.093,.162)),
-        (7, 2.181,(.03,.099,.098,.193,.205,.236,.21,.127,.066,.124,.163)),
+        (7, 2.181,(.04,.074,.138,.239,.201,.226,.261,.115,.08,.169,.227)),
         (11,-2.892,(.09,.11,.08,.15,.16,.191,.167,.112,.081,.017,.024)),
-        (12,1.986,(.11,.16,.16,.13,.17,.15,.112,-.036,-.268,-.434,-.411)),
+        (12,1.986,(.115,.194,.157,.116,.218,.201,.113,.017,-.263,-.422,-.411)),
     ]
     for i, reach, rise in tiers:
         foot = leader[i]
@@ -201,7 +204,8 @@ def espalier(yard, seed):
             rack.append((x,y,z,r*rng.uniform(.91,1.14)))
         arm = stem(yard,rack,9 if yard.draft else 13,TRAINED,'trained arm',
                    step=.078 if yard.draft else .053,flutes=1.26,
-                   phase=rng.random(),twist=rng.uniform(-.6,.6))
+                   phase=rng.random(),twist=rng.uniform(-.6,.6),cap=True)
+        spurwood.spurs(yard,seed,i,rack)
         paling.bind(yard,rack)
         if i==6:
             runner(yard,seed,rack)
@@ -252,6 +256,8 @@ def barb(yard, p, v, extent, radius, rng):
 
 
 def thorn(yard, seed):
+    if seed == 64:  # The stair planting crosses two stone sills at different heights.
+        return archroot.west(yard, seed)
     # Paired roots define a 2.2 metre opening. The wall is at Z=0, facing +Z.
     for sign in (-1, 1):
         rng = Random(seed_for(seed, f'vault{sign}'))

@@ -209,6 +209,16 @@ def triple():
         ])
     groups.extend([bloom((0,2.53,.057), .303),
                    pear((0,1.788,.225), "gilt", .367, (172,0,0))])
+    # Suspend the gilt pear from the inner rib. The ring leans out
+    # towards the stalk, with both ends captive in turned sockets.
+    groups += [
+        turn("copper",(0,2.031,.163),[(.039,-.068),(.068,-.047),
+             (.089,-.025),(.111,.029),(.083,.108)],10),
+        piece("rim","iron",(0,1.923,.198),orbit=.084,radius=.023,
+              sides=7,segments=16,rotate=(-14,0,0)),
+        turn("gilt",(0,1.795,.222),[(.082,-.034),(.079,-.014),
+             (.052,.031),(.038,.067)],9),
+    ]
     return group((0, site.LANDING+h, .279), groups)
 
 

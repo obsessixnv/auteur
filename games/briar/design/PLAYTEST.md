@@ -436,3 +436,28 @@ the revised foundation and mountain pass matched the previous run's
 watched fields, events and all 4,207 audio cues. The new state sequence
 ends at `75d8186b53f211c5` on tick 14,345. All 31 case checks passed over
 159,967 ticks, including both answers and the death below the tree.
+
+### The seed wheel
+
+From the Graft Stair, look up to the lantern tower on the left of the
+Mother. Follow the twisted spur past the lancets. At the top, circle the
+pear ornaments hanging above the Warden. A new [contact check](../../../docs/decisions/0303-architecture-attachments.md)
+found 27 separate groups around the old entrance. The revised stonework
+connects all 1,292 sources. In the Crown Garden it connects all 145
+sources across the new seed wheel and its two flanking piers. Both checks
+run on the actual triangles at 0.15 mm tolerance in a full build.
+
+Watch the reflection on the garden slate as the Grafter turns towards the
+throne. A softer directional light and a rougher garden finish leave the
+metalwork readable at grazing angles. At 1920 × 1080 count pixels with
+luma at least 239 of 255 in the lower middle of the frame (11–93% of
+width and 53–93% of height, origin at top left). Tick 13,893 goes from
+57,931 to 2,222 and tick 11,242 from 24,382 to 3,970. These counts
+measure a bright band in two particular views. Check the relief and
+the light on the armour by eye as well.
+
+The exterior drawing now has 29,547 parts, 1,439 batches and 4,169,713
+triangles, and the garden has 774,796 triangles. All 31 cases passed over
+159,967 ticks. At full detail, the approach replay matched all 735 states
+and 323 cues from Thaw. The longer route matched all 14,346 states,
+the watched values, events and all 4,207 cues through the crown ending.
