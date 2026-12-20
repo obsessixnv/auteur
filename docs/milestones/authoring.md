@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0325](../decisions/0325-ashlar.md) adds `ashlar` for a close stone visible from several sides. Check the six bearings, winding and shared edges on the exported mesh.
+
 - [0324](../decisions/0324-sky-detail.md) adds a perspective PNG to a distant panorama. One bearing feeds the visible sky, reflections and indirect light. Test a translated camera and a turn behind the viewer.
 
 - [0323](../decisions/0323-recess-wash.md) adds an optional `recess` wash to architecture assemblies. It measures the shelter around a vertex against every material in that assembly and stores the tint in the glTF. The nine-assembly castle study kept all 735 opening states. Check the radius on broad faces and leave independently moving parts in separate assemblies.

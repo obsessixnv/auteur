@@ -1,7 +1,7 @@
 """Short runs of ironwork, growth and fallen material on local architectural surfaces."""
 
 from dataclasses import replace
-from math import asinh, cos, cosh, hypot, sin, sinh, tau
+from math import asinh, ceil, cos, cosh, hypot, sin, sinh, tau
 
 from .shapes import _arch, _curve, _prism, blade, rail
 from .space import Z, Frame, add, count, cross, dot, fields, label, length, mul, scalar, sub, unit, vector
@@ -251,4 +251,99 @@ def vault(cut, span, depth, rise, shell=.28, segments=12, ribs=None):
             rail(rib, path, radius, sides)
 
 
-DETAILS = {fn.__name__: fn for fn in (chain, vine, scatter, outcrop, vault)}
+def _stations(rng, extent, lip, pitch, wear):
+    # Either face sharing the arris must use exactly the same stations.
+    # Keep the centre station and one row close to the outside shoulder.
+    span = extent-lip
+    steps = max(1, ceil(span/pitch))
+    if steps > 15:
+        raise ValueError("use a coarser pitch for this ashlar")
+    stations = [-extent]
+    for index in range(-steps, steps+1):
+        reach = min(lip,span/steps) if abs(index)==steps else span/steps
+        offset = 0. if index == 0 else rng.uniform(-.31,.31)*wear*reach
+        stations.append(index*span/steps+offset)
+    return [*stations, extent]
+
+
+def _dress(rng, p, half, bevel, wear):
+    # Cut the twelve edges and eight corners against sloping planes.
+    # Retreat along the original ray from the centre. Adjacent triangles
+    # keep their order even where a chip spans several faces.
+    q = tuple(map(abs, p))
+    run = sum(q)
+    flat = max(half)
+    depth = bevel*(1+wear*(rng.uniform(-.63,.19)+1.62*rng.random()**4))
+    scale = (sum(half)-min(2*depth, 1.18*min(half)))/run
+    for axis in range(3):
+        other = (axis+1)%3
+        along = q[axis]+q[other]
+        if along > 0:
+            limit = half[axis]+half[other]-min(depth, .84*min(half[axis],half[other]))
+            scale = min(scale, limit/along)
+    # A shallow pick mark behind the bevel, leaving an untouched bearing
+    # at the middle of every face.
+    radius = sorted(q[i]/half[i] for i in range(3))[1]
+    scoop = max(0.,radius-.33)*wear*rng.random()**3
+    return mul(p, min(1.,scale)-scoop*bevel*.42/flat)
+
+
+def ashlar(cut, size, bevel=.02, wear=.74, pitch=.115):
+    """Dress all six faces of a centred stone, retaining its support planes."""
+    size = vector(size, low=.018)
+    scalar(bevel, .001, min(size)*.22)
+    scalar(wear, 0, 1)
+    scalar(pitch, .015, 1.)
+    half = mul(size,.5)
+    axes = [_stations(cut.rng,h,bevel,pitch,wear) for h in half]
+    if not cut.finish:
+        from .shapes import block
+        return block(cut, size)
+    vertices = {}
+    sides = {}
+    triangles = []
+    for axis in range(3):
+        u, v = (axis+1)%3, (axis+2)%3
+        for sign in (-1, 1):
+            def node(i, j):
+                p = [0.]*3
+                p[axis] = sign*half[axis]
+                p[u],p[v] = axes[u][i],axes[v][j]
+                key = tuple(p)
+                if key not in vertices:
+                    vertices[key] = _dress(cut.rng,key,half,bevel,wear)
+                    sides[key] = []
+                return key
+
+            for j in range(len(axes[v])-1):
+                for i in range(len(axes[u])-1):
+                    loop = [node(i,j),node(i+1,j),node(i+1,j+1),node(i,j+1)]
+                    if sign < 0:
+                        loop.reverse()
+                    if cut.rng.random()<.5:
+                        loop.append(loop.pop(0))
+                    for f in (loop[:3], (loop[0],loop[2],loop[3])):
+                        a,b,c = (vertices[p] for p in f)
+                        normal = unit(cross(sub(b,a),sub(c,a)))
+                        for p in f:
+                            sides[p].append(normal)
+                        triangles.append((f,normal,axis,sign))
+
+    # Keep the tool marks smooth within one chisel plane. A fracture
+    # steeper than 40 degrees has a separate normal on the other side.
+    for f,normal,axis,sign in triangles:
+        normals, uv = [], []
+        for p in f:
+            total = (0.,0.,0.)
+            for other in sides[p]:
+                if dot(other,normal)>.766:
+                    total = add(total,other)
+            normals.append(unit(total))
+            # The three pairs of charts follow the uncut stone. The grain
+            # stays continuous across the silhouette of a chip on each face.
+            x,y,z = p
+            uv.append(((z,sign*y),(x,sign*z),(x,-sign*y))[axis])
+        cut.face.facet([vertices[p] for p in f],normals=normals,uv=uv)
+
+
+DETAILS = {fn.__name__: fn for fn in (chain, vine, scatter, outcrop, vault, ashlar)}

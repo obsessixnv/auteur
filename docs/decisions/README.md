@@ -327,3 +327,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0322](0322-lighting-study.md) | Compare lighting on the same poses in one replay |
 | [0323](0323-recess-wash.md) | Trace nearby surfaces to stain sheltered joints across material boundaries |
 | [0324](0324-sky-detail.md) | Concentrate panorama detail on one distant object |
+| [0325](0325-ashlar.md) | Carry a chip around the edge of a dressed stone |
