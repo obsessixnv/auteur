@@ -309,3 +309,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0304](0304-splash-angle.md) | Shape a splash by its angle of arrival |
 | [0305](0305-framing-clearance.md) | Keep room around a subject |
 | [0306](0306-loading-window.md) | Show the cover while loading the game |
+| [0307](0307-attachment-order.md) | Check the easy joints first |

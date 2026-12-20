@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from . import build
 from .attachments import Attachment, MAX_COMPARISONS, _touch
@@ -93,3 +94,55 @@ class AttachmentTests(unittest.TestCase):
         check.tests = MAX_COMPARISONS
         with self.assertRaisesRegex(ValueError, "exceeds comparison budget"):
             check.verify({"wall"})
+
+
+def opposed():
+    """All 256 leaf pairs have overlapping bounds and separated triangles."""
+    check = Attachment("hinges", ("wall",), .00015)
+    for i in range(16):
+        d = i*.001
+        check.parts["wall/a"].append(((d,0,0), (2,0,0), (d,2,0)))
+        check.parts["wall/b"].append(((1.2,1.2,0), (3,.95,0), (1.25+d,1.8,0)))
+    return check
+
+
+class DeferredAttachmentTests(unittest.TestCase):
+    def test_separated_faces_resume_once_and_use_the_exact_budget(self):
+        check = opposed()
+        # One sweep comparison and a binary tree of 256 leaves and 255 forks.
+        check.tests = MAX_COMPARISONS-512
+        with patch(__package__+".attachments._touch", wraps=_touch) as touch:
+            with self.assertRaisesRegex(ValueError, "2 disconnected groups"):
+                check.verify({"wall"})
+        self.assertEqual(check.tests, MAX_COMPARISONS)
+        self.assertEqual(touch.call_count, 256)
+        self.assertEqual(len({frozenset(c.args[:2]) for c in touch.call_args_list}), 256)
+
+    def test_limit_applies_to_the_last_deferred_comparison(self):
+        check = opposed()
+        check.tests = MAX_COMPARISONS-511
+        with self.assertRaisesRegex(ValueError, "exceeds comparison budget"):
+            check.verify({"wall"})
+
+    def test_late_contact_joins_and_a_distant_third_piece_still_fails(self):
+        check = opposed()
+        # The only contact is in the last tree branch of b.
+        check.parts["wall/b"][-1] = ((1.4,.4,0), (5,.4,0), (3.4,1.3,0))
+        report = check.verify({"wall"})
+        self.assertEqual(report["groups"], 1)
+        self.assertGreater(report["comparisons"], 257)
+        self.assertLess(report["comparisons"], 512)
+        check.parts["wall/c"] = [((-5,-.2,0), (-4.4,.3,0), (-4.4,-.2,0))]
+        with self.assertRaisesRegex(ValueError, "2 disconnected groups.*wall/c"):
+            check.verify({"wall"})
+
+    def test_shared_brace_skips_the_remaining_separated_faces(self):
+        check = opposed()
+        check.parts["wall/c"] = [((.8,.95,0), (1.5,1.3,0), (1.5,.95,0))]
+        # Three sweep pairs, the first 256 nodes, two five-node contact paths.
+        check.tests = MAX_COMPARISONS-269
+        with patch(__package__+".attachments._touch", wraps=_touch) as touch:
+            report = check.verify({"wall"})
+        self.assertEqual(report["groups"], 1)
+        self.assertEqual(report["comparisons"], MAX_COMPARISONS)
+        self.assertEqual(touch.call_count, 130)

@@ -7,6 +7,7 @@ from math import sqrt
 from .space import add, count, cross, dot, fields, label, scalar, sub
 
 MAX_COMPARISONS = 2_000_000
+_FIRST_PASS = 256
 
 
 def _separate(axis, a, b, tolerance):
@@ -84,16 +85,25 @@ class Attachment:
         if self.tests > MAX_COMPARISONS:
             raise ValueError(f"{self.name} attachment exceeds comparison budget")
 
-    def _intersects(self, a, b):
-        self._charge(1)
-        if not a.overlaps(b, self.tolerance):
-            return False
-        if len(a.faces) < len(b.faces):
-            a, b = b, a
-        if len(a.faces) == 1:
-            return _touch(a.faces[0], b.faces[0], self.tolerance)
-        left, right = a.divide()
-        return self._intersects(left, b) or self._intersects(right, b)
+    def _intersects(self, pending, stop=None):
+        """Keep unvisited branches on the stack when a pair needs more work."""
+        while pending:
+            if stop is not None and self.tests >= stop:
+                return None
+            self._charge(1)
+            a, b = pending.pop()
+            if not a.overlaps(b, self.tolerance):
+                continue
+            if len(a.faces) < len(b.faces):
+                a, b = b, a
+            if len(a.faces) == 1:
+                if _touch(a.faces[0], b.faces[0], self.tolerance):
+                    return True
+                continue
+            left, right = a.divide()
+            pending.append((right, b))
+            pending.append((left, b))
+        return False
 
     def _pairs(self, boxes):
         axis = max(range(3), key=lambda i: max(b.high[i] for b in boxes.values()) -
@@ -130,9 +140,23 @@ class Attachment:
                 key = parents[key]
             return key
 
+        # A pair of wide, nearly parallel surfaces can be expensive to rule
+        # out. Look for shorter paths through their neighbours first.
+        deferred = []
         for _, left, right in self._pairs(boxes):
             a, b = root(left), root(right)
-            if a != b and self._intersects(boxes[left], boxes[right]):
+            if a == b:
+                continue
+            pending = [(boxes[left], boxes[right])]
+            hit = self._intersects(pending, self.tests+_FIRST_PASS)
+            if hit is None:
+                deferred.append((left, right, pending))
+            elif hit:
+                parents[b] = a
+
+        for left, right, pending in deferred:
+            a, b = root(left), root(right)
+            if a != b and self._intersects(pending):
                 parents[b] = a
 
         clusters = defaultdict(list)
