@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from . import build
+from . import build, project
 from .materials import png
 from ..project import inventory
 from ..test_architecture import drawing
@@ -50,6 +50,26 @@ class ArchitecturalCache(unittest.TestCase):
         self.doc["views"][0]["id"] = revised[0]["models"][0]["id"]
         with self.assertRaisesRegex(ValueError, "overlapping stable ID"):
             self.bake("duplicate")
+
+    def test_paint_and_geometry_have_separate_generator_inputs(self):
+        # Simulate edits to the source files seen by the cache. Neither
+        # the drawing nor the code actually producing the bytes changes.
+        original = Path.read_bytes
+        expected = self.bake("baseline")
+        for module, meshes, surfaces in [
+                ("shapes", True, False), ("project", True, False),
+                ("deposits", False, True), ("glazing_atlas", False, True),
+                ("paving", True, True), ("space", True, True),
+                ("materials", True, True), ("compare", False, False)]:
+            def changed(path):
+                data = original(path)
+                return data+b"\n" if path.name == module+".py" else data
+            with self.subTest(module=module), patch.object(Path, "read_bytes", changed), \
+                    patch("authoring.architecture.project._run_items", wraps=project._run_items) as run, \
+                    patch("authoring.architecture.project.paint", wraps=project.paint) as paint:
+                self.assertEqual(self.bake(module), expected)
+                self.assertEqual(run.called, meshes)
+                self.assertEqual(paint.called, surfaces)
 
     def test_sources_and_probes(self):
         self.bake("first")

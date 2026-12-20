@@ -81,7 +81,7 @@ both. [The assembly key](../../docs/decisions/0285-assembly-inputs.md) includes
 definitions reached through `use` and the materials named in the assembly
 or those definitions. Edits to unrelated entries can reuse the same
 meshes. Changing the seed or resolution rebuilds all assemblies.
-Each generated surface depends on its own settings.
+Each generated surface depends on its own settings. The [generator keys](../../docs/decisions/0302-generator-inputs.md) also distinguish changes to shape code from changes to the painter. Editing a solid can reuse unchanged textures.
 Drawings with probes or navigation still inspect the geometry each time.
 Supplied PNGs are read and validated on every build.
 

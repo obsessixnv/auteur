@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0302](../decisions/0302-generator-inputs.md) separates painter and geometry code in the architecture cache. The shape edit reused the 512² painted tile, taking 0.20 s versus 10.06 s cold on one run. Five reports and all eleven output files matched. The 53 architecture tests passed.
+
 - [0301](../decisions/0301-lens-clarity.md) adds `world.clarity` and the matching architectural light controls. The engraving test improved from 564 to 1,050 summed steps with unchanged captions. 97 store, 52 architecture and 16 graphics tests passed, including disabled modes and switching settings on the same renderer.
 
 - [0300](../decisions/0300-stain-coverage.md) protects the broad part of a splash when many small bevels share the same receiver. The 32-polygon limit stays in force. All 160 render library tests and both GPU impact tests passed. The two garden passes matched 13,568 states.

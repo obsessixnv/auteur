@@ -304,3 +304,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0299](0299-stone-returns.md) | Keep chipped stone dense along the break |
 | [0300](0300-stain-coverage.md) | Keep a stain continuous across carved stone |
 | [0301](0301-lens-clarity.md) | Bring out fine detail in a moving shot |
+| [0302](0302-generator-inputs.md) | Reuse the painter after a geometry edit |

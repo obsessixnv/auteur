@@ -50,26 +50,42 @@ def dependencies(assembly, drawing):
             {k: v for k, v in drawing["materials"].items() if k in names}]
 
 
+# A generated tile is a function of its material, seed and paint code.
+# Geometry, lighting and navigation change independently. Include every new
+# module in both keys until its role is clear. In particular paving supplies
+# both the mesh operator and the flagstone painter.
+_OUTSIDE_ENTRIES = {"__main__", "compare", "picture_tests", "sky"}
+_EXCLUDE = {
+    "assembly": _OUTSIDE_ENTRIES | {"deposits", "glazing_atlas"},
+    "surface": _OUTSIDE_ENTRIES | {"clearance", "cleft", "details", "mesh", "navigation",
+                          "probes", "project", "shapes", "support"},
+}
+
+
 class Store:
     def __init__(self, path, output):
         self.path = Path(path).resolve()
         if self.path.is_relative_to(output.resolve()):
             raise ValueError("use a cache outside the requested output")
         self.path.mkdir(exist_ok=True, parents=True)
-        version = sha256(_bytes([sys.version, platform.platform(), zlib.ZLIB_RUNTIME_VERSION]))
+        runtime = _bytes([sys.version, platform.platform(), zlib.ZLIB_RUNTIME_VERSION])
+        versions = {kind: sha256(runtime) for kind in _EXCLUDE}
         for source in sorted(Path(__file__).parent.glob("*.py")):
             if source.name.startswith("test_"):
                 continue
-            version.update(source.name.encode())
-            version.update(sha256(source.read_bytes()).digest())
-        self.version = version.digest()
+            content = sha256(source.read_bytes()).digest()
+            for kind, version in versions.items():
+                if source.stem not in _EXCLUDE[kind]:
+                    version.update(source.name.encode())
+                    version.update(content)
+        self.versions = {kind: version.digest() for kind, version in versions.items()}
 
     def file(self, kind, settings):
         # Keep insertion order. It determines the order of mesh flushes.
         # Only cache JSON-shaped drawings. Path objects in supplied maps,
         # for example, still take the normal geometry path.
         try:
-            digest = sha256(self.version + _bytes(settings)).hexdigest()
+            digest = sha256(self.versions[kind] + _bytes(settings)).hexdigest()
         except (ValueError, TypeError):
             return None
         return self.path/f"{kind}-{digest}"
