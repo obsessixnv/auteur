@@ -1,6 +1,8 @@
 // Every pass uses a filtered clamp-to-edge sampler and a single source level.
 @group(0) @binding(0) var frame: texture_2d<f32>;
 @group(0) @binding(1) var linear_clamp: sampler;
+// Detail strength, tonal contrast, edge smoothing enabled, reserved.
+@group(0) @binding(2) var<uniform> controls: vec4f;
 
 fn colour(uv: vec2f) -> vec4f {
     return textureSampleLevel(frame, linear_clamp, uv, 0.0);
@@ -87,16 +89,9 @@ fn linear(c: vec3f) -> vec3f {
                   c / 12.92, c <= vec3f(0.04045));
 }
 
-@fragment
-fn smooth_edges(@location(0) uv: vec2f) -> @location(0) vec4f {
-    let pixel = colour(uv);
+fn covered(uv: vec2f, pixel: vec4f, dx: vec2f, dy: vec2f,
+           n: f32, s: f32, e: f32, w: f32) -> vec4f {
     let c = luma(pixel.rgb);
-    let dx = vec2f(spacing().x, 0.0);
-    let dy = vec2f(0.0, spacing().y);
-    let n = grey(uv - dy);
-    let s = grey(uv + dy);
-    let e = grey(uv + dx);
-    let w = grey(uv - dx);
     let high = max(c, max(max(n, s), max(e, w)));
     let low = min(c, min(min(n, s), min(e, w)));
     let contrast = high - low;
@@ -138,4 +133,42 @@ fn smooth_edges(@location(0) uv: vec2f) -> @location(0) vec4f {
     let neighbour = colour(uv + across).rgb;
     let resolved = mix(srgb(pixel.rgb), srgb(neighbour), coverage);
     return vec4f(linear(resolved), pixel.a);
+}
+
+// The same display pass handles both edge coverage and texture definition.
+// Reuse the four neighbouring samples. A wider diagonal ring sees markings
+// several pixels across. Fade the correction out at silhouette transitions.
+@fragment
+fn smooth_edges(@location(0) uv: vec2f) -> @location(0) vec4f {
+    let dx = vec2f(spacing().x, 0.0);
+    let dy = vec2f(0.0, spacing().y);
+    let n = grey(uv - dy);
+    let s = grey(uv + dy);
+    let e = grey(uv + dx);
+    let w = grey(uv - dx);
+    var pixel = colour(uv);
+    if controls.z > 0.0 {
+        pixel = covered(uv, pixel, dx, dy, n, s, e, w);
+    }
+    if controls.x == 0.0 && controls.y == 0.0 {
+        return pixel;
+    }
+
+    let centre = luma(pixel.rgb);
+    var value = centre;
+    if controls.x > 0.0 {
+        let a = 1.65 * (dx + dy);
+        let b = 1.65 * (dx - dy);
+        let wide = 0.25 * (grey(uv+a) + grey(uv-a) + grey(uv+b) + grey(uv-b));
+        let near = 0.25 * (n + s + e + w);
+        let range = max(max(n, s), max(e, w)) - min(min(n, s), min(e, w));
+        let protect = 1.0 - smoothstep(0.128, 0.34, range);
+        let delta = 0.59 * (centre - near) + 0.45 * (centre - wide);
+        value += controls.x * protect * clamp(delta, -0.072, 0.072);
+    }
+    // A soft S curve with fixed black and white. Apply one bounded factor
+    // to the three linear channels so coloured metal retains its hue.
+    value += controls.y * (value - 0.42) * value * (1.0 - value);
+    let gain = clamp(value / max(centre, 0.0001), 0.52, 1.58);
+    return vec4f(pixel.rgb * (gain * gain), pixel.a);
 }

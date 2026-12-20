@@ -48,7 +48,8 @@ def _lights(doc):
         "skylight": [(0, 10)],
         "fog": rgb+[(0, 10)],
         "mist": rgb+[(.0001, .5), (-10_000, 10_000), (.1, 120), (-20, 20), (-20, 20)],
-        "halos": [(.01, 4)]
+        "halos": [(.01, 4)],
+        "clarity": [(0, 1)]*2,
     }
     fields(doc, (), [*ranges, "reflections"])
     for key, bounds in ranges.items():

@@ -1058,6 +1058,7 @@ fn read(
                         | "weather"
                         | "mist"
                         | "halos"
+                        | "clarity"
                         | "particles"
                         | "reflections"
                         | "ripples"

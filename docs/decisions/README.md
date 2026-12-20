@@ -303,3 +303,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0298](0298-window-drawing.md) | Overlap native window drawing and input |
 | [0299](0299-stone-returns.md) | Keep chipped stone dense along the break |
 | [0300](0300-stain-coverage.md) | Keep a stain continuous across carved stone |
+| [0301](0301-lens-clarity.md) | Bring out fine detail in a moving shot |

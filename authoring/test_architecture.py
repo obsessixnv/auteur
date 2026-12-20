@@ -131,6 +131,22 @@ class Architecture(unittest.TestCase):
         self.assertEqual((a/"hashes").read_bytes(), (c/"hashes").read_bytes())
         self.assertEqual(len((c/"hashes").read_text().splitlines()), 4)
 
+    def test_clarity_belongs_to_the_picture(self):
+        sky = self.root/"panel"
+        source = coupon(dict(name="sill", op="block", size=[2., .36, .44]))
+        source["lights"] = {"clarity": [.82, .56]}
+        build(source, sky)
+        self.assertIn("world.clarity 0.82 0.56\n", (sky/"morrow.fragment").read_text())
+        result = subprocess.run([ENGINE, "run", sky/"scene.world", "--ticks", "1",
+                                 "--hashes", sky/"hashes"],
+                                capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for setting in ([], 1, [1], [True, 1], [-.1, 0], [1, 1.01], [0, 0, 1]):
+            source["lights"] = {"clarity": setting}
+            with self.assertRaises(ValueError):
+                build(source, self.root/"invalid")
+            self.assertFalse((self.root/"invalid").exists())
+
     def test_light_in_a_local_volume_leaves_the_native_walk_unchanged(self):
         a,b = self.root/"lit",self.root/"clear"
         source = drawing()

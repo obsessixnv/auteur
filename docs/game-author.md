@@ -186,6 +186,7 @@ world.focus rack iris
 value.stops 0
 value.chroma 1
 world.grade stops chroma
+world.clarity .9 .58
 world.particles soft
 world.weather rain .56 2.4 -.8
 20.unlit on
@@ -203,6 +204,7 @@ value.flare .625
 value.column 1
 ```
 
+* [Clarity](decisions/0301-lens-clarity.md) takes two numbers from 0 to 1. The first increases fine local contrast, the second separates dark and light tones across the frame. Omit the line or use `0 0` to disable both. Try `world.clarity .35 0` on a moving camera before pushing the detail higher. Watch fine railings and distant foliage for shimmer. Judge, untonemapped views and captions ignore both controls.
 * [Camera grade](decisions/0231-camera-grade.md) reads two values every picture. The first shifts exposure by −4 to +4 stops before tone mapping. The second sets saturation from 0 (monochrome) to 2 after tone mapping. The neutral pair is 0 and 1. Try a short transition to +0.7 stops after entering a dark room. Captions keep their own colours. Judge and renders with tone mapping turned off ignore the grade.
 * [Projectors](decisions/0181-projectors.md) cast a coloured pattern along local −Z. Give the aperture width and height in metres, reach in metres, surface gain and scattering per metre. The optional final four integers select a pixel rectangle in the PNG, measured from the top left. The light follows the body. The camera's depth buffer limits the visible shaft. Choose the reach to end inside the intended room because other objects do not cast new shadows from this light. Up to 16 projectors share one sheet.
 * [Contact shadows](decisions/0173-capsule-shadows.md) follow a body's pose. Specify a radius, peak opacity and two local XYZ positions in metres. Fit the segment inside a boot or a wheel. Check the shadow fades as the part leaves the ground. PBR and balanced use up to 64 nearby capsules when occlusion is enabled.

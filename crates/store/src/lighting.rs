@@ -50,6 +50,8 @@ pub struct Environment {
     pub mist: Option<Mist>,
     /// Scale of the visible scattering close to a local light.
     pub halos: Option<f32>,
+    /// Fine detail and tonal contrast after mapping the scene to the display.
+    pub clarity: Option<[f32; 2]>,
     pub soft_particles: bool,
     /// Prepare material impact meshes and shaders on the opening picture.
     pub impact_warmup: bool,
@@ -278,6 +280,12 @@ impl Environment {
                     return Err(duplicate().into());
                 }
             }
+            "clarity" => {
+                let values = read(v, n, field, [(0., 1.); 2])?;
+                if self.clarity.replace(values).is_some() {
+                    return Err(duplicate().into());
+                }
+            }
             "reflections" => {
                 if !matches!(v, "on" | "stable") {
                     return Err(format!("line {n}: expected world.reflections on or stable").into());
@@ -374,6 +382,9 @@ impl Environment {
         }
         if let Some(scale) = self.halos {
             out.push(("world.halos".into(), scale.to_string()));
+        }
+        if let Some(values) = self.clarity {
+            out.push(("world.clarity".into(), nums(&values)));
         }
         if self.reflections {
             let mode = if self.stable_reflections {
@@ -777,6 +788,30 @@ world.complete";
         let a = parse(&text).unwrap();
         assert_eq!(a, parse(&to_text(&a)).unwrap());
         assert_eq!(changes(&dry, &a).len(), 2);
+    }
+
+    #[test]
+    fn clarity_is_one_edit_with_two_independent_visual_controls() {
+        let dry = parse(&format!("{BODY}world.complete\n")).unwrap();
+        let src = format!("{BODY}world.clarity .75 1\nworld.complete\n");
+        let w = parse(&src).unwrap();
+        assert_eq!(dry.scene, w.scene);
+        assert_eq!(w.lighting.environment.clarity, Some([0.75, 1.]));
+        assert_eq!(parse(&to_text(&w)).unwrap(), w);
+        parse_files(&src, "7.fixed world.clarity\n").unwrap();
+        let delta = changes(&dry, &w);
+        assert_eq!(delta.len(), 1);
+        assert_eq!(delta[0].key, "world.clarity");
+        for value in [
+            "1",
+            "1 .5 0",
+            "nan 1",
+            "1 -0.01",
+            "1.01 0",
+            "0 0\nworld.clarity 1 1",
+        ] {
+            assert!(parse(&format!("{BODY}world.clarity {value}\nworld.complete\n")).is_err());
+        }
     }
 
     #[test]

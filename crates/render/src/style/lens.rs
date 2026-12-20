@@ -8,7 +8,7 @@ use bevy::{
         extract_component::{ExtractComponent, ExtractComponentPlugin},
         globals::{GlobalsBuffer, GlobalsUniform},
         render_resource::{
-            binding_types::{sampler, texture_2d},
+            binding_types::{sampler, texture_2d, uniform_buffer},
             *,
         },
         renderer::{RenderContext, RenderDevice, RenderQueue, ViewQuery},
@@ -22,6 +22,13 @@ use bevy::{
 pub(crate) struct Lens {
     pub(crate) bloom: bool,
     pub(crate) antialias: bool,
+    pub(crate) clarity: [f32; 2],
+}
+
+impl Lens {
+    fn finish(&self) -> bool {
+        self.antialias || self.clarity != [0.; 2]
+    }
 }
 
 pub(crate) struct LensPlugin;
@@ -87,6 +94,7 @@ fn pipelines(
             (
                 texture_2d(TextureSampleType::Float { filterable: true }),
                 sampler(SamplerBindingType::Filtering),
+                uniform_buffer::<Vec4>(false),
             ),
         ),
     );
@@ -147,6 +155,7 @@ struct Buffers {
     // Both sides of Bevy's post-process swap chain can be the source.
     main: [ImagePass; 2],
     smaller: Vec<ImagePass>,
+    controls: UniformBuffer<Vec4>,
 }
 
 impl Buffers {
@@ -160,21 +169,14 @@ impl Buffers {
 
 fn prepare(
     mut commands: Commands,
-    views: Query<(Entity, &ViewTarget, Option<&Lens>, Option<&Buffers>)>,
+    mut views: Query<(Entity, &ViewTarget, Option<&Lens>, Option<&mut Buffers>)>,
     device: Res<RenderDevice>,
+    queue: Res<RenderQueue>,
     filters: Res<Filters>,
 ) {
-    let attach = |view: TextureView| {
-        let read = device.create_bind_group(
-            "lens",
-            &filters.layout,
-            &BindGroupEntries::sequential((&view, &filters.linear)),
-        );
-        ImagePass { view, read }
-    };
-    for (entity, target, lens, old) in &views {
+    for (entity, target, lens, old) in &mut views {
         let Some(lens) =
-            lens.filter(|l| (l.bloom || l.antialias) && target.main_texture_format() == HDR)
+            lens.filter(|l| (l.bloom || l.finish()) && target.main_texture_format() == HDR)
         else {
             if old.is_some() {
                 commands.entity(entity).remove::<Buffers>();
@@ -183,12 +185,28 @@ fn prepare(
         };
         let pair = [target.main_texture_view(), target.main_texture_other_view()];
         let depth = if lens.bloom { 4 } else { 0 };
-        if let Some(old) = old
+        let [detail, contrast] = lens.clarity;
+        let values = Vec4::new(detail, contrast, if lens.antialias { 1. } else { 0. }, 0.);
+        if let Some(mut old) = old
             && old.smaller.len() == depth
             && pair.iter().all(|view| old.input(view).is_some())
         {
+            if *old.controls.get() != values {
+                old.controls.set(values);
+                old.controls.write_buffer(&device, &queue);
+            }
             continue;
         }
+        let mut controls = UniformBuffer::from(values);
+        controls.write_buffer(&device, &queue);
+        let attach = |view: TextureView| {
+            let read = device.create_bind_group(
+                "lens",
+                &filters.layout,
+                &BindGroupEntries::sequential((&view, &filters.linear, &controls)),
+            );
+            ImagePass { view, read }
+        };
         let mut size = target.main_texture().size();
         let mut smaller = Vec::with_capacity(depth);
         for _ in 0..depth {
@@ -209,6 +227,7 @@ fn prepare(
         commands.entity(entity).insert(Buffers {
             main: pair.map(|view| attach(view.clone())),
             smaller,
+            controls,
         });
     }
 }
@@ -252,7 +271,7 @@ fn edges(
     mut ctx: RenderContext,
 ) {
     let (target, lens, buffers) = view.into_inner();
-    if !lens.antialias {
+    if !lens.finish() {
         return;
     }
     let Some(aa) = cache.get_render_pipeline(filters.aa) else {

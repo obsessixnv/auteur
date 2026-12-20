@@ -161,6 +161,7 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
         lens::Lens {
             bloom: settings.bloom,
             antialias: settings.antialias,
+            clarity: [0.; 2],
         },
     ));
     if settings.tone_mapping {
@@ -374,6 +375,10 @@ impl Rig {
         }
         let previous_filter = self.environment.stable_reflections;
         if self.environment != env {
+            if settings.tone_mapping {
+                world.get_mut::<lens::Lens>(camera).unwrap().clarity =
+                    env.clarity.unwrap_or_default();
+            }
             world.insert_resource(fill(true, env.ambient));
             world.entity_mut(self.lamp).insert(sun(true, env.sun));
             if settings.fog {
