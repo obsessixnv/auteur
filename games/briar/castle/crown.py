@@ -90,6 +90,33 @@ def flower():
     return c.data
 
 
+# A single leaf from the graft seal. The lead follows both sides of
+# the vein, right through the amber tip at the top of the lancet.
+SEPAL = [(80,2),(110,19),(136,46),(152,78),(158,112),(154,143),
+         (142,173),(122,202),(80,238),(38,202),(18,173),(6,143),
+         (2,112),(8,78),(24,46),(50,19)]
+
+
+def sepal():
+    c = Cartoon((160,240),(.03125,.03125,.9375,.9375),SEPAL,"875637")
+    inset = [(80+(x-80)*.89,120+(y-120)*.914) for x,y in SEPAL]
+    enclosed(c, inset, "dda860", 3.6)
+    for s in (-1,1):
+        for (u,y,w,l,tone) in [
+            (14,52,22,54,"edc477"),(21,83,40,58,"ffdda2"),
+            (22,121,42,49,"e7ba76"),(17,161,27,42,"f5c27b")]:
+            x = 80+s*u
+            c.fill(tone,[(x,y+l*.54),(x+s*w*.9,y),(x+s*w*.74,y-l*.46),
+                         (x,y-l*.16),(x-s*6,y+l*.23)])
+        c.stroke("673421",2.4,[(80+s*4,208),(80+s*13,149),(80+s*15,85),
+                                (80+s*4,34)],raised=True)
+        for i in range(3):
+            y = 179-i*43
+            c.score((80-s*14,y+16),(80+s*96,y-59),2.7,"44272a")
+    c.score((80,-4),(80,244),3.6,"39232a")
+    return c.data
+
+
 def gallery(index):
     """Scenes in the west gallery were made from old bottle and candle glass."""
     region = cutting(index)
@@ -113,6 +140,8 @@ def stocks():
         glass=dict(slot=19, kind="stained", panes={f"vine{i}": cutting(i) for i in range(3)},
                    resolution=2048, span=4.1666667, roughness=.294, depth=.004,
                    emission=[2.5, 1.972, 1.665]),
+        nectar=dict(slot=30, kind="stained", panes={"sepal": sepal()}, resolution=256,
+                    span=.493, roughness=.342, depth=.0027, emission=[3.642,2.458,1.199]),
         lumen=dict(slot=20, kind="stained", panes={"flower": flower()}, resolution=512,
                    span=.693, roughness=.257, depth=.003, emission=[5.87, 4.192, 2.16]))
 
@@ -176,19 +205,67 @@ def bloom(at, radius=.336):
     ])
 
 
+def seedlight():
+    """Three small leaves glazed into one carved stone wheel."""
+    groups = []
+    width, length = .341,.487
+    for angle in (0,-120,120):
+        def loop(m, scale, depth, wire):
+            path = [((x/160-.5)*scale*width,(.5-y/240)*scale*length,depth)
+                    for x,y in SEPAL]
+            return line(m,(0,.273,0),path,wire,8,closed=True)
+        groups.append(dict(rotate=(0,0,angle),items=[
+            piece("glazing","nectar",(0,.273,.032),pane="sepal",width=width,height=length,
+                  depth=.036,came=.008),
+            loop("iron",.972,.04,.016),
+            loop("gilt",1.014,.053,.008),
+            loop("plinth",1.097,.018,.033),
+            loop("calcite",1.147,.052,.016),
+        ]))
+    groups += [piece("orb","gilt",(0,0,.052), radius=.077, segments=12,latitudes=7),
+               piece("rim","iron",(0,0,.034), orbit=.087,radius=.022, sides=8,segments=16)]
+    return group((0,2.364,.217),groups,name="seedlight")
+
+
+def underspring(s):
+    """Two ribs rise to the stalk. Light passes through the scrolls between."""
+    def curve(m, side, lift, depth, width):
+        return line(m,(0,0,depth),[(s*(1.965+side),.093,0),
+                    (s*(1.967+side),1.061,0),(s*.748,1.357+lift,0),
+                    (0,2.052+lift,0)],width,10,cubic=17)
+    leaves = [
+        curve("plinth",0,0,.075,.087),
+        curve("calcite",.021,.026,.148,.037),
+        curve("iron",-.052,-.049,.135,.022),
+        curve("gilt",-.062,-.058,.151,.009),
+        line("iron",(0,0,.082),[(s*1.944,.267,0),(s*1.811,.793,0),
+             (s*.854,1.747,0),(s*.326,2.051,0)],.024,cubic=14),
+        line("nosing",(0,0,.123),[(s*1.751,.811,0),(s*1.407,1.476,0),
+             (s*1.219,1.628,0),(s*.984,1.689,0),(s*.753,1.737,0),
+             (s*.778,1.472,0),(s*1.024,1.541,0)],.038,cubic=7,end_radius=.023),
+        line("nosing",(0,0,.119),[(s*1.179,1.592,0),(s*.917,1.785,0),
+             (s*.665,2.111,0),(s*.464,1.959,0),(s*.346,1.889,0),
+             (s*.472,1.748,0),(s*.544,1.859,0)],.039,cubic=7,end_radius=.027),
+        line("iron",(0,0,.064),[(s*1.851,.533,0),(s*1.622,1.095,0),
+             (s*1.463,1.227,0),(s*1.342,1.214,0),(s*1.164,1.197,0),
+             (s*1.233,1.361,0),(s*1.315,1.311,0)],.024,cubic=7,end_radius=.015),
+    ]
+    for x,y,z in [(1.025,1.54,.122),(.545,1.859,.119),(1.315,1.314,.064)]:
+        leaves.append(piece("orb","gilt",(s*x,y,z),radius=.036,segments=8,latitudes=5))
+    return leaves
+
+
 def triple():
-    """The three illuminated seals sit in the tympanum above the springers."""
-    w, h = site.PASSAGE, site.PORTAL_HEIGHT
-    rise = 1.733
-    # Lower the inner arch by a little over a metre. The outer profile and barrel
-    # stay visible as hollows above the seals when viewed from the lower stair.
-    w = 3.96
+    """A trefoil of three glowing leaves, seen from either end of the vault."""
+    h = site.PORTAL_HEIGHT
+    # The outer mouldings should still show above the trefoil from the walk.
+    rise, w = 2.133, 3.96
     groups = [
-        piece("arch", "plinth", (0,0,.018), span=w, rise=rise+.4, thickness=.139, depth=.226,
+        piece("arch", "plinth", (0,0,.018), span=w, rise=rise, thickness=.139, depth=.226,
               joint=.007),
-        piece("arch_rail","nosing", (0,0,.161), span=w, rise=rise+.4, offset=.01, radius=.053),
-        piece("arch_rail","calcite", (0,0,.11), span=w, rise=rise+.4, offset=.127, radius=.062),
-        piece("arch_rail","iron", (0,0,.127), span=w, rise=rise+.4, offset=.2, radius=.035),
+        piece("arch_rail","nosing", (0,0,.161), span=w, rise=rise, offset=.01, radius=.053),
+        piece("arch_rail","calcite", (0,0,.11), span=w, rise=rise, offset=.127, radius=.062),
+        piece("arch_rail","iron", (0,0,.127), span=w, rise=rise, offset=.2, radius=.035),
         piece("arch","plinth", (0,0,.034), span=4.334, rise=2.908, depth=.29,
               thickness=.087, bevel=.01, joint=.005, wear=.719),
         piece("arch_rail","calcite",(0,0,.147), span=4.311, rise=2.941, offset=.039, radius=.043),
@@ -196,18 +273,14 @@ def triple():
     for s in (-1, 1):
         cx = s*1.992
         groups.extend([
-            line("plinth", (0, 0, .057), [(s*2.08,.12,0),(s*1.85,.873,0),
-                 (s*.9,1.969,0),(0,2.127,0)], .039, cubic=7),
-            line("iron",(0,0,.114), [(s*2.027,.61,0),(s*1.817,1.431,0),
-                 (s*1.568,1.619,0),(s*1.392,1.517,0),(s*1.321,1.394,0),(s*1.509,1.376,0),(s*1.558,1.46,0)], .019,
-                 cubic=6, end_radius=.009),
+            *underspring(s),
             turn("nosing", (cx,-h,0), [(.213,0),(.225,.244),(.183,.333),(.148,.449),(.15,.487),
                  (.097,.553),(.098,h-.453),(.137,h-.348),(.164,h-.139),(.214,h-.103),(.208,h)],
                  14),
-            bloom((s*.519, 2.023, .079), .244),
-            bloom((s*1.105, 1.639, .079), .185),
         ])
-    groups.extend([bloom((0,2.53,.057), .303),
+    groups.extend([seedlight(), group((0,0,.034),[seedlight()],180,name="return_face"),
+                   line("iron",(0,2.364,0),[(0,0,-.224),(0,0,.253)],.063,10),
+                   line("copper",(0,2.121,0),[(0,0,-.23),(0,0,.25)],.042,8),
                    pear((0,1.788,.225), "gilt", .367, (172,0,0))])
     # Suspend the gilt pear from the inner rib. The ring leans out
     # towards the stalk, with both ends captive in turned sockets.
@@ -281,7 +354,9 @@ def gateway():
         records.append(group((0,y,0),parts))
     for k in range(3):
         z = -1.019-3.151*k
-        records += [group((0,y+h,z),archivolt(4.181, 2.771, 9, False)),
-                    line("iron",(0,y+4.254,z), [(0,0,0), (0,2.194,0)], .017, 6),
-                    group((0,y+4.235,z),droplight())]
+        records.append(group((0,y+h,z),archivolt(4.181, 2.771, 9, False)))
+        if k != 1:
+            at = ((-1.339 if k == 0 else 1.339),y+4.121,z)
+            records += [line("iron",at,[(0,.014,0), (0,1.255,0)],.017,6),
+                        group(at,droplight())]
     return records

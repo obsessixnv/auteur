@@ -82,6 +82,9 @@ def sleeve(b, side):
     def fold(p, a, t):
         x, y, z = p
         k = (.007+.023*pulse(t, .36, .44, .62, .79))*sin(7*a+4*t)
+        if b.regent and side>0 and z<0:
+            # Taper the mail inside Avel's pressed right shoulder cap.
+            z *= 1.-.594*smooth(y, -91., 16.)
         return x*(1+k), y+5*sin(2*a+t*7), z*(1+k)
     sleeve_mat = WIRE if not b.cutter else CINDER
     if b.hero:

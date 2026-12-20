@@ -97,7 +97,12 @@ def _fan(h):
     def throat(p, a, t):
         x, y, z = p
         bend = max(0., cos(a))**5
-        return x, y-48*bend*(1.-t)-17*t*bend, z-19*bend
+        # The forward edge sits below the chin with the head bowed.
+        y = 101+(y-101)*(.621+.201*max(0., -cos(a))**2)
+        # Raise and flare the tongue under the bezels. The chain runs
+        # on the surface of the gorget, clear of the lower corselet.
+        seat = sin(a)**2*mesh.smooth(cos(a), .0, .47)*mesh.pulse(t, .05, .27, .68, 1.)
+        return x*(1.+.081*seat), y-(19.-15.*t)*bend+5.1*seat, z-(24.-7.*t)*bend-31.*seat
     throat_c = h.loft(MIDNIGHT, [(101, 180, 136), (128, 179, 128), (144, 138, 117),
                       (163, 124, 111), (188, 113, 104), (218, 109, 98), (222, 111, 101)],
                  33, warp=throat, free="v0 v1")
@@ -110,7 +115,15 @@ def _fan(h):
         wave = .81+.19*cos(11*a)
         back = max(0., -cos(a))
         ridge = 1.+.081*cos(11*a)*t
-        return x*ridge, 104+(y-104)*(1.-.48*back**3)+t**2*(51*wave-12*cos(a)), z*ridge+18*t
+        # A fan opening behind the ears. Bring the high pleats to
+        # the nape, then turn the two tips out over the shoulders.
+        z = z*ridge+18*t
+        sweep = mesh.smooth(t, .012, .456)
+        x *= 1.+.21*sweep*(1.-back)
+        # Dip the nape under the veil. The pleats turn forward at the
+        # centre so the gold wire disappears below the falling brocade.
+        z = mesh.mix(z, 155.+.284*z-83.*mesh.smooth(back, .28, 1.), sweep)
+        return x*ridge, 104+(y-104)*(.87-.57*back**3)+t**2*(41*wave-12*cos(a)), z
     ruff = h.loft(DAMASK, [(104, 143, 124), (158, 139, 126), (188, 146, 129), (231, 159, 144),
                         (255, 171, 153), (263, 184, 168)],
                 38, span=(.903, tau-.903), warp=flare, free="u0 u1 v1")
@@ -122,12 +135,13 @@ def _fan(h):
             p, n = h.place(ruff, u, t, 2.)
             knots.append((*p, 3.11+t*2.7))
         h.pipe(ANTIQUE, knots, n=7, guide=X)
-        p, n = h.place(ruff, u, 1.)
+        p, _ = h.place(ruff, u, 1.)
         if .24 < u < .76:
             continue
-        thorn = along(p, n, 18.)
-        tip = along(along(p, n, 24.), Y, 49+13*cos(tau*u))
-        bud(h, [(*p, 8.), (*along(thorn, Y, 27.), 5.), (*tip, 0.)], sides=6, steps=6, mat=GOLD)
+        # Small gilt finials lean out behind the hanging earrings.
+        thorn = add(p, (p[0]*.046, 13., 15.))
+        tip = add(p, (p[0]*.118, 26.+8.*cos(tau*u), 42.))
+        bud(h, [(*p, 8.), (*thorn, 5.), (*tip, 0.)], sides=6, steps=6, mat=GOLD)
     for u in (.118, .477, .862):
         chase(ruff, (u, .273), (u+.037, .814), 26., WHEAT)
 
@@ -161,11 +175,16 @@ def waist(h):
 def shoulder(h, side):
     size = 1.027 if side<0 else 1.
     # The left interior edge is cut back where the lower lames pass
-    # the broken collar. The upper thorn sockets stay in place.
+    # the broken collar. Keep the wide span between the outer thorns.
     def cutback(p, a, t):
         x, y, z = p
+        # Relieve the front of the cap and matching sleeve in the
+        # plane where the wrist leads across the body.
+        if z<0:
+            relief = .563*mesh.smooth(y, -91., 42.) if side>0 else .222*mesh.smooth(y, -42., 28.)
+            z *= 1.-relief
         if side>0:
-            return p
+            return x, y, z
         # The forward lip rolls inward as the arm rises, while the
         # outside remains as broad as the other shoulder.
         press = mesh.smooth(y, -14., -60.)*mesh.smooth(x, -47., -7.)*mesh.smooth(z, 52., 19.)
@@ -226,11 +245,19 @@ def shoulder(h, side):
     for k, u in enumerate(sockets):
         p, _ = h.place(plate, u, lower, -13.)
         q, _ = h.place(plate, u, upper, 8.)
+        if side>0 and k==0:
+            q = add(q, (0., 0., 8.))
         j = 1.-abs(2-k)*.31
         tip = add(q, (side*(24+72*j), 93+51*j, 12.+29*j))
-        bend = add(mesh.lerp(q, tip, .45), (13*side, -6., -9.))
+        # The foremost thorn leaves its sleeve with a backward rake.
+        if k==0:
+            tip = add(tip, (0., -12., 84. if side<0 else 31.))
+        bend = add(mesh.lerp(q, tip, .45), (13*side, -6., 11. if k==0 else -9.))
         spike = h.pipe(BONE, [(*p, 12.), (*q, 16.), (*bend, 10.), (*tip, 0.)],
                        n=9, steps=15, guide=Z, caps="l")
+        # A dark ferrule remains visible where the base of an ivory
+        # blade comes through the fold at a shallow angle.
+        spike.zone(GRIEF, v0=0., v1=.153)
         spike.mark("shade", edge="v0", depth=.078, strength=.79)
         for t in (.18, .66):
             stroke(spike, [(t, .17), (t-.076, .31), (t+.027, .643), (t, .888)],

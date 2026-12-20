@@ -141,7 +141,8 @@ def gate():
                   (.162, 3.098), (.194, 3.154), (.23, 3.322)], sides=12, smooth=False)]
     for k in range(2):
         parts.append(piece("vault", "nosing", (0, PORTAL_HEIGHT, -2.473-3.292*k), span=PASSAGE,
-                           depth=3.283, rise=PORTAL_RISE, shell=.31, segments=14,
+                           name=("outer_bay", "inner_bay")[k], depth=3.283,
+                           rise=PORTAL_RISE, shell=.31, segments=14,
                            ribs=dict(material="calcite", radius=.138, sides=10)))
     parts.extend(obit.passage())
     return [group((0, y, 0), parts)]

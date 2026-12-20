@@ -149,8 +149,19 @@ def chapter():
         ]
         # Roof above the winter passage, ridge east-west.
         high = 3.713 if start==0 else 2.873
-        side += [group((x, y+5.849, z-2.235),
-                         cap("slate",(0, 0, 0), 6.792, high, width+.29, .181), 90)]
+        slopes = cap("slate", (0, 0, 0), 6.792, high, width+.29, .181)
+        if start == 0:
+            # At the skew junction the rear eave lands on the gate vault.
+            # Cut back only that end of the slope, preserving the ridge.
+            rear = slopes.pop()
+            thick, run, depth = rear["size"]
+            end, cut = 3.269, .251
+            slopes.extend([
+                dict(rear, name="north_flank", size=(thick, run, depth-end), at=(1.698, high/2, end/2)),
+                dict(rear, name="vault_eave", size=(thick, run*(1-cut), end),
+                     at=(1.698*(1-cut), high*(1+cut)/2, (end-depth)/2)),
+            ])
+        side.append(group((x, y+5.849, z-2.235), slopes, 90, name="roof"))
         for k in range(count):
             mid = start+k*4.344
             side += [

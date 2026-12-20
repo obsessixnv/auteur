@@ -870,3 +870,33 @@ The opening and full playthrough preserved all watched gameplay values
 and all 323 and 4,206 cue records over 735 and 14,346 frames respectively.
 All 31 cases passed over 159,967 ticks. State hashes and runtimes changed.
 Every other recorded case result matched the previous run.
+
+### Trefoil
+
+Three backlit leaves replace five rounds above the door. Walk through
+and look back. There is a second face on the leadwork and a pair of
+rods through the centre. Both hanging lamps now clear the centreline.
+All 2,492 checked sources in the gate form a single connected piece at
+0.15 mm tolerance.
+
+The gallery and the nave cross at 45 degrees. The last three metres
+of the rear slope used to cut through the vault. The exterior camera
+and a low camera under the crossing both picked triangle 231 in the
+slate. Trimming the lower 25.1% of the slope over the last 3.269 m
+kept the ridge and cleared the vault. At 1280 × 720, stride three,
+four ray checks against the exported glTF files agreed with
+`eng survey --faces on` on body, material and triangle. The feature
+is now `entrance/item_0/inner_bay`. At (895, 485) the cell samples
+(895, 484), which catches a calcite rib one pixel above the stone.
+
+Avel's throat plate curves under her chin. Across 2,746 court poses
+the exposed mask, the crown and the shears cleared the chest and both
+upper arm plates by at least 2.5 mm. This covers the tested surface
+pairs on that path. The separately triggered fourth move still needs
+its own animation test. All 370 files from the complete costume bake
+matched their references.
+
+The exterior drawing has 4,344,675 triangles across 1,456 models. The
+garden has 870,060 across 346. All 31 cases passed over 159,967 ticks.
+The full-size opening and crown replays matched the previous 735 and
+14,346 state hashes, watched values and 323 and 4,206 cue records.
