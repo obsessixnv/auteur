@@ -25,7 +25,7 @@ def foundation(b):
         hose(b, side)
 
 
-def _links(c, side, *, span=(.34, .786), edge=1., pitch=.0091):
+def _links(c, side, *, span=(.34, .786), edge=1., pitch=.0091, heavy=False):
     # Foreshorten alternate rows of rings towards the body. The backs
     # stay blackened, with a steel glint on the forward part of each link.
     rng = Random(3783+side)
@@ -36,6 +36,10 @@ def _links(c, side, *, span=(.34, .786), edge=1., pitch=.0091):
     cols = round(c.w/pitch)
     pitch = c.w/cols
     step = pitch*.61
+    # The heavier rings hang open when the skirt is drawn over the leg.
+    # Roll a narrow glint along their forward shoulders.
+    back_wire, face_wire = (.00203, .00219) if heavy else (.00167, .00172)
+    low_grey, high_grey = (147, 177) if heavy else (118, 144)
     shapes = [(sin(k*pi/6), cos(k*pi/6)) for k in range(13)]
     for j in range(round((stop-start)/step)+1):
         turn = -1 if j % 2 else 1
@@ -50,10 +54,11 @@ def _links(c, side, *, span=(.34, .786), edge=1., pitch=.0091):
             slope = 1.+.21*sin(j*.41+i*.513)
             path = [(x+radius*(a-angle*b), y+radius*.823*b) for a, b in shapes]
             back, front = (path[:7], path[6:]) if turn > 0 else (path[6:], path[:7])
-            c.mark("line", pts=back, width=.00167, depth=.00065, colour=(94, 89, 84),
+            c.mark("line", pts=back, width=back_wire, depth=.00065, colour=(94, 89, 84),
                    opacity=.91, rough=.55, metal=.75, round=True)
-            grey = round(rng.uniform(118, 144)*slope)
-            c.mark("line", pts=front, width=.00172, depth=.00085, colour=(grey, grey+1, grey+3),
+            grey = round(rng.uniform(low_grey, high_grey)*slope)
+            c.mark("line", pts=front, width=face_wire, depth=.00085,
+                   colour=(grey, grey+1, grey+3),
                    metal=.84, rough=rng.uniform(.38, .525), round=True, taper=.0023)
             if rng.random() < .119:
                 x, y = front[3]
@@ -128,6 +133,7 @@ def hose(b, side):
     leg = b.seam(top, weight)
     # Full sections over the hinges prevent a slit appearing in the mail
     # when a knee bends or the ankle turns above a planted boot.
+    first = len(leg.part.verts)
     mesh = leg.loft(GLOVE, [(-907, 46, 58, 0, -19), (-884, 47, 55, 0, -10),
                             (-861, 46, 48), (-835, 43, 45), (-808, 41, 46),
                             (-760, 42, 43), (-711, 46, 48), (-661, 51, 52, 0, 5),
@@ -136,17 +142,30 @@ def hose(b, side):
                             (-399, 62, 62), (-376, 64, 63), (-344, 67, 68),
                             (-294, 72, 75), (-229, 81, 81), (-168, 85, 89), (-110, 93, 94),
                             (-68, 95, 107), (0, 95, 115), (43, 80, 99)],
-                    18, caps="lh", density=.61 if b.hero else .72)
-    mesh.zone(CINDER, v0=.55, v1=1., h=.0012)
-    mesh.zone(WIRE, v0=.647, v1=.91, h=.002)
+                    18, caps="lh", density=.95 if b.hero else .72)
+    # The steel greave covers the lower leg. Compress the hidden
+    # part of its chart, assigning the spare pixels to the hose above.
+    # Preserve the continuous knee surface and all of its weights.
+    knee = mesh.vs[14]
+    height = 1.-.678*knee
+    def raised(v):
+        return (v-.678*min(knee, v))/height if b.hero else v
     if b.hero:
-        _links(mesh, side, span=(.647, .91), pitch=.0118)
+        mesh.h *= height
+        mesh.vs = [raised(v) for v in mesh.vs]
+        for j in range(first, first+mesh.rows*mesh.cols):
+            p, normal, panel, u, v, weights = leg.part.verts[j]
+            leg.part.verts[j] = p, normal, panel, u, raised(v), weights
+    mesh.zone(CINDER, v0=raised(.55), v1=1., h=.0012)
+    mesh.zone(WIRE, v0=raised(.647), v1=raised(.91), h=.002)
+    if b.hero:
+        _links(mesh, side, span=(raised(.647), raised(.91)), pitch=.0123, heavy=True)
         # Bind the long seam of the wool hose under the mail with a
         # strip of oiled leather sewn down both edges.
         at = .061 if side > 0 else .939
-        mesh.zone(HIDE, u0=at-.021, u1=at+.021, v0=.582, v1=.91, h=.0013)
+        mesh.zone(HIDE, u0=at-.021, u1=at+.021, v0=raised(.582), v1=raised(.91), h=.0013)
         for u in (at-.011, at+.011):
-            stroke(mesh, [(u, .584), (u, .901)], 1.75, (159, 119, 87),
+            stroke(mesh, [(u, raised(.584)), (u, raised(.901))], 1.75, (159, 119, 87),
                    dash=.0075, proud=.0006, rough=.71)
 
 
@@ -187,7 +206,7 @@ def _riding_mail(b):
                 row.append((x, y+length*yoke, z))
             rows.append(row)
         shell = skirt.sheet(rows, links, flip=True, density=1.48, free="u0 u1 v0")
-        _links(shell, side, span=(.061, .97))
+        _links(shell, side, span=(.061, .97), pitch=.0116, heavy=True)
         shell.zone(HIDE, v0=0., v1=.055, h=.0011)
         stroke(shell, [(0., .028), (1., .028)], 1.35, (144, 105, 75), dash=.0063)
         skirt.sheet(rows, LINING, density=.45)
@@ -259,7 +278,7 @@ def _vent(b, links):
     first = len(coat.part.tris)
     rear = coat.sheet(rows, links, density=1.72, free="u0 u1 v0")
     coat.sheet(rows, LINING, flip=True, density=.44)
-    _links(rear, 0, span=(.061, .97), edge=rear.us[3])
+    _links(rear, 0, span=(.061, .97), edge=rear.us[3], pitch=.0116, heavy=True)
     rear.zone(HIDE, v0=0., v1=.041, h=.0011)
     stroke(rear, [(0., .022), (rear.us[3], .022)], 1.15, (144, 105, 75), dash=.0063)
     bark = dict(HIDE, colour=(148, 77, 50), raw=(185, 132, 85), wear=.72,
@@ -336,7 +355,7 @@ def riding_vent(b, train, panel):
     first = len(coat.part.tris)
     grain = coat.sheet(rows, hide, density=1.69, free="u0 u1 v0")
     coat.sheet(rows, LINING, flip=True, density=.53)
-    _links(grain, 1, span=(.082, .954), edge=grain.us[4])
+    _links(grain, 1, span=(.082, .954), edge=grain.us[4], pitch=.0116, heavy=True)
     grain.zone(hide, u0=grain.us[4], h=.0013)
     _weather(grain, 921, grain.us[4])
     tears = ((1, 0), (1, 1), (3, 0), (4, 0), (4, 1), (6, 0), (6, 1), (6, 2), (0, 3), (7, 4))

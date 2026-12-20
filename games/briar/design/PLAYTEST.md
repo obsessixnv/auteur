@@ -1024,3 +1024,33 @@ into the branch. All 13 cages retain their mounts. The full tree gains
 5,743 triangles. The small second sky image places the moon behind
 the moving view of the bough. Both resolutions reproduced their two
 sky files exactly on a second bake.
+
+### Spindrift
+
+On the bridge side of the approach a broken course exposes the ends
+of the through stones. Follow one from its face over the lip and down
+into the joint. The chipped profile should continue around the corner.
+Look under the spout for layers of detached stone and traces of frost.
+The chalk finish, narrower moss patches and light from the arcade
+leave the wet joints visible. The castle has 32,109 parts in 1,456
+batches and 4,363,879 triangles. The opening planting cell keeps
+35 mounts at 345,578 triangles.
+
+The spur against the moon now covers 1.52 percent of the disk in the
+opening view, down from 3.79 percent. All 13 fruit cages stay in place.
+The joined trunk and spur save 1,866 triangles on the full tree.
+
+Follow the Grafter’s knees and ankles from behind during a climb.
+Seven overlapping plates open around each calf. The new iron shells
+end above a buff strap and a cupped heel. All 2,039 protected vertices
+on each shoe keep their positions. The Grafter has 144,302 triangles.
+On the separate 35,321 pose wardrobe test, lower plates touch the rear
+greave in 8 left and 16 right samples, down from 4,739 and 5,141.
+None occurred in the gate or ordinary gait subset. The earlier full
+campaign wardrobe test still found 7 left and 11 right in deep folds.
+Those tests used the motion before Vellum.
+
+In the combined build all 370 costume files match the isolated bakes.
+The 735 opening and 14,346 crown state hashes, watched values and events
+match Vellum exactly. So do the 323 and 4,206 cue records, in order.
+All 32 cases pass over 172,957 examined ticks.

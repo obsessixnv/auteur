@@ -202,6 +202,10 @@ world.horizon air.png 360 {HORIZON} 0 detail selene.png {row(map(degrees, SELENE
     light += spot(8045, (-1.398,1.743,16.912),(-3.774,.461,15.099),
                   (1,.826,.571),54893,6.12,35,15,.225)
     light += spot(8046, (1.267,2.421,17.041),(4.05,.382,13.016),(1,.697,.43),95410,8.52,27,11,.312)
+    # A glancing return from the arcade separates the wet joints in
+    # the broken coping without lighting the drop below the bridge.
+    light += spot(8243, (2.118,1.209,22.681),(3.914,.62,18.39),
+                  (0.975,0.924,0.848),38400,9.786,20,12,.218)
     light += spot(8047, (-1.103,4.173,11.027),(-3.731,2.376,14.049),
                   (1,.734,.456),78732,8.16,28,12,.222)
     light += spot(8044,(18.36,15.294,7.018),(7.22,8.524,-.637),(.753,.877,1),196731,24,44,21,.47)
@@ -308,8 +312,8 @@ def planting():
     # Moss clings to the lip. The vines reach from under the coping.
     for z,scale,seed in [
             (10.86,.68,345),(12.391,1.08,127),(13.88,.89,168),(15.37,.81,141),
-            (17.83,.51,681),(18.98,.91,635),(20.29,1,125),(21.89,.59,137),(23.73,.93,752)]:
-        plants.append(dict(kind="moss",at=(3.728,site.ledge_at(z)-.006,z),yaw=-90,seed=seed,scale=scale))
+            (17.91,.427,681),(18.693,.415,635),(20.137,.516,125),(21.724,.59,137),(23.73,.93,752)]:
+        plants.append(dict(kind="moss",at=(site.RIGHT-.362,site.ledge_at(z)-.006,z),yaw=-90,seed=seed,scale=scale))
     for z,scale,seed in [(11.527,.52,674),(14.169,.83,954),(18.346,.46,131),(20.819,.618,712)]:
         plants.append(dict(kind="vine",at=(3.79,.009,z),yaw=-90,seed=seed,scale=scale))
     for z,scale,seed in [(10.883,.57,671),(14.787,.416,727),(15.21,.36,551),

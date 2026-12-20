@@ -8,7 +8,7 @@ from .boughs import ARMS, HEART, OFFERINGS
 from .canopy import VERMILION, last_leaf
 from .carve import RAW, cubic, lerp, orthogonal, radial, stem
 from .elder import SERE
-from .spurs import CARMINE, CLARET
+from .spurs import CARMINE, CLARET, blade
 
 
 # Long laterals, each measured back to one bud on its parent. The youngest
@@ -38,31 +38,23 @@ LATERALS = [
         (1.717, 1.006, -0.407), (2.661, 1.816, -0.857),
         (3.478, 2.119, -1.364), (4.417, 2.911, -1.747),
         (5.477, 3.206, -2.088)]),
-    # This long shoot dips behind the iron chain carrying the smallest pear.
-    ('third', 8, 0.089, [
-        (.85,.258,-.598), (1.433,.25,-.984),
-        (1.905,.482,-1.273), (2.688,.247,-1.516),
-        (3.206,.391,-1.639), (3.395,.67,-1.459),
-        (4.241,.456,-1.888), (4.689,.486,-1.793)]),
+    # The lightest crop hangs just beyond the iron band.
+    ('third', 10, .048, [
+        (-.104,-.514,.35), (-.437,-.918,.718), (-.312,-1.228,.856)]),
     ('plume', 6, 0.069, [
         (0.255, -0.066, 0.494), (0.54, -0.313, 0.68),
         (0.88, -0.23, 0.911), (1.193, -0.636, 1.13),
         (1.421, -0.584, 1.408), (1.657, -1.027, 1.82)]),
-    ('scion', 2, .031, [
-        (-.297,.213,.252), (-.357,.527,.584), (-.363,.464,.832),
-        (-.729,.625,1.208), (-.678,.987,1.484)]),
+    ('scion', 2, .033, [
+        (-.039,.093,.295), (-.262,.123,.622), (-.287,.088,.993)]),
     ('stair', 18, .066, [
         (.162,-.498,.134), (.303,-.682,.527), (.113,-1.214,1.055),
         (.031,-1.329,1.746), (-.064,-1.584,2.142)]),
-    ('finger', 3, 0.133, [
-        (0.825, 0.216, -0.307), (1.541, 0.172, -0.663),
-        (2.146, 0.435, -0.919), (2.95, 0.154, -1.398),
-        (3.53, 0.294, -1.707), (4.078, -0.022, -1.805),
-        (5.06, 0.146, -2.351)]),
-    ('finger', 5, 0.055, [
-        (0.126, -0.343, 0.412), (0.081, -0.62, 0.77),
-        (0.214, -1.036, 1.26), (-0.003, -1.21, 1.63),
-        (-0.274, -1.636, 2.051)]),
+    ('finger', 3, 0.079, [
+        (.825,.216,-.307), (1.541,.172,-.663), (2.146,.435,-.919)]),
+    ('finger', 5, 0.048, [
+        (.176,-.321,.33), (.294,-.505,.68),
+        (.227,-.921,1.043), (.37,-1.162,1.17)]),
     ('spur', 2, 0.12, [
         (0.229, -0.584, 0.55), (0.133, -1.163, 0.94),
         (0.524, -1.555, 1.608), (0.617, -2.205, 1.862),
@@ -160,13 +152,42 @@ def flare(yard,rng,twig,count,back,fold=False):
                   rng.uniform(-.373,.361),pigment,phase,fold)
 
 
+def winter_tip(yard,seed):
+    """A two-year spur with a few short-lived buds on its bent tip."""
+    rng = Random(seed_for(seed,'bare whip'))
+    root = ARMS['stair'][-1][:3]
+    whip = [(0,0,0,.042),(.344,.011,-.016,.038),(.606,.117,.033,.041),
+            (.628,.199,.296,.028),(.992,.306,.258,.036),
+            (1.409,.339,.032,.026),(1.687,.374,.052,.027),
+            (2.064,.298,.041,.016)]
+    fork = [(*whip[3][:3],.027),(.601,.369,.461,.021),
+            (.835,.444,.484,.024),(.955,.658,.563,.021),
+            (1.177,.671,.705,.017)]
+    for path in (whip,fork):
+        wood = [(*add(root,p),r) for *p,r in path]
+        stem(yard,burrs(wood,rng,strain=.846),5 if yard.draft else 7,
+             SERE,'winter spur',cap=True,twist=.713,phase=rng.random(),flutes=.931)
+    for p,axis,r in ((whip[4],(.031,-.331,.109),.027),
+                     (whip[5],(.154,.25,-.101),.024),
+                     (whip[6],(.403,.281,.059),.022),
+                     (whip[6],(-.028,-.419,.218),.018),
+                     (fork[2],(-.082,.194,.078),.019)):
+        curl(yard,rng,add(root,p),axis,r,rng.uniform(0,tau))
+    for p in (whip[2],whip[4],whip[6],fork[2],fork[3]):
+        v = (rng.uniform(.26,.86),rng.uniform(-1,1),rng.uniform(-.51,.49))
+        blade(yard,add(root,p),v,cross(Z,v),rng.uniform(.094,.14),.306,-.26,CLARET)
+
+
 def whorls(yard,seed):
+    winter_tip(yard,seed)
     for name,k,radius,path in LATERALS:
         rng = Random(seed_for(seed,f'{name} lateral {k}'))
         root = (HEART if name=='heart' else ARMS[name])[k][:3]
         spine = [(*root,radius*.861)]
         for i,p in enumerate(path):
             width = radius*(1.07-.958*(i+1)/len(path))
+            if name=='third' and k==10:
+                width = max(.021,width)
             spine.append((*add(root,p),width))
         nodes = burrs(spine,rng)
         stem(yard,nodes,5 if yard.draft else 7,SERE,'winter spur',cap=True,

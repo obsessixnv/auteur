@@ -1,6 +1,6 @@
 """Spindrift caught in the joints of the Graft Stair and lowered parapet."""
 
-from math import cos, sin
+from math import cos, hypot, sin, tau
 from random import Random
 
 from authoring.architecture.space import add, cross, seed_for, sub, unit
@@ -56,44 +56,51 @@ def crust(yard, rng, at, width, reach, height, salt, *, long=False, corner=False
 
 
 def chip(yard, rng, p, w, h, d):
-    """Salt and frost on a slanted fracture, with the old dressed face
-    still visible at the edge."""
-    yaw = rng.uniform(-.689,.834)
-    a = rng.uniform(.064,.802)
-    b = rng.uniform(.129,.767)
-    corners = [(-.992,.646),(-a,.914),(.851,.919),(.947,-.551),
-               (b,-.93),(-.796,-.827)]
+    """Thin bedding planes under an irregular gathered crust."""
+    yaw = rng.uniform(-.635,.763)
+    count = 9 if yard.draft else 15
     phase = rng.random()
-    grid = []
-    rake = rng.uniform(-.336,.261)
-    cut = rng.randrange(6)
-    for i,(shrink, rise) in enumerate(((.942,0),(1,.747),(.947,.841))):
-        row = []
-        for j,(u,v) in enumerate(corners):
-            zoom = shrink*(.551 if i==2 and j==cut else 1)
-            x = w*u*zoom+.017*w*sin(j*7.9+i)
-            z = d*v*zoom+.023*d*cos(i*3.3+j)
-            x,z = x*cos(yaw)+z*sin(yaw),z*cos(yaw)-x*sin(yaw)
-            dy = h*(rise+rake*u-.227*v-.133*(j==cut))
-            row.append(add(p,(x,dy if i else -.037,z)))
-        grid.append(row)
+    rake = rng.uniform(-.337,.319)
+    lean = rng.uniform(-.343,.12)
+    outline = []
+    for j in range(count):
+        turn = -tau*(j+rng.uniform(-.224,.224))/count
+        u,v = cos(turn),sin(turn)
+        radius = rng.uniform(.72,1.022)/(u**4+v**4)**.25
+        u,v = radius*u,radius*v
+        x,z = w*u*cos(yaw)+d*v*sin(yaw), d*v*cos(yaw)-w*u*sin(yaw)
+        outline.append((x,z,rake*u+lean*v,rng.uniform(-.156,.136)))
 
-    def facet(a, b, c, face=False):
-        mat = THAW if face else HOAR
-        n = yard.frame.turn(unit(cross(sub(b,a),sub(c,a))))
-        points = [yard.point(q) for q in (a,b,c)]
-        if face:
-            tex = [(phase+x,.423+.81*(z-p[2])) for x,y,z in (a,b,c)]
-        else:
-            tex = [(phase+(x-z)/.229,y/.229) for x,y,z in (a,b,c)]
-        yard.face(mat,points,(n,)*3,tex,'chipped edge')
-    for lo,hi in zip(grid,grid[1:]):
-        for j,q in enumerate(lo):
-            facet(lo[j-1],q,hi[j])
-            facet(lo[j-1],hi[j],hi[j-1])
-    centre = add(p,(-.11*w,.891*h,-.116*d))
-    for j,q in enumerate(grid[-1]):
-        facet(centre,grid[-1][j-1],q,True)
+    layers,uvs = [],[]
+    # A wider broken shoulder near the base, changing to a pitted bevel
+    # at the top. All rows share the same outward rays in plan.
+    profile = ((.876,-.3),(1,.227),(.87,.41),(.907,.521),(.788,.697),(.636,.751),(.282,.811))
+    for k,(extent,level) in enumerate(profile):
+        row, uv = [],[]
+        for j,(x,z,slope,nick) in enumerate(outline):
+            size = extent*rng.uniform(.943,1.045)
+            rise = level+(slope+nick)*size+rng.uniform(-.042,.042)
+            dx,dz = size*x,size*z
+            y = h*rise if k else -.035
+            row.append(add(p,(dx,y,dz)))
+            uv.append((phase+dx/THAW.span,.317+dz/THAW.span))
+        layers.append(row)
+        uvs.append([*uv,uv[0]])
+
+    # Continue the grain around the return in measured distances.
+    arc = [phase]
+    for j,a in enumerate(layers[1]):
+        b = layers[1][(j+1)%count]
+        arc.append(arc[-1]+hypot(a[0]-b[0],a[2]-b[2])/HOAR.span)
+    coords = [[(u,.74-y*h/HOAR.span) for u in arc] for _,y in profile[:5]]
+    yard.patch(HOAR,layers[:5],coords,'shale',wrap=True)
+    yard.patch(THAW,layers[4:],uvs[4:],'frosted lip',wrap=True)
+    centre = add(p,(0,.827*h,0))
+    for j,q in enumerate(layers[-1]):
+        a = layers[-1][j-1]
+        normal = yard.frame.turn(unit(cross(sub(a,centre),sub(q,centre))))
+        uv = ((phase,.317),uvs[-1][(j-1)%count],uvs[-1][j])
+        yard.face(THAW,[yard.point(r) for r in (centre,a,q)],(normal,)*3,uv,'crust')
 
 
 def caps(yard, seed):
@@ -115,21 +122,25 @@ def caps(yard, seed):
         count = max(1,round(length/.326))
         for j in range(count):
             place = (j+rng.uniform(.36,.64))/count
-            x = rng.uniform(-.205,.151)
-            radius = min(.339-abs(x),rng.uniform(.141,.309))
+            x = rng.uniform(-.219,.116)
+            radius = min(.358-abs(x),rng.uniform(.196,.339))
             reach = min(.341,min(place,1-place)*length-.022)
             crust(yard,rng,(x,y,z+place*length),reach,radius,
-                  rng.uniform(.012,.036),rng.uniform(.239,.393),long=True)
+                  rng.uniform(.018,.056),rng.uniform(.182,.367),long=True)
             for _ in range(5):
-                a = x+rng.uniform(-.109,.089)
+                a = max(-.326,min(.329,x+rng.uniform(-.156,.128)))
                 b = z+place*length+rng.uniform(-.823,.83)*reach
-                size = min((.358-abs(a))*.451,rng.uniform(.016,.067))
+                size = min((.358-abs(a))*.451,rng.uniform(.028,.091))
                 flake(yard,rng,a,b,size,size*.77,rng.uniform(.016,.041),.263,level=y)
+            if 1<i<7 and j%2==0:
+                flakes = Random(seed_for(seed,f"bleached edge {i}_{j}"))
+                crust(yard,flakes,(-.269,y,z+place*length),reach*.89,.099,
+                      flakes.uniform(.023,.037),.246,long=True)
         # A few broken pieces lie where the stone rain spout tore away.
-        chips = {2: ((.059,.269,.226,.083,.086),(.163,.508,.071,.061,.084)),
-                 4: ((.091,.461,.192,.117,.169),(.013,.677,.11,.053,.052),
+        chips = {2: ((.037,.271,.194,.081,.099),(.163,.508,.071,.061,.084)),
+                 4: ((.098,.456,.208,.124,.139),(.013,.677,.11,.053,.052),
                      (-.162,.292,.081,.047,.094),(-.15,.403,.043,.037,.036)),
-                 5: ((.074,1.043,.18,.079,.139),(-.042,1.224,.117,.050,.043)),
+                 5: ((.074,1.043,.149,.061,.084),(-.042,1.224,.117,.050,.043)),
                  7: ((.161,.692,.079,.049,.107),)}
         for x,dz,w,height,depth in chips.get(i,()):
             chip(yard,rng,(x,y,z+dz),w,height,depth)

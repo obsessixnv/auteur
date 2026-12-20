@@ -26,9 +26,9 @@ def marks(name):
             yield stain((x+.041,.527,z+.412), (.471,1.681,.215), (.311,.364,.152), .825)
         yield stain((left-.385,.131,sill+.556), (.603,2.476,8.361), (.458,.494,.42), .763)
     elif name == "guard":
-        surfaces = ["plinth", "courses"]
+        surfaces = ["chalk", "courses"]
         yield stain((site.RIGHT-.371,.065,17), (.724,.557,14), (.395,.425,.232), .963)
-        surfaces = ["plinth", "courses", "nosing"]
+        surfaces = ["chalk", "courses", "nosing"]
         for i in range(8):
             z = site.FOOT-(i+.55)*2*site.RUN
             y = (site.FOOT-z)*site.STEP/site.RUN
@@ -60,5 +60,8 @@ def weathering(name):
         radius, tint = deposits[name]
         stock = ["walk", "nosing", "basalt"] if name == "walk" else [
             "calcite", "courses", "nosing", "plinth", "basalt"]
+        if name == "guard":
+            result["finishes"] = {"plinth":"chalk"}
+            stock = ["chalk" if finish=="plinth" else finish for finish in stock]
         result["recess"] = dict(materials=stock, radius=radius, tint=tint)
     return result

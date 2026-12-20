@@ -384,6 +384,14 @@ def sapwood(p, ring, theta, t):
         split = .164*max(0.,cos(3*theta+.965*h+.351*sin(2.17*h)))**4
         fresh = add(ring.p,mul(normal,ring.radius*(1+flare-split)))
         shell = lerp(shell,fresh,.728*weight*weight*(3-2*weight))
+    # Beyond the last heavy fork, the living bark rolls around a much
+    # slimmer branch. Small swellings mark successive seasons of growth.
+    if h>18.49:
+        grip = min(1.,(h-18.49)*.934)
+        bud = .216*cos(4.654*h+theta)+.268*max(0.,cos(5.493*h+.32))**3
+        curl = .112*sin(3*theta+3.786*h)+.093*cos(2*theta-2.214*h)
+        sprig = add(ring.p,mul(normal,ring.radius*(.89+bud+curl)))
+        shell = lerp(shell,sprig,.683*grip)
     return shell
 
 
@@ -452,6 +460,9 @@ def ridges(yard, limb, rng, count, *, bole=False, rough=False):
         start = rng.uniform(.097 if bole else .04, .72)
         end = min(.961, start + rng.uniform(.095,.41 if bole else .53))
         steps = max(6, int(m*(end-start)))
+        if rough:
+            # The peeled strands stop in the old wood at the fork.
+            end = min(end,.737+.076*cos(k*2.761)**2)
         drift = rng.uniform(-.057,.06)
         phase = rng.random()*tau
         sweep = rng.uniform(.006,.026)

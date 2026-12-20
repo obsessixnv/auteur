@@ -25,37 +25,79 @@ def stone(rng, centre, top, length, battered):
     return slab
 
 
+def masonry(rng, stock, at, size, wear, *, name):
+    """The hewn block keeps each supporting plane under its chipped skin."""
+    pitch = rng.uniform(.077,.116) if wear>.81 else rng.uniform(.109,.148)
+    bevel = min(.206*min(size),rng.uniform(.026,.066)*(.6+.58*wear))
+    return piece("ashlar",stock,at,size=size,bevel=bevel,wear=wear,pitch=pitch,name=name)
+
+
+def portions(rng, span, count):
+    weights = [rng.uniform(.62,1.26) for _ in range(count)]
+    edge = -.5*span
+    for w in weights:
+        length = span*w/sum(weights)
+        yield edge+.5*length, length
+        edge += length
+
+
 def breastwork(x, ledges):
-    rng = Random(171103)
+    """Mortar bed and through stones below the broken heads of the scuppers."""
     parts = []
+    rng = Random(171103)
     for i, (n,s,top) in enumerate(ledges):
-        centre = (n+s)/2
-        span = s-n
+        centre, span = (n+s)/2, s-n
         chipped = 1 < i < 8
-        height = top-.145+.169
+        # The long run has a thin string course. Where the spout broke
+        # away a taller piece of coping hangs on one end of the joint.
+        cap = {0:.112, 1:.137, 2:.121, 3:.086, 4:0., 5:0.}.get(i,.13)
+        toe = -.114
         blocks = [
-            bond("plinth",(0,height*.5-.169,0),(span,height,.599),max(2,round(height/.246)),
-                 max(1,round(span/.479)),.026,wear=.933,variation=.372,joint=.014,
-                 recess=.013),
             block("basalt",(0,-4.022,0),(span,7.728,.639),.016),
-            block("basalt",(0,.037,0),(span,.127,.626),.016)
+            block("bed",(0,.5*top-.16,0),(span,top+.06,.519),.003),
         ]
-        count = max(1, round(span/(.55 if chipped else .87)))
-        weights = [rng.uniform(.737,1.203) for _ in range(count)]
-        edge = -span/2
-        for w in weights:
-            length = span*w/sum(weights)
-            blocks.append(stone(rng,edge+length*.5,top,length,chipped))
-            edge += length
-        # A few projecting stones and old bond marks break the run of
-        # vertical joints. Keep the low parapet's highest point unchanged.
-        if chipped:
-            for j in range(max(1,round(span/.274))):
-                width = rng.uniform(.097,min(.284,.61*span))
-                sunk = rng.uniform(.074,.131)
-                blocks.append(block("courses", (rng.uniform(-.31,.31)*span,
-                                    top-.135-sunk, .295), (width,sunk,.067), .014, .918,
-                                    rotate=(rng.uniform(-9,8),rng.uniform(-6,6),rng.uniform(-7,8))))
+        posts = max(1,round(span/(.345 if chipped else .54)))
+        sizes = list(portions(rng,span,posts))
+        for j,(cx,width) in enumerate(sizes):
+            base = top-cap+.005
+            stock = rng.choice(("plinth","plinth","nosing","courses"))
+            if not cap:
+                stock = "courses" if (j+i)%3==1 else "plinth"
+                base -= rng.uniform(.005,.011)
+                if i==4 and j==0:
+                    base -= .135
+            front = rng.uniform(.286,.332) if cap else rng.uniform(.339,.365)
+            depth = front+rng.uniform(.286,.348)
+            at = cx,.5*(base+toe),front-depth*.5
+            size = width-rng.uniform(.005,.013),base-toe,depth
+            blocks.append(masonry(rng,stock,at,size,rng.uniform(.72,1),name=f"post_{j}"))
+
+        if i==4:
+            # One remaining projecting tooth under the sawn-off spout.
+            # The broken flange sits on the exposed end of the pier.
+            centre_x, width = sizes[0]
+            blocks.append(masonry(rng,"nosing",(centre_x,top-.076,.079),
+                                  (width-.005,.152,.628),.997,name="tongue"))
+        if cap:
+            count = max(1,round(span/(.576 if chipped else .887)))
+            for j,(cx,length) in enumerate(portions(rng,span,count)):
+                depth = rng.uniform(.714,.775)
+                width = length-rng.uniform(.004,.012)
+                stock = "nosing" if rng.random()>.7 else "plinth"
+                front = rng.uniform(.369,.395)
+                at = cx,top-.5*cap,front-depth*.5
+                blocks.append(masonry(rng,stock,at,(width,cap,depth),
+                                      .997 if chipped else .752,name=f"crown_{j}"))
+        if i in (2,3,4,5):
+            # Split pieces on the gorge side still trace the broken
+            # outline of the drain. Their height falls towards the void.
+            count = max(2,round(span/.341))
+            for j,(cx,width) in enumerate(portions(rng,span,count)):
+                height = rng.uniform(.216,.337)
+                shelf = top-rng.uniform(.024,.141)
+                at = cx,shelf-height*.5,-rng.uniform(.351,.407)
+                block_size = width-.007,height,.336
+                blocks.append(masonry(rng,"nosing" if j%2 else "plinth",at,block_size,.963,name=f"tail_{j}"))
         parts.append(group((x,0,centre),blocks,-90,name=f"parapet_{i}"))
     return parts
 

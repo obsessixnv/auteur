@@ -35,6 +35,8 @@ def masonry():
                            glow=(.52, .26, .089), res=128),
         "slate": surface(5, "414b60", .0033, .46, "263036", 1.2, wet=.51),
         "basalt": surface(6, "464144", .019, .74, "24252a", 1.75, wet=.547, parallax=True),
+        "chalk": surface(31, "948e89", .0184, .863, "353224", 1.574, wet=.391, wear=.93,
+                         parallax=True, deposits=("d7d4cb", .959)),
         "plinth": surface(7, "66615c", .025, .86, "262724", 1.832, wet=.517, parallax=True,
                           deposits=("afa896", .872)),
         "verdigris": surface(29, "539289", .004, .496, "183438", .78,

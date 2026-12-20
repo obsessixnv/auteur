@@ -242,37 +242,26 @@ def tether(h, upper):
                (126, -98, 91), (138, -86, 62), (137, -69, 37), stops[1]])
 
 
-def strap(h, lower, upper):
-    # The long strap rides both rows of the cuisse. Its back follows
-    # their changing radius to within one folded thickness of leather.
-    buff = dict(HIDE, colour=(126, 81, 52), raw=(194, 154, 104),
-                rough=.535, wear=.64, crease=.79)
-    def row(y, u, w, d):
-        plate = lower if y < -197 else upper
-        lo, hi = 0., 1.
-        for _ in range(10):
-            v = .5*(lo+hi)
-            if h.place(plate, u, v)[0][1] > y:
-                hi = v
-            else:
-                lo = v
-        lift = 8.5 if -205<y<-164 else 6.
-        x, _, z = h.place(plate, u, v, lift)[0]
-        if y < -197:
-            # The tip bridges the step between lames.
-            x += 5.8*(y+263)/45.
-            z = max(z, 153.)
-        # Lead the free end across the lower lames so the raised heel
-        # can pass inside the binding at full knee flexion.
-        bend = smooth(y, -132., -248.)
-        return y, w, d, x+6.+14.*bend, z-1.6-8.*bend
-    sections = [row(-263, .50, 7, 3), row(-255, .475, 17, 5),
-                row(-241, .417, 19, 5), row(-218, .331, 19, 5),
-                row(-187, .711, 19, 5), row(-161, .718, 19, 5),
-                row(-122, .666, 19, 5), row(-89, .67, 19, 6),
-                row(-78, .754, 19, 6), row(-64, .77, 18, 5),
-                row(-59, .776, 12, 4)]
-    tuck = h.loft(buff, sections, 14, power=.46, free="v0 v1", caps="lh", density=1.49)
+def strap(h):
+    # A canted bridle crosses both rows at the back. Its bevel turns
+    # round the projecting hip, then hangs free over the overlap below.
+    buff = dict(HIDE, colour=(119, 72, 42), raw=(184, 141, 98),
+                rough=.537, wear=.61, crease=.79)
+    sections = [(-263, 7, 3, 119, 151), (-255, 17, 5, 116, 151),
+                (-241, 19, 5, 110, 150), (-218, 19, 5, 101, 148),
+                (-187, 19, 5, 88, 144), (-161, 19, 5, 78, 144),
+                (-122, 19, 5, 67, 146), (-89, 19, 6, 59, 150),
+                (-78, 19, 6, 55, 150), (-64, 18, 5, 49, 145),
+                (-59, 12, 4, 47, 144)]
+
+    def cant(p, a, t):
+        x, y, z = p
+        w = .288+.358*smooth(-y, 63., 149.)-.191*smooth(-y, 178., 239.)
+        _, _, _, cx, cz = sections[round(t*(len(sections)-1))]
+        dx, dz = x-cx, z-cz
+        return cx+dx*cos(w)+dz*sin(w), y, cz+dz*cos(w)-dx*sin(w)
+    tuck = h.loft(buff, sections, 14, power=.46, free="v0 v1", caps="lh",
+                  density=1.49, warp=cant)
     for u in (.137, .863):
         stroke(tuck, [(u, .071), (u, .937)], 1.73, WHEAT, dash=.0057)
         stroke(tuck, [(u, .071), (u, .699)], 1.32, (84, 55, 33), depth=-.00043)
@@ -281,12 +270,23 @@ def strap(h, lower, upper):
             x, y = tuck.xy(u, v)
             tuck.mark("hole", x=x, y=y, r=.00441, rim=(189, 142, 84))
     buckle(_seat(h, tuck, 0., .792, 2.), 21., 14., r=3.56, mat=OLD)
-    cap = _seat(h, tuck, 0., .103, -5.)
+    cap = _seat(h, tuck, 0., .103, -2.4)
     plate = cap.loft(OLD, [(-21, 4, 4), (-14, 14, 6), (0, 18, 7), (13, 19, 7)],
                      14, power=.51, caps="l", free="v1")
     cap.trim(plate, _IRON, v=.933, r=1.55, n=5)
     cap.pin(plate, BRASS, 0., .62, r=5.44, lift=.94)
     h.pin(tuck, OLD, 0., .935, r=5.24)
+    # Attach the turned head under the pin, and slip the loose end
+    # through an iron staple fastened into the rear seat plate.
+    top = _seat(h, tuck, 0., .935)
+    top.pipe(_BARK, [(0., 0., -19.), (0., 0., -5.)], r=6., n=8, guide=Y)
+    seat = _seat(h, tuck, 0., .588)
+    loop = seat.turn((0., 0., 0.), rz(.329))
+    loop.pipe(_IRON, [(-24., 0., -24.), (-24., 0., 1.), (-19., 0., 4.),
+                      (0., 0., 5.), (19., 0., 4.), (24., 0., 1.), (24., 0., -26.)],
+              r=2.58, n=6, guide=Y)
+    for x in (-24., 24.):
+        loop.bead(OLD, (x, 0., -8.), (4.8, 6., 6.), n=7, steps=4)
 
 
 def fit(h):

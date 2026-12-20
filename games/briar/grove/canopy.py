@@ -19,12 +19,12 @@ SPRAYS = {
     'stair': [
         (3,.86,1.51,-1.34,.104,3), (4,-.471,1.267,.871,.111,5),
         (8,1.325,.124,-.78,.086,5), (11,.62,-1.09,-.243,.052,3),
-        (13,.9,.919,-.524,.083,5), (18,.88,.53,-.693,.072,3),
-        (19,.708,-.734,.373,.046,2), (21,.319,.887,-.457,.028,2),
-        (22,1.17,.23,-.27,.022,2),
+        (13,.9,.919,-.524,.083,5), (19,.473,.571,-.614,.054,3),
+        (24,.472,-.837,.214,.048,2), (22,-.264,.314,-.531,.038,2),
+        (21,.541,-.472,.136,.045,2),
         (12,.856,-.601,.827,.039,4)],
     'spur': [(2,.961,-1.116,-.249,.063,5), (4,.847,-.523,.115,.029,3)],
-    'scion': [(2,.694,-.434,.642,.026,2), (4,-.431,.416,.141,.029,2)],
+    'scion': [(2,.511,-.21,.434,.038,2), (4,-.34,.38,.081,.029,2)],
     'third': [
         (3,.72,.47,.74,.089,4), (5,.526,.983,-.682,.062,5),
         (6,.619,-.563,.916,.073,4), (7,-.417,1.071,.526,.067,6),
@@ -55,9 +55,14 @@ SPRAYS = {
 def last_leaf(yard, seat, axis, broad, size, plump, curl, material, angle, fold=False):
     """Keep the leaves of a spray in one gust but let each turn on its stalk."""
     x,y,z = seat
-    # Keep the last sparse twig against the moon and the low shoots
-    # beneath the caged fruit in their original positions.
-    if y<11 or (x>14.8 and y>15 and z>3.4):
+    # Only the small folded leaves survived on the exposed windward spur.
+    windward = x>14.8 and y>15 and z>3.4
+    if windward:
+        size *= .524
+        plump *= .846
+    if x>13.7 and 11.6<y<14.2 and z>5.38:
+        size *= .812
+    if y<11 or windward:
         blade(yard,seat,axis,broad,size,plump,curl,material,fold)
         return
     # Where the long chain swings the nearest shoot has been stripped bare.
