@@ -805,3 +805,43 @@ The full opening matched all 735 state hashes and 323 sound cues
 from the wet edge. The complete crown route matched all 14,346
 hashes and 4,206 cues. All 31 draft case reports matched across
 159,967 ticks after excluding runtime.
+
+### Silverthorn
+
+The sloping stair parapet has nine dressed capstones, iron cramps and
+vertical masonry below. Four pitched caps meet four pitched wall volumes.
+Across its 6.8 m length a sample every millimetre found continuous cover
+at the tested depths from 14 mm to 1.93 m under the crest. The upper
+13 mm include the contact allowance. The guard assembly went from
+29,314 triangles to 36,462. Look for the cold return on the split in
+the pear tree and the low fog beneath the bridge.
+
+Try a lateral evade near the outer rail, then parry at the top. The
+deep left dodge now bends the knee through 89.79 degrees at the tested
+extreme, down from 155.89. The motion kept all 711 sampled boot and
+sword transforms. At some other launch angles the lead heel can float
+10–27 mm on an interrupted walk. The Warden yields to a successful
+parry over the first 31 active ticks. Peak blade speed on the first
+recoil fell from 24.77 to 16.41 m/s. The two parries changed 62 of
+735 states in the isolated comparison. Fractional-tick pommel grazes
+and abrupt late interruptions still need work.
+
+The camera now projects both pairs of boots against the sloping top,
+leading each fighter by 37 ms. Over ticks 0–660 the previous approach
+hid 137 of the 2,644 boot centres behind the parapet. The new one hid
+none. Both chests, the four toe samples and both Grafter heels were
+also clear. The stricter grid requiring every surrounding ray to clear
+still fails. One of 15 rays touches the parapet on six Grafter frames
+and 136 Warden frames. This includes the intended foreground in the
+opening view. The fastest turn fell from 4.12 to 4.01 degrees per tick.
+
+The camera stays on one side of the line in the garden. Watch the
+sickle against the sky, then the Grafter's hand and the answering bow.
+The revisions affect ages 51–169 of the meeting. In the full playthrough
+they preserve all 4,206 cue records and the watched gameplay fields at
+14,346 frames. Both installed window runs reproduced all 735 opening
+states. The separate replay from the installed game matched all 14,346.
+
+The 31 cases passed over 159,967 ticks. Apart from runtime and state
+hashes, only the maximum camera lift changed, from 1.216 to 1.495 m in
+22 cases.

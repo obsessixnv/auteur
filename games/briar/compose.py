@@ -131,7 +131,8 @@ def lighting():
     light = f"""world.sun {row((*MOON, *silver, 2574))}
 world.ambient .947 .954 1 502
 world.skylight .614
-world.fog .701 .761 .858 .0121
+world.fog .701 .761 .858 .0063
+world.ground_fog .701 .761 .858 .0103 2 8
 world.mist .659 .744 .839 .039 -3.1 2.419 .49 -.207
 world.halos 1.37
 world.clarity .9 .58
@@ -163,7 +164,8 @@ world.horizon air.png 360 {HORIZON} 0
     light += spot(8006, vigil, figures.seat(1.145,.192), (1,.684,.359),2157,1.854,74,26,.149)
     pool = figures.seat(.634,.681)
     light += spot(8007, pool, (2.597,.146,pool[2]-.154), (1,.648,.324),5116,3.396,76,26,.243)
-    light += spot(8008, (12.8,24,-15.5),(15.3,17,-22),(.818,.887,1),155000,25,66,26,.39)
+    light += spot(8008, (20.42,30.12,-17.03),(14.41,19.34,-22.47),(.94,.951,1),171000,24.3,64,33,.751)
+    light += spot(8009, (14.87,18.17,-13.11),(13.09,21.05,-22.14),(.921,.946,1),56400,17.23,24,11,.671)
     # Cold light through the parapet and a shallow amber return from
     # the threshold across the treads. Keep the reflections broken.
     light += spot(8034, (2.84,3.15,17.39),(-.145,1.175,18.076),(.806,.911,1),35388,7,32,11,.202)

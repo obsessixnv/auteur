@@ -410,6 +410,8 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     let stair = false
     const soles = briarTread(ground,f.actor.height/humanoidBlock.height,driver.position.y,()=>{stair=true})
     const layer = f.fallen ? briarFallen(f,kind) : briarLayer(driver,pose,look)
+    const deflected = kind === "warden" ? briarDeflection(w,f,pose) : 0
+    if (deflected) briarYield(f.stagger,pose,layer,deflected)
     if (roll && layer.pelvis)
         layer.pelvis.rotation = motionCompose(layer.pelvis.rotation,humanoidBank(briarRadians(roll)))
     const acting = kind === "grafter" && move?.kind === "action" && !f.stagger && !f.fallen
@@ -421,6 +423,7 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
                                   stroke: move?.id === 2 ? "return" : "cut"}
     const stride = briarStand(w,driver,style)
     const parts = humanoidPose(w,stride,style)
+    if (deflected) briarGlance(f,parts[3],deflected)
     if (stair && stride === driver) briarFinishStep(w,driver,style)
     if (healing) briarSip(w,driver,parts,layer.lift ?? 0)
     const heave = kind === "grafter" && move?.id === 3 && briarHeave(w,driver,parts,layer.lift ?? 0,ground)
@@ -430,6 +433,8 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     if (kind === "regent") briarPass(w,driver,parts)
     briarBoot(w,driver,parts,12,ground,balance,walk,sabaton,marching && !focused)
     briarBoot(w,driver,parts,15,ground,balance,walk,sabaton,marching && !focused)
+    if (move?.kind === "evade" && kind === "grafter" && !f.stagger && !f.fallen)
+        briarBound(w,driver,parts,layer.lift ?? 0)
     if (sabaton && (move ? move.id===1 : motionLength(f.velocity)<.14))
         briarHeelTurn(parts[12],parts[15],ground)
     if (kind === "regent" && move?.kind === "evade")

@@ -73,19 +73,16 @@ def ledge_at(z):
 def guard_wall():
     from . import crags
     a = crags.breastwork(RIGHT, ledges())
-    for section, (near, far, level) in enumerate(
-            [(FOOT-i*RUN, FOOT-(i+4)*RUN, STEP*(i+3)) for i in range(0, RISERS, 4)] +
-            [(HEAD, -.63, LANDING)]):
-        centre = (near+far)/2
-        span = near-far
-        a.append(group((RIGHT, level, centre), [
-            bond("plinth", (0, .151, 0), (span, 1.07, .574), 4, round(span/.61),
-                 bevel=.024, wear=.832),
-            bond("courses", (0, .755, 0), (span, .144, .747), 1, round(span/.91),
-                 .027, joint=.012, wear=.917),
-            block("basalt", (0, .071, 0), (span, .173, .631), .017),
-            block("basalt", (0, -4-level/2, 0), (span, 7.61+level, .64), .012)
-        ], -90, name=f"ledge_{section+1}"))
+    a.append(crags.stair_rail(RIGHT, FOOT, HEAD, LANDING, COPING[0][1]))
+    span = HEAD+.63
+    a.append(group((RIGHT, LANDING, (HEAD-.63)/2), [
+        bond("plinth", (0, .151, 0), (span, 1.07, .574), 4, round(span/.61),
+             bevel=.024, wear=.832),
+        bond("courses", (0, .755, 0), (span, .144, .747), 1, round(span/.91),
+             .027, joint=.012, wear=.917),
+        block("basalt", (0, .071, 0), (span, .173, .631), .017),
+        block("basalt", (0, -4-LANDING/2, 0), (span, 7.61+LANDING, .64), .012)
+    ], -90, name="ledge_5"))
     return a
 
 

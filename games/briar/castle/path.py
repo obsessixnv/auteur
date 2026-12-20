@@ -1,7 +1,7 @@
 """Traversal and contact volumes. Bounds are the visible inner faces, in metres."""
 
 from dataclasses import dataclass, field
-from math import cos, radians, sin
+from math import atan, cos, degrees, radians, sin
 
 from . import figures, joinery, site
 
@@ -63,18 +63,24 @@ class Terrain:
             self.mark(label,at,body=who)
         return who
 
-    def box(self, at, size, material="stone", yaw=0, camera_only=False):
+    def box(self, at, size, material="stone", yaw=0, camera_only=False, *, pitch=0):
         if min(size) <= 0:
             raise ValueError(f"Bad solid at {at}")
         who = 50000 + len(self.rows)
         q = radians(yaw)/2
+        pitch = radians(pitch)
+        if pitch and yaw:
+            raise ValueError("A box can pitch or yaw")
+        spin = (f"{sin(pitch/2):.9g} 0 0 {cos(pitch/2):.9g}" if pitch else
+                f"0 {sin(q):.9g} 0 {cos(q):.9g}")
         self.rows.append(f"{who}.body static\n{who}.position {row(*at)}\n"
-                         f"{who}.shape box {row(*size)}\n{who}.rotation 0 {sin(q):.9g} 0 {cos(q):.9g}\n"
+                         f"{who}.shape box {row(*size)}\n{who}.rotation {spin}\n"
                          f"{who}.opacity unseen\n")
         if not camera_only:
             self.obstacles.append(dict(body=who, material=material, x=at[0], z=at[2],
                                        rx=size[0]/2 if not yaw else max(size[0], size[2]),
-                                       rz=size[2]/2 if not yaw else max(size[0], size[2])))
+                                       rz=(size[2]*abs(cos(pitch))+size[1]*abs(sin(pitch)))/2
+                                       if not yaw else max(size[0], size[2])))
         return who
 
     def wall(self, west, east, north, south, bottom, top, material="stone"):
@@ -110,16 +116,30 @@ def entrance():
     for i in range(5):
         z = 9.958+i*4.324
         t.wall(x-.71, x+.472, z-.322, z+.323, -.121, 3.827)
-    # A low step on the coping remains visible to steel even when the
-    # weapon clears the higher parapet above the next group of treads.
+    # Blades strike each level cap at its own height. The camera gets
+    # another finger of clearance to see over the edge.
     def coping(n, s, y):
         t.wall(u-.341, u+.28, n, s, y-1.24, y+.809)
-        t.crests.append(dict(x=u-.35,n=n,s=s,y=y+.836))
+        t.crests.append(dict(x=u-.35,n=n,s=s,y=y+.836,rise=0))
 
     for north, south, height in site.ledges():
         coping(north,south,height-.827)
-    for i in range(0,site.RISERS,4):
-        coping(b-(i+4)*site.RUN, b-i*site.RUN, (i+3)*site.STEP)
+    # Each half has a projecting cap and a narrower wall below it.
+    # Measure depths vertically from the cap line. The toe extends
+    # beneath the flat parapet so the sloping faces meet the end wall.
+    angle = atan(site.STEP/site.RUN)
+    sn, cs = sin(angle), cos(angle)
+    height = site.COPING[0][1]
+    for top, bottom, inside in ((.013,.253,.352),(.251,1.94,.317)):
+        depth = (bottom-top)*cs
+        setback = (bottom+top)*.5*cs
+        middle = (b+k)*.5
+        for north, south in ((k+top*sn*cs,middle+.001), (middle-.001,b+bottom*sn*cs)):
+            z = (north+south)*.5
+            y = height+(b-z)*site.STEP/site.RUN
+            t.box((u, y-setback*cs, z-setback*sn),
+                  (2*inside,depth,(south-north)/cs), pitch=degrees(angle))
+    t.crests.append(dict(x=u-.35,n=k,s=b,y=height+.009,rise=h))
     coping(-.4, k, h)
     x, y, z = figures.ORRIS
     size = figures.ICON

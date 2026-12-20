@@ -11,16 +11,26 @@ function orchardFinalShot(w: World,t: OrchardTake,play: FollowShot) {
             pos = from(-1.64+.96*s,1.203-.496*s,8.633-.832*s)
             aim = from(.27,2.016+.49*s,1.582)
             lens = 55-5*s
-        } else if (k<128) {
-            const s = motionSmooth(k,51,127)
-            pos = from(2.746-.955*s,1.628+.363*s,2.067+.54*s)
-            aim = from(.061,1.663+.036*s,.139)
-            lens = 47-8*s
+        } else if (k<100) {
+            // Stay east of the line between them. Let the sickle fall
+            // against the sky with the living heart behind Avel.
+            const s = motionSmooth(k,51,99)
+            pos = from(1.448+.867*s,1.767-.178*s,3.8+.161*s)
+            aim = from(-.208+.071*s,2.268-.932*s,.654+.723*s)
+            lens = 40+4*s
+        } else if (k<134) {
+            // The empty hand answers. Open the frame a little as the
+            // sword hand drops and the Grafter steps into the bow.
+            const s = motionSmooth(k,100,133)
+            pos = from(.362+.203*s,1.862-.173*s,5.839+.038*s)
+            aim = from(-.062+.094*s,1.354-.071*s,7.281)
+            lens = 40+3*s
         } else if (k<170) {
-            const side = motionSmooth(k,128,168)
-            pos = from(-6.535+.367*side,1.132+.183*side,4.057)
-            aim = from(0,1.326,3.54)
-            lens = 51
+            // Both halves of the shears rise under the judgement bell.
+            const s = motionSmooth(k,134,168)
+            pos = from(6.184-.167*s,1.207-.105*s,1.455+.154*s)
+            aim = from(0,1.429+.228*s,3.108)
+            lens = 55+2*s
         } else {
             // Cut on the salute. The side view and the combat shoulder
             // are separated by a pier. Pull back along the clear sight

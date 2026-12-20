@@ -30,24 +30,32 @@ function orchardPlan(w: World, hero: CombatView, cast: readonly CombatView[], co
 function orchardElevation(w: World, cast: CombatFrame[], shot: FollowShot, reset: boolean) {
     const eye = shot.eye
     let need = 0
-    for (const f of cast) {
-        if (f!==cast[0] && f.actor.id!==shot.lock) continue
-        const p = f.position
-        if (eye.x<=p.x || p.z<0 || p.z>orchardFrame.south+1) continue
+    const clear = (p: Vec3) => {
+        if (eye.x<=p.x || p.z<0 || p.z>orchardFrame.south+1) return
         for (const c of orchardCrests) {
             if (eye.x<c.x-.65 || p.x>=c.x) continue
             const t = (c.x-p.x)/(eye.x-p.x)
             const z = p.z + t*(eye.z-p.z)
-            const at = p.y+.074
             const cover = motionSmooth(eye.x-c.x,-.65,.21) *
                           motionSmooth(Math.min(c.s-z,z-c.n),-.31,.14)
-            const lift = (c.y+.065-at)/Math.max(t,.31)+at-eye.y
+            const top = c.y+c.rise*motionClamp((c.s-z)/(c.s-c.n),0,1)
+            const lift = (top+.226-p.y)/Math.max(t,.31)+p.y-eye.y
             need = Math.max(need,Math.min(lift,1.824)*cover)
         }
     }
+    for (const f of cast) {
+        if (f!==cast[0] && f.actor.id!==shot.lock) continue
+        // At full stride one foot can be much closer to the rail than
+        // the hips. Lead the soles slightly to allow the arm time to rise.
+        const lead = motionMul(f.velocity,.037)
+        for (const i of [12,15]) {
+            const foot = f.parts[i]?.position ?? f.position
+            clear(motionAdd(foot,lead))
+        }
+    }
     const before = reset ? 0 : w.value("boom")
-    const gain = need>before ? .216 : .118
-    let offset = before + motionClamp((need-before)*gain,-.081,.127)
+    const gain = need>before ? .255 : .118
+    let offset = before + motionClamp((need-before)*gain,-.081,.108)
     if (offset>.002 && !reset) {
         const roof = w.raycast(eye,motionAdd(eye,motionVec(0,offset+.184)))
         if (roof) offset = Math.max(0,roof.distance-.184)

@@ -28,3 +28,13 @@ def marks(name):
     elif name == "guard":
         surfaces = ["plinth", "courses"]
         yield stain((site.RIGHT-.371,.065,17), (.724,.557,14), (.395,.425,.232), .963)
+        surfaces = ["plinth", "courses", "nosing"]
+        for i in range(8):
+            z = site.FOOT-(i+.55)*2*site.RUN
+            y = (site.FOOT-z)*site.STEP/site.RUN
+            yield stain((site.RIGHT-.316,y+.07,z), (.476,.671,1.623),
+                        (.251,.286,.147), .826)
+        for f in (.117,.237,.419,.526,.862):
+            z = site.FOOT-(site.FOOT-site.HEAD)*f
+            yield stain((site.RIGHT-.301,site.LANDING*f+.678,z),
+                        (.482,.385,.363), (.277,.292,.203), .726)
