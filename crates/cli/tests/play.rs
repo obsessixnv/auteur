@@ -454,3 +454,112 @@ fn two_windows_drive_their_own_bodies_and_end_on_the_hosts_outcome() {
         "{replayed}"
     );
 }
+
+#[test]
+fn loading_art_does_not_spend_ticks_or_change_inputs_or_a_seek() {
+    if !has_display() {
+        println!("SKIPPED: loading windows need a display");
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("auteur-opening-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let art = "../../scenes/body/post/models/inks.png";
+    let scene = dir.join("scene.world");
+    fs::write(&scene, "20.view 40\n20.position 0 0 6\n20.target 0 0 0\n1.body static\n1.shape ball .2\n1.position 0 0 0\nworld.complete\n").unwrap();
+    let timeline = dir.join("scene.timeline");
+    fs::write(&timeline, "timeline 1\ncut 0 20\ntimeline.complete\n").unwrap();
+    for (name, source) in [
+        (
+            "raw",
+            vec![
+                scene.to_str().unwrap(),
+                "--timeline",
+                timeline.to_str().unwrap(),
+            ],
+        ),
+        (
+            "journey",
+            vec![
+                "../../scenes/story/switchback/pines.world",
+                "--levels",
+                "../../scenes/story/switchback/game.levels",
+                "--rules",
+                "../../scenes/story/switchback/rules",
+            ],
+        ),
+    ] {
+        let hashes = dir.join(format!("{name}.hashes"));
+        let replay = dir.join(format!("{name}.replay"));
+        let record = dir.join(format!("{name}.record"));
+        let mut args = vec!["play"];
+        args.extend_from_slice(&source);
+        args.extend([
+            "--cover",
+            art,
+            "--title",
+            "A Winter Garden",
+            "--size",
+            "320x180",
+            "--pad",
+            "off",
+            "--audio",
+            "off",
+            "--from",
+            "3",
+            "--for",
+            "12",
+            "--pacing",
+            "summary",
+            "--hashes",
+            hashes.to_str().unwrap(),
+            "--record",
+            record.to_str().unwrap(),
+        ]);
+        let (ok, text) = eng(&args, "").expect("cover play window exceeded the play budget");
+        assert!(ok, "{text}");
+        assert_eq!(
+            text.matches("pacing cover first_update_ms ").count(),
+            1,
+            "{text}"
+        );
+        check_pacing(&text, 3, 15);
+        let mut args = vec!["run"];
+        args.extend_from_slice(&source);
+        args.extend([
+            "--ticks",
+            "15",
+            "--inputs",
+            record.to_str().unwrap(),
+            "--hashes",
+            replay.to_str().unwrap(),
+        ]);
+        let (ok, text) = eng(&args, "").unwrap();
+        assert!(ok, "{text}");
+        let got = fs::read_to_string(&hashes).unwrap();
+        assert_eq!(got.lines().count(), 16);
+        assert_eq!(got, fs::read_to_string(&replay).unwrap());
+    }
+    let record = dir.join("failed.record");
+    fs::write(&scene, "broken loading fixture\n").unwrap();
+    let (ok, text) = eng(
+        &[
+            "play",
+            scene.to_str().unwrap(),
+            "--cover",
+            art,
+            "--audio",
+            "off",
+            "--pad",
+            "off",
+            "--for",
+            "2",
+            "--record",
+            record.to_str().unwrap(),
+        ],
+        "",
+    )
+    .unwrap();
+    assert!(!ok && text.contains("world.complete"), "{text}");
+    assert!(!record.exists());
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -13,8 +13,13 @@ use std::{
 fn validate(args: &Args, has_rules: bool) -> Result<runner::Features> {
     args.render_mode()?;
     crate::size_of(args)?;
+    if let Some(path) = args.opt("cover") {
+        store::panel::Atlas::cover(Path::new(path))
+            .map_err(|e| format!("loading cover PNG {path}: {e}"))?;
+    }
     let features = runner::Features {
         levels: args.opt("levels").is_some(),
+        window_art: args.window_title()?.is_some() || args.opt("cover").is_some(),
         numbered_keys: match args.opt("keys") {
             Some(keys) => play::Keys::parse(&fs::read_to_string(keys)?)?.numbered(),
             None => false,
@@ -54,7 +59,7 @@ impl Drop for Stage {
 pub(super) fn game(args: &Args) -> Result<()> {
     args.allow(&[
         "out", "rules", "target", "linux", "windows", "keys", "timeline", "dialogue", "strings",
-        "view", "size", "render", "levels",
+        "view", "size", "render", "levels", "cover", "title",
     ])?;
     args.unique()?;
     let levels = args.opt("levels").is_some();
@@ -165,7 +170,8 @@ pub(super) fn launch(manifest: &[u8], raw: &[String], started: std::time::Instan
     }
     request.allow(&allowed)?;
     if film || check {
-        game.options.retain(|(k, _)| k != "keys");
+        game.options
+            .retain(|(k, _)| !matches!(k.as_str(), "keys" | "cover" | "title"));
     }
     for (mut key, value) in request.options {
         if key == "film" || key == "verify" {

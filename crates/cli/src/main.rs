@@ -28,7 +28,7 @@ const USAGE: &str = "\
 usage:
   eng --version [--source <checkout>]
   eng build <game.world> --out <new-folder> [--rules <dir>] [--linux <eng>] [--windows <eng.exe>]
-      [--levels <file>] [--target both|native] [--keys <file>] [--timeline <file>] [--dialogue <file>] [--strings <file>]
+      [--levels <file>] [--target both|native] [--keys <file>] [--cover <file.png>] [--title <name>] [--timeline <file>] [--dialogue <file>] [--strings <file>]
       [--view ID] [--size WxH] [--render judge|pbr|balanced|rays]
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
       [--levels <file> --rules <dir> [--requests <picture>]
@@ -63,7 +63,7 @@ usage:
       [--from T] [--levels <file>] [--inputs <log>] [--rules <dir>]
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
-  eng play <world> [--rules <dir>] [--keys <file>] [--record <log> [--hashes <new-file>]] [--inputs <log>] [--for N] [--pacing summary]
+  eng play <world> [--cover <file.png>] [--title <name>] [--rules <dir>] [--keys <file>] [--record <log> [--hashes <new-file>]] [--inputs <log>] [--for N] [--pacing summary]
       [--levels <file> --inputs <log> --from N --takeover all|1..4 [--wait-for 1:action,2:action] [--live-ticks N]]
   eng player <world> --levels <file> --rules <dir> [--keys <file>] [--inputs <log> --handoff N [--takeover 1..4]]
       (--size WxH --render pbr | --render state) --out <empty-dir> --ticks N
@@ -224,6 +224,7 @@ fn usage() -> String {
 }
 
 /// Positional arguments and `--name value` options of one command.
+#[derive(Clone)]
 struct Args {
     // Set only by the embedded game entry point.
     packaged: bool,
@@ -341,6 +342,15 @@ impl Args {
             Some("reduced") => Ok(render::Blood::Reduced),
             Some("off") => Ok(render::Blood::Off),
             Some(v) => Err(format!("--blood expects full, reduced or off, found '{v}'").into()),
+        }
+    }
+
+    fn window_title(&self) -> Result<Option<&str>> {
+        match self.opt("title") {
+            Some(s) if s.trim().is_empty() || s.chars().any(char::is_control) => {
+                Err("expected a single line of text for --title".into())
+            }
+            title => Ok(title),
         }
     }
 

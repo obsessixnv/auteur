@@ -9,6 +9,7 @@ fn compatible(file: &mut (impl Read + Seek), os: &str, levels: bool) -> Result<(
         Features {
             levels,
             numbered_keys: false,
+            window_art: false,
         },
     )
 }
@@ -210,6 +211,7 @@ fn shared_keys_require_a_readable_marker_with_or_without_levels() -> Result<()> 
                 Features {
                     levels,
                     numbered_keys: true,
+                    window_art: false,
                 },
             )
         };
@@ -256,6 +258,34 @@ fn shared_keys_require_a_readable_marker_with_or_without_levels() -> Result<()> 
         println!(
             "{os}: 20/20 changed numbered-keys markers refused, ordinary keys still accepted in both modes"
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_cover_requires_support_in_the_loaded_runner() -> Result<()> {
+    for (os, mut image) in [("linux", elf()), ("windows", pe())] {
+        let run = |bytes: &[u8]| {
+            super::compatible(
+                &mut Cursor::new(bytes),
+                os,
+                Features {
+                    levels: false,
+                    numbered_keys: false,
+                    window_art: true,
+                },
+            )
+        };
+        compatible(&mut Cursor::new(&image), os, false)?;
+        image.extend_from_slice(super::WINDOW_ABI);
+        assert!(
+            run(&image)
+                .unwrap_err()
+                .to_string()
+                .contains("missing the window art format marker")
+        );
+        put(&mut image, CODE + 64, super::WINDOW_ABI);
+        run(&image)?;
     }
     Ok(())
 }

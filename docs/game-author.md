@@ -1588,7 +1588,17 @@ opens a window and runs the world at 60 ticks a second. The keyboard gives named
 | enter | `ok` |
 | E, Q | `on`, `off` |
 
-Use `--pacing summary` to check a recording in the window. Local play holds the opening pose while shaders prepare. The first line covers the latest 3,600 intervals. The second keeps the opening time and worst gameplay interval over the entire run. The third counts gameplay submissions and skipped poses across the run. The startup line gives the actual graphics adapter and `ready_ms`, including package verification, content loading, checkpoint replay and graphics preparation. See the [timing guide](../authoring/AGENT.md#measure-the-window) for the measurement boundaries.
+A large game can show an illustration while the world loads. In
+`auteur.json`, set `"cover": "frontispiece.png"` beside your single-line
+`"title"`. Keep the PNG in the project. Give the artwork its own lettering
+if you want the title visible on the picture. The window uses the title
+as its caption. The native equivalents are `--cover frontispiece.png`
+and `--title "The Frost Fair"` on `eng play` and `eng build`. They can
+also be used separately. The picture fits inside the window with black
+margins and disappears when play begins. A standalone build carries its
+own copy. Movies and replays begin at the same game tick as before.
+
+Use `--pacing summary` to check a recording in the window. Local play holds the opening pose while shaders prepare. The `pacing intervals` line covers the latest 3,600 intervals. The next line keeps the opening time and worst gameplay interval over the entire run. The `play_submissions` line counts gameplay submissions and skipped poses across the run. The startup line gives the actual graphics adapter and `ready_ms`, including package verification, content loading, checkpoint replay and graphics preparation. See the [timing guide](../authoring/AGENT.md#measure-the-window) for the measurement boundaries.
 
 If your game names its actions differently or needs values, put a file `play.keys` beside the world file, one `key action` or `key action=value` per line (`space power=110`). A key's name is `a` to `z`, `0` to `9`, `left`, `right`, `up`, `down`, `space`, `enter`, `shift_left` and so on. Escape ends the game. Your table replaces the whole built-in table. Repeat a key on several lines to give it more than one action. `--keys other.keys` selects a different table.
 

@@ -387,3 +387,59 @@ fn move_the_game_and_resume_at_the_next_level_without_the_source() {
         }
     }
 }
+
+#[test]
+fn the_loading_card_travels_with_the_game_and_stays_out_of_replay() {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("cover-{}", std::process::id()));
+    fs::create_dir_all(&root).unwrap();
+    let scene = root.join("first.world");
+    let source = root.join("loading card.png");
+    fs::write(&scene, "20.view 40\n20.position 0 0 6\n20.target 0 0 0\n1.body static\n1.shape ball .2\n1.position 0 0 0\nworld.complete\n").unwrap();
+    let out = root.join("build");
+    let build = || {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_eng"));
+        cmd.arg("build")
+            .arg(&scene)
+            .args(["--target", "native", "--out"])
+            .arg(&out)
+            .arg("--cover")
+            .arg(&source);
+        cmd
+    };
+    fs::write(&source, b"broken").unwrap();
+    run(&mut build(), Some("PNG"));
+    assert!(!out.exists());
+    let bytes = fs::read("../../scenes/body/post/models/inks.png").unwrap();
+    fs::write(&source, &bytes).unwrap();
+    run(build().args(["--title", " "]), Some("single line"));
+    run(
+        build().args(["--title", "Window\nfiles"]),
+        Some("invalid build option"),
+    );
+    run(build().args(["--title", "L’hiver oublié"]), None);
+    fs::remove_file(source).unwrap();
+    fs::remove_file(scene).unwrap();
+    let moved = root.join("Another location");
+    fs::rename(out.join(std::env::consts::OS), &moved).unwrap();
+    let delivered = moved.join("data/cover.png");
+    assert_eq!(fs::read(&delivered).unwrap(), bytes);
+    let game = || Command::new(moved.join(format!("game{}", std::env::consts::EXE_SUFFIX)));
+    let verify = || {
+        let mut cmd = game();
+        cmd.args(["--verify", "3", "--hashes"])
+            .arg(root.join("trace.txt"));
+        cmd
+    };
+    run(&mut verify(), None);
+    run(
+        game().args(["--cover", "other.png"]),
+        Some("unknown option --cover"),
+    );
+    fs::remove_file(root.join("trace.txt")).unwrap();
+    fs::write(&delivered, b"changed").unwrap();
+    run(
+        &mut verify(),
+        Some("missing, changed or unexpected game data"),
+    );
+    fs::remove_dir_all(root).unwrap();
+}

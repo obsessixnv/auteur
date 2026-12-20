@@ -19,7 +19,7 @@ pub(crate) struct Layer {
     scratch: Vec<Tile>,
 }
 
-fn material(world: &mut World, atlas: &Atlas) -> Handle<StandardMaterial> {
+pub(super) fn material(world: &mut World, atlas: &Atlas) -> Handle<StandardMaterial> {
     let tex = &atlas.texture;
     let handle = world
         .get_resource_mut::<Ready>()

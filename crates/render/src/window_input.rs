@@ -87,6 +87,12 @@ impl WindowInput {
         self.motion.take()
     }
 
+    /// Drop buffered events that arrived before the game existed. The
+    /// first live read will still see controls which remain held.
+    pub(crate) fn skip_loading(&mut self, world: &World) {
+        self.reader.clear(world.resource::<Messages<WindowEvent>>());
+    }
+
     pub(crate) fn read(&mut self, world: &mut World) {
         if self.adapter.is_none() {
             self.adapter = world

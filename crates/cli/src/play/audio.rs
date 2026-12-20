@@ -10,8 +10,12 @@ use std::fmt::Write as _;
 use store::sound::Sounds;
 
 pub(super) fn enabled(args: &Args, bank: &Sounds) -> Result<bool> {
+    Ok(requested(args)? && !bank.is_empty())
+}
+
+pub(super) fn requested(args: &Args) -> Result<bool> {
     match args.opt("audio") {
-        None | Some("on") => Ok(!bank.is_empty()),
+        None | Some("on") => Ok(true),
         Some("off") => Ok(false),
         _ => Err("--audio expects on or off".into()),
     }

@@ -12,6 +12,7 @@ mod campaign;
 mod clock;
 mod controller;
 mod evidence;
+mod launch;
 mod notes;
 mod pacing;
 mod resume;
@@ -379,13 +380,13 @@ pub fn play(args: &Args, started: Instant) -> Result<()> {
         "dialogue",
         "strings",
         "pacing",
+        "cover",
+        "title",
         "rehearse-notes",
         "note-frames",
     ])?;
     let mut hashes = Hashes::new(args)?;
     let file = args.file()?;
-    let world = store::load(&file)?;
-    let view = crate::view_of(&world, args)?;
     let size = crate::size_of(args)?;
     let mode = args.render_mode()?;
     let prepared = mode
@@ -399,114 +400,136 @@ pub fn play(args: &Args, started: Instant) -> Result<()> {
     let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     check_display()?;
 
-    let audio = audio::enabled(args, &world.sounds)?;
-    let mut show = Playback::new(&world, args, view)?;
-    let end = limit.map(|duration| show.end(duration)).transpose()?;
-    let mut notes = notes::Notebook::new(args, show.first, end, size, mode)?;
-    let name = file.display().to_string();
-    // A note needs the input prefix even in a game without --record.
-    let mut summary = Played::default();
-    let history = show.seek(Some(&mut summary.record), |kernel| {
-        hashes.push(|| kernel.state_hash())
-    })?;
-    let played = Rc::new(RefCell::new((summary, hashes)));
-    let result = played.clone();
-    let mut mixer = Mixer::default();
-    let mut first = Vec::new();
-    if audio {
-        mixer.block(
-            show.first,
-            &history,
-            &world.sounds,
-            (&show.view()?).into(),
-            &mut first,
-        )?;
-    }
-    let report = pacing::Pacing::new(args, started, loading)?;
-    let intervals = report.clone();
-    let mut pace = Pace::default();
-
-    let window = name.clone();
-    let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
-        window_input.relative_mouse(keys.relative_mouse());
-        let name = &window;
-        let now = show.session.kernel.tick();
-        let done = now - show.first;
-        let frozen = notes.read(window_input, now);
-        let ended = !frozen && (window_input.escape() || limit.is_some_and(|l| done >= l));
-        let mut pcm = if frozen || window_input.preparing() {
-            Vec::new()
-        } else {
-            std::mem::take(&mut first)
-        };
-        if frozen {
-            pace.hold(done);
-        } else if !ended {
-            let run = pace
-                .local_due(window_input.preparing(), done, limit)
-                .min(notes.until(now));
-            for _ in 0..run {
-                let tick = show.session.kernel.tick();
-                let mut input = show.session.inputs.at(tick);
-                let typing = !show.answering(1) && show.session.kernel.structure().typing(1);
-                keys.sample(window_input, &mut pad, &mut input, typing);
-                let (played, hashes) = &mut *result.borrow_mut();
-                let cues = show.advance(input, Some(&mut played.record))?;
-                hashes.push(|| show.session.kernel.state_hash());
-                if audio {
-                    mixer.block(
-                        tick + 1,
-                        &cues,
-                        &world.sounds,
-                        (&show.view()?).into(),
-                        &mut pcm,
-                    )?;
-                }
+    launch::open(
+        args,
+        started,
+        size,
+        mode,
+        move || store::load(&file),
+        move |args, world, name| {
+            let view = crate::view_of(&world, args)?;
+            let audio = audio::enabled(args, &world.sounds)?;
+            let mut show = Playback::new(&world, args, view)?;
+            let end = limit.map(|duration| show.end(duration)).transpose()?;
+            let mut notes = notes::Notebook::new(args, show.first, end, size, mode)?;
+            // A note needs the input prefix even in a game without --record.
+            let mut summary = Played::default();
+            let history = show.seek(Some(&mut summary.record), |kernel| {
+                hashes.push(|| kernel.state_hash())
+            })?;
+            let played = Rc::new(RefCell::new((summary, hashes)));
+            let result = played.clone();
+            let mut mixer = Mixer::default();
+            let mut first = Vec::new();
+            if audio {
+                mixer.block(
+                    show.first,
+                    &history,
+                    &world.sounds,
+                    (&show.view()?).into(),
+                    &mut first,
+                )?;
             }
-        }
-        let kernel = &mut show.session.kernel;
-        let bodies = kernel.bodies();
-        let scene = kernel.structure().clone();
-        {
-            let played = &mut result.borrow_mut().0;
-            played.tick = kernel.tick();
-            played.hash = kernel.state_hash();
-            played.outcome = scene.outcome.clone();
-        }
-        if ended {
-            return Ok(None);
-        }
-        let mut frame = shown(&world, scene, bodies, view, name, kernel.tick())?;
-        frame.view = show.view()?;
-        frame.subtitle = show.subtitle().map(String::from);
-        frame.dialogue = show.panel();
-        notes.show(
-            &world,
-            &mut frame,
-            &show.session.kernel,
-            &result.borrow().0.record,
-            frozen,
-        )?;
-        frame.pcm = pcm;
-        intervals.frame(show.session.kernel.tick(), frozen, window_input);
-        Ok(Some(frame))
-    };
-    let run = prepared.play(size, &name, Box::new(game), audio);
+            let report = pacing::Pacing::new(args, started, loading)?;
+            let intervals = report.clone();
+            let mut pace = Pace::default();
 
-    // What was played is written down even if the game failed at a tick.
-    let (played, hashes) = &*played.borrow();
-    if let Some(path) = args.opt("record") {
-        let head = format!("# played with `eng play {name}`: {} ticks\n", played.tick);
-        hashes.record(path, &format!("{head}{}", played.record))?;
-    }
-    run?;
-    report.report();
-    hashes.write(args, played.tick, played.hash)?;
-    if let Some(o) = &played.outcome {
-        println!("outcome {} {}", o.result, o.score);
-    }
-    println!("ok tick {} hash {:016x}", played.tick, played.hash);
-    Ok(())
+            let window = name.clone();
+            let title = args.opt("title").map(String::from);
+            let game =
+                move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
+                    window_input.relative_mouse(keys.relative_mouse());
+                    let name = &window;
+                    let now = show.session.kernel.tick();
+                    let done = now - show.first;
+                    let frozen = notes.read(window_input, now);
+                    let ended =
+                        !frozen && (window_input.escape() || limit.is_some_and(|l| done >= l));
+                    let mut pcm = if frozen || window_input.preparing() {
+                        Vec::new()
+                    } else {
+                        std::mem::take(&mut first)
+                    };
+                    if frozen {
+                        pace.hold(done);
+                    } else if !ended {
+                        let run = pace
+                            .local_due(window_input.preparing(), done, limit)
+                            .min(notes.until(now));
+                        for _ in 0..run {
+                            let tick = show.session.kernel.tick();
+                            let mut input = show.session.inputs.at(tick);
+                            let typing =
+                                !show.answering(1) && show.session.kernel.structure().typing(1);
+                            keys.sample(window_input, &mut pad, &mut input, typing);
+                            let (played, hashes) = &mut *result.borrow_mut();
+                            let cues = show.advance(input, Some(&mut played.record))?;
+                            hashes.push(|| show.session.kernel.state_hash());
+                            if audio {
+                                mixer.block(
+                                    tick + 1,
+                                    &cues,
+                                    &world.sounds,
+                                    (&show.view()?).into(),
+                                    &mut pcm,
+                                )?;
+                            }
+                        }
+                    }
+                    let kernel = &mut show.session.kernel;
+                    let bodies = kernel.bodies();
+                    let scene = kernel.structure().clone();
+                    {
+                        let played = &mut result.borrow_mut().0;
+                        played.tick = kernel.tick();
+                        played.hash = kernel.state_hash();
+                        played.outcome = scene.outcome.clone();
+                    }
+                    if ended {
+                        return Ok(None);
+                    }
+                    let mut frame = shown(&world, scene, bodies, view, name, kernel.tick())?;
+                    if let Some(title) = &title {
+                        frame.title.clone_from(title)
+                    }
+                    frame.view = show.view()?;
+                    frame.subtitle = show.subtitle().map(String::from);
+                    frame.dialogue = show.panel();
+                    notes.show(
+                        &world,
+                        &mut frame,
+                        &show.session.kernel,
+                        &result.borrow().0.record,
+                        frozen,
+                    )?;
+                    frame.pcm = pcm;
+                    intervals.frame(show.session.kernel.tick(), frozen, window_input);
+                    Ok(Some(frame))
+                };
+            let finish = Box::new(move |args: &Args, run: Result<()>| {
+                // What was played is written down even if the game failed at a tick.
+                let (played, hashes) = &*played.borrow();
+                if let Some(path) = args.opt("record") {
+                    let head = format!("# played with `eng play {name}`: {} ticks\n", played.tick);
+                    hashes.record(path, &format!("{head}{}", played.record))?;
+                }
+                run?;
+                report.report();
+                hashes.write(args, played.tick, played.hash)?;
+                if let Some(o) = &played.outcome {
+                    println!("outcome {} {}", o.result, o.score);
+                }
+                println!("ok tick {} hash {:016x}", played.tick, played.hash);
+                Ok(())
+            });
+            Ok(launch::Window {
+                prepared,
+                game: Box::new(game),
+                audio,
+                finish,
+            })
+        },
+    )
 }
 
 #[cfg(test)]

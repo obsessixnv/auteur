@@ -146,6 +146,13 @@ pub(super) fn write(args: &Args, root: &Path) -> Result<String> {
         let local = name(&relative)?;
         copy(&source.join(&relative), root, &format!("world/{local}"))?;
     }
+    if let Some(file) = args.opt("cover") {
+        if !file.ends_with(".png") {
+            return Err("expected a cover file ending in .png".into());
+        }
+        copy(Path::new(file), root, "cover.png")?;
+        settings.push_str("cover cover.png\n");
+    }
     let default_keys = source.join("play.keys");
     if let Some(keys) = args
         .opt("keys")
@@ -174,7 +181,7 @@ pub(super) fn write(args: &Args, root: &Path) -> Result<String> {
         copy(&text, root, "story/talk.strings")?;
         settings.push_str("dialogue story/talk.dialogue\n");
     }
-    for option in ["view", "size", "render"] {
+    for option in ["view", "size", "render", "title"] {
         if let Some(value) = args.opt(option) {
             if value.chars().any(char::is_control) {
                 return Err("invalid build option".into());
@@ -225,10 +232,10 @@ pub(super) fn verify(root: &Path, manifest: &str) -> Result<Args> {
         };
         match key {
             "world" => args.positional.push(resolve()?),
-            "keys" | "timeline" | "dialogue" | "levels" => {
+            "keys" | "timeline" | "dialogue" | "levels" | "cover" => {
                 args.options.push((key.into(), resolve()?))
             }
-            "size" | "render" | "view" => args.options.push((key.into(), value.into())),
+            "size" | "render" | "view" | "title" => args.options.push((key.into(), value.into())),
             _ => return Err(format!("unknown game setting {key}").into()),
         }
     }

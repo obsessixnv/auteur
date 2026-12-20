@@ -4,7 +4,7 @@ use super::Opening;
 use bevy::{
     app::SubApp,
     camera::visibility::VisibilityRange,
-    ecs::schedule::common_conditions::{resource_exists, run_once},
+    ecs::schedule::common_conditions::{not, resource_exists},
     material::{
         MaterialProperties, OpaqueRendererMethod,
         key::{ErasedMaterialPipelineKey, ErasedMeshPipelineKey},
@@ -21,25 +21,27 @@ use bevy::{
 };
 use std::{any::TypeId, collections::HashSet, sync::atomic::Ordering};
 
-pub(super) fn install(app: &mut SubApp, camera: Entity, mixed_reflections: bool) {
+pub(super) fn install(app: &mut SubApp, camera: Entity) {
     app.insert_resource(Samples {
         view: RetainedViewEntity::new(camera.into(), None, 0),
         surfaces: Vec::new(),
-        mixed_reflections,
     })
-    .add_systems(ExtractSchedule, collect.run_if(run_once))
+    .add_systems(
+        ExtractSchedule,
+        collect.run_if(not(resource_exists::<Opening>)),
+    )
     .add_systems(
         Render,
         request
             .after(RenderSystems::Specialize)
             .before(RenderSystems::Render)
+            .run_if(resource_exists::<Opening>)
             .run_if(resource_exists::<Samples>),
     );
 }
 
 #[derive(Resource)]
 struct Samples {
-    mixed_reflections: bool,
     view: RetainedViewEntity,
     surfaces: Vec<(AssetId<Mesh>, AssetId<StandardMaterial>, Owner)>,
 }
@@ -58,14 +60,22 @@ type VisibleMesh<'a> = (
 );
 
 fn collect(
+    mut commands: Commands,
+    opening: Extract<Option<Res<Opening>>>,
     mut samples: ResMut<Samples>,
     materials: Extract<Res<Assets<StandardMaterial>>>,
     meshes: Extract<Query<VisibleMesh<'_>>>,
 ) {
+    // The app may have submitted just a cover for several seconds.
+    // Arm the render worker only as it extracts the first playable view.
+    let Some(opening) = opening.as_deref() else {
+        return;
+    };
+    commands.insert_resource(opening.clone());
     for (mesh, paint, shadowless, range) in meshes.iter() {
         if materials.get(paint.id()).is_some_and(|p| {
             matches!(p.alpha_mode, AlphaMode::Opaque | AlphaMode::Add)
-                || (samples.mixed_reflections && p.alpha_mode == AlphaMode::Blend)
+                || (opening.mixed_reflections && p.alpha_mode == AlphaMode::Blend)
         }) {
             let owner = Owner {
                 caster: !shadowless,
@@ -197,9 +207,8 @@ impl Passes {
 // for a rigid surface. Do not mark anything visible, submit extra geometry,
 // or interfere with the normal per-entity specialization and draw queues.
 fn request(world: &mut World, mut drawn: Local<bool>, mut previous: Local<Option<Passes>>) {
-    if world.resource::<Opening>().0.load(Ordering::Acquire)
-        || world.resource::<Samples>().surfaces.is_empty()
-    {
+    let opening = world.resource::<Opening>();
+    if opening.ready.load(Ordering::Acquire) || world.resource::<Samples>().surfaces.is_empty() {
         world.remove_resource::<Samples>();
         return;
     }
@@ -219,7 +228,7 @@ fn request(world: &mut World, mut drawn: Local<bool>, mut previous: Local<Option
         return;
     }
     let mut ready = true;
-    let other = samples.mixed_reflections.then(|| passes.alternate());
+    let other = opening.mixed_reflections.then(|| passes.alternate());
     let mut requested = HashSet::new();
     let mut jobs = Vec::new();
     for &(mesh, paint, owner) in &samples.surfaces {
@@ -392,9 +401,21 @@ mod tests {
             main.insert_resource(paints);
             let mut app = SubApp::new();
             let opening = Opening::default();
-            app.insert_resource(main).insert_resource(opening.clone());
-            install(&mut app, camera, false);
+            app.insert_resource(main);
+            install(&mut app, camera);
             let world = app.world_mut();
+            // A loading card can stay in the window for arbitrarily many
+            // draws. Those draws do not spend the opening budget or sample
+            // any of the meshes installed in the world so far.
+            for _ in 0..20 {
+                world.run_schedule(ExtractSchedule);
+                assert!(world.resource::<Samples>().surfaces.is_empty());
+                world.run_schedule(Render);
+                assert!(!world.contains_resource::<Opening>());
+            }
+            world
+                .resource_mut::<MainWorld>()
+                .insert_resource(opening.clone());
             for _ in 0..2 {
                 world.run_schedule(ExtractSchedule);
                 let samples = world.resource::<Samples>();
@@ -409,7 +430,7 @@ mod tests {
             }
             world.run_schedule(Render);
             assert_eq!(world.contains_resource::<Samples>(), count > 0);
-            opening.0.store(true, Ordering::Release);
+            opening.ready.store(true, Ordering::Release);
             world.run_schedule(Render);
             assert!(!world.contains_resource::<Samples>());
             world.run_schedule(ExtractSchedule);

@@ -95,7 +95,10 @@ struct Settling {
 }
 
 #[derive(Clone, Default, Resource)]
-struct Opening(Arc<AtomicBool>);
+struct Opening {
+    ready: Arc<AtomicBool>,
+    mixed_reflections: bool,
+}
 
 impl Opening {
     fn observe(&self, pending: bool, clear: &mut Settling, now: Instant) {
@@ -108,16 +111,16 @@ impl Opening {
         if let Some(last) = clear.last.replace(now)
             && (now - last <= budget || now - first >= SETTLE_LIMIT)
         {
-            self.0.store(true, Ordering::Release);
+            self.ready.store(true, Ordering::Release);
         }
     }
 
     fn holding(&self, updates: &mut u8) -> bool {
-        if self.0.load(Ordering::Acquire) {
+        if self.ready.load(Ordering::Acquire) {
             return false;
         }
         if *updates >= MAX_OPENING_UPDATES {
-            self.0.store(true, Ordering::Release);
+            self.ready.store(true, Ordering::Release);
             return false;
         }
         *updates += 1;
@@ -128,11 +131,16 @@ impl Opening {
 pub(super) fn preparing(world: &World) -> bool {
     world
         .get_resource::<Opening>()
-        .is_some_and(|opening| !opening.0.load(Ordering::Acquire))
+        .is_some_and(|opening| !opening.ready.load(Ordering::Acquire))
 }
 
-fn after_draw(opening: Res<Opening>, cache: Res<PipelineCache>, mut clear: Local<Settling>) {
-    if !opening.0.load(Ordering::Acquire) {
+fn after_draw(
+    opening: Option<Res<Opening>>,
+    cache: Res<PipelineCache>,
+    mut clear: Local<Settling>,
+) {
+    let Some(opening) = opening else { return };
+    if !opening.ready.load(Ordering::Acquire) {
         opening.observe(
             cache.waiting_pipelines().next().is_some(),
             &mut clear,
@@ -200,6 +208,9 @@ fn frame(world: &mut World, mut updates: Local<u8>) {
         world.write_message(AppExit::Success);
         return;
     }
+    if loading(world) {
+        return;
+    }
     // Keep the last picture and the event loop alive during playback of
     // the final ticks. Never advance the game or repeat its final reply.
     if world.contains_resource::<crate::sound::Draining>() {
@@ -208,6 +219,9 @@ fn frame(world: &mut World, mut updates: Local<u8>) {
     let mut input = world.remove_non_send::<WindowInput>().unwrap();
     input.read(world);
     input.preparing = world.resource::<Opening>().holding(&mut updates);
+    if !input.preparing {
+        crate::controls::Cover::hide(world);
+    }
     let mut game = world.remove_non_send::<Game>().expect("the game is there");
     let shown = game(&mut input);
     let captured = input.capturing() && matches!(shown, Ok(Some(_)));
@@ -297,7 +311,9 @@ impl PreparedPlay {
     }
 
     pub fn play(self, size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
-        open(self, size, title, game, audio, None)
+        open(self.mode, size, title, audio, None, |world| {
+            begin(world, self, game)
+        })
     }
 
     pub fn local_window(
@@ -307,11 +323,35 @@ impl PreparedPlay {
         game: Game,
         speaker: Option<crate::Speaker>,
     ) -> Result<()> {
-        open(self, size, title, game, speaker.is_some(), speaker)
+        open(
+            self.mode,
+            size,
+            title,
+            speaker.is_some(),
+            speaker,
+            |world| begin(world, self, game),
+        )
     }
 }
 
 impl crate::RenderMode {
+    /// Display an authored cover in the play window during a background
+    /// load. Poll returns immediately. Its first ready game takes over the
+    /// same window once all the usual opening draws have completed.
+    pub fn play_while_loading(
+        self,
+        size: Size,
+        title: &str,
+        cover: &store::panel::Atlas,
+        audio: bool,
+        poll: impl FnMut() -> Result<Option<(PreparedPlay, Game)>> + 'static,
+    ) -> Result<()> {
+        open(self, size, title, audio, None, |world| {
+            crate::controls::Cover::show(world, cover);
+            world.insert_non_send::<Pending>(Box::new(poll));
+        })
+    }
+
     /// Pass the current world first, followed by any other loaded worlds
     /// that might appear later in the same window.
     pub fn prepare_materials<'a>(
@@ -348,25 +388,66 @@ impl crate::RenderMode {
     }
 }
 
+// The loader owns no Bevy world. Poll it on the window thread so the
+// session and any thread-local script VM are created and dropped there.
+type Pending = Box<dyn FnMut() -> Result<Option<(PreparedPlay, Game)>>>;
+
+fn begin(world: &mut World, play: PreparedPlay, game: Game) {
+    let opening = Opening {
+        mixed_reflections: play.mixed_reflections,
+        ..default()
+    };
+    if let Some(worker) = play.materials.start(opening.ready.clone()) {
+        world.insert_resource(worker);
+    }
+    world.resource_mut::<Stage>().effects.impact.blood = play.blood;
+    world.insert_resource(opening);
+    world.insert_non_send(game);
+}
+
+/// Keep pumping the event loop during the load without touching the
+/// game clock. A short click on a loading card cannot select a choice.
+fn loading(world: &mut World) -> bool {
+    let Some(mut pending) = world.remove_non_send::<Pending>() else {
+        return false;
+    };
+    if world
+        .resource::<ButtonInput<KeyCode>>()
+        .pressed(KeyCode::Escape)
+    {
+        world.write_message(AppExit::Success);
+        return true;
+    }
+    match pending() {
+        Ok(None) => world.insert_non_send(pending),
+        Ok(Some((play, game))) if play.mode == *world.resource::<crate::RenderMode>() => {
+            let mut input = world.remove_non_send::<WindowInput>().unwrap();
+            input.skip_loading(world);
+            world.insert_non_send(input);
+            begin(world, play, game);
+            return false;
+        }
+        result => {
+            let message = match result {
+                Err(error) => error.to_string(),
+                _ => "loading cannot change the render mode".into(),
+            };
+            world.non_send::<Ended>().fail(message);
+            world.write_message(AppExit::Success);
+        }
+    }
+    true
+}
+
 fn open(
-    prepared: PreparedPlay,
+    mode: crate::RenderMode,
     size: Size,
     title: &str,
-    game: Game,
     audio: bool,
     speaker: Option<crate::Speaker>,
+    start: impl FnOnce(&mut World),
 ) -> Result<()> {
-    let PreparedPlay {
-        mode,
-        blood,
-        materials,
-        mixed_reflections,
-    } = prepared;
     let mut app = App::new();
-    let opening = Opening::default();
-    if let Some(worker) = materials.start(opening.0.clone()) {
-        app.insert_resource(worker);
-    }
     let plugins = DefaultPlugins
         .set(bevy::render::RenderPlugin {
             render_creation: crate::style::device_settings().into(),
@@ -403,14 +484,11 @@ fn open(
         crate::assembly::install(&mut app, false);
     }
     app.sub_app_mut(RenderApp)
-        .insert_resource(opening.clone())
         .add_systems(Render, after_draw.in_set(RenderSystems::Cleanup));
-    app.insert_resource(opening);
-    let mut stage = Stage::new(app.world_mut(), None);
-    stage.effects.impact.blood = blood;
-    warmup::install(app.sub_app_mut(RenderApp), stage.camera, mixed_reflections);
+    let stage = Stage::new(app.world_mut(), None);
+    warmup::install(app.sub_app_mut(RenderApp), stage.camera);
     app.insert_resource(stage);
-    app.insert_non_send(game);
+    start(app.world_mut());
     let wayland = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
         .iter()
         .any(|key| std::env::var(key).is_ok_and(|value| !value.is_empty()));
@@ -465,7 +543,7 @@ world.complete",
         assert_eq!(world.resource::<Assets<Image>>().len(), 1);
         let materials = world.resource::<Assets<StandardMaterial>>().len();
 
-        opening.0.store(true, Ordering::Release);
+        opening.ready.store(true, Ordering::Release);
         assert!(!draw(&mut world, &game));
         game.scene.values.insert("enabled".into(), 1.);
         assert!(draw(&mut world, &game));

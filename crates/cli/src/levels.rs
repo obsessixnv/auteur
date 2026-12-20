@@ -121,6 +121,15 @@ impl Journey {
     ) -> Result<(Self, Vec<Sound>)> {
         args.unique()?;
         let map = Manifest::load(&args.file()?, Path::new(args.req("levels")?))?;
+        Self::from_manifest(args, map, picture, checked)
+    }
+
+    pub(crate) fn from_manifest(
+        args: &Args,
+        map: Manifest,
+        picture: impl FnMut(u64),
+        checked: impl FnMut(u64, u64),
+    ) -> Result<(Self, Vec<Sound>)> {
         let session = Session::new(enter(&map.levels[0], &[])?, args, None)?;
         Self::start(args, Arc::new(map), session, picture, checked)
     }

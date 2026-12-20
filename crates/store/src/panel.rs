@@ -22,6 +22,16 @@ pub struct Atlas {
 }
 
 impl Atlas {
+    /// A local PNG used while a window prepares its first world.
+    pub fn cover(path: &Path) -> Result<Self> {
+        let file = path
+            .file_name()
+            .and_then(|f| f.to_str())
+            .ok_or("expected a cover file")?;
+        let dir = path.parent().ok_or("expected a cover directory")?;
+        Self::load(dir, file, model::ImageUse::Panel)
+    }
+
     pub(crate) fn load(dir: &Path, file: &str, kind: model::ImageUse) -> Result<Self> {
         if !file.ends_with(".png") {
             return Err("expected a PNG file ending in .png".into());

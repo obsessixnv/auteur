@@ -53,6 +53,36 @@ class Workflow(unittest.TestCase):
         self.run_cli("play","--render","unknown",status=2)
         self.run_cli("demo","--for","28",status=2)
 
+    def test_loading_art_stays_local_to_the_project_and_play_window(self):
+        manifest = self.game/"auteur.json"
+        data = read(manifest)
+        project = Project(self.game)
+        with project.command("play") as cmd:
+            self.assertNotIn("--cover", cmd)
+        art = self.game/"loading card.png"
+        art.write_bytes((ROOT/"scenes/body/post/models/inks.png").read_bytes())
+        write_json(manifest, dict(data, cover=art.name))
+        self.assertEqual(Project(self.game).describe(view="brief")["cover"], art.name)
+        for action in ("play","build","film","run","framing","player"):
+            for stage in (None, project.first):
+                with Project(self.game).command(action,stage) as cmd:
+                    if action in ("play","build"):
+                        self.assertEqual(cmd.count("--cover"),1)
+                        self.assertEqual(cmd[cmd.index("--cover")+1],art)
+                        self.assertEqual(cmd[cmd.index("--title")+1],data["title"])
+                    else:
+                        self.assertNotIn("--cover",cmd)
+                        self.assertNotIn("--title",cmd)
+        for title in ("", "one\ntwo", "one\n", "a\tb", "x\x9fy", 14):
+            write_json(manifest, dict(data, cover=art.name, title=title))
+            with self.assertRaisesRegex(ValueError, "title"):
+                Project(self.game)
+        art.rename(self.game.parent/art.name)
+        for bad in (art.name, "../"+art.name, 5, "play.keys"):
+            write_json(manifest, dict(data, cover=bad))
+            with self.assertRaisesRegex(ValueError, "nonlocal|cover"):
+                Project(self.game)
+
     def test_extensions(self):
         self.run_cli("new","--template","switchback",status=2)
         for key in ["motion","score"]:

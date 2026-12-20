@@ -13,10 +13,12 @@ use std::{
 // the levels setting. Keep single-world games compatible with them.
 const LEVELS_ABI: &[u8] = b"AUTEUR|portable-levels|v1";
 const PLAYER_KEYS_ABI: &[u8] = b"AUTEUR|player-key-bindings|v1";
+const WINDOW_ABI: &[u8] = b"AUTEUR|opening-window|v1";
 
 pub(super) struct Features {
     pub levels: bool,
     pub numbered_keys: bool,
+    pub window_art: bool,
 }
 
 pub(super) struct Runner {
@@ -285,6 +287,9 @@ fn compatible(file: &mut (impl Read + Seek), os: &str, features: Features) -> Re
     }
     if features.numbered_keys {
         missing.push((std::hint::black_box(PLAYER_KEYS_ABI), "numbered keys"));
+    }
+    if features.window_art {
+        missing.push((std::hint::black_box(WINDOW_ABI), "window art"));
     }
     let overlap = missing
         .iter()

@@ -92,30 +92,82 @@ impl Caption<'_> {
 // the same 640 × 360 coordinate system as pointer hit testing, even
 // when the window changes size or the game camera is kilometres away.
 const INTERFACE: usize = 1;
+const COVER: usize = 2;
 
-fn camera(world: &mut World, target: Option<Handle<Image>>) -> Entity {
+/// One presentation layer above both the scene and its live controls.
+/// This owns no game state and does not receive clicks.
+#[derive(Resource)]
+pub(super) struct Cover {
+    camera: Entity,
+    picture: Entity,
+}
+
+impl Cover {
+    pub(super) fn show(world: &mut World, atlas: &store::panel::Atlas) {
+        let w = atlas.texture.width as f32;
+        let h = atlas.texture.height as f32;
+        let mesh = world
+            .resource_mut::<Assets<Mesh>>()
+            .add(Rectangle::new(w, h));
+        let paint = panels::material(world, atlas);
+        let picture = world
+            .spawn((
+                Mesh3d(mesh),
+                MeshMaterial3d(paint),
+                bevy::light::NotShadowCaster,
+                RenderLayers::layer(COVER),
+            ))
+            .id();
+        let camera = camera(world, None, Some((w, h)));
+        world.insert_resource(Self { camera, picture });
+    }
+
+    pub(super) fn hide(world: &mut World) {
+        if let Some(cover) = world.remove_resource::<Self>() {
+            world.despawn(cover.camera);
+            world.despawn(cover.picture);
+        }
+    }
+}
+
+fn camera(world: &mut World, target: Option<Handle<Image>>, cover: Option<(f32, f32)>) -> Entity {
     use bevy::{
         camera::{Hdr, RenderTarget, ScalingMode},
         render::view::{DebandDither, NoIndirectDrawing, Tonemapping},
     };
 
     let hdr = crate::style::pbr(world).is_some();
-    let mut camera = world.spawn((
-        Camera3d::default(),
-        Camera {
-            order: 1,
-            clear_color: ClearColorConfig::None,
-            ..default()
-        },
-        Projection::Orthographic(OrthographicProjection {
-            scaling_mode: ScalingMode::Fixed {
+    let (layer, clear_color, scaling_mode) = match cover {
+        Some((min_width, min_height)) => (
+            COVER,
+            ClearColorConfig::Custom(Color::BLACK),
+            ScalingMode::AutoMin {
+                min_width,
+                min_height,
+            },
+        ),
+        None => (
+            INTERFACE,
+            ClearColorConfig::None,
+            ScalingMode::Fixed {
                 width: WIDTH.into(),
                 height: HEIGHT.into(),
             },
+        ),
+    };
+    let mut camera = world.spawn((
+        Camera3d::default(),
+        Camera {
+            order: layer as isize,
+            clear_color,
+            ..default()
+        },
+        Projection::Orthographic(OrthographicProjection {
+            scaling_mode,
             ..OrthographicProjection::default_3d()
         }),
         Transform::from_xyz(0., 0., 64.),
-        RenderLayers::layer(INTERFACE),
+        RenderLayers::layer(layer),
         Msaa::Off,
         NoIndirectDrawing,
         Tonemapping::None,
@@ -188,7 +240,7 @@ impl Layer {
             return;
         }
         self.camera
-            .get_or_insert_with(|| camera(world, self.target.clone()));
+            .get_or_insert_with(|| camera(world, self.target.clone(), None));
         if empty {
             return;
         }

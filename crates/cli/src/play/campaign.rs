@@ -103,6 +103,8 @@ pub(super) fn play(args: &Args, started: Instant, loading: Instant) -> Result<()
         "render",
         "blood",
         "pacing",
+        "cover",
+        "title",
         "rehearse-notes",
         "note-frames",
     ])?;
@@ -146,143 +148,173 @@ pub(super) fn play(args: &Args, started: Instant, loading: Instant) -> Result<()
     };
     let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     check_display()?;
-    let (mut game, history) =
-        Journey::open_observed(args, |hash| hashes.push(|| hash), resume::notice())?;
-    game.start_window();
-    let end = limit.map(|n| game.end(n)).transpose()?;
-    let audio = audio::enabled(args, &game.sounds)?;
-    let mut notes = notes::Notebook::new(args, game.first, end, size, mode)?;
-    let mut mixer = Mixer::default();
-    let mut first = Vec::new();
-    if audio {
-        mixer.block(
-            game.first,
-            &history,
-            &game.sounds,
-            (&game.view()?).into(),
-            &mut first,
-        )?;
-    }
-    let mut pace = Pace::default();
-    let name = file.display().to_string();
-    let window = name.clone();
-    let prepared = mode.prepare_materials(game.worlds()).with_blood(blood);
-    let report = pacing::Pacing::new(args, started, loading)?;
-    let intervals = report.clone();
-    let played = Rc::new(RefCell::new((game, hashes)));
-    let state = played.clone();
-    let play = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
-        let (game, hashes) = &mut *state.borrow_mut();
-        game.progress.poll()?;
-        let now = game.now;
-        let done = now - game.first;
-        window_input.relative_mouse(keys.relative_mouse() && live_ticks.is_none_or(|n| done < n));
-        let frozen = notes.read(window_input, now);
-        if !frozen && (window_input.escape() || limit.is_some_and(|l| done >= l)) {
-            return Ok(None);
-        }
-        let starting = waiting.is_some();
-        let mut prompt = None;
-        let mut pcm = if frozen || starting || window_input.preparing() {
-            Vec::new()
-        } else {
-            std::mem::take(&mut first)
-        };
-        if frozen {
-            pace.hold(done);
-        } else {
-            let due = if starting {
-                1
-            } else {
-                pace.local_due(window_input.preparing(), done, limit)
-            };
-            for _ in 0..due.min(notes.until(now)) {
-                let recorded = game.input();
-                // A frame can straddle the handoff. Resume the entire recorded
-                // sample on the global clock, including holds begun while live.
-                let input = if live_ticks.is_some_and(|n| game.now - game.first >= n) {
-                    recorded
-                } else {
-                    let mut input = if live_only {
-                        kernel::Input::default()
-                    } else {
-                        recorded.clone()
-                    };
-                    let typing = !game.answering() && game.session.kernel.structure().typing(1);
-                    keys.sample(window_input, &mut pad, &mut input, typing);
-                    if let Some(chord) = &waiting {
-                        prompt = chord.prompt(&input);
-                        if prompt.is_some() {
-                            break;
-                        }
-                        // Use this exact sample even for a very short press.
-                        // The next frame gets a fresh clock, without catch-up.
-                        waiting = None;
-                        pace.hold(done + 1);
-                        pcm = std::mem::take(&mut first);
-                    }
-                    if let Some(player) = seat {
-                        input = handoff(&recorded, &input, player);
-                    }
-                    input
-                };
-                let cues = game.advance(input)?;
-                hashes.push(|| game.hash);
-                if audio {
-                    mixer.block(
-                        game.now,
-                        &cues,
-                        &game.sounds,
-                        (&game.view()?).into(),
-                        &mut pcm,
-                    )?;
-                }
+    args.unique()?;
+    let levels = std::path::PathBuf::from(args.req("levels")?);
+    launch::open(
+        args,
+        started,
+        size,
+        mode,
+        move || crate::levels::Manifest::load(&file, &levels),
+        move |args, map, name| {
+            let (mut game, history) =
+                Journey::from_manifest(args, map, |hash| hashes.push(|| hash), resume::notice())?;
+            game.start_window();
+            let end = limit.map(|n| game.end(n)).transpose()?;
+            let audio = audio::enabled(args, &game.sounds)?;
+            let mut notes = notes::Notebook::new(args, game.first, end, size, mode)?;
+            let mut mixer = Mixer::default();
+            let mut first = Vec::new();
+            if audio {
+                mixer.block(
+                    game.first,
+                    &history,
+                    &game.sounds,
+                    (&game.view()?).into(),
+                    &mut first,
+                )?;
             }
-        }
-        let bodies = game.session.kernel.bodies();
-        let scene = game.session.kernel.structure().clone();
-        let level = game.level();
-        let mut frame = shown(
-            &level.world,
-            scene,
-            bodies,
-            level.view,
-            &format!("{window} · {}", level.name),
-            game.local(),
-        )?;
-        frame.view = game.view()?;
-        frame.subtitle = game.subtitle().map(String::from);
-        frame.dialogue = game.panel();
-        notes.world = level.path.clone();
-        notes.show(
-            &level.world,
-            &mut frame,
-            &game.session.kernel,
-            &game.local_record,
-            frozen,
-        )?;
-        if let Some(hint) = prompt {
-            frame.title.push_str(" · ");
-            frame.title.push_str(&hint);
-            frame.subtitle = Some(hint);
-        }
-        frame.pcm = pcm;
-        intervals.campaign_frame(game.now, game.local(), frozen || starting, window_input);
-        Ok(Some(frame))
-    };
-    let run = prepared.play(size, &name, Box::new(play), audio);
-    let saved = played.borrow_mut().0.progress.finish();
-    let (game, hashes) = &*played.borrow();
-    if let Some(path) = args.opt("record") {
-        let head = format!("# played with `eng play {name}`: {} ticks\n", game.now);
-        hashes.record(path, &format!("{head}{}", game.record))?;
-    }
-    run?;
-    saved?;
-    report.report();
-    hashes.write(args, game.now, game.hash)?;
-    println!("{}", game.status());
-    Ok(())
+            let mut pace = Pace::default();
+            let window = name.clone();
+            let title = args.opt("title").map(String::from);
+            let prepared = mode.prepare_materials(game.worlds()).with_blood(blood);
+            let report = pacing::Pacing::new(args, started, loading)?;
+            let intervals = report.clone();
+            let played = Rc::new(RefCell::new((game, hashes)));
+            let state = played.clone();
+            let play =
+                move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
+                    let (game, hashes) = &mut *state.borrow_mut();
+                    game.progress.poll()?;
+                    let now = game.now;
+                    let done = now - game.first;
+                    window_input.relative_mouse(
+                        keys.relative_mouse() && live_ticks.is_none_or(|n| done < n),
+                    );
+                    let frozen = notes.read(window_input, now);
+                    if !frozen && (window_input.escape() || limit.is_some_and(|l| done >= l)) {
+                        return Ok(None);
+                    }
+                    let starting = waiting.is_some();
+                    let mut prompt = None;
+                    let mut pcm = if frozen || starting || window_input.preparing() {
+                        Vec::new()
+                    } else {
+                        std::mem::take(&mut first)
+                    };
+                    if frozen {
+                        pace.hold(done);
+                    } else {
+                        let due = if starting {
+                            1
+                        } else {
+                            pace.local_due(window_input.preparing(), done, limit)
+                        };
+                        for _ in 0..due.min(notes.until(now)) {
+                            let recorded = game.input();
+                            // A frame can straddle the handoff. Resume the entire recorded
+                            // sample on the global clock, including holds begun while live.
+                            let input = if live_ticks.is_some_and(|n| game.now - game.first >= n) {
+                                recorded
+                            } else {
+                                let mut input = if live_only {
+                                    kernel::Input::default()
+                                } else {
+                                    recorded.clone()
+                                };
+                                let typing =
+                                    !game.answering() && game.session.kernel.structure().typing(1);
+                                keys.sample(window_input, &mut pad, &mut input, typing);
+                                if let Some(chord) = &waiting {
+                                    prompt = chord.prompt(&input);
+                                    if prompt.is_some() {
+                                        break;
+                                    }
+                                    // Use this exact sample even for a very short press.
+                                    // The next frame gets a fresh clock, without catch-up.
+                                    waiting = None;
+                                    pace.hold(done + 1);
+                                    pcm = std::mem::take(&mut first);
+                                }
+                                if let Some(player) = seat {
+                                    input = handoff(&recorded, &input, player);
+                                }
+                                input
+                            };
+                            let cues = game.advance(input)?;
+                            hashes.push(|| game.hash);
+                            if audio {
+                                mixer.block(
+                                    game.now,
+                                    &cues,
+                                    &game.sounds,
+                                    (&game.view()?).into(),
+                                    &mut pcm,
+                                )?;
+                            }
+                        }
+                    }
+                    let bodies = game.session.kernel.bodies();
+                    let scene = game.session.kernel.structure().clone();
+                    let level = game.level();
+                    let mut frame = shown(
+                        &level.world,
+                        scene,
+                        bodies,
+                        level.view,
+                        &format!("{window} · {}", level.name),
+                        game.local(),
+                    )?;
+                    if let Some(title) = &title {
+                        frame.title.clone_from(title)
+                    }
+                    frame.view = game.view()?;
+                    frame.subtitle = game.subtitle().map(String::from);
+                    frame.dialogue = game.panel();
+                    notes.world = level.path.clone();
+                    notes.show(
+                        &level.world,
+                        &mut frame,
+                        &game.session.kernel,
+                        &game.local_record,
+                        frozen,
+                    )?;
+                    if let Some(hint) = prompt {
+                        frame.title.push_str(" · ");
+                        frame.title.push_str(&hint);
+                        frame.subtitle = Some(hint);
+                    }
+                    frame.pcm = pcm;
+                    intervals.campaign_frame(
+                        game.now,
+                        game.local(),
+                        frozen || starting,
+                        window_input,
+                    );
+                    Ok(Some(frame))
+                };
+            let finish = Box::new(move |args: &Args, run: Result<()>| {
+                let saved = played.borrow_mut().0.progress.finish();
+                let (game, hashes) = &*played.borrow();
+                if let Some(path) = args.opt("record") {
+                    let head = format!("# played with `eng play {name}`: {} ticks\n", game.now);
+                    hashes.record(path, &format!("{head}{}", game.record))?;
+                }
+                run?;
+                saved?;
+                report.report();
+                hashes.write(args, game.now, game.hash)?;
+                println!("{}", game.status());
+                Ok(())
+            });
+            Ok(launch::Window {
+                prepared,
+                game: Box::new(play),
+                audio,
+                finish,
+            })
+        },
+    )
 }
 
 #[cfg(test)]

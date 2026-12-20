@@ -87,6 +87,16 @@ class Project:
         self.root = path.resolve()
         self.data = read(self.root/"auteur.json")
         require(self.data["format"] == 1, "Expected Auteur project format 1")
+        self.cover = None
+        if "cover" in self.data:
+            file = self.data["cover"]
+            require(isinstance(file,str) and file.endswith(".png") and not Path(file).is_absolute(),
+                    "Expected a project-relative .png path for cover")
+            title = self.data.get("title")
+            require(isinstance(title,str) and title.strip() and
+                    not any(ord(ch)<32 or 127<=ord(ch)<=159 for ch in title),
+                    "A loading cover needs a title on one line")
+            self.cover = self.local(file)
         self.worlds = {}
         for line in (self.root/"game.levels").read_text().splitlines():
             if line.split()[:1] == ["level"]:
@@ -244,6 +254,8 @@ class Project:
                      total=len(names), campaigns=sum("stage" not in v for v in self.cases.values()),
                      ticks=sum(v["ticks"] for v in self.cases.values()), cases=routes,
                      next=start+limit if start+limit<len(names) else None)
+        if self.cover:
+            brief["cover"] = self.data["cover"]
         if imported := self._imported_case():
             brief["imported_case"] = imported
         return brief
@@ -259,6 +271,8 @@ class Project:
             cmd = [self.engine, action, self.worlds[stage or self.first], "--rules", temp]
             if stage is None:
                 cmd.extend(["--levels", self.root/"game.levels"])
+            if self.cover and action in ("play","build"):
+                cmd.extend(["--cover",self.cover,"--title",self.data["title"]])
             yield cmd
 
     @staticmethod
