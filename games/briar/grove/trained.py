@@ -117,6 +117,35 @@ def runner(yard, seed, rack):
               (rng.uniform(-.52,.26),.65,-.79),.007,terminal=j==8)
 
 
+def fruitwood(yard, seed, leader):
+    """A bowed lateral lost its lower tie. The live fork turns back toward
+    the light, its shorter spur carrying the last leaves under the hoop."""
+    rng = Random(seed_for(seed,'loose wire'))
+    bow = [(*leader[9][:3],.019),(.024,1.269,-.371,.027),
+           (.013,1.311,-.261,.026),(.066,1.408,-.097,.028),
+           (.095,1.449,.04,.021),(.078,1.506,.16,.019),
+           (.112,1.545,.24,.018),(.153,1.463,.391,.021),
+           (.162,1.479,.527,.018),(.126,1.398,.619,.016),
+           (.091,1.385,.744,.011),(.112,1.472,.824,.009),
+           (.109,1.55,.93,.003)]
+    limb = stem(yard,bow,7,TRAINED,'released tier',step=.083,phase=.738,
+                flutes=1.14,twist=.877)
+    cork(yard,limb,rng,6)
+    spur = [(*bow[5][:3],.011),(-.003,1.428,.202,.015),
+            (-.042,1.367,.236,.013),(-.086,1.276,.299,.013),
+            (-.026,1.174,.351,.012),(.011,1.154,.385,.011),
+            (.082,1.062,.422,.009),(.112,.975,.486,.005),(.128,.927,.579,.002)]
+    stem(yard,spur,5,RUSSET,'loose spur',step=.069,phase=.345)
+    for path,j,axis,length in ((bow,3,(-.317,-.954,.551),.247),
+                               (bow,7,(.37,.071,-.92),.197),
+                               (bow,12,(-.32,.596,.825),.151),
+                               (spur,4,(.18,-.21,.789),.223),
+                               (spur,7,(.68,-.46,.091),.141)):
+        shoot(yard,rng,path[j][:3],length,axis,min(.008,path[j][3]*.71),
+              terminal=path is spur or j==3)
+    cluster(yard,rng,bow[9:],.637,palette=RED)
+
+
 def espalier(yard, seed):
     rng = Random(seed_for(seed, 'palisade'))
     buds = Random(seed_for(seed, 'cork'))
@@ -210,6 +239,7 @@ def espalier(yard, seed):
     shoot(yard,rng,leader[-1][:3],.219,(.04,1,-.28),.004,terminal=True)
     twist_tie(yard,leader[2][:3],sub(leader[3],leader[1]),leader[2][3]*1.11,0)
     escape(yard,seed,leader)
+    fruitwood(yard,seed,leader)
 
 
 def barb(yard, p, v, extent, radius, rng):

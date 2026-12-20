@@ -30,9 +30,25 @@ rule("orchard",w=>{
     orchardThreshold(w,take,reset)
     const press = orchardWheel(w)
     let plan!: FollowPlan
+    let repose = 0
     const battle = combatStep(w, roster, (f,all)=>{
         if (f.actor.id===roster[0].id) {
             plan = orchardPlan(w,f,all,input)
+            // Anticipate a fight before anyone is in striking range. On
+            // losing a lock or the last foe, let the shoulders settle.
+            let distance = 10
+            for (const foe of all) if (foe!==f && foe.health>0)
+                distance = Math.min(distance,motionLength(motionSub(foe.position,f.position)))
+            const ready = plan.target || w.value("duel") ||
+                orchardMarks.quiver.darts.some(q=>w.value("dart"+q.owner))
+            const old = w.value("repose")
+            const pace = motionSmooth(motionLength(f.velocity),4.52,3.28)
+            const target = ready ? 0 : motionClamp((distance-6.5)/3,0,pace)
+            const quiet = take.act || f.move || f.fallen || f.stagger || reset ? 0 :
+                f.guard ? Math.max(0,old-.09) :
+                motionClamp(target,old-.064,old+.036)
+            if (old!==quiet) w.set("repose",quiet)
+            repose = motionSmooth(quiet)
             if (wait && !reset) return order ? orchardWalkTo(f,order) : {}
             return reset ? {reset:true} : orchardFight(w,player,f,all,plan)
         }
@@ -47,7 +63,7 @@ rule("orchard",w=>{
         const parts = briarFinale(w,f,kind,ground,take.act,take.age) ??
             (take.act ? briarPerform(w,f,kind,ground,take.act,take.age) :
             briarPose(w,hardCut ? {...f,fresh:true} : f,kind,ground,undefined,
-                      lift.shift && orchardDeck(f.position) ? motionVec(0,lift.shift) : undefined))
+                      lift.shift && orchardDeck(f.position) ? motionVec(0,lift.shift) : undefined,repose))
         briarCloth(w,kind,f.actor.id,parts)
         return parts
     }, {ground,step:.257,buffer:12,obstacles:orchardSolids(w,roster,press),

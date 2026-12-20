@@ -128,11 +128,11 @@ def spot(i, xyz, aim, colour, power, reach, cone, inner, size, shadow=False):
 
 def lighting():
     silver = (.892, .934, 1)
-    light = f"""world.sun {row((*MOON, *silver, 10180))}
-world.ambient .962 .955 .987 391
-world.skylight .492
-world.fog .634 .689 .815 .0127
-world.mist .646 .701 .773 .029 -3.1 2.419 .49 -.207
+    light = f"""world.sun {row((*MOON, *silver, 14580))}
+world.ambient .947 .954 1 540
+world.skylight .673
+world.fog .701 .761 .858 .0121
+world.mist .701 .76 .839 .039 -3.1 2.419 .49 -.207
 world.halos 1.37
 world.reflections stable
 world.horizon air.png 360 {HORIZON} 0
@@ -157,9 +157,11 @@ world.horizon air.png 360 {HORIZON} 0
     light += spot(8003, (-.933,5.28,2.67),(.947,4.1,6.436),(1,.786,.567),116274,11,51,22,.256)
     light += spot(8004, (3.569,8.846,5.438),(-1.22,1.84,15.88),(.826,.91,1),198000,23,49,15,.48)
     light += spot(8005, (-1.311,7.624,17.106),(.58,2.406,6.882),(.989,.844,.74),171700,20,42,17,.413)
-    vigil = figures.reliquary_light()
-    light += spot(8006, vigil, figures.seat(1.195,.183), (1,.681,.314),2098,1.82,61,24,.081)
-    light += spot(8007, vigil, (2.491,.126,vigil[2]-.318), (1,.595,.297),5643,3.463,69,26,.149)
+    # Upper votives wash the hood. A lower pool catches the wax under the lip.
+    vigil = figures.seat(.702,.726)
+    light += spot(8006, vigil, figures.seat(1.145,.192), (1,.684,.359),2157,1.854,74,26,.149)
+    pool = figures.seat(.634,.681)
+    light += spot(8007, pool, (2.597,.146,pool[2]-.154), (1,.648,.324),5116,3.396,76,26,.243)
     light += spot(8008, (12.8,24,-15.5),(15.3,17,-22),(.818,.887,1),155000,25,66,26,.39)
     # Cold light through the parapet and a shallow amber return from
     # the threshold across the treads. Keep the reflections broken.
@@ -173,6 +175,25 @@ world.horizon air.png 360 {HORIZON} 0
                       (1, .694, .331), 12878, 4.8, 74, 22, .199)
         light += spot(8032+i, (s*2.911, 5.152, 2.209), (s*1.883, 2.669, 3.706),
                       (1, .621, .339), 24296, 7.59, 66, 21, .316)
+    # A cold opening above the riverside of the stair. Rake the mouldings
+    # across their profiles, leaving the gate reveal to the hanging lamps.
+    light += spot(8040,(1.944,5.441,20.177),(-3.573,2.139,18.424),(.81,.878,1),101300,9.43,45,19,.65)
+    light += spot(8041,(1.842,8.933,14.671),(-3.813,3.719,9.83),(.754,.84,1),138140,14.3,53,21,.58)
+    light += spot(8042,(5.921,12.284,7.829),(-.49,8.761,1.077),(.781,.869,1),197990,18,42,18,.48)
+    light += spot(8043,(7.022,8.382,18.647),(3.957,.971,14.981),(.815,.88,1),93514,13,38,12,.44)
+    light += spot(8044,(18.36,15.294,7.018),(7.22,8.524,-.637),(.753,.877,1),196731,24,44,21,.47)
+    # Let the far arcade light the air between its piers. Keep the
+    # foreground tread clear so the Warden's blade has a dark edge.
+    light += architecture.mist_volumes([
+        dict(id=8081, at=(-.261,4.78,-3.767), colour=(1,.79,.53),
+             size=(6.1,7.76,8.06), density=.192, radiance=1.08),
+        dict(id=8082, at=(0,3.167,.3115), colour=(1,.9,.81),
+             size=(6.69,2.7,6.12), density=.119, radiance=.75),
+        dict(id=8083, at=joinery.LAMPS[0], colour=(1,.767,.413),
+             size=(1.87,2.471,1.874), density=.197, radiance=.634),
+        dict(id=8084, at=figures.seat(.778,.551), colour=(1,.741,.438),
+             size=(.458,.529,.412), density=.377, radiance=.687),
+    ])
     return light
 
 
@@ -302,7 +323,9 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
         base += effigies.bake(dest,wax.PLACEMENTS,draft=resolution < 1024)
         base += mycelium.bake(dest,draft=resolution < 1024)
         import grove
+        from grove import garth
         base += grove.build(dest, planting()+plan.plants+grove.weather(), draft=resolution < 1024)
+        base += garth.bake(dest,draft=resolution < 1024)
         base += grove.cliffs(dest, draft=resolution < 1024)
         base += knot.bake(dest,garden.KNOT,draft=resolution < 1024)
         base += cord.bake(dest,garden.KNOT,draft=resolution < 1024)

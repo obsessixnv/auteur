@@ -1,6 +1,6 @@
 """A west arcade, the Graft Stair and the first passage into the court."""
 
-from .mason import along, block, bond, cap, group, line, opening, piece, turn
+from .mason import along, block, bond, group, opening, piece, turn
 
 # World axes at the threshold. Metres measured from the lower walk.
 MOTHER = dict(kind="mother", at=(12.64, 3.81, -23), yaw=0, seed=1637, scale=1.12)
@@ -36,8 +36,15 @@ def approach():
     for i in range(RISERS):
         top = (i+1)*STEP
         z = FOOT - (i+.5)*RUN
-        a += [bond("nosing", (x, top-STEP/2, z), (width, STEP, RUN+.014), 1, 6, .013,
-                   joint=.006, wear=.926, variation=.421, flush=False, recess=.008,
+        # Reused slabs laid across the old risers. Keep the top surface
+        # on the same foot plane as the stone on either side of the stair.
+        lip = (.054, .061, .048, .058, .056)[i%5]
+        a += [bond("nosing", (x,top-(STEP+lip)/2,z), (width,STEP-lip,RUN+.002), 1, 6, .011,
+                   joint=.008, wear=.955, variation=.421, flush=False, recess=.011),
+              bond("walk", (x,top-lip/2,z+.006), (width,RUN+.031,lip), 1, 8+i%3, .017,
+                   joint=.012, wear=.968, variation=.417, flush=False, recess=.002,
+                   rotate=(-90,0,0), fracture=.371,
+                   traffic=[(-.73,-.317,-.62,.317,1.63), (.871,-.32,.81,.32,.71)],
                    name=f"tread_{i}"),
               block("basalt", (x, (top-.4)/2, z), (width, top+.04, RUN-.042))]
     return a
@@ -82,8 +89,9 @@ def guard_wall():
 
 
 def arcade():
+    from . import vestry
     # Flat inner spandrels terminate against the old gallery.
-    a = []
+    a = [vestry.upper_walk()]
     for i in range(4):
         z = 12.12 + i*4.324
         parts = opening(3.55, 3.771, 2.43, 4.324, .297, .795, "courses", 7)
@@ -108,21 +116,17 @@ def arcade():
 
 
 def gate():
+    from . import vestry
     y = LANDING
     parts = opening(PASSAGE, PORTAL_HEIGHT, PORTAL_RISE, 8.3, .641, 1.676)
     parts += [
-        piece("panel", "courses", (0, 6.817, 0), points=((-4.158, 0), (4.158, 0), (0, 3.196)),
-              depth=1.752, bevel=.022, wear=.684),
-        block("plinth", (0, 6.90, .62), (8.58, .326, .754), .086),
-        block("calcite", (0, 7.128, .62), (8.74, .146, .91), .036),
+        bond("courses",(0,6.981,0),(8.291,.491,1.694),2,11),
         piece("arch_rail", "calcite", (0, PORTAL_HEIGHT, .847), span=PASSAGE, rise=PORTAL_RISE,
               offset=.18, radius=.093),
         piece("arch_rail", "nosing", (0, PORTAL_HEIGHT, .931), span=PASSAGE, rise=PORTAL_RISE,
               offset=.535, radius=.117),
-        line("nosing", (0, 6.99, .968), [(-4.479, -.071, 0), (0, 3.216, 0), (4.479, -.071, 0)],
-             .109, 10)
+        vestry.long_roof(),
     ]
-    parts += cap("slate", (0, 7.044, -3.522), 8.841, 3.215, 9.036, .233, .26)
     for s in (-1, 1):
         parts += [
             bond("courses", (s*3.377, 3.389, .783), (.848, 6.778, 1.336), 16, 1),

@@ -50,7 +50,7 @@ def head():
     return dict(at=(0,.988,.046), rotate=(17,0,0), items=a)
 
 
-def saint():
+def saint(face=None):
     # Weight settles above the left heel. The cloak falls in pinched folds
     # either side of the hands, with a much darker recess under the hood.
     parts = [
@@ -60,7 +60,7 @@ def saint():
         turn("plinth", (0,0,-.017), [(.206,.017),(.216,.088),(.181,.412),(.154,.713),
                                      (.196,.787),(.129,.876),(.114,.921)], sides=36, flutes=9, groove=.181),
         turn("plinth", (0,.934,-.041), [(.132,-.064),(.137,.058),(.103,.158),(.012,.196)], sides=18),
-        head(),
+        head() if face is None else face,
         turn("iron", (0,.61,.151), [(.092,-.069),(.128,-.016),(.121,0),(.146,.008),(.149,.034)],
              sides=16, smooth=False),
         pear((.004,.648,.169), "gilt", .168, (0,0,-6), sides=16),
@@ -133,40 +133,9 @@ def vigil(seed, count):
 
 
 def shrine():
-    parts = [
-        block("courses", (0, .154, 0), (1.14,.36,.755), .041, .836),
-        block("nosing",(0,.381,0),(1.239,.136,.853),.028),
-        block("plinth",(0,.466,-.063),(.982,.118,.616),.025),
-        block("plinth",(0,1.102,-.281),(.979,1.394,.223),.048),
-        block("basalt",(0,1.086,-.14),(.766,1.192,.134),.027),
-        piece("panel","basalt",(0,1.513,-.181),points=[(-.491,0),(.491,0),(0,.728)],
-              depth=.398,bevel=.021),
-        piece("arch","nosing",(0,1.479,.192),span=.806,rise=.648,
-              thickness=.119,depth=.238,stones=6,joint=.004,bevel=.011),
-        piece("arch_rail","calcite",(0,1.479,.31),span=.806,rise=.648,
-              offset=.019,radius=.027),
-        piece("arch_rail","plinth",(0,1.479,.263),span=.806,rise=.648,
-              offset=.126,radius=.043),
-        line("calcite",(0,0,.247),[(-.622,1.4,0),(0,2.351,0),(.622,1.4,0)],.04,7),
-        line("plinth",(0,0,.188),[(-.623,1.387,0),(0,2.304,0),(.623,1.387,0)],.057,7),
-        turn("iron", (0,2.324,.188),[(.078,-.031),(.089,.05),(.051,.09),(.049,.167),(.029,.244),(.006,.439)],9),
-        group((0,.501,.071),saint()),
-        group((-.409,.452,.381),vigil(367,5)),
-        group((.45,.452,.381),vigil(362,3)),
-        group((-.034,.533,.207),vigil(1309,4)),
-    ]
-    for s in (-1, 1):
-        parts.extend([
-            block("copper", (s*.291,1.883,-.017), (.121,1.153,.707), .014,
-                  rotate=(0,0,s*32)),
-            block("plinth", (s*.476,1.042,-.067),(.149,1.136,.473), .019),
-            turn("nosing",(s*.474,.498,.215),[(.107,0),(.111,.087),(.091,.118),(.066,.229),
-                    (.049,.331),(.053,.851),(.092,.937),(.116,1.012)], 20, flutes=5, groove=.17),
-            block("calcite",(s*.478,1.485,.192),(.24,.094,.251),.016),
-            turn("plinth",(s*.574,1.436,.161),[(.103,0),(.098,.199),(.113,.225),
-                    (.091,.259),(.082,.343),(.019,.628)],8,smooth=False),
-            pear((s*.574,2.064,.162),"copper",.147),
-        ])
-        for i in range(5):
-            parts.append(leaf("nosing", (s*(.481-.092*i),1.649+.144*i,.18), .164,-s*47,.38))
+    from . import orris
+
+    # Only Orris bows this far. The hands and the pear stay at the original seat.
+    parts = orris.shrine()
+    parts.append(group((0,.501,.071),saint(orris.votive_face())))
     return [group(ORRIS,parts,BEARING,scale=ICON)]

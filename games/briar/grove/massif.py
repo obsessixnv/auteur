@@ -722,12 +722,15 @@ def highlands(yard):
 
 
 def cliffs(out: Path, draft: bool) -> str:
+    from .gorge import abutment
+
     where = out / 'cliffs'
     where.mkdir(parents=True, exist_ok=True)
     yard = Geology(where, draft)
     ranges(yard)
     foundation(yard)
     highlands(yard)
+    abutment(yard)
     rows = yard.mounts()
     subprocess.run(['node', Path(__file__).with_name('bast.mjs'), where,
                     'draft' if draft else 'full', *sorted(yard.want)], check=True)

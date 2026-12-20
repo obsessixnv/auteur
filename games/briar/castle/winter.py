@@ -4,7 +4,7 @@ from math import cos, radians, sin, tau
 from random import Random
 
 import mill
-from . import carving, court, crown, figures, method, objects, precinct, site, service, cooper
+from . import carving, court, crown, figures, method, objects, pont, precinct, site, service, cooper
 from .mason import along, block, bond, cap, group, line, opening, piece, turn
 
 W, E = 16.429, 31.263
@@ -33,7 +33,8 @@ def approach(t):
                  details=method.stem((.073,1.718,.403)))
     method.stone(t,"eastback",threshold,annex,-16.04,Y,2.447,side=-1,
                  cut=True,details=method.stem((3.136,1.031,.422)))
-    method.stone(t,"eastlift",S,-16.001,annex,Y,6.273,axis="z",side=-1)
+    method.stone(t,"eastlift",S,-16.001,annex,Y,6.273,axis="z",side=-1,
+                 details=[pont.winter_rose()])
     # A stone coping over the low outer wall. Behind it the bridge starts.
     t.geometry("bridgeview",[
         block("nosing",((threshold+annex)/2,Y+2.52,-16.04),(annex-threshold,.214,1.065),.035),

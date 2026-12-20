@@ -15,6 +15,10 @@ BAY = 4.324
 LAMPS = tuple((LEFT+1.919, 4.242, DOOR_Z+BAY*index-.087) for index in (-.5, 1.5))
 
 
+def drum(k):
+    return LEFT+.165, 0, DOOR_Z+BAY*(k-2.5)
+
+
 def pivot(side):
     return (PINTLE_X, 0, DOOR_Z - side * WIDTH)
 
@@ -109,7 +113,7 @@ def corbel():
 
 def porch():
     parts = [fascia()]
-    for i, z in enumerate([12.12+4.324*i for i in range(4)]):
+    for i, z in enumerate([12.12+BAY*i for i in range(4)]):
         trim = [group((0,3.771,.421),archivolt(3.55,2.43,9,i==1))]
         for sign in (-1,1):
             # The middle column carries the centrings of two adjacent bays.
@@ -126,13 +130,12 @@ def porch():
                      relief("calcite",(0,1.601,-.683),.867)]
         parts.append(group((LEFT-.32,0,z),trim,90))
     for k in range(5):
-        z = DOOR_Z+4.324*(k-2.5)
+        x, _, z = drum(k)
         parts += [
-            turn("nosing",(LEFT+.165,0,z),
-                 [(.304,0),(.339,.202),(.318,.446),(.262,.581),(.295,.645),(.251,.728),
-                  (.223,.846),(.216,2.951),(.238,3.191),(.221,3.497)],sides=18,flutes=6,groove=.091),
-            group((LEFT+.165,3.766,z),stonefruit.pear_cap() if k in (1,2,3) else capital(.787,False)),
-            group((LEFT+.165,0,z),stonefruit.bands()),
+            turn("nosing",(x,0,z),stonefruit.DRUM,sides=stonefruit.SHAFT_SIDES,
+                 flutes=stonefruit.FLUTES,groove=stonefruit.GROOVE),
+            group((x,3.766,z),stonefruit.pear_cap() if k in (1,2,3) else capital(.787,False)),
+            group((x,0,z),stonefruit.bands()),
             block("plinth",(LEFT+.058,5.318,z),(.685,3.108,.652),.074),
             block("calcite",(LEFT+.113,6.821,z),(.883,.228,.812),.034),
             block("nosing",(LEFT+.071,4.291,z),(.719,.135,.717),.019),

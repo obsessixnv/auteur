@@ -13,10 +13,13 @@ from .mother import mother
 from .orchard import pear
 from .thaw import blow, pressed, tread, weather, wrack
 from .trained import espalier, thorn
+from .rime import caps, corners, margin
+from .runoff import heel
 
 GROWERS = {'mother': mother, 'pear': pear, 'espalier': espalier, 'thorn': thorn,
            'grass': grass, 'litter': litter, 'moss': moss, 'vine': vine, 'reeds': reeds,
-           'wrack': wrack, 'tread': tread, 'blow': blow, 'pressed': pressed}
+           'wrack': wrack, 'tread': tread, 'blow': blow, 'pressed': pressed,
+           'caps': caps, 'corners': corners, 'heel': heel, 'margin': margin}
 
 
 def plant(yard, instances):

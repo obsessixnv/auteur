@@ -2,7 +2,7 @@
 
 from math import cos, radians, sin
 
-from . import towerwork
+from . import pont, towerwork
 from .mason import along, block, bond, cap, group, line, piece, radial, turn
 from .site import LANDING
 
@@ -158,6 +158,7 @@ def chapter():
             ]
         if start==0:
             side.append(group((x, y+5.849, z-2.235), towerwork.cap_tiles(width+.29, 3.396, high)))
+            side.append(group((0, y+5.849, z-2.235), [pont.end_wall(width,high,3.396)]))
         result.append(group((4, 0, -.68), side, 45) if start==0 else group((0,0,0),side))
     return result
 
@@ -168,7 +169,7 @@ def skyline():
     low = towerwork.river_piers()
     for side in (-1, 1):
         low.append(group((winter.E+long_span/2, winter.DECK, side*winter.PITCH*.475),
-                         parapet(long_span, round(long_span/2))))
+                         pont.coping(long_span, side)))
     # The roofed landing carries the spring at the end of the high viaduct.
     upper = viaduct(ascent.RIVER, ascent.WEST, ascent.HIGH, 3, 5.49, ascent.SIDE,
                     join=True, rails=False)
@@ -182,4 +183,4 @@ def skyline():
             towerwork.vestry(),
             towerwork.valance(),
             group((0, 0, 0), towerwork.braces()),
-            group((0, 0, 0), towerwork.raking_parapet())]
+            group((0, 0, 0), pont.raking_parapet())]

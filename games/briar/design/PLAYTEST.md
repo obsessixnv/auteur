@@ -318,3 +318,38 @@ to the band between the fog and the high clouds. Compare the opening
 with the same walk at ticks 24, 52, 98, 152 and 238. Check the visibility
 of the Warden, motion of the cloak, water highlights and the silhouette
 of the rising parapet. The director's visual review remains open.
+
+## 20 December 2026 · A second walk through Ilex
+
+An index checkout with the new atrium, chapel, bridge, dressed steps,
+garden growth, weathering and carriage passed all 31 cases for 159,967
+ticks in the draft build. The last seven cases ran separately after the
+first process ended. They used the same project and executable. At full
+resolution the outer drawing had 4,625,141 triangles across 1,401 batches.
+The Crown Garden added 762,620 across 327. These counts exclude the
+characters and independently dressed trees.
+
+At first the relaxed walking pose put a boot through the rising lift.
+At tick 5,961 the gap reached 251.96 mm. The pelvis had been limited in
+world space to the speed of a planted step. Apply those limits in the
+frame of the moving deck. Across 438 samples on both rides the worst
+observed error fell to 0.0072 mm, rounded up. The original 1 mm limit
+stands.
+
+| Case | Last tick | State hash |
+| --- | ---: | --- |
+| `gate` | 734 | `68af9ebe730388f5` |
+| `round` | 6,310 | `d0973fa00489b5a1` |
+| `east_first` | 10,660 | `5fe396b951a0d2e8` |
+| `west_first` | 10,830 | `973e1f2c7fa35f19` |
+| `crown` | 14,345 | `201f0608c578f5d4` |
+| `sever` | 13,726 | `65dbd511a81cda84` |
+| `retry` | 12,122 | `ed1b03a7a996b6ab` |
+
+For the [concept review](../../../docs/decisions/0297-concept-review.md)
+keep the opening at tick zero. Follow the moving camera with ticks
+32, 89, 116, 132, 174, 225, 306, 418, 438, 688 and 707. Compare where
+the sword leaves the picture, the shape of the moonlit path, the legibility
+of the Warden behind the lamps and whether the gate reads from the landing.
+The image on the left is the [generated concept](CONCEPT.md). Only the
+pictures on the right are game frames.

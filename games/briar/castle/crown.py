@@ -215,10 +215,11 @@ def triple():
 def gateway():
     """Deep reveal and clerestory. Vertical members rise out of the landing."""
     from .carving import capital, archivolt, droplight
+    from . import vestry
     y, h = site.LANDING, site.PORTAL_HEIGHT
     span, rise = site.PASSAGE, site.PORTAL_RISE
     records = [triple(), group((0, y+h, 1.062), archivolt(span, rise, elaborate=True)),
-               lancet((0, y+7.204, .922), 1, .568, plain=True)]
+               group((0,y,0),vestry.surround())]
     for s in (-1,1):
         parts = [
             group((s*2.451, h, 1.092), capital(.487)),
@@ -232,18 +233,7 @@ def gateway():
             block("iron", (s*2.983, 2.163, 1.734), (.166,.09,.699), .023),
             line("iron", (s*2.983, 1.391, 1.273), [(0,0,0), (0,.195,.211),
                  (0,.685,.693), (0,.828,.868)], .043, 8, cubic=4),
-            turn("calcite", (s*3.377, 6.728, 1.147),
-                 [(.592,0),(.602,.21),(.39,.357),(.34,1.072),(.369,1.163),(.413,1.222),
-                  (.355,1.291),(.294,1.397),(.069,2.764)], 4, smooth=False, rotate=(0,45,0)),
-            turn("iron", (s*3.377,9.491,1.147), [(.067,-.355),(.102,-.019),(.082,.069),
-                 (.026,.231),(.016,.518)], 7),
-            relief("nosing",(s*3.377,7.049,1.385), .787),
-            line("plinth", (0, 6.99, 1.049),
-                 [(s*4.479, -.259, 0), (s*1.683, 1.787, 0), (0,3.015,0)], .154,10),
         ]
-        for k in range(7):
-            x = .507*k+.58
-            parts.append(leaf("calcite", (s*x, 10.221-.733*x, 1.028), .291, -s*38, .082))
         for z in (-.99, -4.133, -7.344):
             parts.extend([
                 turn("calcite", (s*2.118,0,z), [(.233,0),(.251,.22),(.191,.313),(.178,.409),

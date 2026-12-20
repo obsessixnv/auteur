@@ -27,7 +27,7 @@ from authoring import combat, followcam, impact, templates
 from authoring.project import Project, destination
 
 TITLE = "The Sable Orchard"
-INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,
+INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,repose=0,
                dead=0,leave=0,clean=0,boom=0,fallen=0,returns=0,
                scene=1,cue=0,chapter=0,entered=0,bloom=0,charges=3,reach=0,ink=0,arrived=0,
                caption=0,said=0,process=0,choose=0,order=0,rested=0,pad=0,

@@ -35,7 +35,8 @@ function briarTread(ground: MotionGround, size: number, level: number, found: ()
 
 // The weight transfers across a tread rather than jumping the instant
 // the controller crosses a riser. Keep all other movement in world metres.
-function briarCarriage(w: World,f: CombatView,ground: MotionGround,pose: BriarPerformance): CombatView {
+function briarCarriage(w: World,f: CombatView,ground: MotionGround,pose: BriarPerformance,
+                       walk = 0,supportDelta?: Vec3): CombatView {
     const root = f.position
     let rise = 0, slope = motionVec()
     for (const axis of [motionVec(0,0,1),motionVec(1)]) {
@@ -57,8 +58,10 @@ function briarCarriage(w: World,f: CombatView,ground: MotionGround,pose: BriarPe
         if (!f.fresh) {
             const pelvis = w.body(f.actor.id)!.position
             const hip = pose.body[1]*f.actor.height/humanoidBlock.height
-            const lag = pelvis.y-root.y-hip
-            rise = motionClamp(rise,lag-.065,lag+.071)
+            // Apply the tread limits in the support's frame. On the lift,
+            // the entire rider moves faster than a relaxed heel can rise.
+            const lag = pelvis.y+(supportDelta?.y ?? 0)-root.y-hip
+            rise = motionClamp(rise,lag-.065,lag+.071-.038*walk)
         }
     }
     if (!rise) return f
@@ -110,10 +113,67 @@ function briarFinishStep(w: World,f: CombatView,style: HumanoidStyle): void {
     }
 }
 
+// A mark in mid-air can switch treads as the player comes to a stop.
+// Take the drop with the free knee first. Respect the remaining reach
+// of every leg in support, keeping its toe or heel in place.
+function briarTransfer(w: World,f: CombatView,parts: MotionPart[],walk: number,supportDelta?: Vec3): boolean {
+    if (f.fresh) return false
+    const previous = w.body(f.actor.id)!.position.y+(supportDelta?.y ?? 0)
+    const excess = previous - parts[0].position.y - .065
+    if (excess<=0) return false
+    const b = humanoidBlock
+    const reach = b.thigh+b.shin-.003
+    const swing = (slot: number) => {
+        const mem = humanoidPrefix(f.actor.id)+(slot===12 ? "l" : "r")
+        const age = w.value(mem+"age")
+        return age>0 && age+1<w.value(mem+"span")
+    }
+    let lift = excess*walk
+    for (const slot of [12,15]) if (!swing(slot)) {
+        const ankle = motionLocal(parts[slot],motionVec(0,b.ankle,b.heel))
+        const hip = motionSub(parts[slot-2].position,ankle)
+        lift = Math.min(lift,Math.sqrt(Math.max(0,reach*reach-hip.x*hip.x-hip.z*hip.z))-hip.y)
+    }
+    if (lift<=0) return false
+    const up = motionVec(0,lift)
+    for (const slot of [0,1,2,3,4,5,6,7,8,9,10,13,16,17])
+        parts[slot].position = motionAdd(parts[slot].position,up)
+    for (const slot of [12,15]) if (swing(slot))
+        parts[slot].position = motionAdd(parts[slot].position,up)
+    return true
+}
+
+// The steel lip extends past the leather. On a toe roll its crown
+// can reach the riser first. Keep the cap just behind the face until
+// the ankle is high enough to pass over the stone.
+function briarWelt(p: Vec3,q: Quat,ground: MotionGround) {
+    const back = motionRotate(q,motionVec(0,0,1))
+    const axis = motionUnit(motionVec(back.x,0,back.z))
+    const crown = motionRotate(q,motionVec(0,back.y>0 ? .04 : 0))
+    for (const x of [-.035,.035]) {
+        const lip = motionAdd(p,motionRotate(q,motionVec(x,.017,-.166)))
+        const toe = motionVec(lip.x+crown.x,lip.y,lip.z+crown.z)
+        const step = ground(toe)
+        if (!step || step.point.y<=toe.y) continue
+        let hi = .062, lo = 0
+        const behind = ground(motionAlong(toe,axis,hi))
+        if (!behind || behind.point.y>toe.y) continue
+        for (let i=0;i<6;++i) {
+            const m = .5*(lo+hi)
+            const f = ground(motionAlong(toe,axis,m))
+            if (f && f.point.y>toe.y) lo = m
+            else hi = m
+        }
+        p = motionAlong(p,axis,hi)
+    }
+    return p
+}
+
 // A swinging sabaton has to clear the next riser before the ankle
 // passes over it. Limit steering in flight, then solve the links again
 // around the constrained ankle. Contact poses keep the original anchor.
-function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,ground: MotionGround,align = false) {
+function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,ground: MotionGround,
+                   align = false,walk = 0,sabaton = false) {
     if (f.fresh || f.fallen) return
     const mem = humanoidPrefix(f.actor.id)+(slot === 12 ? "l" : "r")
     const age = w.value(mem+"age")
@@ -124,9 +184,33 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
     const b = humanoidBlock
     let pos = foot.position, q = foot.rotation
     if (swing) {
+        // Lower just the swinging boot on a level crossing. Keep the
+        // full flight over a step including the next tread on descent.
+        if (walk && w.value(mem+"step")===1) {
+            const y = w.value(mem+"y")
+            const end = ground(motionVec(w.value(mem+"gx"),y,w.value(mem+"gz")))
+            if (end && Math.abs(y-end.point.y)<.04) {
+                const lower = walk*.102*Math.sin(Math.PI*(age+1)/span)
+                pos = motionAdd(pos,motionVec(0,-lower))
+            }
+        }
         pos = humanoidLimitReach(old.position,pos,.195*size,false)
         const angle = motionLength(motionSpin(old.rotation,q))
         if (angle > .52) q = motionSlerp(old.rotation,q,.52/angle)
+    }
+    // When the two flights would overlap, let the rear toe continue
+    // to bear the weight until the leading heel meets the ground.
+    if (walk && age<0) {
+        const other = humanoidPrefix(f.actor.id)+(slot === 12 ? "r" : "l")
+        const lead = w.value(other+"age")
+        if (lead>0 && lead+2===w.value(other+"span") &&
+            Math.abs(w.value(mem+"y")-w.value(other+"y"))<.04) {
+            const toe = motionVec(0,0,-b.toe)
+            const mark = motionLocal(old,toe)
+            const delta = motionSub(mark,motionAdd(pos,motionRotate(q,toe)))
+            if (delta.y<0 && motionLength(delta)<.076)
+                pos = motionAlong(pos,delta,motionSmooth(walk,0,.32))
+        }
     }
     const next = motionFrame(pos,q)
     const velocity = motionSub(pos,old.position)
@@ -139,6 +223,49 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
         if (swing && age < span*.76) {
             const there = ground(motionAdd(p,velocity))
             if (there && there.point.y > here.point.y+.05) lift = Math.max(lift,there.point.y-p.y-.073)
+        }
+    }
+    if (sabaton && swing) {
+        // On descent, the heel and tip can be clear while the middle
+        // of a tilted sole still passes through the corner of a step.
+        for (const side of [-.058,.058]) {
+            const toe = motionLocal(next,motionVec(side,0,-b.toe))
+            const heel = motionLocal(next,motionVec(side,0,b.rear))
+            const front = ground(toe), rear = ground(heel)
+            if (!front || !rear || Math.abs(front.point.y-rear.point.y)<.045) continue
+            const top = Math.max(front.point.y,rear.point.y)
+            let hi = front.point.y===top ? toe : heel
+            let lo = hi===toe ? heel : toe
+            if (lo.y+lift>=top) continue
+            for (let i=0;i<6;++i) {
+                const mid = motionBlend(lo,hi,.5)
+                const support = ground(mid)
+                if (support && support.point.y===top) hi = mid
+                else lo = mid
+            }
+            lift = Math.max(lift,top-lo.y)
+        }
+    }
+    // Spend the free ankle's remaining travel on clearing a riser.
+    if (walk && swing && lift>0 && velocity.y+lift>0) {
+        const h = Math.sqrt(Math.max(0,.195**2-(velocity.y+lift)**2))
+        const horizontal = Math.hypot(velocity.x,velocity.z)
+        if (horizontal>h) {
+            const step = motionBlend(old.position,pos,motionMix(1,h/horizontal,walk))
+            pos = motionVec(step.x,pos.y,step.z)
+            next.position = pos
+        }
+    }
+    if (sabaton) {
+        const heel = motionAdd(pos,motionVec(0,lift))
+        const corrected = briarWelt(heel,q,ground)
+        if (corrected !== heel) {
+            pos = motionVec(corrected.x,pos.y,corrected.z)
+            next.position = pos
+            const ankle = motionLocal(next,motionVec(0,b.ankle,b.heel))
+            const hip = motionSub(parts[slot-2].position,ankle)
+            const limit = b.thigh+b.shin-.001
+            lift = Math.max(lift,hip.y-Math.sqrt(Math.max(.04,limit*limit-hip.x*hip.x-hip.z*hip.z)))
         }
     }
     if (!align && lift < .00001 && pos === foot.position && q === foot.rotation) return

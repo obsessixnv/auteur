@@ -35,7 +35,7 @@ function vapour(x, z, n = 7) {
     }
     return v
 }
-const tau = Math.PI * 2, heading = .683, altitude = .393, radius = .034
+const tau = Math.PI * 2, heading = .667, altitude = .401, radius = .033
 const sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt
 const xSun = sin(heading) * cos(altitude), ySun = sin(altitude), zSun = cos(heading) * cos(altitude)
 const skyX = new Float64Array(width), skyZ = new Float64Array(width)
@@ -51,14 +51,14 @@ for (let row=0; row<height; ++row) {
     const air = exp(-4.3*Math.max(h,0))
     const fog = ramp(-.38,.006,h), edge = ramp(-.006,.17,h)
     const depth = 1/(Math.max(0,h)+.091)
-    const cloud = 2.71 * depth
+    const cloud = 2.03 * depth
     for (let col=0; col<width; ++col) {
         const x = d * skyX[col], z = d * skyZ[col]
         const angle = Math.max(0, 2*(1-(x*xSun+h*ySun+z*zSun)))
         const halo = exp(-angle*3.1)
-        let r = mix(36, mix(39,171,air)+28*halo, fog)
-        let g = mix(40, mix(53,187,air)+22*halo, fog)
-        let b = mix(52, mix(82,206,air)+21*halo, fog)
+        let r = mix(36, mix(76,176,air)+32*halo, fog)
+        let g = mix(40, mix(93,187,air)+27*halo, fog)
+        let b = mix(52, mix(118,208,air)+26*halo, fog)
         if (h>0) {
             // Fly over broad sheets, distort their edges with a smaller,
             // differently angled field, then sample a thin lower deck.
@@ -70,12 +70,14 @@ for (let row=0; row<height; ++row) {
             const thick = .185 + curl*.62 - .318*wind + lo*.26 + scud*.13
             const grey = 38*air + 28*halo
             const v = ramp(.044,.54,thick)
-            const scatter = 38*exp(-angle*18) + 36*exp(-angle*177)
-            const core = 164 - 91*v + grey + 22*lo + 12*scud - 19*wind
+            // Keep scattered moonlight below the exposed rim of the moon.
+            const scatter = 23*exp(-angle*18) + 17*exp(-angle*217)
+            const core = 149 - 53*v + grey + 18*lo + 8*scud - 12*wind
             const veil = ramp(-.158,.204,thick) * edge
-            r = mix(r,core,veil) + scatter
-            g = mix(g,core+12,veil) + scatter
-            b = mix(b,core+31,veil) + scatter
+            const dusk = 1 - .155*exp(-angle*42)
+            r = mix(r,core,veil)*dusk + scatter
+            g = mix(g,core+12,veil)*dusk + scatter
+            b = mix(b,core+31,veil)*dusk + scatter
             if (angle < radius*radius*1.14) {
                 const px = (x*cos(heading)-z*sin(heading))/radius
                 const py = (h*cos(altitude)-(x*sin(heading)+z*cos(heading))*sin(altitude))/radius
@@ -85,14 +87,14 @@ for (let row=0; row<height; ++row) {
                 const low = ramp(-.091,.161,sea-.14*pits)
                 const rim = 1-ramp(.955,1.029,fromCentre)
                 const limb = ramp(.814,1.028,fromCentre)
-                const colour = 244 - 64*low + 28*pits + 31*limb + 6*py + 5*px
+                const colour = 257 - 37*low + 38*pits + 31*limb + 6*py + 5*px
                 r = mix(r,colour-10+4*limb,rim)
                 g = mix(g,colour,rim)
                 b = mix(b,colour+14,rim)
             }
             const dark = vapour(2.76*a+6.46, 3.22*c-13.77+.653*lo, 7)
             const mantle = ramp(.092,.58,dark-.141*wind+.125*scud)*edge*(1-.87*exp(-angle*182))
-            const storm = 91 + 45*air - 58*dark + 33*halo + 27*lo + 22*scud
+            const storm = 104 + 43*air - 36*dark + 32*halo + 21*lo + 13*scud
             r = mix(r,storm,mantle)
             g = mix(g,storm+11,mantle)
             b = mix(b,storm+27,mantle)

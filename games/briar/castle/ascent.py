@@ -2,7 +2,7 @@
 
 from math import cos, sin, tau
 
-from . import carving, court, crown, method, objects, precinct, service, towerwork, winter
+from . import carving, court, crown, method, objects, pont, precinct, service, towerwork, winter
 from .mason import along, block, bond, cap, group, line, piece, turn
 
 LOW, HIGH = winter.DECK, 11.76
@@ -49,6 +49,7 @@ def end(t,high):
         block("calcite",(0,6.042,.016),(w,.163,.297),.024),
         block("copper",(0,6.156,.064),(w,.089,.242),.016),
         carving.relief("gilt",(0,5.921,.276),.865),
+        pont.clasp(),
     ]
     method.portal(t,name+"mouth",(WEST,y,mid),4.004,w,h,axis="z",side=-1,
                   front=face,carved=True)
@@ -96,6 +97,8 @@ def end(t,high):
                      (.307,h-.739),(.482,h-.513),(.522,h-.252)],7)]
     if high:
         parts += towerwork.stair_arcade(SPAN, s-n)
+    else:
+        parts.append(pont.gate_frieze(WEST-X,h,mid-(n+s)/2,w))
     t.geometry(name+"head",parts,at=(X,y,(n+s)/2))
     # Each keeper made one alteration. The low door has twin pendant
     # lanterns. At the high one they have moved the left lamp indoors.
@@ -129,13 +132,8 @@ def steps(t):
                 turn("basalt",(0,1.169,0),[(.161,-.036),(.25,.07),(.239,.15)],10)
             ],at=(u,at+speed,last-SPACE/2))
             t.light((u-.239*k,at+speed+1.546,last-SPACE/2),HONEY,11434,5.174)
-    # Deep abutment over open water. The running centre is inset copper.
-    base = []
     span = MOUTH+.841
-    for k in (-1,1):
-        base += [
-            block("basalt",(X+k*(span/2-.227),LOW-8.732,(n+s)/2),(.494,14.712,LENGTH),.042),
-            line("plinth",(X+k*(span/2-.239),LOW,0),[(0,-1.653,s),(0,HIGH-LOW-1.627,n)],.282,6)]
+    base = pont.flight(X,n,s,span,LOW,HIGH)
     for i in range(4):
         z = s-(s-n)*i/3
         h = LOW+(HIGH-LOW)*i/3

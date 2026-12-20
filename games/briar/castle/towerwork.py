@@ -3,6 +3,7 @@
 from math import atan2, cos, degrees, hypot, radians, sin
 from random import Random
 
+from . import pont
 from .mason import along, block, cap, group, line, piece, radial, turn
 
 
@@ -79,7 +80,7 @@ def lamp(width, height, front, glow):
     return parts
 
 
-def belfry(at, radius, height, spire, lit, needle):
+def belfry(at, radius, height, spire, lit, needle, detailed=False):
     tangent=radius*cos(radians(22.5))
     corner=radius*sin(radians(22.5))
     drum=[
@@ -98,9 +99,14 @@ def belfry(at, radius, height, spire, lit, needle):
         pinnacle((corner*1.134,height-.106,tangent*1.134),needle)
     ]
     drum.append(group((0,0,0),uprights,repeat=radial(8)))
+    if detailed:
+        drum.append(pont.sill(corner,tangent,height))
     for k in range(8):
         glass="sconce" if k in lit else "ember" if k==3 else "shade"
-        drum.append(group((0,.348,0),lamp(corner*1.056,height-.771,tangent,glass),k*45))
+        panes=lamp(corner*1.056,height-.771,tangent,glass)
+        if detailed:
+            panes += pont.ironwork(corner*1.056,height-.771,tangent)
+        drum.append(group((0,.348,0),panes,k*45))
     return group(at,drum)
 
 
@@ -147,7 +153,9 @@ def bridge_lamp(x,deck,z,radius):
                                   (radius*1.104,.138),(radius*1.09,.191)],8,
              smooth=False,rotate=(0,22.5,0)),
         group((0,0,0),flanks,repeat=radial(8)),
-        belfry((0,sill,0),1.044*radius,2.902,4.151,(0,2,6,7),.792),
+        pont.lamp_base(tangent),
+        pont.seal(tangent),
+        belfry((0,sill,0),1.044*radius,2.902,4.151,(0,2,6,7),.792,detailed=True),
     ]
     # Two little lights below the walk mark the stair descending to the quay.
     for facing in (0,-45):
@@ -233,9 +241,10 @@ def valance():
     return group((u,catwalk.Y,catwalk.FRONT+.253),parts)
 
 
-def cap_tiles(width,half,high):
+def cap_tiles(width,half,high,*,frosted=False):
     """Slates in broken bond on the south slope. The tails overlap by 55 mm."""
     rng=Random(8924)
+    crystals=Random(117)
     incline=atan2(high,half)
     rows=17
     cols=round(width/.291)
@@ -252,9 +261,10 @@ def cap_tiles(width,half,high):
             a=rng.uniform(.123,.133)
             y=high-d*sin(incline)+a*cos(incline)
             z=d*cos(incline)+a*sin(incline)
-            m="shade" if rng.random()<.077 else "lapis"
-            parts.append(block(m,(x,y,z),(hi-lo-.008,.029,run+.055),
-                               rotate=(degrees(incline)-rng.uniform(1.7,5.1),0,rng.uniform(14.5,19.5))))
+            m="shade" if rng.random()<.029 else "lapis"
+            tile=block(m,(x,y,z),(hi-lo-.008,.029,run+.055),
+                       rotate=(degrees(incline)-rng.uniform(1.7,5.1),0,rng.uniform(14.5,19.5)))
+            parts.append(pont.frost(tile,crystals) if frosted else tile)
     for i in range(5):
         x=(width-.29)*(i-2)/4
         parts.append(line("copper",(x,0,0),[(0,high+.232,0),(0,.18,half+.116),(0,.03,half+.16)],
@@ -291,7 +301,7 @@ def bridge_tower(x,z,radius,top,lantern):
         ],22.5,repeat=radial(8)),
     ]
     if lantern:
-        parts.append(belfry((0,top-.067,0),radius*1.126,2.184,2.419,(0,1,7),.437))
+        parts.append(belfry((0,top-.067,0),radius*1.126,2.394,3.407,(0,1,7),.473,detailed=True))
     else:
         parts.append(fleche((0,top+.035,0),1.236*radius,1.923,8))
     return group((x,5.138,z),parts)
@@ -325,57 +335,6 @@ def braces():
     return parts
 
 
-def raking_parapet():
-    """An open crest mounted outboard of the level stone parapet."""
-    parts=[]
-    x0=24.113
-    mid=35.417
-    z=-12.964
-    for side in (-1,1):
-        a,b=(x0,mid) if side<0 else (mid,46.76)
-        rise=1.921
-        length=b-a
-        height=6.063
-        lift=rise/length
-        tilt=degrees(atan2(-side*rise,length))
-        parts += [
-            block("plinth",((a+b)*.5,4.981,z-.164),(length,.464,.811),.047),
-            block("courses",((a+b)*.5,4.631,z-.224),(length,.337,.921),.031),
-            block("nosing",((a+b)*.5,5.163,z+.107),(length,.183,.538),.033),
-            block("basalt",((a+b)*.5,5.602,z),(length,.688,.292),.016),
-            block("nosing",((a+b)*.5,height+rise*.5,z),(hypot(length,rise),.149,.311),
-                  .019,rotate=(0,0,tilt)),
-            block("copper",((a+b)*.5,height+rise*.5+.095,z),(hypot(length,rise),.066,.198),
-                  .013,rotate=(0,0,tilt)),
-        ]
-        for k in range(25):
-            x=a+k*length/25
-            h=height+min((x-a)*lift if side<0 else (b-x)*lift,rise)
-            parts += [
-                turn("nosing",(x,5.638,z+.095),
-                     [(.109,-.407),(.092,-.304),(.052,-.212),(.061,h-5.828),
-                      (.104,h-5.714),(.091,h-5.642)],6,smooth=False),
-            ]
-            if k%5==0:
-                parts += [
-                    turn("courses",(x,5.341,z+.165),
-                         [(.12,-.803),(.161,-.24),(.114,.077),(.122,h-5.437),
-                          (.167,h-5.298),(.161,h-5.179)],6,smooth=False),
-                    pinnacle((x,h+.124,z+.159),.717 if k%10==0 else .449),
-                ]
-            elif h>6.48:
-                parts.append(line("plinth",(x,h,z+.104),
-                                  [(0,-.441,0),(.163,-.233,0),(.068,-.111,0),
-                                   (0,-.074,0)],.038,5))
-    for x in (x0,46.76):
-        parts += [
-            block("courses",(x,5.632,z-.089),(.36,1.066,.458),.04),
-            turn("nosing",(x,5.7,z+.032),[(.193,.298),(.236,.377),(.159,.512)],7),
-            finial((x,6.185,z+.039),.536),
-        ]
-    return parts
-
-
 def vestry():
     """Shorter eastern return, under the winter gallery across the chasm."""
     from . import crown
@@ -392,7 +351,11 @@ def vestry():
         block("nosing",(0,eave-.124,0),(width+.079,.229,1.422),.036),
         block("plinth",(0,3.392,0),(width,.253,1.46),.034),
         group((0,eave,-1.34),cap("slate",(0,0,0),4.199,slope,width+.196,.173),90),
-        group((0,eave,-1.34),cap_tiles(width+.196,2.0995,slope)),
+        group((0,eave,-1.34),cap_tiles(width+.196,2.0995,slope,frosted=True)),
+        group((0,eave,-1.34),pont.return_slates(width+.196,2.0995,slope)),
+        group((0,eave,-1.34),pont.ridge_comb(width+.196,slope)),
+        *pont.drip_edge(width,eave),
+        *pont.clerestory(width,eave),
     ]
     for side in (-1,1):
         shell.append(piece("panel","courses",(side*(width/2-.123),eave-.084,-1.34),

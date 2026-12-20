@@ -20,6 +20,7 @@ def weather():
     of the rail. The gate to the wooden gallery interrupts the south run.
     """
     from castle import ascent, court, oratory, site, winter
+    from .rime import season
     rows = []
 
     def row(y, z, sign, layout):
@@ -79,7 +80,7 @@ def weather():
             at = side*(2.271+i*.108),site.LANDING+(i+1)*rise,site.COURT_FOOT-(i+.5)*run
             rows.append(dict(kind='blow',at=at,seed=82+i*13+side,yaw=180 if side<0 else 0))
     rows.append(dict(kind='pressed',at=(6.3,court.Y,site.MOTHER['at'][2]),seed=57))
-    return rows
+    return rows + season()
 
 
 def ridge(yard, seed, width, reach, height):
@@ -147,7 +148,7 @@ def cover(rows, x, z):
     return 0
 
 
-def flake(yard, rng, x, z, width, depth, h, v):
+def flake(yard, rng, x, z, width, depth, h, v, *, level=0):
     """A loosened snow clod or a slick of grit cut by a boot heel."""
     small = width<.064
     profile = (.749,1.34) if yard.draft or small else (.57,.918,1.43)
@@ -166,24 +167,24 @@ def flake(yard, rng, x, z, width, depth, h, v):
                 d = -.021
             dz = b*w*depth*sin(a)
             dx = b*w*width*cos(a)+slope*dz
-            row.append((x+dx,d,z+dz))
+            row.append((x+dx,level+d,z+dz))
             uv.append((u+dx/THAW.span,v+dz/THAW.span))
         uv.append(uv[0])
         rows.append(row)
         coords.append(uv)
     yard.patch(THAW,rows,coords,'thaw',wrap=True)
-    base = yard.point((x,h,z))
+    base = yard.point((x,level+h,z))
     points = [yard.point(q) for q in rows[0]]
     for j,p in enumerate(points):
         yard.face(THAW,(base,p,points[j-1]),(Y,)*3,
                   ((u,v),coords[0][j],coords[0][(j-1)%n]),'thaw')
 
 
-def windfall(yard, rng, x, z, fresh, snow=()):
+def windfall(yard, rng, x, z, fresh, snow=(), *, level=0, scale=1):
     axis = radial(X,Z,rng.uniform(0,tau))
     lifted = add(axis,(0,rng.uniform(.164,.338),0))
     broad = add(cross(axis,Y),(0,rng.uniform(-.28,.27),0))
-    size = rng.uniform(.108,.203)
+    size = scale*rng.uniform(.108,.203)
     # The older brown leaves have settled into the crust. Above the
     # wet paving the stem and the leaf tip stay at their original level.
     set_in = .004+(.006 if fresh else .014)*(.94+.47*sin(x*11.74+z*28))
@@ -191,12 +192,12 @@ def windfall(yard, rng, x, z, fresh, snow=()):
     tip = max(0,cover(snow,x+size*axis[0],z+size*axis[2])-set_in)
     slope = min(.4,max(-.42,(tip-h)/size))
     lifted = add(lifted,(0,slope,0))
-    p = (x,.003+h,z)
+    p = (x,level+.003+h,z)
     blade(yard,p,lifted,broad,size,rng.uniform(.263,.401),
           rng.uniform(-.276,-.108),CARMINE if fresh else DUFF,fine=not yard.draft)
-    a = add((x,-.024,z),mul(axis,-.047))
-    b = add((x,h+.001-.012*slope,z),mul(axis,-.012))
-    c = add((x,h+.009+.028*slope,z),mul(axis,.028))
+    a = add((x,level-.024,z),mul(axis,-.047))
+    b = add((x,level+h+.001-.012*slope,z),mul(axis,-.012))
+    c = add((x,level+h+.009+.028*slope,z),mul(axis,.028))
     stem(yard,[(*a,.0021),(*b,.0037),(*c,.0019)],3,REED,'spent petiole')
 
 

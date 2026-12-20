@@ -15,7 +15,7 @@ function orchardListen(w: World, battle: CombatResult, take: OrchardTake, reset:
     const place = orchardRoom(p)
     const wax = motionSmooth(p.x,-10.25,-16.08)*motionSmooth(p.z,-3.04,-10.24)
     const under = motionSmooth(p.x,-4.58,-10.65)*motionSmooth(p.z,-10.24,-3.04)
-    w.set("exposure",-1.04*wax-.819*under)
+    w.set("exposure",-.224*wax-.163*under)
     w.set("chroma",1+.015*wax-.044*under)
     if (!w.value("arrived") && w.value("fallen") && place===2 &&
         motionLength(motionSub(p,motionVec(...orchardMarks.bench.at)))<.524) w.set("arrived",1)

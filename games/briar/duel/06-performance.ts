@@ -173,7 +173,7 @@ function briarClearGraft(origin: Vec3,q: Quat,arc: BriarRole["blade"],
 // Ground clearance uses the actual working edge, including the bent ends
 // of the axe and sickle. Lifting a two-handed shaft also moves both arms.
 function briarClearEdge(w: World, parts: MotionPart[], f: CombatView, kind: BriarKind,
-                        ground: MotionGround, grip: number, raise: number, sight?: Vec3) {
+                        ground: MotionGround, grip: number, raise: number, sight?: Vec3, repose = 0) {
     const blade = parts[16]
     const contour = briarBlade(kind,f.actor)
     const steel = briarCast[kind].steel
@@ -188,6 +188,15 @@ function briarClearEdge(w: World, parts: MotionPart[], f: CombatView, kind: Bria
     // hand. This matters when an evade or a parry interrupts a return.
     if (!f.fresh) {
         const old = w.body(blade.id)!
+        // A block raised abruptly from the long carry comes round the
+        // elbow before turning across the body. The speed bound below
+        // spreads this change through the first few frames of the block.
+        if (repose && f.guard) {
+            const facing = motionYaw(f.yaw)
+            const axis = motionRotate(motionInverse(facing),motionRotate(old.rotation,motionVec(0,1)))
+            if (axis.z>0 && axis.x>0)
+                q = motionCompose(facing,humanoidWeapon(.63,.33,2.09))
+        }
         const linear = motionLength(motionSub(old.position,blade.position))
         const radius = motionLength(briarEdge(kind,f.actor))
         const limit = motionClamp((.633-linear)/radius,.079,.505)
@@ -202,6 +211,13 @@ function briarClearEdge(w: World, parts: MotionPart[], f: CombatView, kind: Bria
             if (point.y > f.position.y+1.25) continue
             const floor = ground(point)?.point.y ?? f.position.y
             q = humanoidClearBlade(blade.position,q,local,floor+.022+steel)
+        }
+        // The visible point ends 10 mm beyond the centre of its round
+        // contact volume. On the descent it trails over a higher step.
+        if (repose && !f.guard) {
+            const tip = motionVec(0,contour[1][1]+.01)
+            const groundAtTip = ground(motionAdd(blade.position,motionRotate(q,tip)))
+            if (groundAtTip) q = humanoidClearBlade(blade.position,q,tip,groundAtTip.point.y+.025)
         }
         if (extended) q = briarClearGraft(blade.position,q,contour,ground,f.position.y,.035+steel)
         if (q === before) break
@@ -256,8 +272,55 @@ function briarFallen(f: CombatView,kind: BriarKind): HumanoidLayer {
     return layer
 }
 
+// Carry the weight over the planted boot. The unsupported side of the
+// pelvis drops while the shoulders counter it. The sword hand follows
+// the turn a little later and travels less than the unladen hand.
+function briarMarch(w: World,f: CombatView,pose: BriarPerformance,weight: number): number {
+    const key = humanoidPrefix(f.actor.id)
+    const get = (s: string) => f.fresh ? 0 : w.value(key+s)
+    const walk = get("speed")
+    const swing = (side: string) => {
+        const age = get(side+"age")
+        return age>0 ? Math.sin(Math.PI*age/get(side+"span")) : 0
+    }
+    const balance = (swing("l")-swing("r"))*walk
+    const facing = motionInverse(motionYaw(f.yaw))
+    const v = motionRotate(facing,f.velocity)
+    const reach = motionClamp(-v.z/1.26,-1,1)
+    const step = get("beat")*walk*reach
+    const trailing = .96*step + .26*balance*reach
+    const turn = f.fresh ? 0 : humanoidTurn(get("yaw"),f.yaw)
+    const tilt = motionClamp(-turn*32-v.x*1.6,-10,10)
+    const breath = f.clock*.041+f.actor.id*1.37
+    const air = Math.sin(breath)+.16*Math.sin(2*breath+.6)
+    const sway = Math.sin(breath*.53+.46), drag = Math.sin(breath-.69)
+    const up = .038*(balance*balance-.62*walk)+.006*air
+    let shift = 0
+    // A heel already in flight can land well ahead of a sudden stop.
+    // Follow it with the hips, then straighten as that foot comes back.
+    if (!f.fresh) {
+        const joint = (i: number) => w.body(f.actor.id+i)!.position
+        const centre = motionBlend(joint(12),joint(15),.5)
+        const z = motionRotate(facing,motionSub(centre,f.position)).z+.043
+        const wide = motionSmooth(Math.abs(z),.098,.298)
+        shift = motionClamp(.54*z,-.124,.124)*(1-walk*(1-wide))
+    }
+    const mix = (before: number[],after: number[]) => {
+        for (let i=0;i<before.length;++i) before[i] = motionMix(before[i],after[i],weight)
+    }
+    mix(pose.body,[.027*balance+.007*sway-.031*(1-walk),.923+up,shift-.016-.017*walk,
+                   5-11*step,4+10*step+1.4*sway,2.4+2.7*walk-.76*air,
+                   -1.6-2.7*balance+tilt,2.6+.7*drag,.027*walk])
+    mix(pose.hilt,[.371+.012*balance+.008*walk,.813+up+.026*walk-.016*trailing,
+                   shift+.081+.133*trailing+.009*drag,140+8*walk+2*trailing+1.4*sway,
+                   -31+9*walk+2.6*trailing+.8*drag,55+4*trailing])
+    mix(pose.free,[-.344+.017*balance,.782+up+.042*walk+.057*step,
+                   shift-.108-.208*step-.015*drag,-24+7*step])
+    return weight*(4.4*balance-1.6*(1-walk))
+}
+
 function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGround,
-                   look?: Vec3, supportDelta?: Vec3): MotionPart[] {
+                   look?: Vec3, supportDelta?: Vec3, repose = 0): MotionPart[] {
     if (f.fallen > 84) {
         const rest: MotionPart[] = []
         for (let i=0; i<18; ++i) {
@@ -289,11 +352,17 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
         briarSight(f,pose,sight)
         look = undefined
     }
+    const free = kind==="grafter" && !move && !f.stagger && !f.fallen
+    const carry = free ? repose : 0
+    const walk = f.guard ? 0 : carry
+    const roll = walk ? briarMarch(w,f,pose,walk) : 0
     if (kind === "grafter" || kind === "cutter") briarCross(w,driver,pose)
-    driver = briarCarriage(w,driver,ground,pose)
+    driver = briarCarriage(w,driver,ground,pose,walk,supportDelta)
     let stair = false
     const soles = briarTread(ground,f.actor.height/humanoidBlock.height,driver.position.y,()=>{stair=true})
     const layer = f.fallen ? briarFallen(f,kind) : briarLayer(driver,pose,look)
+    if (roll && layer.pelvis)
+        layer.pelvis.rotation = motionCompose(layer.pelvis.rotation,humanoidBank(briarRadians(roll)))
     const acting = kind === "grafter" && move?.kind === "action" && !f.stagger && !f.fallen
     const healing = acting && move.id === 7
     if (healing) layer.head = briarEyes(f.age+1,briarHealing.end,briarDrinkGaze,rest)
@@ -306,8 +375,10 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     if (stair && stride === driver) briarFinishStep(w,driver,style)
     if (healing) briarSip(w,driver,parts,layer.lift ?? 0)
     const heave = kind === "grafter" && move?.id === 3 && briarHeave(w,driver,parts,layer.lift ?? 0,ground)
-    briarBoot(w,driver,parts,12,ground,heave)
-    briarBoot(w,driver,parts,15,ground,heave)
+    const sabaton = free && !f.guard
+    const balance = heave || (walk>0 && briarTransfer(w,driver,parts,walk,supportDelta))
+    briarBoot(w,driver,parts,12,ground,balance,walk,sabaton)
+    briarBoot(w,driver,parts,15,ground,balance,walk,sabaton)
     if (kind === "warden") briarRamStep(w,driver,parts)
     if (!grip && f.fallen < 18) {
         briarGatherArm(w,driver,parts,4)
@@ -315,7 +386,7 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
         if (pulling) briarCrankPalm(parts,pulling)
     }
     if (f.fallen) briarLay(w,driver,kind,parts,ground)
-    briarClearEdge(w,parts,f,kind,ground,grip,layer?.lift ?? 0,sight)
+    briarClearEdge(w,parts,f,kind,ground,grip,layer?.lift ?? 0,sight,carry)
     if (kind === "sealer" && move && !f.stagger && !f.fallen) briarRing(w,f,parts)
     return parts
 }
