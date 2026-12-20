@@ -374,7 +374,7 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
     for key in sorted(used):
         spec, tile_seed = specs[key], seed_for(seed, key)
         if store and spec.kind != "maps" and not blockout:
-            tile = store.file("surface", [key, tile_seed, vars(spec)])
+            tile = store.surface(key, tile_seed, spec)
             files = [image_name(key, channel) for channel in (*spec.channels(), "height")]
             if reuse.load(tile, art, files) is not None:
                 continue

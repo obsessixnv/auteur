@@ -171,7 +171,7 @@ class Architecture(unittest.TestCase):
             self.assertFalse((self.root/"bad").exists())
 
     def test_cavity_and_depth_are_coherent(self):
-        for kind in ("stone", "metal", "timber", "enamel"):
+        for kind in ("stone", "metal", "timber", "heartwood", "enamel"):
             opts = dict(slot=2, span=.6, kind=kind, resolution=64)
             full = bake(Material(**opts, relief=True), 612)
             self.assertEqual(full, bake(Material(**opts, relief=True), 612))

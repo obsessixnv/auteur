@@ -128,9 +128,19 @@ Use the [gatehouse](../../scenes/architecture/gate.json) for the pointed portal,
 
 ## Choose a surface
 
-Every named material has a unique integer `slot` in 0–31 and a `span` in metres per texture tile. `kind` defaults to `stone`. Choose `metal`, `enamel` or `timber` for oxidation, glaze or grain. `base` and `patina` are six-digit sRGB hex colours without a prefix. `wear`, `wet` and `roughness` each range from 0 to 1. `emission` takes three linear multipliers and defaults to zero. `resolution` defaults to 512 and must be a power of two from 16 to 2048.
+Every named material has a unique integer `slot` in 0–31 and a `span` in metres per texture tile. `kind` defaults to `stone`. Choose `metal` for oxidation, `enamel` for glaze, `timber` for even grain or `heartwood` for knotty boards. `base` and `patina` are six-digit sRGB hex colours without a prefix. `wear`, `wet` and `roughness` each range from 0 to 1. `emission` takes three linear multipliers and defaults to zero. `resolution` defaults to 512 and must be a power of two from 16 to 2048.
 
 The procedural maps share one periodic height field. `depth` is its height range in metres. Central differences in physical units give the tangent-space normal. Positive curvature at two scales approximates cavity darkening. The separate `_height.png` is an editing aid, white at the highest point. In a recipe with `relief` true, the engine receives `depth / span`, within 0.0001–0.05. See [relief](../../docs/decisions/0172-relief.md) and [occlusion](../../docs/decisions/0236-baked-occlusion.md).
+
+For [heartwood](../../docs/decisions/0311-heartwood.md), run V along the length of the board. Set `base` to the cut wood and `patina` to the colour of the worn fibres. Raise `wear` to open splits along the grain and around knots. `wet` darkens the wood and lowers roughness in patches. For a heavy exterior door, try
+
+```json
+{
+  "slot": 11, "kind": "heartwood", "span": 1.55, "resolution": 1024,
+  "base": "563b2a", "patina": "aea295", "wear": 0.923, "wet": 0.323,
+  "roughness": 0.583, "relief": true, "depth": 0.0085
+}
+```
 
 For salt stains, add `"deposits": {"amount": 0.72, "colour": "c1bba8"}` to a `stone` or `flagstone` material. Specify a six-digit sRGB colour and an amount from zero to one. The dry crust adds height and roughness. The wet ring stains the stone underneath. At zero the original maps stay byte-identical. Inspect the result on a close walk with light grazing the stone. See [mineral deposits](../../docs/decisions/0291-mineral-deposits.md).
 

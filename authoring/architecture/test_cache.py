@@ -59,7 +59,7 @@ class ArchitecturalCache(unittest.TestCase):
         for module, meshes, surfaces in [
                 ("shapes", True, False), ("project", True, False), ("wash", True, False),
                 ("deposits", False, True), ("glazing_atlas", False, True),
-                ("paving", True, True), ("space", True, True),
+                ("paving", True, True), ("space", True, True), ("heartwood", False, False),
                 ("materials", True, True), ("compare", False, False)]:
             def changed(path):
                 data = original(path)
@@ -70,6 +70,22 @@ class ArchitecturalCache(unittest.TestCase):
                 self.assertEqual(self.bake(module), expected)
                 self.assertEqual(run.called, meshes)
                 self.assertEqual(paint.called, surfaces)
+
+    def test_repaint_only_heartwood_after_editing_the_grain(self):
+        self.doc["materials"]["stone"]["kind"] = "heartwood"
+        cold = self.bake("fresh")
+        original = Path.read_bytes
+
+        def revision(path):
+            return original(path) + (b"\n" if path.name == "heartwood.py" else b"")
+
+        with patch.object(Path, "read_bytes", revision), \
+                patch("authoring.architecture.project._run_items", side_effect=AssertionError), \
+                patch("authoring.architecture.project.paint", wraps=project.paint) as paint:
+            self.assertEqual(self.bake("revised"), cold)
+            self.assertEqual([call.args[1] for call in paint.call_args_list], ["stone"])
+            self.assertEqual(self.bake("again"), cold)
+            self.assertEqual(paint.call_count, 1)
 
     def test_sources_and_probes(self):
         self.bake("first")

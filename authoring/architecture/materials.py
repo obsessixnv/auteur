@@ -63,7 +63,8 @@ class Material:
     def __post_init__(self):
         count(self.slot, 0, 31)
         scalar(self.span, .02, 100)
-        if self.kind not in ("stone", "metal", "timber", "enamel", "maps", "flagstone", "stained"):
+        if self.kind not in ("stone", "metal", "timber", "heartwood", "enamel", "maps",
+                             "flagstone", "stained"):
             raise ValueError(f"unknown material kind {self.kind!r}")
         _colour(self.base)
         _colour(self.patina)
@@ -124,6 +125,10 @@ def _noise(n, rng, width, height=None, rows=None):
 
 def _grains(spec, seed):
     """Yield height, pigment mix, value, roughness and metallic fraction per texel."""
+    if spec.kind == "heartwood":
+        from .heartwood import grains
+        yield from grains(spec, seed)
+        return
     if spec.kind == "flagstone":
         from .paving import grains
         yield from grains(spec, seed)

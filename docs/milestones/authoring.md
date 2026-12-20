@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0311](../decisions/0311-heartwood.md) adds `heartwood` for boards with weathered grain. Point V along the board. The 72 architecture checks included wear, wrapping at a branch and cache reuse.
+
 - [0310](../decisions/0310-vertex-paint.md) carries optional linear glTF vertex paint through reduction, shading, static light, ray hits and the editor. An assembly can now stain selected materials at a particular height without duplicating texture maps.
 
 - [0309](../decisions/0309-package-inventory.md) shortens the wait for the cover on large packages. The first window update averaged 0.76 s across two launches, down from 2.35 s on the same 7,259 files. All four runs matched the 735 recorded states. Both packaging tests and 107 CLI tests passed.

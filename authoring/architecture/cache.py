@@ -55,6 +55,9 @@ def dependencies(assembly, drawing):
 # module in both keys until its role is clear. In particular paving supplies
 # both the mesh operator and the flagstone painter.
 _OUTSIDE_ENTRIES = {"__main__", "attachments", "compare", "picture_tests", "sky"}
+# A painter listed here is used exclusively by the material of the same
+# name. It must not supply geometry or code shared with another painter.
+_PAINTERS = {"heartwood"}
 _EXCLUDE = {
     "assembly": _OUTSIDE_ENTRIES | {"deposits", "glazing_atlas"},
     "surface": _OUTSIDE_ENTRIES | {"clearance", "cleft", "details", "fieldstone", "mesh", "navigation",
@@ -70,15 +73,25 @@ class Store:
         self.path.mkdir(exist_ok=True, parents=True)
         runtime = _bytes([sys.version, platform.platform(), zlib.ZLIB_RUNTIME_VERSION])
         versions = {kind: sha256(runtime) for kind in _EXCLUDE}
+        self.painters = {}
         for source in sorted(Path(__file__).parent.glob("*.py")):
             if source.name.startswith("test_"):
                 continue
             content = sha256(source.read_bytes()).digest()
+            if source.stem in _PAINTERS:
+                self.painters[source.stem] = content.hex()
+                continue
             for kind, version in versions.items():
                 if source.stem not in _EXCLUDE[kind]:
                     version.update(source.name.encode())
                     version.update(content)
         self.versions = {kind: version.digest() for kind, version in versions.items()}
+
+    def surface(self, key, seed, spec):
+        settings = [key, seed, vars(spec)]
+        if spec.kind in _PAINTERS:
+            settings.append(self.painters[spec.kind])
+        return self.file("surface", settings)
 
     def file(self, kind, settings):
         # Keep insertion order. It determines the order of mesh flushes.
