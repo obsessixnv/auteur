@@ -65,6 +65,23 @@ impl Polygon {
     }
 }
 
+// Compare coverage in the two coordinates of the brush. The stain is
+// thick along its centre and tapers into scattered beads at the sides.
+// Triangulate the convex polygon as in draw(), including clipped quads.
+fn coverage(points: &[Vec3]) -> f32 {
+    let a = points[0];
+    points[1..]
+        .windows(2)
+        .map(|pair| {
+            let b = pair[0];
+            let c = pair[1];
+            let twice_area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            let middle = (a + b + c) / 3.;
+            twice_area.abs() / (1. + middle.x * middle.x + 5. * middle.y * middle.y)
+        })
+        .sum()
+}
+
 struct Piece {
     points: Vec<Vec3>,
     normal: Vec3,
@@ -108,7 +125,17 @@ impl Patch {
                 a.dot(depth) / depth.length_squared(),
             )
         };
-        let mut pieces = Vec::new();
+        let mut pieces = Vec::<Piece>::new();
+        // Keep the first hit and the same output cap. On dense surfaces
+        // narrow bevels can otherwise consume every slot on one side of
+        // the impact. Only rank an overflowing ballistic patch. Named
+        // transfers keep their independent contact budget and order.
+        let mut scores = Vec::new();
+        let mut remaining = if face_budget == MAX_FACES {
+            MAX_FACES * 8
+        } else {
+            face_budget
+        };
         field.nearby(hit, centre, u.abs() + v.abs() + depth.abs(), |face| {
             let normal = face.normal();
             if normal.dot(hit.normal) < 0.54 {
@@ -118,15 +145,38 @@ impl Patch {
             for axis in 0..3 {
                 poly.interval(axis, -1., 1.);
             }
-            if poly.count >= 3 {
+            if poly.count < 3 {
+                return true;
+            }
+            remaining -= 1;
+            let make = || {
                 let t = along.reject_from_normalized(normal).normalize_or_zero();
-                pieces.push(Piece {
+                Piece {
                     points: poly.slice().to_vec(),
                     normal,
                     tangent: [t.x, t.y, t.z, 1.],
-                });
+                }
+            };
+            if pieces.len() < face_budget {
+                pieces.push(make());
+            } else {
+                if scores.is_empty() {
+                    scores.extend(pieces.iter().map(|p| coverage(&p.points)));
+                }
+                // The exact face is first. Break ties in receiver order.
+                let (index, weakest) = scores
+                    .iter_mut()
+                    .enumerate()
+                    .skip(1)
+                    .min_by(|a, b| a.1.total_cmp(b.1))
+                    .unwrap();
+                let score = coverage(poly.slice());
+                if score > *weakest {
+                    *weakest = score;
+                    pieces[index] = make();
+                }
             }
-            pieces.len() < face_budget
+            remaining > 0
         });
         Self {
             centre,

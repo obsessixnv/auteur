@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0300](../decisions/0300-stain-coverage.md) protects the broad part of a splash when many small bevels share the same receiver. The 32-polygon limit stays in force. All 160 render library tests and both GPU impact tests passed. The two garden passes matched 13,568 states.
+
 - [0299](../decisions/0299-stone-returns.md) removes redundant cuts on the planar backs of chipped stone. The outer castle kept all 942,867 exposed and fractured triangles across 15,654 eroded solids while shedding 752,748 rear and side triangles. All 51 architecture tests passed.
 
 - [0298](../decisions/0298-window-drawing.md) lets native windows submit one picture while the owner handles the next input. All seven window tests ran in KWin. The same 735 states reproduced in each gate run. The two overlapped runs skipped 1 and 146 poses. First interaction and heavy concurrent work still cause stalls.

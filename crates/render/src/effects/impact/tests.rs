@@ -70,6 +70,63 @@ fn rigid_triangle_receivers_are_finite_and_follow_authored_transforms() {
 }
 
 #[test]
+fn narrow_inlays_cannot_consume_the_whole_mark_before_the_centre_is_visited() {
+    // The top and bottom lips barely overlap the projection. The central
+    // twelve tiles can fit in the face budget even when both lips cannot.
+    let (scene, _) = wall();
+    let mut model = Model {
+        revision: 1,
+        ..Model::default()
+    };
+    for x in 0..=12 {
+        for y in [-1., -0.17, 0.17, 1.] {
+            model.positions.push([x as f32 / 6. - 1., y, 0.]);
+        }
+        if x < 12 {
+            for y in 0..3 {
+                let i = x * 4 + y;
+                model.indices.extend([i, i + 4, i + 5, i, i + 5, i + 1]);
+            }
+        }
+    }
+    let models = Models::from([(2, model.into())]);
+    let colours = Colours::new();
+    let mut looks = Looks::from(&colours);
+    looks.models = Some(&models);
+    let mut field = Field::default();
+    field.update(&scene, &poses(&scene), &looks, &BTreeSet::new());
+    let hit = field.cast(Vec3::Y, Vec3::new(0., 1., -3.)).unwrap();
+    let velocity = Vec3::new(8., 0., -1.);
+    let footprint = super::deposits::Stroke::new(hit.point, hit.normal, velocity, 0.1, 5);
+    let stain = Deposit::new(
+        &field,
+        hit,
+        velocity,
+        Vec3::ZERO,
+        0.1,
+        5,
+        EffectKind::Pigment,
+    );
+    let mut batch = Batch::default();
+    stain.draw(&mut batch, 1., 30.);
+    let mut area = 0.;
+    let (triangles, extra) = batch.indices.as_chunks::<3>();
+    assert!(extra.is_empty());
+    for triangle in triangles {
+        let p = |i: usize| Vec3::from_array(batch.xyz[triangle[i] as usize]);
+        area += (p(1) - p(0)).cross(p(2) - p(0)).z * 0.5;
+    }
+    let visible = area / (4. * footprint.half[0] * footprint.half[1]);
+    assert!(
+        (0.82..=1.00001).contains(&visible),
+        "projected area {visible}"
+    );
+    // Every selected triangle emits its own polygon. Each convex polygon
+    // contributes two more vertices than triangles.
+    assert_eq!(batch.xyz.len() - batch.indices.len() / 3, 32 * 2);
+}
+
+#[test]
 fn gravity_drives_wall_runs_and_drying_reduces_specular_without_leaking_past_the_edge() {
     let (scene, models) = wall();
     let colours = Colours::new();
