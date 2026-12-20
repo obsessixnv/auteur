@@ -54,7 +54,7 @@ def dependencies(assembly, drawing):
 # Geometry, lighting and navigation change independently. Include every new
 # module in both keys until its role is clear. In particular paving supplies
 # both the mesh operator and the flagstone painter.
-_OUTSIDE_ENTRIES = {"__main__", "compare", "picture_tests", "sky"}
+_OUTSIDE_ENTRIES = {"__main__", "attachments", "compare", "picture_tests", "sky"}
 _EXCLUDE = {
     "assembly": _OUTSIDE_ENTRIES | {"deposits", "glazing_atlas"},
     "surface": _OUTSIDE_ENTRIES | {"clearance", "cleft", "details", "mesh", "navigation",

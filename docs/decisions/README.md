@@ -305,3 +305,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0300](0300-stain-coverage.md) | Keep a stain continuous across carved stone |
 | [0301](0301-lens-clarity.md) | Bring out fine detail in a moving shot |
 | [0302](0302-generator-inputs.md) | Reuse the painter after a geometry edit |
+| [0303](0303-architecture-attachments.md) | Check attached ornament across rigid drawings |

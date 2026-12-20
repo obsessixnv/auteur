@@ -234,6 +234,31 @@ drawing["mist_volumes"] = banks
 
 `at` is the centre and `size` gives the three full spans in metres. The sRGB colour and linear radiance describe the light emerging from the air. Density measures extinction per metre at the centre. Raise it to obscure distant objects. Start with the bank well behind the subject and check both sides of the doorway. See the [limits and blend order](../../docs/decisions/0292-local-mist.md).
 
+### Find floating ornaments
+
+Use a top-level `attachments` array to check whether a group of rigid
+features has a continuous path of contact. For a lantern with a bracket
+and the wall carrying it, include both assemblies.
+
+```json
+"attachments": [
+  {"name": "bracket", "assemblies": ["wall", "lantern"], "tolerance": 0.00015}
+]
+```
+
+Give each independent piece a separate item. One source path is one part.
+Each repeat produces its own path. Touching triangles can join two parts
+across a material boundary. A detached part causes the build to fail
+before publication, with example source paths and positions in metres.
+The [attachment check](../../docs/decisions/0303-architecture-attachments.md)
+runs on the exported rigid poses. Test moving objects separately.
+
+Use a tolerance in metres from 0 to 0.01. This bounds the gap along
+each separating axis. Include the support itself in the selection.
+Each of up to 16 checks allows 400,000 triangles and two million
+comparisons. Selected meshes rebuild for inspection even with a cache.
+Inspect the counts in `report.json`.
+
 ## Verify geometry and pictures
 
 1. **Check the physical opening.** A `probe` sends a world-space segment from `from` to `to` through the exported float32 triangles, including models with collision disabled. `expect` is `clear` or `hit`. A hit can require the nearest `source`, such as `portal/sides[1]`, and a `distance` interval in metres. `grid` is [width, height, columns, rows] perpendicular to the segment and centred on it. Width follows the cross product of the direction with +Y, switching to +X for near-vertical rays. A vertical grid therefore spans Z then X. The limit is 256 rays including grids. Samples check visible surfaces only. Openings between samples, an actor's swept volume and physics contacts need separate tests.

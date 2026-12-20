@@ -8,6 +8,7 @@ from random import Random
 from tempfile import TemporaryDirectory
 
 from . import cache as reuse
+from .attachments import attachments
 from .details import DETAILS
 from .glazing import glazing
 from .materials import Material, image_name, paint
@@ -188,7 +189,8 @@ def _run_items(items, parent, frame, inherited, stocks, drawing, blockout, state
 
 def _build(drawing, dest, root, blockout, resolution, jobs, store):
     fields(drawing, ("version", "name", "seed", "materials", "assemblies"),
-           ("definitions", "lights", "views", "probes", "budget", "lamps", "mist_volumes", "sky", "navigation"))
+           ("definitions", "lights", "views", "probes", "budget", "lamps", "mist_volumes",
+            "sky", "navigation", "attachments"))
     count(drawing["version"], 1, 1)
     name = label(drawing["name"])
     seed = count(drawing["seed"], 0, 2**64-1)
@@ -198,7 +200,7 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
     for key in ("materials", "definitions"):
         if not isinstance(drawing.get(key, {}), dict):
             raise ValueError(f"{key} must be an object")
-    for key in ("assemblies", "views", "lamps", "probes"):
+    for key in ("assemblies", "views", "lamps", "probes", "attachments"):
         if not isinstance(drawing.get(key, ()), (list, tuple)):
             raise ValueError(f"{key} must be an array")
     for key, items in drawing.get("definitions", {}).items():
@@ -228,6 +230,11 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
     if "sky" in drawing and "sun" not in drawing.get("lights", {}):
         raise ValueError("the sky needs lights.sun")
     rays = probes(drawing.get("probes", ()))
+    joints = attachments(drawing.get("attachments", ()))
+    inspect = {}
+    for check in joints:
+        for assembly in check.groups:
+            inspect.setdefault(assembly, []).append(check)
     route = None
     if "navigation" in drawing:
         from .navigation import Navigation
@@ -255,6 +262,9 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         images = [image_name(batch.material, kind) for kind in spec.channels()]
         report = batch.write(art, seed, spec, images)
         frame = pose.frame if pose is not None else None
+        if pose is None:
+            for check in inspect.get(group, ()):
+                check.inspect(batch, at)
         for ray in rays:
             ray.inspect(batch, at, report["bounds"], frame)
         if route:
@@ -287,9 +297,9 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         before = len(models)
         previous, start = state["items"], len(lines)
         entry = None
-        # A probe or navigation test consumes the vertices. Rebuild the
-        # meshes in that case, but still reuse generated PBR maps.
-        if store and not rays and not route:
+        # Spatial checks consume vertices. An attachment check needs only
+        # its named assemblies. All checks can reuse generated PBR maps.
+        if store and not rays and not route and group not in inspect:
             entry = store.file("assembly", [name, seed, blockout, assembly,
                                             reuse.dependencies(assembly, drawing), resolution])
             saved = reuse.load(entry, art)
@@ -324,6 +334,7 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         if entry:
             reuse.save(entry, art, dict(items=state["items"]-previous, models=models[before:],
                                         lines=lines[start:]))
+    connected = [check.verify({m["assembly"] for m in models}) for check in joints]
     if route:
         for batch, spec, pose in route.render(groups, blockout):
             state["items"] += 1
@@ -386,6 +397,8 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
                   surfaces={key: dict(span=specs[key].span, resolution=specs[key].resolution,
                                       relief=specs[key].relief) for key in sorted(used)},
                   probes=evidence, **state)
+    if connected:
+        report["attachments"] = connected
     (dest/"report.json").write_text(json.dumps(report, indent=2, allow_nan=False)+"\n",
                                     encoding="utf-8")
     return report
