@@ -635,3 +635,24 @@ sounds other than steps matched. One footfall moved from 13,054 to
 13,057 at the same spot. At 13,455 the two simultaneous cues at one
 position became one. Some footstep variants also changed. The 2,190
 salute rays stayed clear.
+
+### Rain at the porch
+
+The damp line follows the door around its hinge. Look for higher
+runnels under the flutes and a shorter band below the parapet. The
+first pass darkened the whole doorway too much. A weaker wash with
+cool spill from the wet flags keeps the lower boards visible. The
+bake changed 98,517 corners in 19 batches. All 1,454 exterior batches
+kept their geometry and texture charts. The colour arrays added
+5,891,400 bytes.
+
+The high cloud bank crosses the moon and the tower finials. Check
+the wrap behind the camera and look up past the braces. The sky
+remains 4,096 × 1,024 at full detail. In six paired static views
+the gain in cloud contrast moved the average foreground brightness
+by less than one level out of 255 in the stair, bridge and return
+views.
+
+All 31 draft reports matched across 159,967 ticks excluding elapsed
+time. Both full-detail routes matched the preceding build exactly,
+including all 735 and 14,346 states and all 323 and 4,206 sounds.

@@ -15,7 +15,7 @@ from authoring import architecture, scenery
 from authoring.architecture.materials import png
 from household import CAST
 import standards
-from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory, catwalk, windlass, wax, transom, procession, cellar, garden
+from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory, catwalk, windlass, wax, transom, procession, cellar, garden, rainfall
 
 OPENING_EYE = (1.066, 1.235, 22.692)
 OPENING_AXIS = (.0193, .0915, -1.)
@@ -179,10 +179,15 @@ world.horizon air.png 360 {HORIZON} 0
                       (1, .621, .339), 24296, 7.59, 66, 21, .316)
     # A cold opening above the riverside of the stair. Rake the mouldings
     # across their profiles, leaving the gate reveal to the hanging lamps.
-    light += spot(8040,(1.944,5.441,20.177),(-3.628,2.21,16.96),(.81,.878,1),145872,9.43,45,19,.65)
-    light += spot(8041,(1.842,8.933,14.671),(-3.813,3.719,9.83),(.878,.921,1),173615,14.3,53,21,.58)
+    light += spot(8040,(1.456,4.941,19.024),(-3.53,1.98,16.957),(.81,.878,1),181412,11.63,45,19,.65)
+    light += spot(8041,(1.842,8.933,14.671),(-3.813,3.719,9.83),(.878,.921,1),189204,15.26,53,21,.58)
     light += spot(8042,(5.921,12.284,7.829),(-.49,8.761,1.077),(.781,.869,1),197990,18,42,18,.48)
-    light += spot(8043,(7.022,8.382,18.647),(3.957,.971,14.981),(.815,.88,1),51339,13,38,12,.44)
+    light += spot(8043,(7.022,8.382,18.647),(3.957,.971,14.981),(.815,.88,1),69187,13,38,12,.44)
+    # Bounce from the wet paving onto the bases and the inside face of
+    # the parapet. Spill a little light back from the first lantern.
+    light += spot(8045,(-1.398,1.743,16.912),(-3.241,.69,14.618),(.842,.914,1),14460,6.12,47,19,.291)
+    light += spot(8046,(1.772,5.67,18.877),(3.943,.47,15.763),(.912,.931,1),39121,8.52,49,21,.454)
+    light += spot(8047,(-1.103,4.173,11.027),(-3.791,3.456,15.923),(1,.872,.714),37311,8.16,42,19,.356)
     light += spot(8044,(18.36,15.294,7.018),(7.22,8.524,-.637),(.753,.877,1),196731,24,44,21,.47)
     # Let the far arcade light the air between its piers. Keep the
     # foreground tread clear so the Warden's blade has a dark edge.
@@ -296,10 +301,12 @@ def drawing(plan):
              ("porch", joinery.porch()), ("orrisshrine", figures.shrine()),
              ("glasshouse", crown.outer()), ("tympanum", crown.gateway())]
     return dict(name="ilex", version=1, seed=81531, materials=mason.masonry(), budget=4_720_000,
-                assemblies=[dict(name=name, id=10000+i*512, material="bed", items=parts)
+                assemblies=[dict(name=name, id=10000+i*512, material="bed", items=parts,
+                                 washes=list(rainfall.marks(name)))
                             for i, (name, parts) in enumerate(pairs)] +
                            [dict(name=f"leaf_{i}", id=start, material="oak",
-                                 at=joinery.pivot(side), items=[joinery.half(side)])
+                                 at=joinery.pivot(side), items=[joinery.half(side)],
+                                 washes=list(rainfall.marks(f"leaf_{i}")))
                             for i,(start,_,side) in enumerate(DOORS)]+plan.assemblies)
 
 
