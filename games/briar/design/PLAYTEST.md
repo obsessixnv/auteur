@@ -778,3 +778,30 @@ The first concurrent `retry` run timed out at tick 3,904. It passed
 alone under the same deadline. Across the 31 cases all results,
 events, peaks and required checks matched the previous game over
 159,967 ticks. State hashes changed with the poses and effects.
+
+### Lanthorn
+
+Stand under the amber lantern and look past the Warden. The mist
+now catches the light farther down the hall. Look for the ribbed
+vault above the chain, the cold edge of the shield and the glint
+on the Grafter's right shoulder. The hall and walk use three new
+unshadowed spotlights.
+
+The old pear has a lip of stripped bark inside the hollow. A fork
+grows back into the mortar either side of the eastern lancet. None
+of the changed faces cuts the glass or the ironwork. All thirteen
+hanging fruit cages clasp their branches with two bands. The
+862 pieces of the full cage assemblies passed a triangle contact
+test. The tree alone grew from 397,537 to 422,745 triangles.
+The grove kept its 30 full mounts and 23 draft mounts. Some old
+branches still intersect the shuttered dormer above the mill.
+
+A vent under the Grafter's purse now opens with the leg. The new
+leather pieces cleared the armour and the moving cloth in 2,897
+recorded poses. The pre-existing deep left dodge still folds the
+knee far enough to intersect the shin and thigh plates.
+
+The full opening matched all 735 state hashes and 323 sound cues
+from the wet edge. The complete crown route matched all 14,346
+hashes and 4,206 cues. All 31 draft case reports matched across
+159,967 ticks after excluding runtime.

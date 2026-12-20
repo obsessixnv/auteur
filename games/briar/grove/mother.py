@@ -8,6 +8,7 @@ from .boughs import ARMS, HEART, OFFERINGS
 from .canopy import SPRAYS, scion, sprays
 from .carve import RIND, SHOOT, WOOD, orthogonal, radial, stem
 from .elder import ARM, BOLE, channel, flaws, hollow, ridges, sapwood
+from .lancet import lancet
 from .offerings import cinch, votive
 from .scars import scars, shoulder
 from .spurs import sprig
@@ -27,14 +28,23 @@ def furrow(p, ring, theta, t):
     extension = (-1.02*g*d + 1.08*g*flank + .143*lower*cos(theta*7 + .25*h)
                  + .025*sin(theta*25 + 2.6*t) + .019*sin(theta*37 + h))
     # Where the graft was lost there is a second, deeper cavity.
+    swelling = 0.
     if 9.17 < h < 15.26:
-        extension -= channel(ring, theta)
+        depth, swelling = channel(ring, theta)
+        extension -= depth
     x, y, z = add(p, mul(ring.spoke(theta), extension*min(1,ring.radius*2)))
+    x -= .681*swelling
+    z += .37*swelling
     # The return wall of the mill flattens the south face of the bole.
     # At the paving the exposed ridges still need room for their scales.
     shoulder = 1.26 + .18*max(0., y-1.42)**2
     if z > shoulder:
         z = shoulder + .653*(1-exp((shoulder-z)/.653))
+    # The west flank presses against the back of the lancet. Allow
+    # space for the lifted strips, easing out again above the cornice.
+    if x < -1.27 and 1.94 < y < 7.78:
+        recoil = min(1., (y-1.94)*.871, (7.78-y)*.77)
+        x -= .367*(x+1.27)*recoil**2*(3-2*recoil)
     return x, y, z
 
 
@@ -156,6 +166,7 @@ def mother(yard, seed):
     for t, a in ((.22, .39),(.55, -.64),(.73, 1.05),(.58, -1.32)):
         splinter(yard, trunk, detail, t, a, .79)
     roots(yard, seed)
+    lancet(yard, seed)
     shoulder(yard)
     buds(yard, 'heart', HEART, seed)
     limbs = {}

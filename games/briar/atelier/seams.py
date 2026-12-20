@@ -25,15 +25,15 @@ def foundation(b):
         hose(b, side)
 
 
-def _links(c, side, *, rear=False):
+def _links(c, side, *, span=(.34, .786), edge=1., pitch=.0091):
     # Foreshorten alternate rows of rings towards the body. The backs
     # stay blackened, with a steel glint on the forward part of each link.
     rng = Random(3783+side)
-    low, high, edge = (.061, .97, c.us[8]) if rear else (.34, .786, 1.)
+    low, high = span
     start, stop = low*c.h, high*c.h
     c.zone(dict(name="plain", colour=(31, 24, 21), vary=.42, rough=.83),
            v0=low, v1=high, u1=edge)
-    cols = round(c.w/.0091)
+    cols = round(c.w/pitch)
     pitch = c.w/cols
     step = pitch*.61
     shapes = [(sin(k*pi/6), cos(k*pi/6)) for k in range(13)]
@@ -41,7 +41,7 @@ def _links(c, side, *, rear=False):
         turn = -1 if j % 2 else 1
         for i in range(cols+1):
             t = (i+.5*(j % 2))/cols
-            if t > edge-(.5/cols if rear else 0.):
+            if t > edge-(0. if c.wrap else .5/cols):
                 continue
             x = t*c.w
             y = start+step*j+.00115*sin(8*pi*t+.3*j)+.00092*cos(12*pi*t-.11*j)
@@ -133,9 +133,18 @@ def hose(b, side):
                             (-399, 62, 62), (-376, 64, 63), (-344, 67, 68),
                             (-294, 72, 75), (-229, 81, 81), (-168, 85, 89), (-110, 93, 94),
                             (-68, 95, 107), (0, 95, 115), (43, 80, 99)],
-                    18, caps="lh", density=.56 if b.hero else .72)
+                    18, caps="lh", density=.61 if b.hero else .72)
     mesh.zone(CINDER, v0=.55, v1=1., h=.0012)
     mesh.zone(WIRE, v0=.647, v1=.91, h=.002)
+    if b.hero:
+        _links(mesh, side, span=(.647, .91), pitch=.0118)
+        # Bind the long seam of the wool hose under the mail with a
+        # strip of oiled leather sewn down both edges.
+        at = .061 if side > 0 else .939
+        mesh.zone(HIDE, u0=at-.021, u1=at+.021, v0=.582, v1=.91, h=.0013)
+        for u in (at-.011, at+.011):
+            stroke(mesh, [(u, .584), (u, .901)], 1.75, (159, 119, 87),
+                   dash=.0075, proud=.0006, rough=.71)
 
 
 def _riding_mail(b):
@@ -156,55 +165,182 @@ def _riding_mail(b):
             front = .063+(.655 if side>0 else .412)*smooth(y, 4., -96.)*(1.-smooth(y, -200., -346.))
             rear = .026+.587*smooth(y, -23., -155.) if side>0 else .022
             row = []
-            for t in mesh.lin(27):
+            for t in mesh.lin(19):
                 u = t if side>0 else 1.-t
                 a = front+(pi-front-rear)*u
                 bell = length*(.026*sin(14*a+.4*length)+.009*sin(23*a+side))
                 x = side*sin(a)*w*(1.+bell)
                 z = -cos(a)*(d-17*smooth(y, -236., -88.))*(1.+bell)
                 yoke = 73*(1.-u)**9+31*u**7+7*sin(6*a)+4.*sin(13*a+side)
+                # Scallop the back of each skirt for the rising shin.
+                # Pull the cut under the lames but above the knee strap.
+                lift = smooth(abs(x), 15., 86.)*(1.-smooth(abs(x), 152., 247.))
+                yoke += (186 if side < 0 else 116)*lift*smooth(z, -6., 122.)
+                arch = smooth(abs(x), 94., 164.)*smooth(z, 23., 88.)*lift
+                z -= 17*arch
+                x -= side*16*arch
+                take = smooth(y, 8., -102.)*(1.-smooth(y+length*yoke, -274., -341.))
+                x -= side*15.3*smooth(abs(x), 158., 215.)*take
                 row.append((x, y+length*yoke, z))
             rows.append(row)
         shell = skirt.sheet(rows, links, flip=True, density=1.48, free="u0 u1 v0")
+        _links(shell, side, span=(.061, .97))
         shell.zone(HIDE, v0=0., v1=.055, h=.0011)
         stroke(shell, [(0., .028), (1., .028)], 1.35, (144, 105, 75), dash=.0063)
         skirt.sheet(rows, LINING, density=.45)
 
-    # The turned edge of the back panel hangs independently from the
-    # lames, closing the split when one knee lifts for a strike.
-    def swish(p):
-        return pair(0, 72, .24*smooth(p[1], -127., -317.))
-    fall = b.seam(0, swish)
-    def edge(u, t):
+    _vent(b, links)
+    _knee_fringe(b)
+
+
+def _weather(chart, seed, edge=0.):
+    # The points that brush against the knee bleach to buff. Broken
+    # fibres and old grease collect beside the surviving line of stitching.
+    rng = Random(seed)
+    for k in range(34):
+        u, v = rng.uniform(edge, 1.), rng.random()**2*.72
+        x, y = chart.xy(u, v)
+        chart.mark("scrape", x0=x, y0=y, x1=x+rng.uniform(-.003, .003),
+                   y1=y+rng.uniform(.004, .028), width=rng.uniform(.0018, .0057),
+                   colour=rng.choice(((192, 138, 88), (115, 76, 53), (209, 157, 111))),
+                   under=(77, 42, 21), deep=.17, rough=.71, opacity=.82)
+        if k%4 == 2:
+            chart.mark("blot", x=x, y=y, r=.007, run=1.6, detail=127,
+                       colour=(49, 28, 19), opacity=.53, rough=.75)
+    for u in (edge+.091*(1-edge), .911):
+        stroke(chart, [(u, .112), (u, .977)], 3.35, (55, 24, 21), depth=-.00072,
+               rough=.75, opacity=.65, taper=.011)
+        stroke(chart, [(u, .158), (u, .942)], 1.57, (202, 152, 100),
+               dash=.0068, proud=.00032)
+
+
+def _split(part, first, chart, slots):
+    # Remove matching pairs of cells on the skin and its lining. Rub
+    # a bright, broken edge along the exposed thickness of the hide.
+    removed = set()
+    for col, row in slots:
+        a, b = chart.us[col:col+2]
+        low, high = chart.vs[row:row+2]
+        removed.add((a, low))
+        for u in (a, b):
+            stroke(chart, [(u, low), (u, high)], 2.45, (186, 126, 79),
+                   rough=.82, depth=-.00048, opacity=.77)
+
+    def keep(tri):
+        points = [part.verts[k] for k in tri]
+        return (min(p[3] for p in points), min(p[4] for p in points)) not in removed
+
+    part.tris[first:] = [tri for tri in part.tris[first:] if keep(tri)]
+
+
+def _vent(b, links):
+    # Stop this first, narrow tongue above the knee joint. It should
+    # hang under the purse when the red skirt blows out to the left.
+    def carry(p):
+        return pair(0, 72, .222*smooth(p[1], -118., -321.))
+
+    def cut(i, t):
+        u = i/9.
         k = 2*u-1.
-        x = 28+(74+23*t)*k
-        y = 8-t*(319-36*k*k+7*sin(7*k))
-        z = 119+14*t-23*k*k+4*sin(11*k+3*t)+6*t*sin(5*k-t)
-        # The walnut edging unravels below the rings. Let two surviving
-        # tongues fall on either side of the torn centre.
-        tab = smooth(u, .679, .818)*smooth(t, .5, 1.)
-        y -= tab*(63+27*sin(79*u)+21*sin(39*u+.3))
-        z += 8.*tab
-        lap = smooth(x, 30., 108.)*smooth(y, 14., -61.)
-        return x-25.*lap, y, z+6.*lap
-    across = (0., .095, .188, .286, .396, .509, .597, .676, .74,
-              .779, .825, .862, .901, .937, .971, 1.)
-    rows = [[edge(u, t) for u in across] for t in (1., .939, .83, .67, .5, .34, .17, 0.)]
-    rear = fall.sheet(rows, links, density=1.59, free="u0 u1 v0")
-    _links(rear, 0, rear=True)
+        length = (286, 303, 309, 317, 334, 326, 350, 326, 308, 337)[i]
+        y = 5-289*t-(length-289)*t*t
+        tuck = smooth(y, -31., -157.)
+        x = 7+27*k-(23+8*k)*tuck+(11*k-6)*smooth(y, -252., -341.)
+        z = 98+46*smooth(y, -68., -210.)+33*smooth(y, -204., -306.)
+        z += 7*smooth(u, .297, .444)+3*sin(7*k+3*t)+3*t*sin(5*k-t)
+        return x, y, z
+
+    coat = b.seam(0, carry)
+    rows = [[cut(k, t) for k in range(10)]
+            for t in (1., .967, .901, .827, .706, .56, .42, .28, .14, 0.)]
+    first = len(coat.part.tris)
+    rear = coat.sheet(rows, links, density=1.72, free="u0 u1 v0")
+    coat.sheet(rows, LINING, flip=True, density=.44)
+    _links(rear, 0, span=(.061, .97), edge=rear.us[3])
     rear.zone(HIDE, v0=0., v1=.041, h=.0011)
-    stroke(rear, [(0., .022), (1., .022)], 1.15, (144, 105, 75), dash=.0063)
-    binding = dict(MADDER, colour=(141, 91, 67), weft=(117, 75, 58), fade=.36)
-    rear.zone(binding, u0=rear.us[8], h=.0016)
-    for u, v in ((.847, .073), (.815, .109), (.904, .021), (.947, .178), (.778, .067)):
-        x, y = rear.xy(u, v)
-        rear.mark("scrape", x0=x, y0=y, x1=x-.002, y1=y+.011, width=.0043,
-                  colour=(89, 49, 30), under=(48, 29, 21), opacity=.76)
-    stroke(rear, [(rear.us[9], .036), (rear.us[9], .972)], 1.37, (172, 117, 77), dash=.0063)
-    stroke(rear, [(.953, .062), (.953, .944)], 1.39, (98, 57, 34), depth=-.00043)
-    for v in (.18, .324, .475, .627, .776):
-        nail(rear, rear.us[10], v, 3.2, (165, 121, 76))
-    fall.sheet(rows, LINING, flip=True, density=.44)
+    stroke(rear, [(0., .022), (rear.us[3], .022)], 1.15, (144, 105, 75), dash=.0063)
+    bark = dict(HIDE, colour=(148, 77, 50), raw=(185, 132, 85), wear=.72,
+                crease=.82, rough=.62)
+    rear.zone(bark, u0=rear.us[3], h=.0016)
+    _weather(rear, 3113, rear.us[3])
+    _split(coat.part, first, rear, ((5, 0), (7, 0), (7, 1), (4, 3)))
+    for v in (.235, .446, .668, .837):
+        nail(rear, rear.us[5], v, 3.42, (184, 141, 88))
+    for v in (.337, .556, .745):
+        x, y = rear.xy(rear.us[5], v)
+        rear.mark("hole", x=x, y=y, r=.0032, sy=1.27, rim=(173, 129, 78))
+
+
+def _knee_fringe(b):
+    # This ragged return is stitched under the outer right lame. Only
+    # its tips bend with the greave when the heel comes up behind.
+    def carry(p):
+        return pair(13, 14, .09*smooth(p[1], -299., -408.))
+
+    def point(k, j):
+        u = k/10.
+        length = (407, 418, 390, 433, 401, 414, 438, 386, 407, 420, 392)[k]
+        y, left, right, d, e = ((-length, 217, 229, 102, 79), (-368, 217, 229, 102, 79),
+                                (-344, 209, 220, 92, 75), (-325, 198, 210, 85, 78),
+                                (-306, 187, 197, 89, 83), (-290, 173, 189, 92, 88),
+                                (-255, 158, 177, 108, 91))[j]
+        x = left+(right-left)*u
+        z = d+(e-d)*u + (2*sin(14*u+max(1, j)*.13)+1.4*cos(21*u))*(1.-max(1, j)/6)
+        return x, y, z
+
+    skirt = b.seam(0, carry)
+    rows = [[point(k, j) for k in range(11)] for j in range(7)]
+    hide = dict(HIDE, colour=(120, 83, 64), raw=(170, 114, 80), wear=.72,
+                crease=.87, rough=.61)
+    first = len(skirt.part.tris)
+    bark = skirt.sheet(rows, hide, density=1.44, free="u0 u1 v0")
+    skirt.sheet(rows, LINING, flip=True, density=.45)
+    _weather(bark, 6089)
+    _split(skirt.part, first, bark, ((2, 0), (5, 0), (8, 0)))
+
+
+def riding_vent(b, train, panel):
+    """Sew the second, torn layer along the right seam of the red train."""
+    def carry(p):
+        # Share the seam's exact weights. The outer edge lifts a little
+        # sooner to spread the bend along the full depth of the gusset.
+        (_, stay), (inside, a), (outside, c) = train.skin(p)
+        turn = (stay-.15)*smooth(p[0], 5., 110.)
+        return [(0, stay-turn*(1.-stay)), (inside, a*(1.+turn)), (outside, c*(1.+turn))]
+
+    # Each row follows a point already cut in the train. Leave room
+    # between the purse and the plate that passes below it at full flex.
+    coat = b.seam(0, carry)
+    widths = (116, 110, 117, 129, 136, 132, 127, 122, 114, 91, 63, 39, 18, 19, 17)
+    flare = (68, 75, 66, 60, 55, 53, 47, 45, 49, 67, 87, 67, 73, 52, 24)
+
+    def cut(j, k):
+        u = (0., .131, .27, .39, .535, .673, .781, .908, 1.)[k]
+        x, y, z = coat.place(panel, .984, panel.vs[j+4])[0]
+        hem = (1.-smooth(j, 0., 5.))*(0, -8, 11, 0, 14, 6, 14, 4, 9)[k]
+        x += widths[j]*u + 2*u*sin(8*u+.3*j) + 18*smooth(j, 4., 0.)*(1.-u)
+        z -= 6.1+8*u
+        z += 13*smooth(j, 13., 7.)*sin(11*u+.12*j)*u
+        roll = smooth(j, 9., 12.)
+        x += 6.4*roll
+        z += flare[j]*smooth(u, .201-.30*roll, .821-.43*roll)
+        y += hem + 4*u*sin(.8*j)
+        return x, y, z
+
+    rows = [[cut(j, k) for k in range(9)] for j in range(15)]
+    hide = dict(HIDE, colour=(120, 78, 60), raw=(159, 119, 89), wear=.68,
+                crease=.86, rough=.62)
+    first = len(coat.part.tris)
+    grain = coat.sheet(rows, hide, density=1.69, free="u0 u1 v0")
+    coat.sheet(rows, LINING, flip=True, density=.53)
+    _links(grain, 1, span=(.082, .954), edge=grain.us[4])
+    grain.zone(hide, u0=grain.us[4], h=.0013)
+    _weather(grain, 921, grain.us[4])
+    tears = ((1, 0), (1, 1), (3, 0), (4, 0), (4, 1), (6, 0), (6, 1), (6, 2), (0, 3), (7, 4))
+    _split(coat.part, first, grain, tears)
+    for v in (.211, .424, .719):
+        x, y = grain.xy(.734, v)
+        grain.mark("hole", x=x, y=y, r=.0029, rim=(152, 123, 92))
 
 
 def hanging_mail(b, short=False):

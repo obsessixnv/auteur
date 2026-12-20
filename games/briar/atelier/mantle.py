@@ -2,6 +2,7 @@
 from math import sin, cos, pi, tau, exp, atan2
 from random import Random
 from .cut import smooth, arc, lin, pair, spline
+from . import seams
 from .palette import HIDE, OLD, WINE, MADDER, LINING, WHEAT, leaf, dash, stroke, nail
 
 
@@ -490,6 +491,7 @@ def tails(b):
     dash(panel, side="u", inset=8., pitch=7.)
     for v in (.383, .464, .559, .642, .718):
         nail(panel, .917, v, 4.65, WHEAT)
+    seams.riding_vent(b, train, panel)
     # The hidden lining has weathered to walnut on the right, under
     # the tassets. Its weight follows the planted or lifted right thigh.
     def bias(p):

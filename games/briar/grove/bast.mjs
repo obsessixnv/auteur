@@ -159,27 +159,36 @@ function grain(u, v, grit) {
   const fluting = noise(x,y,11,3,471), rail = noise(x,y,26,4,472);
   const tendon = noise(x,y,66,8,473), sliver = noise(x,y,193,23,474);
   const hair = noise(x,y,482,29,475), silk = noise(x,y,931,67,476);
-  const [cut, age] = plates(x+.003*tendon, y, 17, 4,481);
-  const [split, tilt] = plates(x+.0013*sliver, y, 63, 11,487);
-  const bite = .41*rail+.23*tendon+.19*curl+.17*tooth+.38*fluting;
-  const groove = gate(-bite+.28*sliver+.13*grit,.214,.643);
-  const field = .41*sweep+.36*warp+.26*fluting+.23*tooth+.27*dry;
-  const mature = gate(field+.22*rail,-.51,.157);
-  const crack = (1-gate(cut,.014,.194+.061*rail)) * gate(.27*dry+.44*warp+.61*age,.09,.38);
-  const rim = gate(cut,.047,.176)*(1-gate(cut,.194,.303));
-  const seam = (1-gate(split,.009,.127)) * gate(-.39*field+.42*tilt+.24*dry,-.14,.36);
-  const fibres = .47*sliver+.48*hair+.21*silk+.107*grit;
-  const fur = gate(-.73*fibres-.42*tendon-.17*curl,.296,.832);
-  const wax = gate(.63*noise(x,y,59,25,493)+.47*dry+.42*fine,.558,.819);
-  const wash = sat(.826*crack+.492*seam+.642*groove+.419*fur+.14*wax);
-  const crest = 23*rim+23*(tilt-.51)+22*(age-.49)+32*bite+29*fibres+19*grit;
-  const grey = 167+55*mature+crest;
-  const dark = 49+26*rail+22*tooth+17*grit;
-  const heat = 5+14*(1-mature)+5*curl;
-  const relief = .59+.12*fluting+.11*bite+.064*rim+.054*fibres+.028*age
-                 -.16*groove-.16*crack-.18*seam-.119*fur+.04*grit;
-  return [mix(grey+heat,dark+12,wash),mix(grey,dark+4,wash),
-          mix(grey-heat-7,dark,wash),sat(relief),.625+.13*dry+.109*tilt+.088*wash-.219*wax,0];
+  const [cut, age] = plates(x+.0017*tendon, y, 18, 3,481);
+  const [split, tilt] = plates(x+.0008*sliver, y, 58, 9,487);
+  const [scale, curlAge] = plates(x+.0004*hair, y, 89, 39,490);
+  const pulp = noise(x,y,132,17,495), long = noise(x,y,227,6,496);
+  const stain = noise(x,y,15,8,497), salt = noise(x,y,248,207,498);
+  const silhouette = .31*sweep+.44*warp+.26*fluting+.18*tooth+.23*dry;
+  const mature = gate(silhouette+.189*rail,-.479,.145);
+  const crown = .31*rail+.22*tendon+.19*curl+.13*tooth+.41*fluting;
+  const fibres = .31*sliver+.306*hair+.113*silk+.23*long+.19*pulp+.137*grit;
+  // The split is narrow even when its lip has lifted. On the sheltered
+  // side, short islands of cork interrupt the longer ribbons of sapwood.
+  const open = gate(.21*dry+.34*warp+.63*age+.19*rail,.09,.421);
+  const crack = (1-gate(cut,.003,.081+.033*tendon))*open;
+  const lip = gate(cut,.009,.061)*(1-gate(cut,.079,.173))*(.36+.64*open);
+  const seam = (1-gate(split,.004,.099))*gate(-.47*silhouette+.42*tilt+.29*dry,-.14,.36);
+  const field = .36*age+.22*curlAge+.26*stain+.31*dry+.19*tooth+.17*fine;
+  const scab = gate(field,.347,.634);
+  const chip = (1-gate(scale,.013,.149)) * (.19+.81*scab);
+  const groove = gate(-crown+.089*sliver+.11*salt,.307,.873);
+  const pith = gate(-.76*fibres-.46*tendon-.15*curl,.313,.793);
+  const dust = gate(.61*fine-.33*pulp+.21*stain+.37*grit,.49,.93);
+  const wash = sat(.827*crack+.528*seam+.414*groove+.43*pith+.218*dust+.354*chip);
+  const crest = 29*lip+19*(tilt-.51)+17*(age-.49)+21*crown+41*fibres+12*grit+13*salt;
+  const grey = 166+42*mature+19*scab+crest;
+  const dark = 48+22*rail+19*tooth+13*grit;
+  const heat = 4+11*(1-mature)+4*curl-4*scab;
+  const relief = .58+.088*fluting+.133*crown+.059*lip+.076*fibres+.028*age+.056*scab
+                 -.138*groove-.27*crack-.136*seam-.092*pith-.074*chip+.018*grit;
+  return [mix(grey+heat,dark+11,wash),mix(grey,dark+4,wash),
+          mix(grey-heat-4,dark,wash),sat(relief),.68+.086*dry+.093*tilt+.132*wash-.147*scab,0];
 }
 
 function gilt(u, v, grit) {
@@ -213,11 +222,15 @@ function honey(u, v, grit) {
   const blemish = gate(.67*lens+.42*cloud+.24*spindle+.21*wash,.37,.73);
   const core = gate(v+.058*wash+.042*spindle,.066,.401)*gate(v,.956,.713);
   const russet = gate(.58*cloud+.43*fibre+.37*spindle+.25*speck,.203,.641);
-  const body = sat(.714+.306*core-.62*vein-.44*blemish-.38*pips+.103*wash);
-  return [(148+137*sun+33*core)*body,(67+121*sun+32*core-34*russet)*body,
-          (12+125*sun*sun+11*core-23*russet)*body,
+  const pulp = noise(x,y,5,2,612), haze = noise(x,y,15,3,614);
+  const shoulder = gate(v+.061*pulp+.044*wash,.847,.458)*gate(v,.09,.416);
+  const bloom = sat(.96*shoulder+.491*pulp+.36*spindle+.219*cloud+.131*speck);
+  const grain = .102*haze+.112*fibre+.047*grit+.088*wash;
+  const body = sat(.461+.178*core+.363*bloom-.357*vein-.287*blemish-.31*pips+grain);
+  return [(171+124*sun+32*bloom)*body,(92+109*sun+47*bloom-31*russet)*body,
+          (28+116*sun*sun+27*bloom-27*russet)*body,
           .53+.071*cloud+.042*spindle+.027*speck-.036*vein-.122*pips,
-          .29+.12*cloud+.12*wash+.279*russet,0];
+          .27+.12*cloud+.12*wash+.238*russet,.164+.094*spindle];
 }
 
 function wax(u, v, grit) {

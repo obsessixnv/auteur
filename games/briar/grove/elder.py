@@ -15,7 +15,7 @@ SERE = Surface('elder', 1.76, (.444, .375, .314), relief=.0046)
 
 HEIGHT = 12.818
 HALF = 1.541
-WIDTH = .197
+WIDTH = .217
 FACE = -.107
 
 
@@ -34,7 +34,12 @@ def channel(station, theta):
     x = u + .10*y
     d = hypot(x, y) / warp(atan2(y, x))
     f = min(1., max(0., (1.01-d)*1.57))
-    return .851*f*f*(3-2*f) + .197*exp(-d*d*6)
+    # Remains of the old fork pull the lip towards the west. Move the
+    # whole sleeve together so lifted strips stay keyed to the same bark.
+    h = station.p[1]
+    fade = min(1., (h-9.17)/.84, (15.26-h)/.574)
+    spread = exp(-(.814*v)**4-(.811*(u+.37))**4)*fade*fade*(3-2*fade)
+    return .864*f*f*(3-2*f) + .183*exp(-d*d*6), spread
 
 
 def hollow(yard, limb, seed):
@@ -92,10 +97,10 @@ def hollow(yard, limb, seed):
                     (.965,.115), (.931,.215), (.87,.305), (.854,.273), (.811,.399)])
     ring(RIND, [(.811,.399), (.773,.466), (.741,.411), (.718,.364)])
     ring(SERE, [(.718,.364), (.689,.294), (.66,.224), (.617,.161)])
-    ring(RAW, [(.617,.161), (.596,.147), (.58,.124), (.554,.11)])
-    ring(RAW, [(.554,.11), (.493,.131), (.426,.15), (.356,.159)])
+    ring(RAW, [(.617,.161), (.605,.151), (.589,.132), (.568,.11)])
+    ring(RAW, [(.568,.11), (.523,.136), (.474,.15), (.439,.159)])
     rows, coords = [], []
-    for r, depth in ((.356,.159),(.261,.128),(.157,.111),(.074,.096),(.024,.091)):
+    for r, depth in ((.439,.159),(.323,.128),(.207,.111),(.095,.096),(.024,.091)):
         rows.append([shell(tau*j/sides, r, depth) for j in range(sides)])
         coords.append([(2.17*r*cos(tau*j/sides), -1.41*r*sin(tau*j/sides)) for j in range(sides+1)])
     yard.patch(PIT, rows, coords, 'hollow', wrap=True)
@@ -155,8 +160,49 @@ def hollow(yard, limb, seed):
     middle = station(HEIGHT)
     fray(yard, shell, seed)
     shed(yard, shell)
+    rupture(yard, shell)
     limb.wounds.append((middle, face_angle(rings[int(middle)])+FACE,
                         station(HEIGHT+HALF)-middle, WIDTH))
+
+
+def rupture(yard, shell):
+    """Interrupted strands in the collar of the lost bough.
+
+    The pale face on each lifted strip runs into the rind above. A rind
+    curls away from the darker split and ends in a few exposed fibres.
+    """
+    for k,(angle,drift,reach,width,side) in enumerate((
+            (.819,.114,.34,.141,-1), (1.189,.109,.487,.117,1),
+            (1.428,-.09,.917,.126,1), (1.497,.038,.583,.104,-1),
+            (1.94,-.182,.452,.089,1), (2.31,-.137,.234,.148,1))):
+        foot = shell(angle+drift,.865,.202)
+        edge = shell(angle,.758,.44)
+        nick = shell(angle-.023*side,.694,.376)
+        fibre = [
+            (*foot,.061),(*lerp(foot,edge,.57),width*.91),
+            (*edge,width),(*nick,width*.841)]
+        for r,x,z,w in ((.172,.092,.032,.771),(.442,.101,.061,.651),
+                        (.594,.346,.057,.42),(.838,.34,.029,.194),(1,.718,.022,.037)):
+            q = add(nick,(reach*side*x*.49,-reach*r,z+.027*cos(k+r*5.96)))
+            fibre.append((*q,width*w))
+        stem(yard,fibre,5 if yard.draft else 8,ARM if k==2 else RIND,'broken collar',
+             phase=.344*k,twist=.582,flutes=1.39)
+        # A dark remnant pulls away beside the pale face.
+        chip = []
+        for i in range(2,7):
+            s = (i-2)/4
+            x,y,z,r = fibre[i]
+            chip.append((x+side*width*(.247+s*.767),y+.025*s,
+                         z+(.831-s*.54)*r,width*(.582-.559*s)))
+        stem(yard,chip,5,SERE,'broken collar',phase=.64*k,flutes=.931)
+        if k in (1,2,4):
+            start = fibre[-4]
+            end = fibre[-2]
+            tip = add(end,(.061*side,-.144,.049))
+            needle = [(*start[:3],width*.138),(*lerp(start,tip,.38),width*.121),
+                      (*add(lerp(start,tip,.66),(.017,-.027,-.01)),width*.087),
+                      (*tip,.004)]
+            stem(yard,needle,4,RIND,'broken collar')
 
 
 def shed(yard, shell):

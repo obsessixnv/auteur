@@ -16,7 +16,7 @@ VERMILION = Surface('crimson', .171, (1,.491,.397), emission=(.874,.01,.004))
 # Station, sweep, rise, lean, thickness at the heel and number of laterals.
 SPRAYS = {
     'stair': [
-        (3,.86,1.51,-1.34,.104,3), (4,.474,1.267,.684,.111,5),
+        (3,.86,1.51,-1.34,.104,3), (4,-.471,1.267,.871,.111,5),
         (8,1.325,.124,-.78,.086,5), (11,.62,-1.09,-.243,.052,3),
         (13,.9,.919,-.524,.083,5), (18,.88,.53,-.693,.072,3),
         (19,.708,-.734,.373,.046,2), (21,.319,.887,-.457,.028,2),
@@ -113,7 +113,11 @@ def sprays(yard, seed, name, arm):
         heading = dx,dy,dz
         shade = rng.uniform(.19,.62)
         bare = (name=='stair' and k>=18) or name=='scion'
-        main = cane(yard,rng,arm[k][:3],heading,radius,n+2)
+        root = arm[k][:3]
+        if name=='stair' and k==4:
+            # The first lateral clears the raised bark at the crotch.
+            root = add(root,(0,0,.79*arm[k][3]))
+        main = cane(yard,rng,root,heading,radius,n+2)
         lean = unit(heading)
         axis = orthogonal(lean)
         side = cross(lean,axis)
