@@ -1,9 +1,9 @@
 """The doors of the dropped grafts and the inhabited west arcade."""
 
-from .carving import capital, archivolt, leaf, relief, arm
-from .mason import along, block, bond, group, line, piece, turn
+from .carving import capital, relief
+from .mason import along, block, bond, group, piece, turn
 from .site import LEFT
-from . import stonefruit
+from . import bracket, latchwork, stonefruit
 
 # North leaf and south leaf are independent shapes. Each origin is the centre
 # of its pintle, so changing the opening angle never displaces a hinge.
@@ -32,114 +32,120 @@ def half(side):
     for k in range(8):
         x = s*(k+.5)*length/8
         parts += [
-            block("oak", (x, HEIGHT*.5+.013, 0), (length/8-.004, HEIGHT-.012, .089), .008, .62),
-            block("oak", (x, HEIGHT*.5+.012, -.141), (length/8-.005, HEIGHT-.015, .061), .006),
-            piece("orb","iron",(x,.383,.059),radius=.026,segments=8,latitudes=4,
+            block("oak", (x, HEIGHT*.5+.013, -.01), (length/8-.004, HEIGHT-.012, .089), .008, .62),
+            block("oak", (x, HEIGHT*.5+.012, -.127), (length/8-.005, HEIGHT-.015, .061), .006),
+            piece("orb","iron",(x,.383,.041),radius=.019,segments=8,latitudes=4,
                   repeat=along(6, y=.569)),
         ]
-    for y in (.197, 1.384, 2.992, 3.495):
-        parts += [
-            block("iron", (centre, y, .069), (length, .104, .056), .012, .3),
-            block("iron", (centre, y, -.198), (length, .131, .064), .015, .3),
-            block("copper", (centre, y+.024, .093), (length-.08, .01, .018)),
-            turn("iron", (0, y, .142), [(.062, -.144), (.075, -.112), (.067, -.072),
-                                         (.066, .112), (.083, .136), (.059, .16)], sides=12),
-            piece("orb", "iron", (s*.142, y, .094), radius=.033, segments=8, latitudes=4,
-                  repeat=along(8, s*.188)),
-            block("iron", (s*1.387, y, .064), (.179,.179,.062), .018, rotate=(0,0,45)),
-            piece("orb", "gilt", (s*1.39, y, .104), radius=.041, segments=10, latitudes=5)
-        ]
-        for sign in (-1, 1):
-            # Long divided strap ends turn back into the door like a graft.
-            for distance, scale in ((.3, .252), (.839, .184), (1.163, .13)):
-                r = sign*scale
-                x = s*distance
-                parts += [line("iron", (x,y,.07), [(0,0,0),(.21*s,.04*sign,0),
-                            (.197*s,r*.714,0),(-.035*s,r,0)],.018,sides=7,cubic=7,end_radius=.009),
-                          leaf("iron", (x+.055*s,y+r*.781,.067), .147, 90*s*sign, .128)]
-    # A hammered ring on a separate staple. Keep a visible space behind it.
-    grip = s*1.335
+    # The return side has less than a hand's breadth behind the drawbar.
+    # Sink the braces into the boards inside the moving box.
+    for y in latchwork.BANDS:
+        parts.append(block("iron", (centre,y,-.163), (length,.131,.031), .009,.3))
+        parts.append(turn("iron",(s*.101,y,-.174),[(.017,0),(.02,.003),(.014,.007)],
+                          7,rotate=(-90,0,0),repeat=along(8,s*.199)))
     parts.extend([
-        block("iron", (grip, 1.728, .063), (.233, .236, .061), .014, rotate=(0,0,45)),
-        piece("rim", "copper", (grip, 1.713, .135), orbit=.08, radius=.024, rotate=(0,90,0), segments=14),
-        piece("rim", "iron", (grip, 1.527,.181), orbit=.139, radius=.029, rotate=(13,0,0), segments=20),
-        block("iron", (grip, 1.023,.085), (.123,.234,.046), .018),
-        piece("orb","shade",(grip,1.052,.101),radius=.035,segments=8,latitudes=4),
-        block("iron", (s*1.472, 2.014, .069), (.117,2.994,.084), .013),
-        block("iron", (s*.211, 2.014, .069), (.135,2.994,.079), .009),
-        relief("iron", (centre, 1.688, .054), .663),
-        relief("iron", (centre, 1.691, .083), .496),
-        block("iron", (centre, .726,-.183), (.12,1.395,.078), .012, rotate=(0,0,s*51)),
-        block("iron", (centre, 2.193,-.183), (.127,1.972,.086), .015, rotate=(0,0,-s*44)),
+        block("iron", (centre,.726,-.161), (.12,1.395,.036), .008, rotate=(0,0,s*51)),
+        block("iron", (centre,2.193,-.161), (.127,1.972,.036), .009, rotate=(0,0,-s*44)),
     ])
+    parts.extend(latchwork.front(s,length,HEIGHT))
     return group((0,0,0), parts, 90)
 
 
 def fascia():
-    parts = []
-    for side in (-1, 1):
-        x = side*1.723
-        parts += [block("plinth",(x,1.827,-.024),(.241,3.669,.672),.033),
-                  turn("calcite", (x,0,.276),
-                       [(.136,0),(.136,.194),(.123,.248),(.11,.31),(.088,.442),
-                        (.088,3.431),(.114,3.476),(.119,3.665)], sides=10, smooth=False)]
-    parts.append(block("nosing", (0,3.739,-.018), (3.647,.163,.637), .026))
-    parts.extend([piece("panel","basalt",(0,3.819,0),
-                        points=[(-1.734,0),(1.734,0),(1.428,.946),(0,2.409),(-1.428,.946)],depth=.291),
-                  group((0,3.839,.216), archivolt(3.128,2.084,7,False)),
-                  relief("calcite", (0,3.842,.236), 1.397)])
-    return group((PINTLE_X, 0, DOOR_Z), parts, 90)
+    return group((PINTLE_X,0,DOOR_Z),latchwork.frame(WIDTH,HEIGHT),90)
 
 
-def corbel():
-    """A wrought bracket bolted through the face of the ashlar."""
-    items = [
-        block("plinth",(0,.79,-.193),(.418,.962,.384),.051),
-        block("nosing",(0,1.235,-.147),(.478,.136,.407),.028),
-        block("nosing",(0,.399,-.194),(.37,.198,.308),.036),
-        turn("iron",(0,-.116,1.363),[(.038,-.119),(.031,-.081),(.062,-.026),(.026,.043)],12),
-        turn("gilt",(0,-.167,1.363),[(.018,-.063),(.049,-.021),(.056,.026),(.035,.044)],9),
-        line("iron",(0,0,0), [(0,1.076,.65),(0,.922,.81),(0,.889,.667),(0,.948,.666),
-             (0,1.025,.662),(0,1.097,.773),(0,1.098,.878)],.019,7,cubic=9,end_radius=.011),
-        line("iron",(0,0,0), [(0,1.092,1.343),(0,.946,1.237),(0,.774,1.226),
-             (0,.809,1.128),(0,.83,1.077),(0,.913,1.097),(0,.875,1.154)],
-             .019,7,cubic=7,end_radius=.008)]
+def hood(index):
+    """Continue the two shallow colonnettes across each bay at the same
+    projection as the outer abacus, including its fine shadow beneath."""
+    span,rise = 3.55,2.43
+    parts = [
+        piece("arch","nosing",(0,0,.089),span=span,rise=rise,thickness=.324,
+              stones=13 if index==1 else 10,depth=.431,joint=.009,bevel=.014,wear=.916),
+        piece("arch_rail","calcite",(0,0,.284),span=span,rise=rise,offset=.042,
+              radius=.048,segments=22,sides=8),
+        piece("arch_rail","nosing",(0,0,.248),span=span,rise=rise,offset=.144,
+              radius=.091,segments=22,sides=10),
+        piece("arch_rail","calcite",(0,0,.306),span=span,rise=rise,offset=.208,
+              radius=.044,segments=22,sides=8),
+        piece("arch_rail","calcite",(0,0,.287),span=span,rise=rise,offset=.301,
+              radius=.031,segments=22,sides=8),
+    ]
+    return group((0,3.763,.421),parts)
+
+
+def chantry(index):
+    """Three infilled bays carry a pair of blind arches over each altar."""
+    parts = [
+        bond("basalt",(0,1.379,-.844),(3.568,2.773,.294),6,4,.018),
+        block("plinth",(0,2.817,-.814),(3.614,.175,.42),.023),
+        block("nosing",(0,2.899,-.816),(3.628,.063,.523),.014),
+        block("nosing",(0,1.997,-.686),(.869,1.251,.125),.042,.711),
+        relief("calcite",(0,1.601,-.621),.867),
+        # Paired arches in the filled bay. The rear ribs disappear into the wall.
+        piece("arch_rail","courses",(0,3.713,-1.013),span=2.92,rise=2.067,
+              radius=.091,segments=13),
+        turn("nosing",(0,0,-.979),[(.12,2.839),(.109,3.041),(.067,3.53),
+             (.101,3.683),(.093,3.74)],12),
+        piece("foil","nosing",(0,5.096,-1.019),outer=.417,lobes=(3,3,4,5)[index],
+              radius=.053,sides=6,segments=8),
+    ]
     for s in (-1,1):
-        for j in range(3):
-            items.append(piece("orb","copper",(s*.068,.516+j*.211,.073),
-                               radius=.018, segments=8, latitudes=5))
-    return items
+        # The short returns tie the old infill to the ashlar piers.
+        parts.extend([
+            bond("courses",(s*1.795,1.881,-.664),(.367,3.782,.935),8,1,.019),
+            piece("arch_rail","plinth",(s*.693,3.719,-1.014),span=1.38,
+                  rise=1.187,radius=.063,segments=13),
+            turn("nosing",(s*1.403,0,-.968),[(.106,2.853),(.067,3.328),
+                 (.107,3.721)],12),
+            turn("calcite",(s*1.723,0,.141),[(.11,0),(.103,.536),(.074,.608),
+                 (.078,3.39),(.111,3.573),(.12,3.758)],
+                 15,flutes=5,groove=.214),
+            turn("nosing",(s*1.731,0,-.076),[(.109,0),(.115,.339),(.088,.624),
+                 (.079,3.379),(.123,3.507),(.117,3.769)],15,flutes=5,groove=.133),
+            turn("nosing",(s*1.587,0,-.394),[(.148,0),(.148,.173),(.136,.281),
+                 (.099,.384),(.083,3.213),(.134,3.495),(.167,3.668)],14),
+            turn("calcite",(s*1.587,0,-.394),[(.123,3.488),(.156,3.535),
+                 (.168,3.549),(.15,3.566),(.149,3.671)],12),
+            block("nosing",(s*1.625,3.722,-.472),(.368,.145,.548),.023),
+        ])
+    parts.append(piece("arch_rail","calcite",(0,3.76,-.382),span=3.173,rise=2.153,
+                       radius=.094,segments=21,sides=9))
+    for j in (-1,0,1):
+        x=j*.93
+        parts.append(piece("arch_rail","nosing",(x,1.856,-.642),span=.924,rise=.837,
+                           radius=.071,segments=10))
+        if j:
+            parts.extend([
+                piece("foil","courses",(x,2.071,-.669),outer=.248,lobes=3,
+                      radius=.046,sides=7,segments=8),
+                turn("nosing",(x,0,-.666),[(.053,1.08),(.024,1.596),(.047,1.899)],8),
+            ])
+    for x in (-1.393,-.464,.464,1.393):
+        parts.append(turn("nosing",(x,0,-.648),[(.097,.912),(.086,1.184),(.065,1.241),
+                         (.061,1.793),(.082,1.814),(.091,1.867)],12))
+    return parts
 
 
 def porch():
     parts = [fascia()]
     for i, z in enumerate([12.12+BAY*i for i in range(4)]):
-        trim = [group((0,3.771,.421),archivolt(3.55,2.43,9,i==1))]
+        trim = [hood(i)]
         for sign in (-1,1):
             # The middle column carries the centrings of two adjacent bays.
-            trim += [turn("plinth",(sign*1.848,0,.39),
-                          [(.223,.26),(.203,.441),(.226,.542),(.196,.655),(.197,1.21),
-                           (.184,1.246),(.181,2.825),(.184,2.991),(.205,3.601)],
-                          sides=24, flutes=6, groove=.091),
-                     group((sign*1.842,3.746,.428),capital(.534,False)),
-                     block("nosing", (sign*1.872, .236, .49), (.552,.464,.511), .037),
-                     block("calcite",(sign*1.87, .509, .49),(.59,.086,.519),.016)]
+            trim.append(stonefruit.jamb(sign,i<3,i==1))
         if i != 1:
-            trim += [bond("basalt",(0,1.379,-.844),(3.509,2.751,.271),6,4,.018),
-                     block("plinth",(0,2.817,-.814),(3.59,.175,.42),.023),
-                     relief("calcite",(0,1.601,-.683),.867)]
+            trim += chantry(i)
         parts.append(group((LEFT-.32,0,z),trim,90))
     for k in range(5):
         x, _, z = drum(k)
         parts += [
-            turn("nosing",(x,0,z),stonefruit.DRUM,sides=stonefruit.SHAFT_SIDES,
+            turn("calcite",(x,0,z),stonefruit.DRUM,sides=stonefruit.SHAFT_SIDES,
                  flutes=stonefruit.FLUTES,groove=stonefruit.GROOVE),
-            group((x,3.766,z),stonefruit.pear_cap() if k in (1,2,3) else capital(.787,False)),
+            group((x,3.766,z),stonefruit.pear_cap(k) if k in (1,2,3) else capital(.787,False),90),
             group((x,0,z),stonefruit.bands()),
-            block("plinth",(LEFT+.058,5.318,z),(.685,3.108,.652),.074),
-            block("calcite",(LEFT+.113,6.821,z),(.883,.228,.812),.034),
-            block("nosing",(LEFT+.071,4.291,z),(.719,.135,.717),.019),
+            group((x,0,z),stonefruit.pilaster(),90),
         ]
-    for x, y, z in LAMPS:
-        parts.append(group((x-1.363, y-.213, z), [*arm(), *corbel()], 90))
+    for side,(x,y,z) in zip((-1,1),LAMPS):
+        parts.append(group((x-bracket.DROP,y-.213,z),bracket.hanger(side),90))
     return parts

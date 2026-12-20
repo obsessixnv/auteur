@@ -169,6 +169,67 @@ function briarWelt(p: Vec3,q: Quat,ground: MotionGround) {
     return p
 }
 
+// The armoured toe can catch the nosing while the sole is still clear.
+// Keep a loaded heel down. In flight, spend only as much motion as needed
+// to let the lip go either above or just behind the edge.
+function briarStrikeCap(p: Vec3,q: Quat,ground: MotionGround,left: boolean,swing: boolean) {
+    const back = motionRotate(q,motionVec(0,0,1))
+    const axis = motionUnit(motionVec(back.x,0,back.z))
+    // The points are offset towards the big toe on each sabaton.
+    const inset = left ? .009 : -.009
+    let rise = 0, depth = 0, retreat = 0, advance = 0
+    const test = (x: number,y: number,z: number,thickness: number) => {
+        const base = motionAdd(p,motionRotate(q,motionVec(x+inset,y,z)))
+        const top = motionAdd(base,motionRotate(q,motionVec(0,thickness)))
+        const step = ground(top)
+        if (!step || step.point.y<=base.y+rise) return
+        const height = step.point.y-base.y
+        depth = Math.max(depth,height)
+        // Clip the slanted face to the height of this tread. The top
+        // of the plate can project safely beyond the edge of the stone.
+        const toe = top.y>step.point.y ? motionBlend(base,top,height/(top.y-base.y)) : top
+        const direction = z<0 ? axis : motionMul(axis,-1)
+        let hi = swing ? Math.min(height,.048) : .034, lo = 0
+        const behind = ground(motionAlong(toe,direction,hi))
+        if (behind && behind.point.y<=base.y) {
+            for (let i=0;i<6;++i) {
+                const mid = (lo+hi)*.5
+                const line = ground(motionAlong(toe,direction,mid))
+                if (line && line.point.y>base.y) lo = mid
+                else hi = mid
+            }
+            if (swing) {
+                // Project the shortest correction onto the normal of
+                // the steel face when that costs less than sliding back.
+                const pitch = Math.abs(back.y)
+                const run = Math.sqrt(Math.max(0,1-pitch*pitch))
+                const clear = hi*run + pitch*Math.max(0,step.point.y-top.y)
+                if (clear<hi) {
+                    rise = Math.max(rise,clear*pitch)
+                    hi = clear*run
+                }
+            }
+            if (z<0) retreat = Math.max(retreat,hi)
+            else advance = Math.max(advance,hi)
+        } else if (swing && height<.05) rise = Math.max(rise,height)
+    }
+    for (const sign of [-1,1]) {
+        test(.014*sign,.016,-.165,back.y>0 ? .042 : 0)
+        test(.029*sign,.016,-.159,back.y>0 ? .031 : 0)
+        if (back.y>.4) {
+            // The heel rises nearly upright on a committed cleave,
+            // bringing the overlapping instep plates into play.
+            test(.021*sign,.045,-.153,.016)
+            test(.030*sign,.044,-.136,.022)
+            test(.046*sign,.031,-.121,.022)
+            test(.030*sign,.061,-.118,.018)
+        } else if (back.y<0) test(.024*sign-inset,.025,.124,.043)
+    }
+    if (rise && depth<=Math.hypot(rise,retreat-advance)) return motionAdd(p,motionVec(0,depth))
+    if (!swing && Math.max(retreat,advance)<.0017) return p
+    return retreat || rise || advance ? motionAdd(motionAlong(p,axis,retreat-advance),motionVec(0,rise)) : p
+}
+
 // A swinging sabaton has to clear the next riser before the ankle
 // passes over it. Limit steering in flight, then solve the links again
 // around the constrained ankle. Contact poses keep the original anchor.
@@ -222,17 +283,35 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
         lift = Math.max(lift,here.point.y-p.y)
         if (swing && age < span*.76) {
             const there = ground(motionAdd(p,velocity))
-            if (there && there.point.y > here.point.y+.05) lift = Math.max(lift,there.point.y-p.y-.073)
+            if (there && there.point.y > here.point.y+.05) {
+                if (f.move && sabaton) {
+                    // A loaded toe can rock along a riser without crossing.
+                    // Anticipate a climb only for a higher landing mark.
+                    const goal = ground(motionVec(w.value(mem+"gx"),p.y,w.value(mem+"gz")))
+                    if (goal && goal.point.y<=here.point.y) continue
+                }
+                lift = Math.max(lift,there.point.y-p.y-.073)
+            }
         }
     }
     if (sabaton && swing) {
         // On descent, the heel and tip can be clear while the middle
         // of a tilted sole still passes through the corner of a step.
+        const reach = f.move ? .132 : b.toe
         for (const side of [-.058,.058]) {
-            const toe = motionLocal(next,motionVec(side,0,-b.toe))
+            const toe = motionLocal(next,motionVec(side,0,-reach))
             const heel = motionLocal(next,motionVec(side,0,b.rear))
             const front = ground(toe), rear = ground(heel)
-            if (!front || !rear || Math.abs(front.point.y-rear.point.y)<.045) continue
+            if (!front || !rear) continue
+            if (Math.abs(front.point.y-rear.point.y)<.045) {
+                if (f.move) {
+                    // In a side-on lunge the entire lip can overhang the
+                    // same tread while the four inner contact points miss it.
+                    const edge = front.point.y-Math.min(heel.y,toe.y)
+                    if (edge-lift<.048) lift = Math.max(lift,edge)
+                }
+                continue
+            }
             const top = Math.max(front.point.y,rear.point.y)
             let hi = front.point.y===top ? toe : heel
             let lo = hi===toe ? heel : toe
@@ -243,7 +322,7 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
                 if (support && support.point.y===top) hi = mid
                 else lo = mid
             }
-            lift = Math.max(lift,top-lo.y)
+            if (!f.move || top-lo.y-lift<.048) lift = Math.max(lift,top-lo.y)
         }
     }
     // Spend the free ankle's remaining travel on clearing a riser.
@@ -258,8 +337,10 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
     }
     if (sabaton) {
         const heel = motionAdd(pos,motionVec(0,lift))
-        const corrected = briarWelt(heel,q,ground)
+        const corrected = f.move ? briarStrikeCap(heel,q,ground,slot===12,swing) :
+                                  briarWelt(heel,q,ground)
         if (corrected !== heel) {
+            if (f.move) lift += corrected.y-heel.y
             pos = motionVec(corrected.x,pos.y,corrected.z)
             next.position = pos
             const ankle = motionLocal(next,motionVec(0,b.ankle,b.heel))

@@ -111,7 +111,8 @@ def arcade():
                    rotate=(0, 90, 0)),
               block("nosing", (LEFT-.3, 8.627, 4.919), (.941, .24, 10.123), .034),
               block("basalt", (LEFT-.232, 2.175, 26.83), (1.11, 4.35, 1.04), .037)])
-    a.append(block("plinth", (LEFT-.64, 3.053, 10.01), (2.31, 6.42, .442), .03))
+    # Keep the weathering on the flutes at the stair joint visible.
+    a.append(block("plinth", (LEFT-.7285, 3.053, 9.958), (2.133, 6.42, .394), .03))
     return a
 
 

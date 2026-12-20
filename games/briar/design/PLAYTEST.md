@@ -393,3 +393,25 @@ Check the glare near the knot at tick 13,893 of the crown take. The light
 through the eastern opening can hide the surface in the brightest part of
 the reflection. At tick 12,854 also check the long streaks in front of the
 camera where the paving crosses the outer ring.
+
+### Through the oak gate
+
+Follow the left-hand corner into the arch, then stand behind it as the
+door swings. The pointed leaf, its straps, latch, corbels and surrounding
+stone are separate pieces. In the hinge sweep the closest reverse strap
+came within 2.5 mm of the 349 mm player radius. Try walking into the edge
+while turning. A clear path on the recorded line says little about a
+player taking a tighter corner.
+
+At the killing blow watch how the Warden comes down on the raised tread.
+The shield should end on the stone. The blade and harness should carry
+the fall's momentum. On this route the shield ends within 5 mm of its
+support. The first 679 gate states up to the blow matched the standing
+version. Across the new entrance and fall, all 31 case checks passed.
+
+The Grafter can now roll a poised foot clear of a riser during a committed
+strike. In 791 samples of the gate exchange this moved 14 of 1,582 boot
+poses, at most 21.4 mm, clearing ten intersections without moving the
+weapon, camera or contacts. The subsequent 15 case checks covered 119,129
+ticks with both endings, both wing orders, the skip, retry and lift round
+trip. The recorded gate finishes at tick 734 with `40344461b8a0d2d6`.

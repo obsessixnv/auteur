@@ -267,7 +267,9 @@ function briarFallen(f: CombatView,kind: BriarKind): HumanoidLayer {
         layer.gripClearance = 0
         layer.weapon = motionFrame(motionVec(.21,.112,-1.38*s),humanoidWeapon(-1.571,0,0))
     } else if (kind === "warden") {
-        layer.guard = motionFrame(motionVec(-.679,.156,-.963),humanoidRotation(-.562,1.571,0))
+        // Roll the lower point out past the folding knee. The shield
+        // settles across the forearm with the painted side down.
+        layer.guard = motionFrame(motionVec(-.833,.156,-1.032),humanoidRotation(.533,1.571,0))
     }
     return layer
 }
@@ -357,6 +359,13 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     const walk = f.guard ? 0 : carry
     const roll = walk ? briarMarch(w,f,pose,walk) : 0
     if (kind === "grafter" || kind === "cutter") briarCross(w,driver,pose)
+    if (kind === "warden" && f.fallen) {
+        // Yield from the killing blow, then fold over the shield side.
+        // Keep the standing attack and the combat root untouched.
+        const reel = motionSmooth(f.fallen,1,24)
+        const back = motionRotate(motionYaw(f.yaw),motionVec(-.04,0,.216))
+        driver = {...f,position:motionAlong(f.position,back,reel),yaw:f.yaw-.394*reel}
+    }
     driver = briarCarriage(w,driver,ground,pose,walk,supportDelta)
     let stair = false
     const soles = briarTread(ground,f.actor.height/humanoidBlock.height,driver.position.y,()=>{stair=true})
@@ -375,7 +384,8 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     if (stair && stride === driver) briarFinishStep(w,driver,style)
     if (healing) briarSip(w,driver,parts,layer.lift ?? 0)
     const heave = kind === "grafter" && move?.id === 3 && briarHeave(w,driver,parts,layer.lift ?? 0,ground)
-    const sabaton = free && !f.guard
+    const sabaton = !f.guard && kind === "grafter" && !f.stagger && !f.fallen &&
+                    (!move || move.kind === "strike")
     const balance = heave || (walk>0 && briarTransfer(w,driver,parts,walk,supportDelta))
     briarBoot(w,driver,parts,12,ground,balance,walk,sabaton)
     briarBoot(w,driver,parts,15,ground,balance,walk,sabaton)

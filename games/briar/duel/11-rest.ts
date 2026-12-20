@@ -16,7 +16,7 @@ function briarSlope(f: CombatView, ground: MotionGround, size: number): Quat {
 }
 
 function briarGroundJoint(start: Vec3, goal: Vec3, joint: Vec3, side: Vec3,
-                          upper: number, lower: number, radius: number, ground: MotionGround) {
+                          upper: number, lower: number, radius: number, ground: MotionGround, back?: Vec3) {
     // All possible bends lie on a circle normal to the line from shoulder
     // to hand (or hip to ankle). Open the bend outwards on contact.
     const delta = motionSub(goal,start), axis = motionUnit(delta)
@@ -27,7 +27,7 @@ function briarGroundJoint(start: Vec3, goal: Vec3, joint: Vec3, side: Vec3,
     const unit = motionUnit(up)
     let tangent = motionCross(axis,unit)
     const choose = motionDot(tangent,motionSub(chain.joint,centre))
-    if ((Math.abs(choose)<.031 ? motionDot(tangent,side) : choose) < 0) tangent = motionMul(tangent,-1)
+    if ((back || Math.abs(choose)<.031 ? motionDot(tangent,side) : choose) < 0) tangent = motionMul(tangent,-1)
     if (span*unit.y < .0001) return chain
     for (let i=0; i<12; ++i) {
         const floor = ground(chain.joint)
@@ -49,6 +49,12 @@ function briarGroundJoint(start: Vec3, goal: Vec3, joint: Vec3, side: Vec3,
                 level = motionMix(high.point.y,level,motionSmooth(lo))
             }
         }
+        // A shield on the ground supports the elbow. Measure its back
+        // from the reached palm, including the tilt of the stair below.
+        if (back && back.y > .52) {
+            const depth = motionDot(back,motionSub(chain.joint,chain.end))
+            level = Math.max(level,chain.joint.y + (.043-depth)/back.y - radius)
+        }
         if (chain.joint.y >= level + radius - .0001) break
         const rise = motionClamp((level+radius-centre.y)/(span*unit.y),-1,1)
         const pole = motionAlong(motionMul(unit,rise),tangent,Math.sqrt(Math.max(0,1-rise*rise)))
@@ -58,7 +64,7 @@ function briarGroundJoint(start: Vec3, goal: Vec3, joint: Vec3, side: Vec3,
 }
 
 function briarLimb(w: World,f: CombatView,parts: MotionPart[],slot: number,
-                   ground: MotionGround, lift: number, grip: number) {
+                   ground: MotionGround, lift: number, grip: number, back?: Vec3) {
     const size = f.actor.height/humanoidBlock.height
     const a = parts[slot], b = parts[slot+1], c = parts[slot+2]
     const arm = slot < 10, left = slot === 4 || slot === 10
@@ -72,9 +78,14 @@ function briarLimb(w: World,f: CombatView,parts: MotionPart[],slot: number,
     const target = motionAdd(ankle,motionVec(0,lift))
     const previous = motionSub(w.body(b.id)!.position,w.body(a.id)!.position)
     const carry = motionAdd(a.position,previous)
-    const bend = motionBlend(b.position,carry,(arm ? .77 : .38)*motionSmooth(f.fallen,24,44))
+    let bend = motionBlend(b.position,carry,(arm ? .77 : .38)*motionSmooth(f.fallen,24,44))
+    if (back) {
+        // Fold the elbow out along the panel before it takes weight.
+        const rest = motionUnit(motionCross(back,motionSub(target,a.position)),outward)
+        bend = motionBlend(bend,motionAlong(a.position,rest,upper),motionSmooth(f.fallen,26,41))
+    }
     const chain = briarGroundJoint(a.position,target,bend,outward,upper,lower,
-                                  (arm ? .084 : .101)*size,ground)
+                                  (arm ? .084 : .101)*size,ground,back)
     const aim = (p: MotionPart, d: Vec3) => motionAlign(d,motionRotate(p.rotation,motionVec(1)))
     a.rotation = aim(a,motionSub(a.position,chain.joint))
     b.position = chain.joint
@@ -86,6 +97,48 @@ function briarLimb(w: World,f: CombatView,parts: MotionPart[],slot: number,
         const turn = grip ? parts[16].rotation : attached.rotation
         humanoidGrip([a,b,c],turn,w.body(c.id)?.rotation)
     }
+}
+
+// Roll the raised centre and the two bindings onto the stair. A nosing
+// often splits one of these spans and touches neither sample directly.
+function briarLayShield(guard: MotionFrame, ground: MotionGround, level: number, ridge: number) {
+    type Touch = {p: Vec3, h: number}
+    let lift = -.141
+    const probe = (x: number,y: number,z: number) => {
+        const p = motionLocal(guard,motionVec(x,y,-z))
+        const h = ground(p)?.point.y ?? level
+        lift = Math.max(lift,h-p.y)
+        return {p,h}
+    }
+    const edge = (a: Touch, b: Touch) => {
+        if (Math.abs(a.h-b.h)<.025) return
+        const rise = a.h>b.h ? a : b
+        let hi = rise.p, lo = a === rise ? b.p : a.p
+        if (rise.h-lo.y<=lift) return
+        for (let i=0;i<6;++i) {
+            const mid = motionBlend(lo,hi,.5)
+            if ((ground(mid)?.point.y ?? level)>=rise.h-.025) hi = mid
+            else lo = mid
+        }
+        lift = Math.max(lift,rise.h-lo.y)
+    }
+    let previous: Touch[] = []
+    for (const [y,width,depth] of [
+        [-.594,.011,.149],[-.584,.03,.1495],[-.428,.127,.146],[-.215,.225,.132],
+        [.113,.328,.118],[.318,.354,.105],[.544,.351,.114],
+        [.565,.146,.15],[.577,.139,.1503],[.594,.019,.150]
+    ]) {
+        const row: Touch[] = []
+        for (const u of [-1,-.31,0,.31,1]) {
+            const x = width*u
+            const point = probe(x,y,ridge+(depth-ridge)*u*u)
+            if (previous.length) edge(previous[row.length],point)
+            if (row.length) edge(row[row.length-1],point)
+            row.push(point)
+        }
+        previous = row
+    }
+    return lift
 }
 
 function briarLay(w: World,f: CombatView,kind: BriarKind,parts: MotionPart[],ground: MotionGround) {
@@ -130,11 +183,9 @@ function briarLay(w: World,f: CombatView,kind: BriarKind,parts: MotionPart[],gro
     const both = briarSecondGrip(kind)
     let left = Math.max(-.141*settle,under(guard.position,.064*size))
     if (kind === "warden") {
-        for (const [x,y] of [[0,-.59],[0,.58],[-.332,-.33],[.332,-.33],
-                             [-.33,.463],[.33,.463],[0,0],[0,-.25],[0,.25]]) {
-            const point = motionLocal(guard,motionVec(x,y,-.132))
-            left = Math.max(left,under(point,.018))
-        }
+        // The Gate's pears sit lower than the other three house crests.
+        const ridge = f.actor.id === 200 ? .150 : .162
+        left = Math.max(left,briarLayShield(guard,ground,f.position.y,ridge))
     }
     let right = Math.max(-.124*settle,under(blade.position,.081*size))
     if (kind === "regent") right = Math.max(left,right,under(motionLocal(blade,motionVec(0,-.625)),.071))
@@ -156,6 +207,7 @@ function briarLay(w: World,f: CombatView,kind: BriarKind,parts: MotionPart[],gro
         const height = Math.sqrt(Math.max(0,reach*reach-v.x*v.x-v.z*v.z))
         right = motionClamp(right,-height-v.y,height-v.y)
     }
-    briarLimb(w,f,parts,4,ground,both ? right : left,both)
+    const back = kind === "warden" ? motionRotate(guard.rotation,motionVec(0,0,1)) : undefined
+    briarLimb(w,f,parts,4,ground,both ? right : left,both,back)
     briarLimb(w,f,parts,7,ground,right,both)
 }
