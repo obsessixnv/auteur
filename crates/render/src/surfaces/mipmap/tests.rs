@@ -315,3 +315,50 @@ fn batched_maps_match_the_sequential_upload_byte_for_byte_before_draw() {
         assert_eq!(a.data, b.data);
     }
 }
+
+// Preserve uploaded and cached bytes across the two paths, including
+// averages of opposing normals and rows or columns that collapse to one.
+#[test]
+fn binary_grid_matches_fractional_filter_byte_for_byte() {
+    fn check<const CHANNELS: usize>(w: usize, h: usize, source: &[u8], kind: Map) {
+        use super::{DVec3, Extent3d, Level};
+        let size = Extent3d {
+            width: w as u32,
+            height: h as u32,
+            depth_or_array_layers: 1,
+        };
+        let mut actual = vec![0; Map::tail_size(size) / 4 * CHANNELS];
+        kind.filter::<CHANNELS>(size, source, &mut actual);
+        let mut expected = vec![0; actual.len()];
+        let (mut width, mut height, mut offset) = (w, h, 0);
+        let mut prefix = vec![DVec3::ZERO; w + 1];
+        while width > 1 || height > 1 {
+            width = (width / 2).max(1);
+            height = (height / 2).max(1);
+            let mut level = Level {
+                offset,
+                height,
+                row: vec![DVec3::ZERO; width],
+            };
+            for (y, line) in source.chunks_exact(4 * w).enumerate() {
+                for (x, pixel) in line.as_chunks::<4>().0.iter().enumerate() {
+                    prefix[x + 1] = prefix[x] + kind.decode(*pixel);
+                }
+                level.fractional::<CHANNELS>(kind, &prefix, y, h, &mut expected);
+            }
+            offset = level.offset;
+        }
+        assert_eq!(offset, actual.len());
+        assert_eq!(actual, expected, "{w}x{h} with {CHANNELS} channels");
+    }
+    for (w, h) in [(1, 1), (64, 1), (1, 64), (64, 4), (8, 128), (32, 32)] {
+        let map = texture(w, h, 0x0c07_d123, false);
+        for kind in [Map::Colour, Map::Normal, Map::Finish] {
+            check::<3>(w as usize, h as usize, &map.rgba, kind);
+            check::<4>(w as usize, h as usize, &map.rgba, kind);
+        }
+    }
+    let opposed = [26, 135, 127, 255, 229, 120, 128, 255].repeat(128);
+    check::<3>(16, 16, &opposed, Map::Normal);
+    check::<4>(16, 16, &opposed, Map::Normal);
+}

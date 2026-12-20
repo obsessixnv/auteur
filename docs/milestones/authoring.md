@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0320](../decisions/0320-binary-mips.md) filters power-of-two materials directly on texel boundaries. The median CPU filter time ratio was 0.69 over three trials on those shapes. Six full-size pictures of the Graft Stair and the complete 735-tick trace matched byte for byte.
+
 - [0319](../decisions/0319-filmed-result.md) keeps `end` as the native status and adds `case_result` for named stills and reels. Even a cut ending before the choice can now report the outcome of the full case. The castle proof matched all 14,346 states, the sound log and six frame hashes.
 
 - [0318](../decisions/0318-survey-faces.md) adds `eng survey --faces on` and `python3 -m authoring.architecture pick`. Two camera angles found the same slate triangle breaking through a vault. Both showed the correct entrance stone after repair. Keep the report beside its original model files. Step three finds the sample in a pixel’s cell. Step one gives exact coordinates within the sample budget.

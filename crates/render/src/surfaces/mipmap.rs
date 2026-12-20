@@ -207,6 +207,42 @@ impl Level {
         height: usize,
         out: &mut [u8],
     ) {
+        let width = prefix.len() - 1;
+        let (w, h) = (self.row.len(), self.height);
+        // With power-of-two dimensions every boundary is integral,
+        // and the weights are exact binary scalings. Keep the order
+        // of both the prefix differences and the vertical additions.
+        if width.is_power_of_two() && height.is_power_of_two() {
+            let stride = width / w;
+            let rows = height / h;
+            let mut left = DVec3::ZERO;
+            for (j, sum) in self.row.iter_mut().enumerate() {
+                let right = prefix[(j + 1) * stride];
+                *sum += right - left;
+                left = right;
+            }
+            if (y + 1).is_multiple_of(rows) {
+                let scale = 1. / (stride * rows) as f64;
+                let dst = &mut out[self.offset..self.offset + w * CHANNELS];
+                self.offset += dst.len();
+                for (sum, dst) in self.row.iter_mut().zip(dst.chunks_exact_mut(CHANNELS)) {
+                    dst.copy_from_slice(&map.encode(*sum * scale)[..CHANNELS]);
+                    *sum = DVec3::ZERO;
+                }
+            }
+        } else {
+            self.fractional::<CHANNELS>(map, prefix, y, height, out);
+        }
+    }
+
+    fn fractional<const CHANNELS: usize>(
+        &mut self,
+        map: Map,
+        prefix: &[DVec3],
+        y: usize,
+        height: usize,
+        out: &mut [u8],
+    ) {
         // Count horizontal distances in 1/w of a source texel and vertical
         // distances in 1/h. Every footprint then has area width * height,
         // including the fractional edges of odd and rectangular maps.
