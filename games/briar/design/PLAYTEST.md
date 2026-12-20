@@ -587,3 +587,22 @@ centre at 1,920 × 1,080. The worst frame still had 11 of 15 clear.
 All 31 draft reports matched across 159,967 ticks, excluding elapsed
 time. The full approach and crown playbacks matched all 735 and 14,346
 states, all watched values and events, and all 323 and 4,207 cues.
+
+### The espalier
+
+Stop at the candle shrine before climbing. Look through the tree on
+both sides of the iron frame. Ten wires bind the arms to the rails.
+Five winter pears hang from short spurs. One old binding had been
+suspended about 40 cm above the wood.
+
+The new planting adds 31,743 triangles at full detail and 6,462 in
+the draft with no further mounts. Checks found no tree against iron,
+wire against wire or pear against trunk. The closest spur cleared the
+hand envelope by 40 mm and the shrine buffer by 233 mm.
+
+Rebuilding the whole planting first exposed a missing import on a
+second, thorned arch. With that restored, all 31 draft reports matched
+over 159,967 ticks excluding elapsed time. The 735-state gate fight
+and 14,346-state crown route matched the preceding hashes, watched
+values, events and all 323 and 4,207 cues respectively. The salute
+kept all 2,190 sight lines open.

@@ -4,10 +4,11 @@ from math import cos, sin, tau
 from random import Random
 
 from authoring.architecture.space import Y, add, cross, mul, seed_for, sub, unit
+from .bearing import annual, leaf
 from .canopy import SCARLET
 from .carve import lerp, orthogonal, radial, stem
 from .spurs import CARMINE, CLARET
-from .winter import DARK, LIGHT, PITH, RUSSET, folded
+from .winter import DARK, LIGHT, PITH, RUSSET
 
 
 def pollard(yard, p, radius, axis, rng):
@@ -65,28 +66,42 @@ def autumn(yard, rng, shoot, amount):
         size = rng.uniform(.066,.133)*(1-.18*j/amount)
         heel = add(p,mul(d,.279*size))
         q = add(heel,(0,-.013*size,0))
-        end = add(q,mul(d,.029*size))
-        stem(yard,[(*p,.00184),(*lerp(p,heel,.59),.0014),(*end,.0011)],4,DARK,'petiole')
-        folded(yard,q,d,width,size,rng.uniform(.209,.321),rng.uniform(-.476,.383),
-               rng.choice((CLARET,CLARET,CARMINE,SCARLET)),rng.uniform(-.87,.79))
+        stem(yard,[(*p,.00184),(*lerp(p,heel,.59),.0014),(*q,.0011)],4,DARK,'petiole',cap=True)
+        span = rng.uniform(.218,.324)
+        droop = rng.uniform(-.374,.317)
+        shade = rng.choice((CLARET,SCARLET,CARMINE,SCARLET))
+        twist = rng.uniform(-.976,.896)
+        blade = Random(seed_for(p,'margin'))
+        leaf(yard,q,d,width,size,shade,blade,(twist,turn,droop,span))
 
 
-def tip(yard, rng, foot, reach, size, colour, *, fruit=0):
+def tip(yard, rng, foot, reach, size, colour, *, fruit=0, trailing=False):
     """Uneven buds and a dry point on a single short lateral."""
     a = orthogonal(unit(reach))
     k = rng.uniform(-.051,.051)
     points = [(*foot[:3],size)]
-    for t,w,r in ((.26,.59,.79),(.49,.81,.68),(.68,.53,.78),(.856,.392,.43),(1,0,.142)):
+    bends = ((.26,.59,.79),(.49,.81,.68),(.68,.53,.78),(.856,.392,.43),(1,0,.142))
+    if trailing:
+        bends = ((.11,.039,1.079),(.208,.391,.861),(.369,.549,.783),
+                 (.526,.729,.897),(.68,.53,.713),(.856,.392,.43),(1,0,.142))
+    for t,w,r in bends:
         v = add(mul(reach,t),mul(a,k*w))
-        q = add(foot,add(v,(0,.022*sin(t*7),0)))
+        lift = .022*sin(t*7)
+        if trailing:
+            lift = -.042*sin(t*8.15)*(1-t)
+        q = add(foot,add(v,(0,lift,0)))
         points.append((*q,size*r))
-    stem(yard,points,4 if yard.draft else 5,colour,'fruit spur',phase=rng.random())
-    base = points[2]
+    stem(yard,points,4 if yard.draft else 5,colour,'fruit spur',phase=rng.random(),
+         step=.071 if yard.draft else .047,flutes=.931)
+    base = points[4 if trailing else 2]
     h = rng.uniform(.229,.504)
     branch = add(mul(reach,h),mul(a,rng.choice((-.072,.064))))
-    t = add(base, mul(branch,.67))
-    end = add(base, add(branch,(0,.021,0)))
-    stem(yard,[(*base[:3],size*.52),(*t,size*.341),(*end,.0012)],4,DARK,'bud')
+    curl = cross(a,unit(reach))
+    t = add(add(base,mul(branch,.671)),mul(curl,.011))
+    end = add(base,add(branch,(0,.021,0)))
+    elbow = add(lerp(base,t,.559),mul(a,.009))
+    stem(yard,[(*base[:3],size*.52),(*elbow,size*.511),(*t,size*.331),
+               (*lerp(t,end,.698),.0023),(*end,.0011)],4,DARK,'bud')
     if fruit:
         autumn(yard,rng,points[1:],fruit)
 
@@ -110,17 +125,17 @@ SPURS = {
     7: [
         (3,2,[(-.069,-.011,.092),(-.171,-.08,.129),(-.195,-.139,.238),
               (-.238,-.154,.342),(-.216,-.211,.433),(-.248,-.325,.541)]),
-        (5,0,[(.092,.031,.083),(.143,.117,.127),(.211,.15,.231),
-              (.253,.23,.234),(.31,.358,.301)]),
+        (5,0,[(.013,.031,.083),(-.019,.117,.127),(-.084,.15,.231),
+              (-.098,.23,.234),(-.029,.358,.301)]),
         (7,2,[(-.096,-.058,.09),(-.19,-.068,.13),(-.276,-.161,.179),
               (-.294,-.26,.169),(-.363,-.352,.281)]),
     ],
     11: [
-        (3,0,[(-.063,.037,-.09),(-.069,.125,-.17),(-.125,.177,-.198),
+        (4,0,[(-.063,.037,-.09),(-.069,.125,-.17),(-.125,.177,-.198),
               (-.142,.268,-.31),(-.209,.361,-.341)]),
     ],
     12: [
-        (2,1,[(.041,.108,.06),(.151,.181,.143),(.216,.199,.261),(.27,.278,.303)]),
+        (2,1,[(-.054,.108,.06),(-.107,.181,.143),(-.153,.199,.261),(-.151,.278,.303)]),
     ],
 }
 
@@ -137,8 +152,9 @@ def spurs(yard,seed,tier,rack):
         for i,offset in enumerate(bends,1):
             size = start*(1-.79*i/len(bends))*rng.uniform(.886,1.227)
             path.append((*add(p,offset),size))
-        stem(yard,path,5 if yard.draft else 7,RUSSET,'old fruit wood',
-             step=.087,phase=rng.random(),flutes=1.16,twist=.381,cap=True)
+        spur = annual(path,seed,f'spur {tier} {k}',strength=.684)
+        stem(yard,spur,5 if yard.draft else 7,RUSSET,'old fruit wood',
+             step=.071 if yard.draft else .052,phase=rng.random(),flutes=1.16,twist=.381,cap=True)
         for j in range(1,len(path)):
             sign = 1 if j%2==0 else -1
             if j == len(bends):
@@ -148,9 +164,10 @@ def spurs(yard,seed,tier,rack):
                 reach = (rng.uniform(.029,.121),rng.uniform(.021,.164),sign*rng.uniform(.027,.162))
                 count = rng.choice((0,0,0,1,2))
             tip(yard,rng,path[j],reach,min(.009,path[j][3]*.781),
-                DARK if j%3 else RUSSET,fruit=count)
+                DARK if j%3 else RUSSET,fruit=count,
+                trailing=j==len(bends) and bends[-1][1]<0)
         pollard(yard,path[1][:3],path[1][3],(-.78,.53,.27*direction),rng)
-    for index in ((2,4,7) if tier in (6,12) else (3,6)):
+    for index in ((2,4,7) if tier in (6,12) else (2,7)):
         p = rack[index]
         axis = (rng.uniform(-1,-.38),rng.uniform(.06,1),direction*rng.uniform(-.68,.64))
         pollard(yard,p[:3],p[3],axis,rng)
