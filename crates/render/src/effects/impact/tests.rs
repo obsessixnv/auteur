@@ -506,3 +506,29 @@ fn an_opted_in_opening_warms_zero_area_geometry_before_real_launches() {
     show(&mut world, &display, 6);
     assert_eq!(world.resource::<Assets<StandardMaterial>>().len(), 5);
 }
+
+#[test]
+fn splash_length_tracks_obliqueness_even_when_the_impact_is_fast() {
+    use super::deposits::Stroke;
+    let at = Vec3::new(0.7, 1.0, -0.5);
+    for seed in 0..96 {
+        let strike = |v, r| Stroke::new(at, Vec3::Y, v, r, seed);
+        let aspect = |s: &Stroke| s.half[0] / s.half[1];
+        let normal = strike(-Vec3::Y * 12., 0.02);
+        let steep = strike(Vec3::new(3., -9., 1.), 0.02);
+        let shallow = strike(Vec3::new(8., -1., 0.), 0.02);
+        let bead = strike(Vec3::new(8., -1., 0.), 0.003);
+        assert!(normal.tile < 6 && steep.tile < 6);
+        assert!((6..10).contains(&shallow.tile));
+        assert!((10..12).contains(&bead.tile));
+        assert!((1.0..=1.2).contains(&aspect(&normal)));
+        assert!((aspect(&normal)..=1.3).contains(&aspect(&steep)));
+        assert!((3.0..=4.02).contains(&aspect(&shallow)));
+        assert!((1.0..=2.0).contains(&aspect(&bead)));
+        for s in [&normal, &steep, &shallow, &bead] {
+            let contact = s.centre - super::atlas::ADVANCE * s.half[0] * s.along;
+            assert!(contact.distance(at) < 1e-6);
+            assert!(s.along.is_normalized() && s.along.y.abs() < 1e-6);
+        }
+    }
+}

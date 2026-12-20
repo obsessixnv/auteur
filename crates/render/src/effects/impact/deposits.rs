@@ -269,17 +269,21 @@ impl Stroke {
         let tiny = radius < 0.009;
         let width =
             (radius * (2.9 + 0.38 * velocity.length()) * (0.69 + 0.52 * r(21))).clamp(0.008, 0.202);
-        let skid = !tiny && (incidence < 0.63 || r(28) < 0.23);
-        let length = width * (1.16 + 1.9 * (1. - incidence) + if skid { 0.96 } else { 0. });
+        // Project a round drop onto the struck plane. The reciprocal
+        // cosine is one at a direct hit. Surface tension and drag limit
+        // the run-out near grazing incidence, especially for fine beads.
+        let slant = (incidence.max(0.19).recip() - 1.) * (0.61 + 0.075 * r(28));
+        let aspect = 1.07 + if tiny { 0.31 * slant } else { slant };
+        let length = width * aspect;
         let tile = if tiny {
             10 + (2. * r(22)) as usize
-        } else if skid {
+        } else if aspect > 1.65 {
             6 + (4. * r(22)) as usize
         } else {
             (6. * r(22)) as usize
         };
         Self {
-            centre: point + 0.17 * length * incoming,
+            centre: point + atlas::ADVANCE * length * incoming,
             along: incoming,
             half: [length, width],
             tile,
