@@ -102,7 +102,7 @@ class Windfall(Yard):
         return self.files[-1]
 
 
-def paving(stage):
+def paving(stage, root):
     """Keep the top facets of the first Ilex assembly. The wet stones
     vary in height by more than the thickness of a leaf at the joints."""
     cells = defaultdict(list)
@@ -110,7 +110,7 @@ def paving(stage):
     for model in report['models']:
         if model['assembly']!='walk' or model['material']!='walk':
             continue
-        path = stage/model['model']
+        path = root/model['model']
         doc = json.loads(path.read_bytes())
         # A local wash can append a colour buffer after the index data.
         # Read exactly the two geometry views the builder declares.
@@ -195,7 +195,7 @@ def flight(index,points,height,at,hops):
 def bake(root:Path, stage:Path) -> str:
     """Attach ten static, non-colliding models to the existing grove maps."""
     yard = Windfall(root/'grove',False)
-    height = paving(stage)
+    height = paving(stage,root)
     rows,clips = [],[]
     for i,(group,delay,length,at,hops) in enumerate(FLIGHTS):
         item = yard.curl(i,length)

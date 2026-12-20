@@ -46,11 +46,16 @@ INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,repose=0,
 KEYS = HERE/"play.keys"
 
 
-def copy_stage(stage, root):
+def install_stage(stage, root, *, temporary):
+    """Only take ownership of a scratch stage created inside this build.
+    Preserve an independent copy when the artist supplied a stage.
+    """
     for name in ("ilex","grove","cliffs","mycelium","air.png","effigies","standards",
                  "rules/standards.ts","knot","cord","garth","rules/knot.ts"):
         item = stage/name
-        if item.is_dir():
+        if temporary:
+            item.rename(root/name)
+        elif item.is_dir():
             shutil.copytree(item,root/name)
         else:
             shutil.copy2(item,root/name)
@@ -96,7 +101,7 @@ def rules(folder, terrain, cast):
     (folder/"ilex.ts").write_text(layout(terrain,cast),encoding="utf-8")
 
 
-def assemble(root, stage, *, attire=None, draft=True):
+def assemble(root, stage, *, attire=None, draft=True, temporary=False):
     templates.generate(root,"empty")
     terrain = path.Terrain(**json.loads((stage/"walk.json").read_text(encoding="utf-8")))
     kinds = sorted({c.get("wardrobe",c["kind"]) for c in CAST})
@@ -105,7 +110,7 @@ def assemble(root, stage, *, attire=None, draft=True):
         shutil.copytree(attire/"atelier",root/"atelier")
     else:
         atelier.build(root,kinds,draft=draft)
-    scene = copy_stage(stage,root)
+    scene = install_stage(stage,root,temporary=temporary)
     scene += actors.rig(CAST,fields=False)
     scene += compose.camera("stair",1)+compose.camera("stair",2)
     scene += hunt.build(root/"rules",terrain,(900,))
@@ -146,7 +151,7 @@ def main():
             stage = Path(tmp)/"stage"
             compose.build_stage(stage,resolution=256 if args.draft else 2048,jobs=args.jobs,tree=True,
                                 cache=args.cache)
-        assemble(out,stage,attire=args.attire,draft=args.draft)
+        assemble(out,stage,attire=args.attire,draft=args.draft,temporary=args.stage is None)
         Project(out)
     print(f"Built {inscriptions.TITLE} in {args.project}")
 

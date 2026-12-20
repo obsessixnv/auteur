@@ -731,3 +731,17 @@ Two draft runs hit the script deadline during concurrent tests,
 inputs and deadline. All 31 reports across 159,967 ticks matched
 the previous run apart from elapsed time. The full-detail gate and
 crown routes matched all states, watched fields and sound cues.
+
+### Castle assembly
+
+A fresh build moves the stage it created under the destination's
+parent directory. Only the stage metadata needs to stay in the
+temporary directory while the windfall tracks sample the finished
+paving. A supplied `--stage` keeps its own copy of every asset.
+
+Both draft builds produced 7,394 identical files including the
+generated tracks and the gate case matched through tick 734.
+Moving the twelve entries avoided writing a second 477,470,034
+bytes in that draft. In a separate fixture with a nested file in
+each asset tree, editing every installed file left the supplied
+stage intact. In temporary mode the same files kept their inodes.
