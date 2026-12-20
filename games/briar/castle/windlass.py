@@ -40,6 +40,7 @@ def drum():
 
 
 def housing():
+    from . import loft
     pieces=[]
     for s in (-1,1):
         z=s*D/2
@@ -71,6 +72,7 @@ def housing():
     pieces += cap("slate",(0,AXLE+.701,0),3.347,1.774,D+.863,.163)
     for s in (-1,1):
         pieces += cap("copper",(0,AXLE+.712,(D/2+.427)*s),3.399,1.814,.153,.192)
+    pieces.extend(loft.roof())
     return pieces
 
 

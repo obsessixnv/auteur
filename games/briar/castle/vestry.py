@@ -6,7 +6,7 @@ the landing. The water runs to a lead box at each end of the south pitch.
 
 from math import cos, radians, sin
 
-from . import site, towerwork
+from . import dripstone, site, towerwork
 from .carving import leaf, pear, relief
 from .mason import along, block, bond, cap, group, line, piece, turn
 
@@ -33,6 +33,7 @@ def long_roof():
                   repeat=along(34,x=(width-.854)/33)),
         ]
     roof += towerwork.cap_tiles(width,half,rake)
+    roof += dripstone.folded(width,rake)
     return group((-sin(radians(angle))*half,base,.277-cos(radians(angle))*half),
                  roof,angle)
 
@@ -81,7 +82,7 @@ def surround():
                 block("plinth",(0,.362,-.018),(.436,.807,.118),.046),
             ]),
         ]
-    return parts
+    return [*parts, *dripstone.surround(h, span, rise)]
 
 def drain(top, drop, offset=.479):
     """Folded sheet metal, joined in lengths between the hewn anchor stones."""

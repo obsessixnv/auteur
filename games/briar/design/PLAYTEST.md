@@ -567,3 +567,23 @@ caused the opening pose to fail. The assembler now reads that rule once.
 It refused the old wardrobe and mismatched joint order, count and rest
 positions in isolation. Changing the source file during a separate build
 left the scene, rule set and cover byte-identical to the matching build.
+
+### Rain at the threshold
+
+Start on the landing. Look for pale edges around darker, wet flagstones
+and follow the joints across the walk. The chipped edges leave the
+walking plane intact. At the gate look up for two courses of slate, the
+covered red lancet and the drain under the iron hood. Ride the lift and
+look back under the eaves. The drum clears the new work by 30 mm.
+
+The roof and gate cost 64,195 triangles across seven batches. Recutting
+the eight batches of paving saved 6,516 triangles. The full exterior now
+uses 4,333,996 triangles. All 2,478 parts in the arch attachment check
+join within 0.15 mm. Across the 735 approach poses, all 11,025 hero
+samples and 2,205 central Warden samples stayed clear. The roof caught
+nine more peripheral samples on the right, at least 231 pixels off
+centre at 1,920 × 1,080. The worst frame still had 11 of 15 clear.
+
+All 31 draft reports matched across 159,967 ticks, excluding elapsed
+time. The full approach and crown playbacks matched all 735 and 14,346
+states, all watched values and events, and all 323 and 4,207 cues.

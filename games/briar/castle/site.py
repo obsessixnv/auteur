@@ -27,8 +27,9 @@ def approach():
     x = (LEFT+RIGHT)*.5
     width = RIGHT-LEFT
     a = [bond("walk", (x, -.121, (FOOT+SOUTH)*.5), (width, SOUTH-FOOT, .24), 25, 9,
-              .022, joint=.014, wear=.966, variation=.42, rotate=(-90, 0, 0), flush=True,
-              recess=.004, fracture=.55, traffic=[(-.9, -8.5, 0, 8.5, 1.74), (-3.82, -4, .14, -2, .86)]),
+              .025, joint=.012, wear=.966, variation=.448, rotate=(-90, 0, 0), flush=True,
+              irregular=True, recess=.0055, fracture=.53,
+              traffic=[(-.9, -8.5, 0, 8.5, 1.74), (-3.82, -4, .14, -2, .86)]),
          bond("walk", (x, LANDING-.121, (HEAD+COURT_FOOT)*.5), (width, HEAD-COURT_FOOT, .24), 22, 8,
               .011, joint=.01, rotate=(-90, 0, 0), flush=True, recess=.004),
          block("basalt", (x, -2.54, (SOUTH+COURT_FOOT)/2), (width, 4.59, SOUTH-COURT_FOOT)),
