@@ -16,6 +16,7 @@ class SurveyViews(unittest.TestCase):
         self.root = Path(work.name)
         self.cameras = {i:f"lens_{i}" for i in range(1,15)}
         self.calls = []
+        self.faces = []
         self.failure = ""
         self.missing = None
         self.different = None
@@ -30,6 +31,7 @@ class SurveyViews(unittest.TestCase):
         many = "--views" in command
         ids = list(map(int, option("views" if many else "view").split(",")))
         self.calls.append(ids)
+        self.faces.append(option("faces") if "--faces" in command else None)
         if self.failure and many:
             if self.failure == "partial":
                 dest.mkdir()
@@ -57,6 +59,13 @@ class SurveyViews(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.draw()
         self.assertEqual(len(self.calls),3)
+        self.assertEqual(self.faces, [None]*3)
+
+    def test_faces_are_opt_in_and_survive_single_view_fallback(self):
+        self.failure = "eng: unknown option --views"
+        survey_views(self.root/"castle.world", self.root, {1:"door",2:"gate"}, engine="eng", faces=True)
+        self.assertEqual(self.calls, [[1,2], [1], [2]])
+        self.assertEqual(self.faces, ["on"]*3)
 
     def test_old_survey_runs_individual_views_after_one_rejection(self):
         self.failure = "eng: unknown option --views"

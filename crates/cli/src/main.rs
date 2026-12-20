@@ -52,7 +52,7 @@ usage:
   eng clearance <game.world> --include 10:99,120 --min X,Y,Z --max X,Y,Z --cell M
       (--out <new-file.ts> | --check <existing-file.ts>)
   eng survey <game.world> --pictures T,... --out <new-dir> [--subjects 10:19,40/50]
-      [--step 3] [--size WxH] [--render geometry|pbr|balanced|judge|rays]
+      [--step 3] [--faces on|off] [--size WxH] [--render geometry|pbr|balanced|judge|rays]
       [--levels <file> | --view ID | --views ID,...] [--rules <dir>] [--inputs <log>]
   eng raycast <scene> --origin P --target P [--from T] [--ignore ID,ID]
       [--inputs <log>] [--rules <dir>] [--levels <file>]

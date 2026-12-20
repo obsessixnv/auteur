@@ -1,11 +1,12 @@
 """Run with python3 -m authoring.architecture."""
 
 from argparse import ArgumentParser
+import json
 from inspect import signature
 from pathlib import Path
 from subprocess import TimeoutExpired
 
-from . import build, compare
+from . import build, compare, pick
 from .project import OPERATORS
 
 
@@ -13,6 +14,10 @@ def main():
     parser = ArgumentParser(description="Compile metric architectural drawings for Auteur.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("tools", help="List primitives and their parameters")
+    hit = commands.add_parser("pick", help="Identify the drawing part at a surveyed picture pixel")
+    hit.add_argument("report", type=Path, help="report.json beside the drawing assets")
+    hit.add_argument("survey", type=Path, help="Survey captured with --faces on")
+    hit.add_argument("--pixel", type=int, nargs=2, required=True, metavar=("X", "Y"))
     source = ArgumentParser(add_help=False)
     source.add_argument("drawing", type=Path)
     source.add_argument("out", type=Path, help="New directory")
@@ -33,6 +38,9 @@ def main():
             print(f"{name}({', '.join(map(str, params))})\n    {operation.__doc__}")
         return
     try:
+        if args.command == "pick":
+            print(json.dumps(pick(args.report, args.survey, *args.pixel), indent=2))
+            return
         if args.command == "compare":
             report = compare(args.drawing, args.out, views=args.views, size=args.size, step=args.step,
                              minimum=args.minimum, jobs=args.jobs, resolution=args.resolution)

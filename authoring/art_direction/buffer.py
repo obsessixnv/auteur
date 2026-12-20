@@ -45,10 +45,11 @@ class Samples:
     colour_scale: array
     normal_scale: array
     luma: bytearray
+    triangles: array | None = None
 
 
 def decode(raw):
-    """Accept only a complete bounded version-1 buffer produced by eng survey."""
+    """Accept a bounded survey, optionally followed by the version-two face table."""
     cursor = 0
 
     def take(form):
@@ -68,7 +69,7 @@ def decode(raw):
 
     (sig, width, height, step, cols, rows, parts, count, colour,
      tick, local, state, view, *lens) = take(HEADER)
-    require(sig == b"AUTVIS01" and 0 < width <= 8192 and 0 < height <= 8192
+    require(sig in (b"AUTVIS01", b"AUTVIS02") and 0 < width <= 8192 and 0 < height <= 8192
             and width*height <= 8388608 and step in range(1,16,2)
             and (cols, rows) == ((width+step-1)//step, (height+step-1)//step)
             and cols*rows <= 524288 and count <= 32 and colour <= 1
@@ -105,11 +106,14 @@ def decode(raw):
                                         for w,h in maps), "Invalid survey membership or map")
         owners.append(dict(id=str(ident), revision=f"{rev:016x}", kind=kind, source=path,
                            triangles=tris, groups=mask, coverage=opacity, reduced=bool(reduced), maps=maps))
-    require(cursor + cols*rows*CELL.size == len(raw), "Incomplete or extra survey samples")
+    end = cursor + cols*rows*CELL.size
+    faces = sig == b"AUTVIS02"
+    require(end + (cols*rows*COUNT.size if faces else 0) == len(raw),
+            "Incomplete or extra survey samples")
     slots, projected = array("I"), array("I")
     depths, albedo, normal = array("f"), array("f"), array("f")
     luma = bytearray()
-    for slot, mask, z, du, dv, eu, ev, r, g, b, alpha in CELL.iter_unpack(memoryview(raw)[cursor:]):
+    for slot, mask, z, du, dv, eu, ev, r, g, b, alpha in CELL.iter_unpack(memoryview(raw)[cursor:end]):
         if not (slot <= parts and mask < 1<<count and
                 (slot==0 and mask==0 and z==0 or slot!=0 and z>0) and
                 isfinite(z) and isfinite(du) and isfinite(dv) and isfinite(eu) and isfinite(ev)):
@@ -129,4 +133,11 @@ def decode(raw):
             luma.append((2126*r + 7152*g + 722*b + 5000)//10000)
         elif r or g or b or alpha:
             raise ValueError("Unexpected colour on a geometry-only sample")
-    return Samples(header, owners, groups, slots, projected, depths, albedo, normal, luma)
+    triangles = None
+    if faces:
+        triangles = array("I")
+        for slot, (index,) in zip(slots, COUNT.iter_unpack(memoryview(raw)[end:]), strict=True):
+            if index >= (owners[slot]["triangles"] if slot else 1):
+                raise ValueError("Invalid triangle in survey")
+            triangles.append(index)
+    return Samples(header, owners, groups, slots, projected, depths, albedo, normal, luma, triangles)

@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0318](../decisions/0318-survey-faces.md) adds `eng survey --faces on` and `python3 -m authoring.architecture pick`. Two camera angles found the same slate triangle breaking through a vault. Both showed the correct entrance stone after repair. Keep the report beside its original model files. Step three finds the sample in a pixel’s cell. Step one gives exact coordinates within the sample budget.
+
 - [0317](../decisions/0317-paint-order.md) keeps changes to the inspection exports out of the texture and assembly caches. Parallel painters take large tiles first. A ten-material study produced identical files in both orders.
 
 - [0316](../decisions/0316-stone-treads.md) gives flagstone courses an optional `scour` depth. It wears the front edge along existing traffic paths. A 900-drawing sweep passed. The sixteen castle treads lost up to 7.52 mm without moving the deck or changing triangle count.

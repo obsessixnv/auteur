@@ -71,6 +71,9 @@ impl Grid {
 pub struct Sample {
     pub slot: u32,
     pub projected: u32,
+    /// Zero-based index in this owner's triangle list before near clipping.
+    /// Meaningful only for a nonzero slot. A reduced mesh has its own list.
+    pub triangle: u32,
     pub depth_m: f32,
     /// (dU/dx, dV/dx, dU/dy, dV/dy) per pixel at delivery resolution.
     pub duv: [f32; 4],

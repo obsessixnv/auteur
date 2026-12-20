@@ -334,9 +334,57 @@ fn survey_pairs_the_camera_and_projected_owner_table_with_every_replay_state() {
         assert!(visible > 100);
     }
     f.execute("survey", &common, false);
+    let at = common.len() - 1;
+    let capture = |folder: &str, mode: &str| {
+        f.execute(
+            "survey",
+            &[&common[..at], &[folder, "--faces", mode]].concat(),
+            true,
+        );
+        fs::read(f.0.join(folder).join("tick_000003.survey")).unwrap()
+    };
+    let old = fs::read(f.0.join("survey/tick_000003.survey")).unwrap();
+    assert_eq!(capture("legacy", "off"), old);
+    let annotated = capture("faces", "on");
+    assert_eq!(&annotated[..8], b"AUTVIS02");
+    assert_eq!(&annotated[8..old.len()], &old[8..]);
+    assert_eq!(annotated.len(), old.len() + 54 * 30 * 4);
+    // The gable facing this eye is triangle zero. Keep it distinct
+    // from the background by reading the corresponding sample slot.
+    for (sample, face) in old[old.len() - 54 * 30 * 32..]
+        .chunks_exact(32)
+        .zip(annotated[old.len()..].chunks_exact(4))
+    {
+        let index = u32::from_le_bytes(face.try_into().unwrap());
+        let slot = u32::from_le_bytes(sample[..4].try_into().unwrap());
+        if slot == 0 || slot == 2 {
+            assert_eq!(index, 0);
+        }
+    }
+    // A front-facing cube has two different visible triangle numbers.
+    let world = f.0.join("start.world");
+    let text = fs::read_to_string(&world).unwrap().replace(
+        "world.complete",
+        "3.body static\n3.position -1 1 0\n3.shape box .2 .43 .43\nworld.complete",
+    );
+    fs::write(world, text).unwrap();
+    let cube = capture("cube", "on");
+    let end = cube.len() - 54 * 30 * 4;
+    let mut indices = std::collections::BTreeSet::new();
+    for (sample, face) in cube[end - 54 * 30 * 32..end]
+        .chunks_exact(32)
+        .zip(cube[end..].chunks_exact(4))
+    {
+        if u32::from_le_bytes(sample[..4].try_into().unwrap()) == 3 {
+            indices.insert(u32::from_le_bytes(face.try_into().unwrap()));
+        }
+    }
+    assert_eq!(indices.len(), 2);
+    assert!(indices.last().unwrap() < &12);
     for opts in [
         ["--step", "2"],
         ["--step", "16"],
+        ["--faces", "maybe"],
         ["--subjects", "15:4"],
         ["--subjects", "1/"],
         ["--view", "72"],

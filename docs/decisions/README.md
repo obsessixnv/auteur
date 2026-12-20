@@ -318,3 +318,6 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0313](0313-check-traces.md) | Record only the observations a campaign check reads |
 | [0314](0314-ground-fog.md) | Keep fog in the valley and clear the air above the roofs |
 | [0315](0315-survey-views.md) | Survey several authored cameras in one replay |
+| [0316](0316-stone-treads.md) | Wear down the leading edge of a busy stone tread |
+| [0317](0317-paint-order.md) | Paint the largest tiles first and preserve the order of results |
+| [0318](0318-survey-faces.md) | Find a drawing feature from a picture |

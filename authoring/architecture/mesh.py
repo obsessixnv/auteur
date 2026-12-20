@@ -1,6 +1,7 @@
 """Indexed metric surfaces. Inspect the actual float32 mesh before writing it."""
 
 import json
+from hashlib import sha256
 from dataclasses import dataclass, field
 from math import sqrt
 from struct import Struct, pack
@@ -14,6 +15,15 @@ MAX_TRIANGLES = 20_000
 # Each assembly names the start of its ID range. Every material reserves a
 # separate run, so adding a detail to one never renumbers another material.
 BATCHES_PER_SLOT = 16
+
+
+def source_key(model, data, description):
+    """Bind the drawing's feature names to the ordered triangle data."""
+    digest = sha256(data)
+    fields = ("id", "model", "assembly", "material", "triangles", "ranges")
+    record = [description, *(model[field] for field in fields)]
+    digest.update(json.dumps(record, sort_keys=True, separators=(",", ":")).encode())
+    return digest.hexdigest()
 
 
 @dataclass
@@ -95,7 +105,7 @@ class Batch:
                     bounds=bounds, triangles=len(self.indices)//3, vertices=len(self.vertices),
                     square_metres=area, uv_tiles=uv_area, relative_density=[low, high])
 
-    def write(self, folder: Path, seed, spec, images, washes=()):
+    def write(self, folder: Path, seed, spec, images, washes=(), *, assembly=None):
         report = self.inspect(spec.span)
         stem = f"mesh_{self.identity}"
         data = bytearray().join(VERTEX.pack(*v) for v in self.vertices)
@@ -140,8 +150,12 @@ class Batch:
         recipe = (f"provider architecture\nprompt {folder.name} {self.material} {self.identity}\n"
                   f"seed {seed}\nparts {report['parts']}\ncost 0\n")
         (folder / f"{stem}.recipe").write_text(recipe, encoding="utf-8")
-        return dict(report, model=f"{folder.name}/{filename}", id=self.identity,
-                    material=self.material, ranges=self.ranges)
+        report.update(model=f"{folder.name}/{filename}", id=self.identity,
+                      material=self.material, ranges=self.ranges)
+        if assembly is not None:
+            report["assembly"] = assembly
+            report["source_key"] = source_key(report, data, model)
+        return report
 
 
 class Stock:

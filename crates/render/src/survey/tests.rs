@@ -133,6 +133,11 @@ fn near_plane_clips_a_sloping_surface_with_perspective_correct_derivatives() {
     for col in 2..108 {
         let p = m.samples[60 * 160 + col];
         assert_eq!(p.slot, 1, "{col}");
+        // The clipped quad from face zero is still one source face.
+        // On this row the shared diagonal runs through column 79.
+        if col != 79 {
+            assert_eq!(p.triangle, u32::from(col < 79), "column {col}");
+        }
         let d = 1. / (1. - (col as f32 + 0.5 - 80.) / 60.);
         assert!((p.depth_m - d).abs() < 0.00005, "{p:?} at {col}");
         assert!((p.duv[0] - d * d / 120.).abs() < 0.00001);

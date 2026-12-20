@@ -12,12 +12,13 @@ from .project import build, read
 from .space import count, scalar
 
 
-def survey_views(world, output, cameras, *, size="1280x720", step=3, engine=None):
+def survey_views(world, output, cameras, *, size="1280x720", step=3, engine=None, faces=False):
     """Survey a still world from named cameras.
 
     cameras maps numeric view IDs to fresh leaf directories under output.
     Each result includes tick zero in PNG and survey format and the exact
-    states.log. Existing names are never replaced.
+    states.log. Existing names are never replaced. Pass faces=True to
+    retain the winning mesh triangle for architecture.pick().
     """
     if engine is None:
         from ..project import ENGINE
@@ -39,6 +40,8 @@ def survey_views(world, output, cameras, *, size="1280x720", step=3, engine=None
         command = [engine, "survey", world, "--pictures", "0", "--step", str(step),
                    "--size", size, "--render", "pbr", "--out", dest,
                    "--views" if many else "--view", ",".join(map(str, group))]
+        if faces:
+            command.extend(["--faces", "on"])
         result = subprocess.run(command, capture_output=True, text=True, timeout=180)
         if not result.returncode:
             return True

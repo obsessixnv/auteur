@@ -261,7 +261,7 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         identity = reserve(batch.identity)
         account(group, batch.material, len(batch.indices)//3)
         images = [image_name(batch.material, kind) for kind in spec.channels()]
-        report = batch.write(art, seed, spec, images, washes)
+        report = batch.write(art, seed, spec, images, washes, assembly=group)
         frame = pose.frame if pose is not None else None
         if pose is None:
             for check in inspect.get(group, ()):
@@ -270,7 +270,7 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
             ray.inspect(batch, at, report["bounds"], frame)
         if route:
             route.inspect(batch, group, at, report["bounds"], box, frame)
-        models.append(dict(report, assembly=group, at=at))
+        models.append(dict(report, at=at))
         lines.extend(_body(identity, at, box))
         if pose is not None:
             models[-1]["rotation"] = pose.rotation

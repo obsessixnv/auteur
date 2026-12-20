@@ -66,10 +66,10 @@ impl Target {
             .triangles
             .checked_sub(indices.len() / 3)
             .ok_or("surface survey exceeded its triangle budget")?;
-        for tri in indices.as_chunks::<3>().0 {
+        for (ordinal, tri) in indices.as_chunks::<3>().0.iter().enumerate() {
             let face = tri.map(|i| vertices[i as usize]);
             if face.iter().all(|v| v.point.z >= self.near) {
-                self.triangle(face, layer)?;
+                self.triangle(face, layer, ordinal as u32)?;
             } else if face.iter().any(|v| v.point.z >= self.near) {
                 // Clip in camera space. Clamping a vertex to the near plane
                 // instead moves edges and gives divergent texture gradients.
@@ -88,14 +88,14 @@ impl Target {
                     a = b;
                 }
                 for j in 2..count {
-                    self.triangle([out[0], out[j - 1], out[j]], layer)?;
+                    self.triangle([out[0], out[j - 1], out[j]], layer, ordinal as u32)?;
                 }
             }
         }
         Ok(())
     }
 
-    fn triangle(&mut self, face: [Vertex; 3], layer: Layer) -> crate::Result<()> {
+    fn triangle(&mut self, face: [Vertex; 3], layer: Layer, ordinal: u32) -> crate::Result<()> {
         let [a, b, c] =
             face.map(|v| self.centre + Vec2::new(v.point.x, -v.point.y) * (self.focal / v.point.z));
         let (u, v) = (b - a, c - a);
@@ -160,6 +160,7 @@ impl Target {
                 }
                 sample.slot = layer.slot;
                 sample.id = layer.id;
+                sample.triangle = ordinal;
                 sample.depth_m = depth;
                 sample.duv = [gx.x, gx.y, gy.x, gy.y];
             }

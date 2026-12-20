@@ -59,6 +59,7 @@ struct Writer<'a> {
     grid: Grid,
     out: &'a Path,
     separate_views: bool,
+    faces: bool,
     mode: RenderMode,
     profile: &'a str,
     renderer: Option<Renderer>,
@@ -126,8 +127,14 @@ impl Writer<'_> {
 
     fn encode(&self, shot: &Shot<'_>, map: &Survey, image: Option<&Picture>) -> Vec<u8> {
         let g = self.grid;
-        let mut bytes = Vec::with_capacity(map.samples.len() * 32 + map.owners.len() * 96 + 128);
-        bytes.extend(*b"AUTVIS01");
+        let stride = if self.faces { 36 } else { 32 };
+        let mut bytes =
+            Vec::with_capacity(map.samples.len() * stride + map.owners.len() * 96 + 128);
+        bytes.extend(if self.faces {
+            *b"AUTVIS02"
+        } else {
+            *b"AUTVIS01"
+        });
         for n in [
             g.size.width,
             g.size.height,
@@ -189,6 +196,13 @@ impl Writer<'_> {
                 frame.pixel(g.x(i % g.columns), g.y(i / g.columns))
             }));
         }
+        // Keep the entire version-one payload intact. The optional tail
+        // follows the same row-major order, one index per cell.
+        if self.faces {
+            for p in &map.samples {
+                bytes.extend(p.triangle.to_le_bytes());
+            }
+        }
         bytes
     }
 }
@@ -230,6 +244,7 @@ pub(super) fn run(args: &Args) -> Result<()> {
     args.allow(&[
         "pictures",
         "subjects",
+        "faces",
         "step",
         "out",
         "size",
@@ -240,6 +255,11 @@ pub(super) fn run(args: &Args) -> Result<()> {
         "views",
         if levels { "levels" } else { "view" },
     ])?;
+    let faces = match args.opt("faces").unwrap_or("off") {
+        "on" => true,
+        "off" => false,
+        _ => return Err("use --faces on or off".into()),
+    };
     let ticks = crate::levels::pictures(args.req("pictures")?)?;
     let last = *ticks.last().ok_or("missing survey picture")?;
     if last > 216_000 {
@@ -292,6 +312,7 @@ pub(super) fn run(args: &Args) -> Result<()> {
                 grid,
                 out,
                 separate_views,
+                faces,
                 mode,
                 profile,
                 renderer,

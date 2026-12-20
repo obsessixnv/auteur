@@ -350,6 +350,31 @@ from authoring import architecture
 architecture.survey_views("castle/scene.world", "eyes", {1: "porch", 7: "exit"})
 ```
 
+### Find the piece behind a pixel
+
+Ask the survey to record source faces and keep the drawing's `report.json`
+beside its asset directory. Use the coordinates in the original PNG.
+The top left pixel is (0, 0).
+
+```sh
+eng survey castle/scene.world --pictures 0 --out inspect --render pbr \
+  --size 800x450 --step 1 --faces on
+python3 -m authoring.architecture pick castle/report.json inspect/tick_000000.survey --pixel 411 230
+```
+
+In Python pass `faces=True` to `survey_views` and call
+`architecture.pick(report, survey, x, y)`. Read `part.feature` for the
+item path in the drawing and `part.material` for its finish. The report
+also gives the camera, winning owner, zero-based triangle and depth along
+the view axis. Background has a null part and triangle. At larger strides
+check `sampled` against `requested` before changing anything. They can lie
+on opposite sides of a seam.
+
+The [lookup](../../docs/decisions/0318-survey-faces.md) follows opaque
+geometry under effects and interface elements. It requires a full-detail
+drawing mesh and the matching build. Rebuild older drawings once to add
+the source keys. Name important parts to get useful paths in the output.
+
 The [decision and reproduction commands](../../docs/decisions/0237-architecture.md) give the full two-scene comparison and a short native test. The tests for pictures are separate from routine CPU checks.
 
 ## Connect the levels

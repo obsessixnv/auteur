@@ -56,7 +56,7 @@ def dependencies(assembly, drawing):
 # both the mesh operator and the flagstone painter.
 # __init__ only re-exports public names. Changing the inspection API
 # leaves the art producers and their on-disk representations intact.
-_OUTSIDE_ENTRIES = {"__init__", "__main__", "attachments", "compare", "picture_tests", "sky"}
+_OUTSIDE_ENTRIES = {"__init__", "__main__", "attachments", "compare", "pick", "picture_tests", "sky"}
 # A painter listed here is used exclusively by the material of the same
 # name. It must not supply geometry or code shared with another painter.
 _PAINTERS = {"heartwood"}
