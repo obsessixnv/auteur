@@ -900,3 +900,27 @@ The exterior drawing has 4,344,675 triangles across 1,456 models. The
 garden has 870,060 across 346. All 31 cases passed over 159,967 ticks.
 The full-size opening and crown replays matched the previous 735 and
 14,346 state hashes, watched values and 323 and 4,206 cue records.
+
+
+### Spire
+
+Look through the two high arches behind the white pear. The new
+lanterns sit between piers and the return stair ends in a narrower
+watch box. The two roof changes remove 7,168 triangles. In the
+clearance pass, 664 groups of gallery trim and 306 groups of roof
+trim met their supports. The outer castle now has 4,337,507 triangles
+in the same 1,456 models.
+
+Start walking, reverse, then try holding guard as the game opens.
+The Grafter leaves each heel in its own place until that foot lifts.
+The shieldless guard works on the first input. In the opening test
+the sword tip moved 290 mm in the first tick of the raise, down
+from 2,710 mm. The fastest tick during the blend still covered 623 mm.
+A start to the right had 0.08 mm of drift under the planted boot.
+Some rapid reversals can still bring the boots through one another.
+
+The initial pose adds `bearing100` to the recorded state. Expect new
+hashes from tick zero. The 31 case reports agreed over 159,967 ticks
+apart from runtime and hashes. The 735-tick gate and 14,346-tick crown
+runs at full detail retained every watched gameplay value and all
+323 and 4,206 cue records respectively.

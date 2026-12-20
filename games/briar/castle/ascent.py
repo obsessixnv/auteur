@@ -2,7 +2,7 @@
 
 from math import cos, sin, tau
 
-from . import carving, court, crown, method, objects, pont, precinct, service, towerwork, winter
+from . import carving, court, crown, method, objects, pont, precinct, service, swallow, towerwork, winter
 from .mason import along, block, bond, cap, group, line, piece, turn
 
 LOW, HIGH = winter.DECK, 11.76
@@ -86,13 +86,15 @@ def end(t,high):
         block("basalt",(0,h-.232,0),(SPAN+.988,.184,s-n+.899),.032),
         block("oak",(0,h-.541,-(s-n)*.391),(SPAN+.077,.39,.244),.018,
               repeat=along(6,z=(s-n)*.1564)),
-        precinct.lantern(0,0,h+.256,h+2*r+2.624,r,0 if high else 1,8,rooftop=True),
+        swallow.sentry(h+.256,r) if high else
+        precinct.lantern(0,0,h+.256,h+2*r+2.624,r,1,8,rooftop=True),
     ]
     for sign in (-1,1):
         for k in (-1,1):
             u,v = sign*(SPAN/2-.186),k*((s-n)/2-.17)
             parts += [
-                precinct.taper((u,h+.286,v),4.646 if high else 3.059,1.584,6),
+                swallow.corner((u,h+.286,v)) if high else
+                precinct.taper((u,h+.286,v),3.059,1.584,6),
                 turn("plinth",(u,0,v),[(.400651,-1.024) if high else (.448,-19.),(.397,.362),(.37,1.492),
                      (.307,h-.739),(.482,h-.513),(.522,h-.252)],7)]
     if high:

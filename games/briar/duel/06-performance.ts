@@ -397,7 +397,9 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     const focused = marching && (w.value("locked") || w.value("duel"))
     const travel = !marching ? 0 : focused ?
         motionSmooth(w.value(humanoidPrefix(f.actor.id)+"run"),.63,.968) : 1
-    const roll = marching ? briarMarch(w,f,pose,walk,travel) : 0
+    const start = kind === "grafter" ? briarBearing(w,f) : undefined
+    let roll = marching ? briarMarch(w,f,pose,walk,travel) : 0
+    if (start) roll += briarPosture(f,pose,start.load*(move ? motionSmooth(f.age+1,7,0) : 1))
     if (kind === "grafter" || kind === "cutter") briarCross(w,driver,pose)
     if (kind === "warden" && f.fallen) {
         // Yield from the killing blow, then fold over the shield side.
@@ -422,7 +424,9 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
                                   tip:briarEdge(kind,f.actor),
                                   stroke: move?.id === 2 ? "return" : "cut"}
     const stride = briarStand(w,driver,style)
+    const brace = f.fresh && f.guard && kind === "grafter" && briarBrace(w,f,layer)
     const parts = humanoidPose(w,stride,style)
+    if (brace) w.set(humanoidPrefix(f.actor.id)+"blend",1)
     if (deflected) briarGlance(f,parts[3],deflected)
     if (stair && stride === driver) briarFinishStep(w,driver,style)
     if (healing) briarSip(w,driver,parts,layer.lift ?? 0)
@@ -431,8 +435,9 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
                     (!move || move.kind === "strike")
     const balance = heave || (walk>0 && briarTransfer(w,driver,parts,walk,supportDelta))
     if (kind === "regent") briarPass(w,driver,parts)
-    briarBoot(w,driver,parts,12,ground,balance,walk,sabaton,marching && !focused)
-    briarBoot(w,driver,parts,15,ground,balance,walk,sabaton,marching && !focused)
+    briarBoot(w,driver,parts,12,ground,balance,walk,sabaton,marching && !focused,start?.left)
+    briarBoot(w,driver,parts,15,ground,balance,walk,sabaton,marching && !focused,start?.right)
+    if (start && !move && !f.fresh) briarPassBoots(f,parts)
     if (move?.kind === "evade" && kind === "grafter" && !f.stagger && !f.fallen)
         briarBound(w,driver,parts,layer.lift ?? 0)
     if (sabaton && (move ? move.id===1 : motionLength(f.velocity)<.14))

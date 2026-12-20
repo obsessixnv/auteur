@@ -42,6 +42,8 @@ def rig(cast, *, equipped=True, fields=True):
     out = [combat.declarations(keys)] if fields else []
     for actor, joints in zip(cast, poses(cast), strict=True):
         base, kind = actor["base"], actor["kind"]
+        if kind == "grafter":
+            out.append(f"value.bearing{base} 0\n")
         if [p["id"] for p in joints] != list(range(base, base+18)):
             raise ValueError(f"Unexpected skeleton on {kind} {base}")
         for p in joints:

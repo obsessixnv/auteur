@@ -77,6 +77,8 @@ function briarPerform(w: World,f: CombatView,kind: BriarKind,ground: MotionGroun
     const grip = briarSecondGrip(kind)
     const rest = briarStance(w,f,kind)
     const pose = briarSampleClip(age,end,scene.marks,rest)
+    const start = kind === "grafter" ? briarBearing(w,f) : undefined
+    if (start) briarPosture(f,pose,start.load*motionSmooth(age,14,0))
     const driver = briarCarriage(w,f,ground,pose)
     const layer = briarLayer(driver,pose)
     layer.head = briarEyes(age,end,scene.gaze,rest)
@@ -91,8 +93,8 @@ function briarPerform(w: World,f: CombatView,kind: BriarKind,ground: MotionGroun
         const press = humanoidPulse(age,land-6,land,rise,rise+5)
         briarKneel(parts,humanoidPulse(age,...scene.knee),press,ground)
     }
-    briarBoot(w,driver,parts,12,ground)
-    briarBoot(w,driver,parts,15,ground)
+    briarBoot(w,driver,parts,12,ground,false,0,false,false,start?.left)
+    briarBoot(w,driver,parts,15,ground,false,0,false,false,start?.right)
     if (!grip) {
         briarGatherArm(w,driver,parts,4)
         briarGatherArm(w,driver,parts,7)

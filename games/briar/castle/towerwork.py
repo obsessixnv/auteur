@@ -3,7 +3,7 @@
 from math import atan2, cos, degrees, hypot, radians, sin
 from random import Random
 
-from . import pont
+from . import belfries, pont
 from .mason import along, block, cap, group, line, piece, radial, turn
 
 
@@ -155,7 +155,7 @@ def bridge_lamp(x,deck,z,radius):
         group((0,0,0),flanks,repeat=radial(8)),
         pont.lamp_base(tangent),
         pont.seal(tangent),
-        belfry((0,sill+.869,0),1.022*radius,2.83,4.426,(0,2,6,7),.639,detailed=True),
+        belfries.chamber((0,sill+1.263,0)),
     ]
     # Two little lights below the walk mark the stair descending to the quay.
     for facing in (0,-45):
@@ -163,66 +163,44 @@ def bridge_lamp(x,deck,z,radius):
     # Narrow drain slots in the raised neck of the lantern chamber.
     result += [
         turn("calcite",(0,sill,0),[(1.161*radius,-.061),(1.162*radius,.071),
-             (1.031*radius,.19),(1.031*radius,.704),(1.088*radius,.826)],
+             (1.031*radius,.19),(.977*radius,.376),(.977*radius,.967),
+             (1.059*radius,1.094),(1.088*radius,1.192)],
              8,smooth=False,rotate=(0,22.5,0)),
         group((0,sill,0),[
-            turn("nosing",(corner,.083,tangent*1.042),[(.158,-.007),(.109,.192),(.115,.651),
-                 (.171,.747)],7,smooth=False),
-            block("shade",(0,.464,tangent*1.04),(.112,.376,.053)),
-            block("frost",(0,.246,tangent*1.062),(.231,.078,.164)),
+            turn("nosing",(corner,.083,tangent*1.002),[(.158,-.007),(.109,.192),(.115,.934),
+                 (.171,1.062)],7,smooth=False),
+            block("shade",(0,.719,tangent*.978),(.119,.517,.056)),
+            block("frost",(0,.469,tangent*1.014),(.236,.079,.164)),
         ],repeat=radial(8)),
     ]
     return group((x,deck,z),result)
 
 
-
-def grille(length, bays):
-    """A low balustrade of alternating leaf tips, backed by the existing rail."""
-    pitch=length/bays
-    stem=[
-        turn("nosing",(0,.217,0),[(.112,-.124),(.106,.021),(.063,.074),(.057,.447),
-                                  (.119,.532),(.11,.618)],6,smooth=False)
-    ]
-    for s in (-1,1):
-        stem.append(line("plinth",(0,.465,.067),
-                         [(0,-.179,0),(.171*s,.026,0),(.119*s,.192,0),(0,.269,0)],
-                         .028,5))
-    return [
-        block("plinth",(length*.5,.087,0),(length,.292,.302),.024),
-        block("nosing",(length*.5,.872,0),(length,.142,.318),.021),
-        block("copper",(length*.5,.967,0),(length,.068,.296),.011),
-        group((pitch*.5,0,0),stem,repeat=along(bays,pitch)),
-    ]
-
-
 def valance():
-    """The carved fascia hangs off three oak return brackets above the steps."""
+    """The stone bearer under the timber gallery leaves its oak rail exposed."""
     from . import catwalk
     pitch=4.797
     u=catwalk.LANDING+.579
     width=catwalk.EAST-catwalk.LANDING
-    gap=3.962
-    rise=2.002
-    # Keep every arch and pendant above eye level from the lower walkway.
     spring=-2.654
     parts=[
-        block("plinth",(width/2-.579,-.272,.013),(width,.534,.341),.018),
-        block("calcite",(width/2-.579,-.038,.052),(width,.134,.39),.015),
-        group((-.579,.078,0),grille(width,26)),
+        block("plinth",(width/2-.579,-.231,.013),(width,.395,.306),.018),
+        block("basalt",(width/2-.579,-.116,.052),(width,.124,.335),.015),
+        block("iron",(width/2-.579,-.347,.13),(width,.089,.142),.011),
         block("basalt",(2*pitch+.61,-.559,.012),(1.737,.342,.254),.022),
     ]
     for k in range(2):
         mid=pitch*(k+.5)
-        parts += [
-            piece("arch","nosing",(mid,spring,0),span=gap,rise=rise,thickness=.299,
-                  depth=.308,stones=8,bevel=.019,joint=.01,key=.045),
-            piece("haunch","courses",(mid,spring,-.063),span=gap,rise=rise,width=pitch,
-                  offset=.299,depth=.141,stones=8),
-            piece("arch_rail","calcite",(mid,spring,.149),span=gap,rise=rise,
-                  offset=.059,radius=.052,sides=6),
-            piece("arch_rail","nosing",(mid,spring,.139),span=gap,rise=rise,
-                  offset=.252,radius=.069,sides=6),
-        ]
+        for side in (-1,1):
+            end=mid+side*pitch/2
+            parts += [
+                line("plinth",(end,0,.03),[(0,-2.628,0),
+                     (-.176*side,-1.066,0),(-1.761*side,-.596,0),
+                     (-2.315*side,-.28,0)],.134,7,end_radius=.099,cubic=9),
+                line("copper",(end,0,.072),[(0,-2.081,0),
+                     (-.079*side,-1.213,0),(-.49*side,-.881,0),
+                     (-.894*side,-.317,0)],.058,6,cubic=7),
+            ]
     for k in range(3):
         x=pitch*k
         parts += [
@@ -232,12 +210,8 @@ def valance():
             turn("copper",(x,0,.257),[(.047,-2.786),(.113,-2.584),(.076,-2.428),
                                         (.079,-.47),(.121,-.329),(.116,-.192)],6),
             block("calcite",(x,spring,.01),(.701,.158,.647),.022),
-            turn("plinth",(x,0,.067),[(.169,-.139),(.182,.231),(.137,.784),
-                                       (.197,.876),(.185,1.168)],7,smooth=False),
-            pinnacle((x,1.059,.087),.761 if k==1 else .882),
+            block("iron",(x,-.451,-.211),(.519,.231,.561),.026),
         ]
-    for x in (pitch*.5,pitch*1.5):
-        parts += [pinnacle((x,.916,.021),.676)]
     # A returned corner carries the last bay around the outer post.
     tip=width-.579
     parts += [
@@ -245,10 +219,9 @@ def valance():
         block("plinth",(tip,-.176,-.352),(.387,.33,.862),.015),
         turn("basalt",(tip,.017,.024),
              [(.043,-2.631),(.182,-2.417),(.159,-2.321),(.087,-2.197),
-              (.103,-.669),(.216,-.561),(.212,1.179)],7,smooth=False),
+              (.103,-.669),(.216,-.561),(.212,-.129)],7,smooth=False),
         line("iron",(tip,0,0),[(0,-2.319,0),(-.073,-1.839,0),(-.617,-.796,0),
                             (-1.234,-.645,0)],.084,6,cubic=9),
-        pinnacle((tip,1.18,.023),.707)
     ]
     # The outer corner is carried back to the last oak post. Its broad
     # shoulder takes the thrust from the flying brace under the gallery.
@@ -307,13 +280,15 @@ def cap_tiles(width,half,high,*,frosted=False):
 
 
 
-def bridge_tower(x,z,radius,top,lantern):
+def bridge_tower(x,z,radius,top,*,blind):
     """The return brackets rest on spurs beyond the south parapet."""
     angle=22.5
+    seat=radius*.739 if blind else radius
     parts=[
         turn("calcite",(0,0,0),[(1.238*radius,-.284),(1.262*radius,.429),
-                       (radius,.83),(radius,top-.394),(1.117*radius,top-.163),
-                       (1.186*radius,top)],8,rotate=(0,angle,0),smooth=False),
+                       (radius,.83),(radius,1.432),(seat,top-.632),
+                       (seat,top-.328),(1.117*seat,top-.163),
+                       (1.176*seat,top)],8,rotate=(0,angle,0),smooth=False),
         turn("nosing",(0,0,0),[(1.242*radius,.482),(1.176*radius,.626),
               (1.271*radius,.731),(1.271*radius,.822)],8,rotate=(0,angle,0),smooth=False),
         block("plinth",(0,.38,-.367),(1.419*radius,.811,1.08),.043),
@@ -322,25 +297,18 @@ def bridge_tower(x,z,radius,top,lantern):
              rotate=(0,angle,0),smooth=False),
         block("plinth",(0,-.461,-.442),(radius*1.786,.503,1.112),.031),
         group((0,0,0),[
-            turn("nosing",(0,.831,radius),[(.11,-.023),(.081,.24),(.068,top-1.11),
-                 (.128,top-.94),(.112,top-.701)],6,smooth=False)
+            turn("nosing",(0,.831,radius),[(.11,-.023),(.089,.112),(.072,.161),
+                 (.084,.571),(.08,.727)],6,smooth=False),
+            line("nosing",(0,0,0),[(0,1.444,radius),(0,top-.571,seat),
+                 (0,top-.301,seat),(0,top-.117,seat+.044)],.074,6,end_radius=.051),
+            turn("nosing",(0,top-.279,seat),[(.068,-.141),(.103,.016),
+                 (.096,.064),(.138,.224),(.103,.331)],6,smooth=False),
         ],22.5,repeat=radial(8)),
     ]
-    if lantern:
-        parts.append(belfry((0,top-.067,0),radius*1.126,2.394,3.407,(0,1,7),.473,detailed=True))
+    if blind:
+        parts.append(belfries.needle(seat,top-.041))
     else:
-        face=radius*cos(radians(angle))
-        parts += [
-            fleche((0,top+.035,0),1.236*radius,2.597,10),
-            turn("nosing",(0,top,0),[(1.136*radius,-.188),(1.24*radius,-.135),
-                 (1.219*radius,-.039)],8,rotate=(0,angle,0),smooth=False),
-            group((0,top-1.773,0),[
-                piece("panel","shade",(0,0,face+.007),depth=.029,
-                      points=[(-.059,0),(.059,0),(.059,.884),(0,1.076),(-.059,.884)]),
-                block("nosing",(0,-.053,face+.028),(.223,.092,.139)),
-                block("frost",(0,.004,face+.043),(.172,.027,.107)),
-            ],repeat=radial(8)),
-        ]
+        parts.append(belfries.keeper(seat,top-.041))
     return group((x,5.138,z),parts)
 
 
@@ -353,8 +321,9 @@ def braces():
     spans=[(24.068,-14.324,a,8.961), (27.142,-12.493,a+4.797,8.961),
            (32.334,-12.493,catwalk.EAST-.131,9.593)]
     parts=[
-        bridge_tower(*spans[1][:2],.456,2.908,True),
-        bridge_tower(*spans[2][:2],.462,5.536,False),
+        bridge_tower(*spans[1][:2],.456,7.532,blind=True),
+        bridge_tower(*spans[2][:2],.462,6.171,blind=False),
+        *belfries.flying(),
     ]
     for x,z,b,pin in spans:
         length=hypot(b-x,end-z)

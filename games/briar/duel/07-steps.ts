@@ -378,7 +378,8 @@ function briarSupport(w: World,f: CombatView,parts: MotionPart[],slot: number,
 // passes over it. Limit steering in flight, then solve the links again
 // around the constrained ankle. Contact poses keep the original anchor.
 function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,ground: MotionGround,
-                   align = false,walk = 0,sabaton = false,travel = false) {
+                   align = false,walk = 0,sabaton = false,travel = false,initial = 0) {
+    if (initial && briarFirstLift(w,f,parts,slot,initial,ground)) return
     if (f.fresh || f.fallen) return
     const mem = humanoidPrefix(f.actor.id)+(slot === 12 ? "l" : "r")
     const age = w.value(mem+"age")
@@ -388,7 +389,7 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
     let swing = age > 0 && age+1 < span
     const b = humanoidBlock
     if (travel) briarOpen(w,f,slot,age,span,old,foot,ground)
-    if (travel && briarSupport(w,f,parts,slot,age,span,swing,ground)) swing = false
+    if (!initial && travel && briarSupport(w,f,parts,slot,age,span,swing,ground)) swing = false
     let pos = foot.position, q = foot.rotation
     if (swing) {
         // Lower just the swinging boot on a level crossing. Keep the
@@ -520,12 +521,12 @@ function briarBoot(w: World,f: CombatView,parts: MotionPart[],slot: number,groun
             lift = Math.max(lift,hip.y-Math.sqrt(Math.max(.04,limit*limit-hip.x*hip.x-hip.z*hip.z)))
         }
     }
-    if (!align && !travel && lift < .00001 && pos === foot.position && q === foot.rotation) return
+    if (!initial && !align && !travel && lift < .00001 && pos === foot.position && q === foot.rotation) return
     const ankle = motionAdd(motionLocal(next,motionVec(0,b.ankle*size,b.heel*size)),motionVec(0,lift))
     const thigh = parts[slot-2], knee = parts[slot-1]
     const axis = motionRotate(thigh.rotation,motionVec(1))
     let pole = motionCross(axis,motionSub(ankle,thigh.position))
-    if (travel) {
+    if (travel || initial && f.guard) {
         // Lead the turn with the knee to keep the shins clear.
         const outward = motionRotate(motionYaw(f.yaw),motionVec(slot===12 ? -1 : 1))
         const gap = motionDot(outward,motionSub(ankle,thigh.position))
