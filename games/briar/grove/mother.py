@@ -5,9 +5,9 @@ from random import Random
 
 from authoring.architecture.space import X, Z, add, cross, mul, seed_for, sub, unit
 from .boughs import ARMS, HEART, OFFERINGS
-from .canopy import SPRAYS, sprays
+from .canopy import SPRAYS, scion, sprays
 from .carve import RIND, SHOOT, WOOD, orthogonal, radial, stem
-from .elder import ARM, BOLE, channel, flaws, hollow, ridges
+from .elder import ARM, BOLE, channel, flaws, hollow, ridges, sapwood
 from .offerings import cinch, votive
 from .scars import scars, shoulder
 from .spurs import sprig
@@ -165,19 +165,30 @@ def mother(yard, seed):
         # A narrow start keeps the hidden end of each arm in the parent.
         grafted = [(*arm[0][:3], .44*arm[0][3]), *arm[1:]]
         old = name in ('stair', 'crook', 'upper')
-        skin = ARM if heavy else (SHOOT if name in SPRAYS else RIND)
+        if heavy or name in ('third','finger'):
+            skin = ARM
+        elif name == 'plume' or name not in SPRAYS:
+            skin = RIND
+        else:
+            skin = SHOOT
         limb = stem(yard, grafted, n, skin, name,
                     step=.57 if yard.draft else .327, twist=rng.uniform(-.18, .19),
-                    flutes=1.71 if old else 1.27, phase=rng.random(), cap=True)
+                    flutes=1.71 if old else 1.27,
+                    profile=sapwood if name == 'stair' else None, phase=rng.random(), cap=True)
         limbs[name] = limb
         for key, index, drop, size in OFFERINGS:
             if name == key:
                 cinch(limb,arm[index][:3],size)
+        if name == 'stair':
+            seat, normal = graft(yard,limb,6.079,.163,.052,.542,along=True)
+            scion(yard,seed,seat,normal)
+            graft(yard,limb,11.878,.03,.051,.591,along=True)
         if not yard.draft and heavy:
             strips(yard, limb, rng, 6, .09, .85, large=True, narrow=name in ('reach','stair'))
             scales(yard, limb, rng, 5, .1, .61)
         if heavy:
-            ridges(yard, limb, Random(seed_for(seed, 'flutes-'+name)), 9 if yard.draft else 16)
+            ridges(yard, limb, Random(seed_for(seed, 'flutes-'+name)), 9 if yard.draft else 16,
+                   rough=name=='stair')
             if old:
                 flaws(yard, limb, name)
             scars(yard, limb, name, seed)

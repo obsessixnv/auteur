@@ -1,6 +1,6 @@
 """Lasts, overlapping sabatons and the armor below the rider's belt."""
 from math import cos, sin, pi
-from .cut import X, Y, Z, O, frame, band, hoop, ry, pair, smooth
+from .cut import X, Y, Z, O, frame, band, hoop, pair, smooth
 from .palette import (BLUE, SABLE, OLD, BRASS, FROST, RUSSET, HIDE, SLATE, WHEAT, SOLE, GLOVE, filets,
                       dash, stroke, nail, chase)
 from .arms import returned, scars
@@ -151,60 +151,114 @@ def greave(h, side, rich=True):
             chase(cup, (.5+sign*.068, .531), (.5+sign*.041, .836), 11., WHEAT)
 
 
-def tassets(h, side, rich=True):
-    # Each skirt plate is secured to one thigh. The overlapping top row
-    # covers the hinge tabs of the longer pieces.
-    anchor = side*pi/2
-    for band_n in range(2 if rich else 1):
-        count = 5 if rich else 4
-        for i in range(count):
-            angle = anchor+(i-(count-1)/2)*.666
-            # Hang longest towards the back, where a galloping rider
-            # needs leave for the knee and the front riding vent.
-            rear = i if side == 1 else count-1-i
-            low = (-151, -215, -268, -303, -324)[rear]
-            top = 7.
-            if band_n:
-                low, top = (-71, -103, -133, -158, -174)[rear], 22.
-            def lip(p, a, t):
-                x, y, z = p
-                da = side*(a-angle)
-                raised = 1.+.046*cos(da*pi/.49)+.050*da
-                # One hem lies slightly proud of its neighbour.
-                # At the seat the lames gather into one oval below the
-                # belt. Keep their lower corners independent.
-                x, z = x*raised+102*side, z*raised
-                oval = ((x/195)**2+(z/151)**2)**.5
-                d = 1.-(1.-1./max(1., oval))*smooth(y, -52, top)
-                bias = (1.-.94*smooth(t, .47, 1.))*(57*da+9*da*da)
-                return x*d-102*side, y-bias, z*d
-            r = 109+band_n*7
-            d = 146+band_n*6
-            plate = h.loft(SABLE if (i+side+band_n)%2 else BLUE,
-                           [(low, r+10, d+7), (low+6, r+12, d+8),
-                            (low+28, r+8, d+5), ((low+top)*.5, r+3, d),
-                            (top-25, r-3, d-4), (top, r-11, d-12)],
-                           8, span=(angle-.344, angle+.344), warp=lip, free="u0 u1 v0",
-                           density=1.)
-            filets(plate, count=2, width=1.21)
-            for u in (.113, .887):
-                stroke(plate, [(u, .071), (u, .963)], 1.23, WHEAT, depth=-.00019)
-                nail(plate, u, .719, 3.35)
-            h.lining(plate, HIDE)
-            if rich:
-                h.trim(plate, OLD, v=.012, r=1.94, n=5)
-                h.trim(plate, HIDE, v=.98, r=3.1, n=5)
-                u = .5+.481*side
-                h.trim(plate, FROST if not band_n else BLUE, u=u, r=1.85, n=5)
-                stroke(plate, [(u, .042), (u, .895)], 3.2, SLATE, depth=-.00043)
-                for u in (.154, .846):
-                    h.pin(plate, BRASS, u, .149, r=4.15)
-                    if rear > 1:
-                        h.pin(plate, OLD, u, .539, r=3.24)
-                if i%2 == 0:
-                    scars(plate, .64, lean=-1.)
+_SCALE = dict(BLUE, tint=(162, 166, 171), rough=.433, wear=.47, scratch=.43,
+              coat=dict(colour=(97, 96, 95), metal=.56, rough=.386, hold=.069),
+              patina=dict(BLUE["patina"], amount=.361), grime=.83)
+_SHADE = dict(_SCALE, tint=(152, 151, 149), wear=.39,
+              coat=dict(colour=(77, 78, 80), metal=.6, rough=.373, hold=.121))
+
+
+def _apron(h, side):
+    # Seven narrow lames hang from the wide plates above. The upper ends
+    # are tucked under that row. Each back-facing lip overlaps the darker
+    # recess in its neighbour and ends in its own rolled and peened corner.
+    # Work round the thigh from the riding vent towards the cloak.
+    blades = []
+    cuts = [(-1.333, .352, -157, -26), (-.704, .356, -207, -43),
+            (-.157, .258, -242, -66), (.266, .221, -269, -88),
+            (.636, .197, -293, -114), (.973, .181, -314, -123),
+            (1.262, .156, -337, -131)]
+    for i, (offset, half, hem, top) in enumerate(cuts):
+        angle = (pi/2+offset)*side
+        def lamellar(p, a, t):
+            x, y, z = p
+            r = side*(a-angle)/half
+            tip = 1.-smooth(t, .14, .7)
+            proud = 1.-.031*r*r+.043*r+.014*cos(3.2*r)
+            x, z = x*proud, z*proud
+            # The chamfer catches a second reflection at a bent corner.
+            y += tip*(13*r**8-12*r+2.6*sin(i+r*2))
+            return x, y, z
+        # The shifting shade of bluing distinguishes a replacement blade.
+        steel = _SHADE if i%2==0 else _SCALE
+        plate = h.loft(steel, [(hem, 118, 153), (hem+5, 120, 155),
+                              (hem+21, 118, 153), ((hem+top)*.5, 113, 149),
+                              (top-21, 109, 142), (top, 103, 134)],
+                       8, span=(angle-half, angle+half), warp=lamellar,
+                       free="u0 u1 v0", density=1.16)
+        blades.append(plate)
+        h.lining(plate, HIDE)
+        lead = .981 if side>0 else .019
+        rear = 1.-lead
+        # Dark leather at the rebate, bright metal on the turned lip.
+        h.trim(plate, HIDE, u=rear, r=2.26, lift=-2., n=5)
+        h.trim(plate, FROST, u=lead, r=2.2, n=5)
+        h.trim(plate, OLD, v=.015, r=2.5, n=5)
+        filets(plate, count=0, width=1.41)
+        line = lead-.098*side
+        stroke(plate, [(line, .037), (line, .893)], 1.46, WHEAT, depth=-.0002)
+        stroke(plate, [(rear, .047), (rear, .938)], 6.7, SLATE, depth=-.00043)
+        for u, v, r in ((lead-.174*side, .093, 4.1),
+                        (rear+.205*side, .144, 3.64), (lead-.18*side, .573, 3.4)):
+            nail(plate, u, v, r+1.11, SLATE)
+            h.pin(plate, OLD if v>.2 else BRASS, u, v, r)
+        if i%2:
+            scars(plate, .59, lean=-.9*side)
+    return blades
+
+
+def tassets(h, side):
+    upper = []
+    lower = _apron(h, side)
+    # The two shallow leaves between the chain posts fan outward on
+    # compass cuts. The longer end piece carries the strap on the back.
+    rear = .51 if side>0 else .552
+    cuts = [(-1.332, .344, -71), (-.666, .344, -103), (0., .344, -133),
+            (.435, .181, -149), (rear+.177, .171, -158), (2.*rear, .344, -174)]
+    for i, (offset, half, hem) in enumerate(cuts):
+        angle = (pi/2+offset)*side
+        def lip(p, a, t):
+            x, y, z = p
+            da = side*(a-angle)
+            raised = 1.+.046*cos(da*pi/.49)+.050*da
+            if i in (3, 4):
+                raised -= .033*(1.-da/half)
+                y += (8*(da/half)**8-5*da/half)*(1.-smooth(t, .21, .71))
+            # At the seat the lames gather into one oval below the belt.
+            x, z = x*raised+102*side, z*raised
+            oval = ((x/195)**2+(z/151)**2)**.5
+            d = 1.-(1.-1./max(1., oval))*smooth(y, -52, 22)
+            bias = (1.-.94*smooth(t, .47, 1.))*(57*da+9*da*da)
+            x, z = x*d-102*side, z*d
+            if side<0 and i==5:
+                # The last leaf tucks beneath the broad seat of the case.
+                x -= 16.
+                z -= 12.*smooth(x, -94., -42.)
+            return x, y-bias, z
+        plate = h.loft(_SHADE if i%2 else _SCALE,
+                       [(hem, 126, 159), (hem+6, 128, 160), (hem+28, 124, 157),
+                        ((hem+22)*.5, 119, 152), (-3, 113, 148), (22, 105, 140)],
+                       8, span=(angle-half, angle+half), warp=lip, free="u0 u1 v0")
+        upper.append(plate)
+        filets(plate, count=2, width=1.21)
+        for u in (.113, .887):
+            stroke(plate, [(u, .071), (u, .963)], 1.23, WHEAT, depth=-.00019)
+            nail(plate, u, .719, 3.35)
+        h.lining(plate, HIDE)
+        h.trim(plate, OLD, v=.012, r=1.94, n=5)
+        h.trim(plate, HIDE, v=.98, r=3.1, n=5)
+        u = .5+.481*side
+        h.trim(plate, FROST, u=u, r=2.23, n=5)
+        stroke(plate, [(u, .042), (u, .895)], 3.2, SLATE, depth=-.00043)
+        for u in (.154, .846):
+            h.pin(plate, BRASS, u, .149, r=4.15)
+            if i>1:
+                h.pin(plate, OLD, u, .539, r=3.24)
+        if i%2==0:
+            scars(plate, .64, lean=-1.)
     band(h, HIDE, -241, 89, 91, 23, n=16, lip=2.)
     band(h, GLOVE, -339, 74, 75, 29, n=16, lip=3.)
+    return lower, upper
 
 
 def _calf(h, side):
@@ -243,31 +297,6 @@ def _calf(h, side):
     h.pin(cinch, OLD, .5+side*.401, .5, r=3.92)
 
 
-def _tongue(h):
-    # Let the loose end run over the hinged plate. The two are carried by
-    # one mount so that a high step cannot pass through a hanging belt.
-    from .belts import buckle
-    tuck = h.loft(HIDE, [(-262, 6, 3, -28, 173), (-252, 14, 4, -26, 174),
-                         (-219, 16, 5, -19, 173), (-174, 16, 4, -11, 171),
-                         (-115, 16, 5, -2, 166), (-70, 15, 5, 6, 165),
-                         (-30, 16, 5, 12, 156), (-9, 17, 4, 16, 137),
-                         (19, 18, 5, 18, 104)], 12,
-                  power=.42, free="v0 v1", caps="lh", density=1.34)
-    for u in (.124, .876):
-        stroke(tuck, [(u, .064), (u, .927)], 1.6, WHEAT, dash=.0057)
-    for v in (.215, .312, .409, .506, .603, .714):
-        x, y = tuck.xy(.0, v)
-        tuck.mark("hole", x=x, y=y, r=.00315, rim=WHEAT)
-        tuck.mark("hole", x=tuck.w, y=y, r=.00315, rim=WHEAT)
-    buckle(h.turn((9, -53, 169), ry(.087)), 21., 14., r=2.7, mat=OLD)
-    h.loft(OLD, [(-266, 5, 4, -29, 173), (-260, 12, 6, -28, 173),
-                 (-249, 16, 6, -26, 174), (-233, 17, 6, -22, 174)],
-           14, power=.51, caps="l", free="v1")
-    h.pin(tuck, BRASS, 0., .081, r=5.24, lift=2.4)
-    h.pin(tuck, OLD, 0., .822, r=4.84)
-    h.pin(tuck, OLD, 0., .91, r=3.91)
-
-
 def _bend(b, leg):
     # Soft folded leather behind the poleyn, stitched to the hose.
     def bias(p):
@@ -287,10 +316,14 @@ def _bend(b, leg):
 
 
 def grafter(b):
+    from . import tack
     for side, leg in ((-1, 10), (1, 13)):
-        tassets(b.form(leg), side)
+        lower, upper = tassets(b.form(leg), side)
         if side > 0:
-            _tongue(b.form(leg))
+            tack.strap(b.form(leg), lower[-1], upper[-1])
+            tack.tether(b.form(leg), upper)
+        else:
+            tack.wax_case(b.form(leg))
         _bend(b, leg)
         greave(b.form(leg+1), side)
         last(b.form(leg+2), side)

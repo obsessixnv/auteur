@@ -17,6 +17,23 @@ half of the shears. Show the faces of the two blades in the same shot.
 When control returns she must be in the same place with a readable
 first step, even if the player skips the salute.
 
+Cut behind the Grafter when Avel finishes the salute. The pier at
+the left separates the side angle from the live camera. Pull back on
+the combat axis through the last 43 ticks of the salute. Keep the warm
+haze high enough to separate the distant wall from both fighters.
+
+In a built project, repeat the cut through the first steps with
+
+```sh
+./game framing --case crown --target body:102 --also body:1402 \
+  --only 185440:193119 --min-clear-rays 15 --start 11118 --end 11190 \
+  --reach-mm 12000
+```
+
+All 15 positions around each chest should be clear of the selected
+garden meshes in each of the 73 pictures. Also look at the blades and
+the light at 11118 and 11141. A mesh test cannot judge a veil of mist.
+
 ## Fight
 
 Keep the central eight metres clear in all directions. Lay the clock

@@ -8,10 +8,10 @@ from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, SOLE, GLOVE,
 # The raised shell, cupped articulation and applied strips were blacked
 # separately. The finish burns off the former long before the latter two.
 _IRON = dict(amount=.381, bloom=(127, 74, 42), deep=(51, 35, 29))
-_OIL = dict(BLUE, tint=(191, 186, 171), rough=.381, wear=.72, scratch=.56,
-            coat=dict(colour=(94, 89, 84), metal=.57, rough=.295, hold=-.081),
+_OIL = dict(BLUE, tint=(183, 188, 193), rough=.398, wear=.69, scratch=.56,
+            coat=dict(colour=(82, 81, 80), metal=.6, rough=.321, hold=-.081),
             patina=_IRON, hammer=.000145, grime=.86)
-_BLUE = dict(SABLE, tint=(169, 166, 157), rough=.39, wear=.55, scratch=.49,
+_BLUE = dict(SABLE, tint=(166, 168, 167), rough=.39, wear=.59, scratch=.49,
              coat=dict(colour=(62, 58, 55), metal=.59, rough=.338, hold=.008),
              patina=dict(_IRON, amount=.39), hammer=.000174)
 # Most of the gold is old brass. Leave the filework light.
@@ -19,20 +19,20 @@ _LATTEN = dict(BRASS, tint=(204, 160, 104), film=.81, rough=.394,
                patina=dict(BRASS['patina'], amount=.45))
 _BROWN = dict(OLD, tint=(186, 138, 82), film=.84, rough=.43,
               patina=dict(OLD['patina'], amount=.47))
-_DYE = dict(WINE, colour=(141, 37, 31), weft=(104, 29, 27), fade=.16, relief=.58,
+_DYE = dict(WINE, colour=(137, 34, 30), weft=(113, 30, 26), fade=.17, relief=.49,
             mud=dict(WINE['mud'], colour=(76, 48, 34), amount=.64),
             damp=dict(WINE['damp'], amount=.53), rough=.77)
 _SWATCHES = [
     (BLUE, _OIL), (SABLE, _BLUE), (BRASS, _LATTEN), (OLD, _BROWN),
     (FROST, dict(FROST, tint=(191, 188, 180), filmColour=(84, 76, 65))),
-    (WIRE, dict(WIRE, pitch=.0114, tint=(157, 145, 130), under=(43, 31, 25), rough=.436)),
+    (WIRE, dict(WIRE, pitch=.0086, tint=(132, 129, 125), under=(33, 25, 21), rough=.457)),
     (HIDE, dict(HIDE, colour=(89, 57, 39), raw=(153, 114, 75), crease=.83, wear=.63)),
     (RUSSET, dict(RUSSET, colour=(138, 86, 51), raw=(182, 136, 88), crease=.76, wear=.58)),
     (SOLE, dict(SOLE, colour=(57, 43, 32), raw=(101, 80, 57))),
     (GLOVE, dict(GLOVE, colour=(66, 45, 37), raw=(126, 87, 67), crease=.97, wear=.58)),
     (CINDER, dict(CINDER, colour=(70, 54, 46), thread=(130, 93, 70))),
     (WINE, _DYE),
-    (MADDER, dict(_DYE, colour=(153, 57, 46), weft=(127, 49, 36), fade=.23, grime=.66)),
+    (MADDER, dict(_DYE, colour=(158, 66, 52), weft=(133, 53, 41), fade=.26, grime=.66)),
     (LINING, dict(LINING, colour=(83, 27, 21), weft=(66, 18, 19), rough=.89))
 ]
 

@@ -1,5 +1,4 @@
-// The camera passes through the open comb only after it sinks. The last
-// track of the salute hands its exact aim, distance and field back to play.
+// The salute ends on the same axis, distance and field as live play.
 function orchardFinalShot(w: World,t: OrchardTake,play: FollowShot) {
     const m = orchardMarks, k = t.age
     const blend = motionBlend
@@ -17,12 +16,19 @@ function orchardFinalShot(w: World,t: OrchardTake,play: FollowShot) {
             pos = from(2.746-.955*s,1.628+.363*s,2.067+.54*s)
             aim = from(.061,1.663+.036*s,.139)
             lens = 47-8*s
-        } else {
+        } else if (k<170) {
             const side = motionSmooth(k,128,168)
-            const c = motionSmooth(k,170,213)
-            pos = blend(from(-6.535+.367*side,1.132+.183*side,4.057),play.eye,c)
-            aim = blend(from(0,1.326,3.54),play.target,c)
-            lens = 51+(play.fov-51)*c
+            pos = from(-6.535+.367*side,1.132+.183*side,4.057)
+            aim = from(0,1.326,3.54)
+            lens = 51
+        } else {
+            // Cut on the salute. The side view and the combat shoulder
+            // are separated by a pier. Pull back along the clear sight
+            // line of the live camera while Avel lowers the crescent.
+            const linger = 1-motionSmooth(k,170,213)
+            pos = blend(play.eye,play.target,.193*linger)
+            aim = motionAdd(play.target,motionVec(0,.274*linger,0))
+            lens = play.fov-10*linger
         }
     } else {
         const cut = t.act==="cut"

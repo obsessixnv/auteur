@@ -3,7 +3,7 @@
 from math import cos, radians, sin
 from random import Random
 
-from . import carving, crown, objects, site
+from . import carving, crown, obit, objects, site
 from .mason import along, block, bond, cap, group, line, opening, piece, radial, turn
 
 Y = site.COURT
@@ -165,6 +165,7 @@ def sides(t):
             t.box((x-s*.537,Y+1.53,PORT+s*u),(1.124,3.209,1.118))
         parts.append(group((s*((NORTH+SOUTH)/2-PORT),0,0),
                            cornice(SOUTH-NORTH)+frieze(SOUTH-NORTH,6.451,.368,12)))
+        parts.extend(obit.side(s, PORT-NORTH, SOUTH-PORT))
         t.geometry("eastwall" if s>0 else "westwall",
                    [group((x,Y,PORT),parts,-90*s)])
         t.box((x,Y+3.095,(NORTH+PORT-1.91)/2),(.965,6.22,PORT-1.91-NORTH))
@@ -225,6 +226,7 @@ def north(t):
                *cap("slate",(0,7.023,0),8.183,3.596,1.753,.163),
                crown.lancet((0,7.136,.573),1,.669,plain=True,material="gallery"),
                carving.relief("calcite",(0,9.85,.523),.801)]
+    middle.extend(obit.north(EAST))
     t.geometry("gardenwall",middle,at=(0,Y,NORTH))
     raised = 3.69
     gate = t.box((0,Y+raised/2,NORTH),(WIDTH+.023,raised,.23),"metal")

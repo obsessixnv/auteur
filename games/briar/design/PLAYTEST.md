@@ -475,3 +475,31 @@ With a warm architecture cache, rebuilding the seed wheel drawing at
 directory matched all 6,783 files from the original serial build byte for
 byte. These are local timings with other work running. They exclude
 character outfits, final assembly, validation and play.
+
+### The Grafter and the salute
+
+In the court and the tunnel, 72 copper leaves carry individual wire
+initials. The gable meets the slates above the oak doors. The closest new
+fitting clears the moving oak by 81 mm. A pale secondary arm curls behind
+the old orchard bough and its scion bends back into the wound. In the
+detailed exterior there are 30,939 parts, 1,447 batches and 4,276,317
+triangles.
+
+The Grafter has a chain, a pouch, layered skirts and articulated thigh
+plates. The outfit now uses 137,923 triangles. Check the lowest plate when
+he steps up, especially at tick 406. In 1,370 sampled poses covering the
+walk, sprint, evade and combat, the narrowest measured gap to a stair edge
+was 0.129 mm. This is a check of the sampled poses. Other movement and
+the backs of the knees still need scrutiny.
+
+At the [salute](GARDEN.md#approach), the previous track crossed a pier
+while the rules and combat poses carried on unchanged. In a 73-picture
+window the old view had 125 hits around the Grafter and 122 around Avel.
+It lost the centres for 14 and eight pictures respectively. After cutting
+behind the Grafter, all 2,190 samples cleared the selected garden meshes.
+Compare the same recording with the fog raised and thinned.
+
+All 31 draft cases passed over 159,967 ticks before the final mist
+adjustment. With that adjustment at full detail, the approach matched
+735 states and 323 sound cues. The full route matched 14,346 states,
+the watched values, events and all 4,207 cues through the crown ending.

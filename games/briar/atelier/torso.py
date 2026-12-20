@@ -114,7 +114,9 @@ def _fauld(form):
             form.pin(plate, BRASS, u, .436, 3.)
         score(plate, (.38+i*.017, .01), (.415+i*.016, .347), 2.1)
         score(plate, (.453+i*.025, .013), (.465+i*.024, .142), 1.2)
-    hem = band(form, HIDE, 11, 156, 118, 52, n=32)
+    lining = dict(HIDE, colour=(68, 46, 34), raw=(125, 91, 61), crease=.88,
+                  wear=.43, grime=.82, rough=.61)
+    hem = band(form, lining, 11, 156, 118, 52, n=32)
     dash(hem)
     for u in (.111, .224, .447, .553, .776, .889):
         form.pin(hem, OLD, u, .44, 5.8)

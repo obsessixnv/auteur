@@ -212,8 +212,8 @@ def cloister_light():
              size=(19.472,2.104,9.814),density=.166,radiance=.585),
         dict(id=8092, at=(-.663,y+4.766,-58.044),colour=(1,.658,.432),
              size=(8.989,8.655,9.241),density=.132,radiance=.842),
-        dict(id=8093, at=(.128,y+2.123,-32.303),colour=(.963,.82,.687),
-             size=(17.416,7.764,4.997),density=.124,radiance=.72),
+        dict(id=8093, at=(.128,y+3.286,-32.303),colour=(.963,.82,.687),
+             size=(17.416,6.123,4.997),density=.059,radiance=.561),
     ])
     # The crossing lights the silhouette of the raised blade. Warm
     # reflection from the pledge bell reveals the gold on the breast.

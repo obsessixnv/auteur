@@ -117,7 +117,7 @@ def arcade():
 
 
 def gate():
-    from . import vestry
+    from . import obit, vestry
     y = LANDING
     parts = opening(PASSAGE, PORTAL_HEIGHT, PORTAL_RISE, 8.3, .641, 1.676)
     parts += [
@@ -141,4 +141,5 @@ def gate():
         parts.append(piece("vault", "nosing", (0, PORTAL_HEIGHT, -2.473-3.292*k), span=PASSAGE,
                            depth=3.283, rise=PORTAL_RISE, shell=.31, segments=14,
                            ribs=dict(material="calcite", radius=.138, sides=10)))
+    parts.extend(obit.passage())
     return [group((0, y, 0), parts)]

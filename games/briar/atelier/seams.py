@@ -1,7 +1,7 @@
 """Weighted undergarments and boots' flexible ankle and wrist closures."""
-from math import cos, sin
+from math import cos, sin, pi
 from .cut import mesh, pair, pulse, smooth
-from .palette import WIRE, CINDER, GLOVE, HIDE, LINING, stroke
+from .palette import WIRE, CINDER, GLOVE, HIDE, LINING, MADDER, nail, stroke
 
 
 def foundation(b):
@@ -99,8 +99,78 @@ def hose(b, side):
     mesh.zone(WIRE, v0=.647, v1=.91, h=.002)
 
 
+def _riding_mail(b):
+    # A divided skirt. Each half turns with its own thigh from the return
+    # beneath the girdle. The shorter right inner edge clears the tool
+    # case when the leg sweeps back, and the longer left opens behind it.
+    links = dict(WIRE, pitch=.0112, tint=(157, 159, 161), under=(34, 30, 27),
+                 rough=.51, patina=dict(WIRE['patina'], amount=.16))
+    for side, bone in ((-1, 10), (1, 13)):
+        def weight(p):
+            return pair(0, bone, smooth(p[1], 23., -77.))
+        skirt = b.seam(0, weight)
+        rows = []
+        for y, w, d in ((-354, 217, 153), (-349, 218, 154), (-320, 217, 151),
+                        (-279, 214, 148), (-224, 209, 146), (-164, 204, 142),
+                        (-109, 191, 139), (-48, 181, 135), (24, 158, 111)):
+            length = (24-y)/378.
+            front = .063+(.655 if side>0 else .412)*smooth(y, 4., -96.)*(1.-smooth(y, -200., -346.))
+            rear = .026+.587*smooth(y, -23., -155.) if side>0 else .022
+            row = []
+            for t in mesh.lin(27):
+                u = t if side>0 else 1.-t
+                a = front+(pi-front-rear)*u
+                bell = length*(.026*sin(14*a+.4*length)+.009*sin(23*a+side))
+                x = side*sin(a)*w*(1.+bell)
+                z = -cos(a)*(d-17*smooth(y, -236., -88.))*(1.+bell)
+                yoke = 73*(1.-u)**9+31*u**7+7*sin(6*a)+4.*sin(13*a+side)
+                row.append((x, y+length*yoke, z))
+            rows.append(row)
+        shell = skirt.sheet(rows, links, flip=True, density=1.48, free="u0 u1 v0")
+        shell.zone(HIDE, v0=0., v1=.055, h=.0011)
+        stroke(shell, [(0., .028), (1., .028)], 1.35, (144, 105, 75), dash=.0063)
+        skirt.sheet(rows, LINING, density=.45)
+
+    # The turned edge of the back panel hangs independently from the
+    # lames, closing the split when one knee lifts for a strike.
+    def swish(p):
+        return pair(0, 72, .24*smooth(p[1], -127., -317.))
+    fall = b.seam(0, swish)
+    def edge(u, t):
+        k = 2*u-1.
+        x = 28+(74+23*t)*k
+        y = 8-t*(319-36*k*k+7*sin(7*k))
+        z = 119+14*t-23*k*k+4*sin(11*k+3*t)+6*t*sin(5*k-t)
+        # The walnut edging unravels below the rings. Let two surviving
+        # tongues fall on either side of the torn centre.
+        tab = smooth(u, .679, .818)*smooth(t, .5, 1.)
+        y -= tab*(63+27*sin(79*u)+21*sin(39*u+.3))
+        z += 8.*tab
+        lap = smooth(x, 30., 108.)*smooth(y, 14., -61.)
+        return x-25.*lap, y, z+6.*lap
+    across = (0., .095, .188, .286, .396, .509, .597, .676, .74,
+              .779, .825, .862, .901, .937, .971, 1.)
+    rows = [[edge(u, t) for u in across] for t in (1., .939, .83, .67, .5, .34, .17, 0.)]
+    rear = fall.sheet(rows, links, density=1.59, free="u0 u1 v0")
+    rear.zone(HIDE, v0=0., v1=.041, h=.0011)
+    stroke(rear, [(0., .022), (1., .022)], 1.15, (144, 105, 75), dash=.0063)
+    binding = dict(MADDER, colour=(141, 91, 67), weft=(117, 75, 58), fade=.36)
+    rear.zone(binding, u0=rear.us[8], h=.0016)
+    for u, v in ((.847, .073), (.815, .109), (.904, .021), (.947, .178), (.778, .067)):
+        x, y = rear.xy(u, v)
+        rear.mark("scrape", x0=x, y0=y, x1=x-.002, y1=y+.011, width=.0043,
+                  colour=(89, 49, 30), under=(48, 29, 21), opacity=.76)
+    stroke(rear, [(rear.us[9], .036), (rear.us[9], .972)], 1.37, (172, 117, 77), dash=.0063)
+    stroke(rear, [(.953, .062), (.953, .944)], 1.39, (98, 57, 34), depth=-.00043)
+    for v in (.18, .324, .475, .627, .776):
+        nail(rear, rear.us[10], v, 3.2, (165, 121, 76))
+    fall.sheet(rows, LINING, flip=True, density=.44)
+
+
 def hanging_mail(b, short=False):
-    """A closed-seam skirt with two riding vents cut into the lowest rows."""
+    """Fit the split riding skirt or a shorter closed one."""
+    if b.hero:
+        return _riding_mail(b)
     def weight(p):
         x, y, z = p
         thigh = 10 if x < 0 else 13

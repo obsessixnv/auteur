@@ -204,10 +204,15 @@ def mantle(b):
         edge = abs(s)**8*lean
         x = center+width*s + 6*sin(14*t+u*6)*fall
         x += 16*edge*sin(16*t+4*u) - 14*lean*t
+        # The mouth of the tool case pushes the cloak out and across.
+        # Release the roll below the purse to show the longer red lining.
+        catch = smooth(t, .21, .53)*(1.-smooth(t, .65, .89))
+        x -= (56+6*u+29*u*u)*catch+44*lean*t
+        z += 53*catch*u
         # A soft bias produces a rolled left corner and a heavier
         # descending centre. The grain then fans towards the torn edge.
-        y += lean*(28*cos(pi*(s+.14))-66*s)*t + 13*edge*sin(11*t+3*u)
-        z += 13*(1-s*s) + (13+18*t)*fold + t*31*sin(u*tau*1.41+t*8)
+        y += lean*(32*cos(pi*(s+.14))-41*s+28)*t + 13*edge*sin(11*t+3*u)
+        z += 13*(1-s*s) + (13+25*t)*fold + t*31*sin(u*tau*1.41+t*8)
         z += 26*edge*cos(21*t-s) - (22-12*t)*s*s
         # Compress two folds where the weight is carried. The upper seam
         # and both pin seats are rigid on the chest above skin y=1400.
@@ -290,14 +295,17 @@ def scarf(b):
 
 def tails(b):
     def weight(p):
-        return pair(0, 72, smooth(p[1], -67, -448))
+        return pair(0, 72, smooth(p[1], -159, -467))
     train = b.seam(0, weight)
     def cut(u, v, k):
         t = 1.-v-.87*_fray(u, k, 1)*(1-v)**5
-        width = 109+84*t
-        x = -15-202*t*t-26*t+(2*u-1)*width+17*t*t*sin(9*t+u*2)
-        y = -1-563*t + 15*t*u - 23*t*t*sin(9*u+t)
-        z = 145+157*t-12*sin(pi*t)+35*sin(tau*(u*2.53-t*.24))*t + 8*cos(u*23.+t*4.)
+        width = 95+58*t
+        x = -37-147*t*t-68*t+(2*u-1)*width+17*t*t*sin(9*t+u*2)
+        y = -1-584*t + 31*t*u - 23*t*t*sin(9*u+t)
+        z = 125+85*t+89*smooth(t, .21, .53)+35*sin(tau*(u*2.53-t*.24))*t + 8*cos(u*23.+t*4.)
+        slide = smooth(t, .22, .31)*(1.-smooth(t, .47, .68))*(1.-u)**2
+        x += 17*slide
+        z += 22*slide
         return x, y, z
     rows = [[cut(u, v, k) for k, u in enumerate(lin(40))] for v in lin(23)]
     panel = _cloth(train, rows, MADDER, density=1.16,
@@ -323,21 +331,24 @@ def tails(b):
     # The hidden lining has weathered to walnut on the right, under
     # the tassets. Its weight follows the planted or lifted right thigh.
     def bias(p):
-        t = smooth(p[1], -42., -303.)
-        hem = .34*smooth(p[1], -207., -421.)
+        t = smooth(p[1], -5., -71.)
+        hem = .19*t*smooth(p[1], -321., -445.)
         return [(0, 1.-t), (13, t-hem), (72, hem)]
     skirt = b.seam(0, bias)
     def lining(u, v, k):
         t = 1.-v-1.6*_fray(u, k, 9)*(1-v)**3
-        a = (.09+.37*u)*pi
-        x = (114+16*t)*sin(a)+47+15*t
-        y = -24-456*t + t*(31*sin(5*u+.38)+19*u)
-        z = (131+25*t)*cos(a)+23+14*t+6*t*sin(16*u-t)
+        a = (-.012+.497*u)*pi
+        x = (86+8*t)*sin(a)+110+8*t-28*smooth(t, .57, .81)*(1.-u)
+        y = 11-489*t + t*(41*sin(5*u+.38)+31*u)
+        z = (111+7*t)*cos(a)+11+11*t+4*t*sin(16*u-t)-42*(1.-smooth(t, .03, .17))
         return x, y, z
-    rows = [[lining(u, v, k) for k, u in enumerate(lin(18))] for v in lin(13)]
-    walnut = dict(MADDER, colour=(113, 70, 48), weft=(98, 69, 49), fade=.29)
-    flap = _cloth(skirt, rows, walnut, density=.83,
-                  holes=((.279, .175, .041, .047), (.746, .262, .044, .014)))
+    rows = [[lining(u, v, k) for k, u in enumerate(lin(21))] for v in lin(13)]
+    walnut = dict(MADDER, colour=(149, 91, 65), weft=(121, 76, 57), fade=.32)
+    flap = _cloth(skirt, rows, walnut, density=1.14,
+                  holes=((.307, .125, .039, .187), (.686, .113, .043, .193),
+                         (.138, .154, .068, .069), (.854, .141, .041, .067),
+                         (.076, .324, .051, .02), (.51, .237, .068, .049),
+                         (.031, .461, .058, .026), (.939, .36, .053, .033)))
     _distress(flap, 378, .72, earth=True)
     dash(flap, side="u", pitch=6., inset=5.1)
     for sign, bone in ((-1, 10), (1, 13)):

@@ -191,6 +191,24 @@ def fray(yard, shell, seed):
                        (*add(p,(.014,-drop-.043,.011)),.004)],6,LAC,'clotted sap')
 
 
+def sapwood(p, ring, theta, t):
+    """A bent bough thickens in pockets under the weight it carries.
+    The iron cinch compresses the loose fibres against the inner wood."""
+    span = min(1.,t*7,(1-t)*4,max(0.,(ring.radius-.374)*3.49))
+    strap = min(1., max(0., (abs(ring.run-8.77)-.633)*2.1))
+    h = ring.run
+    phase = theta+.066*sin(5.41*h)+.23*sin(1.43*h)
+    step = .127*cos(4*phase-h*.951)+.078*sin(7*phase+2.271*h)
+    flake = .056*cos(2*phase+h*5.641)+.044*sin(6*phase+6.983*h)
+    groove = max(0.,cos(3*theta+1.62*h))**4
+    depth = step+flake-.097*groove
+    drift = sub(p,ring.p)
+    normal = ring.spoke(theta)
+    fibre = sub(mul(normal,ring.radius),drift)
+    delta = add(mul(normal,depth*strap*ring.radius),mul(fibre,.302))
+    return add(p,mul(delta,span))
+
+
 def flaws(yard, limb, name):
     """The oldest timbers have sprung along the grain under their load.
 
@@ -230,6 +248,10 @@ def flaws(yard, limb, name):
                 w = phase+8.134*t
                 centre = a + b*(s-j) + turn + .041*sin(w) + .015*sin(2.42*w)
                 half = width*(.098+weight*.47)*(.91+.321*sin(1.81*w))
+                if name == 'stair' and ring.radius>.44:
+                    weight *= .781+.339*sin(w*1.777)-.171*cos(4.519*w)
+                    centre += .0087*sin(w*4.3)
+                    half *= .807+.351*cos(w*2.347)
                 row, uv = [], []
                 for x,y in outline:
                     old = (.861+.236*cos(w*2.479+x))*weight*y - .115*(1-weight)
@@ -240,7 +262,7 @@ def flaws(yard, limb, name):
             yard.patch(mat,rows,coords,'riven bark')
 
 
-def ridges(yard, limb, rng, count, *, bole=False):
+def ridges(yard, limb, rng, count, *, bole=False, rough=False):
     """Split, rolled fibres with a bed of weathered wood to one side."""
     m = len(limb.skin)-1
     first = rng.random()
@@ -270,6 +292,12 @@ def ridges(yard, limb, rng, count, *, bole=False):
             strength = sin(t*pi)**.57
             width = breadth*(.34+strength)*(.83+.19*cos(w*2.7))
             lift = depth * strength*(.91+.26*sin(2.51*w))
+            if rough and node.radius>.44:
+                # The broken shell draws itself into shorter, staggered scales.
+                width *= .685+.349*sin(w*2.379)+.154*cos(w*4.031)
+                lift *= .64+.441*cos(w*1.613)+.233*sin(w*4.76)
+                centre += .009*sin(3.622*w+.923*k)
+                strength *= .811+.187*sin(w*2.951)
             row, uv = [], []
             for x, y in ((-1,-.54),(-.52,.88),(.08,1),(.67,.57),(1,-.41)):
                 offset = node.radius * (lift*y - .132*(1-strength))

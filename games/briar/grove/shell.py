@@ -89,13 +89,16 @@ def scales(yard, limb, rng, count, lo, hi):
             yard.patch(RAW if under else mat, rows, coords, 'scale', both=not under)
 
 
-def graft(yard, limb, height, angle, width, reach):
-    """A hollow scion socket, with an old black interior and a rolled lip."""
+def graft(yard, limb, height, angle, width, reach, *, along=False):
+    """A hollow scion socket. Locate by height on the bole, or by run on
+    a bent limb. A new shoot can start just inside the dark cut surface."""
     rings = limb.stations
-    i = min(range(len(rings)), key=lambda k: abs(rings[k].p[1]-height))
+    def station(k):
+        return rings[k].run if along else rings[k].p[1]
+    i = min(range(len(rings)), key=lambda k: abs(station(k)-height))
     base = face_angle(rings[i]) + angle
     r = rings[i].radius
-    span = 2*reach/(rings[i+1].p[1]-rings[i-1].p[1])
+    span = 2*reach/(station(i+1)-station(i-1))
     sides = 26 if yard.draft else 42
     def wall(mat, profile):
         rows, coords = [], []
@@ -128,7 +131,9 @@ def graft(yard, limb, height, angle, width, reach):
                 (.827,.173), (.753,.195), (.67,.169), (.615,.132)])
     wall(RAW, [(.615,.132), (.576,.109), (.529,.099)])
     wall(PIT, [(.529,.099), (.39,.091), (.27,.085), (.19,.08), (.086,.079)])
+    seat = limb.offset(i,base,.033*r)
     limb.wounds.append((i, base, span, width))
+    return seat, rings[i].spoke(tau*base)
 
 
 def wax(yard, limb, rng, height, angle, scale=1):
