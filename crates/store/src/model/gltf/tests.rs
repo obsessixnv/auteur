@@ -163,3 +163,72 @@ fn flask_refuses_material_and_geometry_properties_that_would_be_ignored() -> Res
     }
     Ok(())
 }
+
+#[test]
+fn painted_corners_keep_their_values_across_seams_reduction_and_lod() -> Result<()> {
+    let (mut data, mut recipe) = flask()?;
+    // Both meshes must refuse to lose protected seams to hit a low budget.
+    recipe.lod = Some((1500, 128));
+    let refusal = import(&data, &recipe).unwrap_err().to_string();
+    assert!(refusal.contains("triangle budget 1500"), "{refusal}");
+    recipe.lod = Some((1700, 128));
+    let plain = import(&data, &recipe)?;
+    let mut bytes = buffer(&data, Path::new("."), Path::new("flask.gltf"))?;
+    let source = mesh(&data, &bytes, &recipe, MAX_SOURCE_TRIANGLES)?;
+    let pigment = |p: [f32; 3]| p.map(|x| (x + 0.5).clamp(0., 1.));
+    let offset = bytes.len().next_multiple_of(4);
+    bytes.resize(offset, 0);
+    for &p in &source.positions {
+        for c in pigment(p) {
+            bytes.extend(c.to_le_bytes());
+        }
+    }
+    let n = source.positions.len();
+    let views = data["bufferViews"].as_array_mut().unwrap();
+    let view = views.len();
+    views.push(json!({"buffer":0, "byteOffset":offset, "byteLength":12*n, "target":34962}));
+    let accessors = data["accessors"].as_array_mut().unwrap();
+    let id = accessors.len();
+    accessors.push(json!({"bufferView":view, "count":n, "type":"VEC3", "componentType":5126}));
+    data["meshes"][0]["primitives"][0]["attributes"]["COLOR_0"] = json!(id);
+    data["buffers"][0]["byteLength"] = json!(bytes.len());
+    data["buffers"][0]["uri"] = json!(format!(
+        "data:application/octet-stream;base64,{}",
+        base64(&bytes)
+    ));
+    let display = import(&data, &recipe)?;
+    recipe.lod = Some((1500, 128));
+    assert_eq!(import(&data, &recipe).unwrap_err().to_string(), refusal);
+    let far = &display.detail.as_ref().unwrap().reduced;
+    assert!(far.indices.len() < display.indices.len());
+    for (model, reference) in [
+        (&display, &plain),
+        (far, &plain.detail.as_ref().unwrap().reduced),
+    ] {
+        assert_eq!(model.positions, reference.positions);
+        assert_eq!(model.indices, reference.indices);
+        assert_eq!(model.tangents, reference.tangents);
+        assert_eq!(model.positions.len(), model.colours.len());
+        assert_eq!(model.positions.len(), model.tangents.len());
+        for (&p, &colour) in model.positions.iter().zip(&model.colours) {
+            assert_eq!(colour, pigment(p));
+        }
+    }
+    for (field, value) in [
+        ("type", json!("VEC4")),
+        ("count", json!(n - 1)),
+        ("normalized", json!(true)),
+        ("componentType", json!(5121)),
+    ] {
+        let mut bad = data.clone();
+        bad["accessors"][id][field] = value;
+        let err = mesh(&bad, &bytes, &recipe, MAX_SOURCE_TRIANGLES).unwrap_err();
+        assert!(err.to_string().contains("COLOR_0"), "{field}: {err}");
+    }
+    for bad in [-0.01_f32, 1.01, f32::NAN, f32::INFINITY] {
+        bytes[offset..offset + 4].copy_from_slice(&bad.to_le_bytes());
+        let err = mesh(&data, &bytes, &recipe, MAX_SOURCE_TRIANGLES).unwrap_err();
+        assert!(err.to_string().contains("COLOR_0"), "{bad}: {err}");
+    }
+    Ok(())
+}

@@ -170,6 +170,26 @@ fn primitive_order_matches_both_index_formats_and_unindexed_triangles() {
 }
 
 #[test]
+fn triangle_colour_loss_uses_all_three_painted_corners() {
+    let colours = [
+        [0., 0., 1., 1.],
+        [0., 1., 1., 1.],
+        [0., 0., 0., 1.],
+        [1.; 4],
+    ];
+    let points = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
+    let indexed = mesh()
+        .with_inserted_indices(Indices::U32(vec![2, 0, 1, 3, 3, 3, 2, 2, 2]))
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours.to_vec());
+    let flat = mesh().with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours[..3].to_vec());
+    let out = normals(&indexed, &points);
+    assert_eq!(out[0], normals(&flat, &points[..3])[0]);
+    assert_eq!(out[0][3] as u32, 255 | (170 << 8) | (85 << 16));
+    assert_eq!(out[1][3], 0.);
+    assert_eq!(out[2][3] as u32, 0x00ff_ffff);
+}
+
+#[test]
 fn refuse_out_of_range_indices_and_device_limits_before_build() {
     let mut limits = WgpuLimits::default().using_minimum_supported_acceleration_structure_values();
     assert_eq!(capacity(&limits, 0).unwrap(), 1);

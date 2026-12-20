@@ -1205,6 +1205,27 @@ value.bright .5
             with self.assertRaises(ValueError):
                 collect(data,blob)
 
+    def test_painted_and_plain_editor_vertices(self):
+        import base64
+        import struct
+        import zlib
+        from .geometry import collect
+        data={"objects":[]}
+        header=b"AUT3D004"+struct.pack("<3I",0,2,0)
+        first=struct.pack("<5I",1,0,1,1,32)+struct.pack("<8f",1,2,3,0,1,0,.4,.7)+bytes(4)
+        second=struct.pack("<4I",1,0,0,1)
+        vertex=struct.pack("<11f",1,2,3,0,1,0,.4,.7,.5,.75,1)
+        prefix=header+first+second
+        full=prefix+struct.pack("<I",44)+vertex
+        plain,painted=collect(data,full)["meshes"]
+        self.assertNotIn("painted",plain)
+        self.assertTrue(painted["painted"])
+        self.assertEqual(painted["texture"],1)
+        self.assertEqual(zlib.decompress(base64.b64decode(painted["deflate"])),vertex)
+        for blob in (full[:-1],prefix,prefix+struct.pack("<I",36)+vertex[:-8]):
+            with self.assertRaises(ValueError):
+                collect(data,blob)
+
     def test_shared_editor_images(self):
         import base64
         import struct

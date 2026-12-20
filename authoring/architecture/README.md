@@ -191,6 +191,42 @@ python3 -B scenes/architecture/glaze.py scenes/architecture/district.json target
 python3 -B scenes/architecture/check_glazing.py target/paved target/glazed --pictures target/glazing-pairs
 ```
 
+### Paint a wash
+
+Add `washes` to an assembly to stain a few stones while reusing the
+same maps elsewhere. For example, put a mark near the base of a pier
+and let the colour fade over the first metre.
+
+```json
+{
+  "washes": [
+    {
+      "materials": ["limestone"],
+      "at": [0, 0.1, 0],
+      "radii": [0.8, 0.9, 0.8],
+      "tint": [0.42, 0.49, 0.31],
+      "strength": 0.7,
+      "grain": 0.35
+    }
+  ]
+}
+```
+
+Name one or more distinct materials as they appear after `finishes`.
+The centre and three radii are in metres, after rotation and before
+the assembly's `at` translation. Use radii from 0.001 to 100. Each
+linear RGB component of `tint` multiplies the surface at full strength.
+The optional `strength` defaults to 1. Increase `grain` from its default
+of 0 for irregular vertical streaks. Both settings range from 0 to 1.
+Up to 32 washes can overlap. Their colours multiply.
+
+Paint is evaluated at vertices. A small wash in the middle of a large
+triangle can miss all three corners. Use smaller faces for detail.
+When any corner changes, the batch gets a glTF `COLOR_0` attribute
+and its report gives the number of affected vertices in `painted`.
+The geometry, UVs and shared maps stay intact. See
+[the import and lighting checks](../../docs/decisions/0310-vertex-paint.md).
+
 ### Lay weathered paving
 
 Choose `kind: "flagstone"` for a surface with worn edges, chips, calcite streaks, tool marks and rain collected in depressions. Use it with `courses` to fit the wear to individual slabs. A material and a floor item for a 4 m by 6 m passage might look like this.

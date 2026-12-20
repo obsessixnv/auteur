@@ -57,7 +57,7 @@ class ArchitecturalCache(unittest.TestCase):
         original = Path.read_bytes
         expected = self.bake("baseline")
         for module, meshes, surfaces in [
-                ("shapes", True, False), ("project", True, False),
+                ("shapes", True, False), ("project", True, False), ("wash", True, False),
                 ("deposits", False, True), ("glazing_atlas", False, True),
                 ("paving", True, True), ("space", True, True),
                 ("materials", True, True), ("compare", False, False)]:

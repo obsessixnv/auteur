@@ -76,6 +76,8 @@ pub struct Model {
     pub normals: Vec<[f32; 3]>,
     pub indices: Vec<u32>,
     pub uvs: Vec<[f32; 2]>,
+    /// Optional linear glTF COLOR_0 factors, one RGB triplet per position.
+    pub colours: Vec<[f32; 3]>,
     /// MikkTSpace, with the sign convention of Bevy's generated tangents.
     pub tangents: Vec<[f32; 4]>,
     pub material: Option<Surface>,
@@ -153,6 +155,7 @@ fn checked(
             normals: model.normals.clone(),
             indices: model.indices.clone(),
             uvs: model.uvs.clone(),
+            colours: model.colours.clone(),
             source_triangles: accepted,
             ..Model::default()
         };
@@ -222,6 +225,16 @@ impl Model {
         }
         if self.normals.len() != self.positions.len() {
             return Err("model needs one normal per vertex".into());
+        }
+        if !self.colours.is_empty()
+            && (self.colours.len() != self.positions.len()
+                || self
+                    .colours
+                    .iter()
+                    .flatten()
+                    .any(|c| !(0.0..=1.0).contains(c)))
+        {
+            return Err("COLOR_0 needs one linear RGB multiplier in 0..1 per vertex".into());
         }
         for normal in &self.normals {
             check_normal(normal)?;

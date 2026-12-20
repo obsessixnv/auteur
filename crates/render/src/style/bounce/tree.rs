@@ -9,7 +9,7 @@ pub(super) struct Face {
     f: Vec3,
     pub normal: Vec3,
     pub material: u32,
-    serial: u32,
+    pub(super) serial: u32,
     uv: [Vec2; 3],
 }
 

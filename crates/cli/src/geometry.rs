@@ -44,7 +44,10 @@ fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
         owners.push(if owner == id { 0 } else { owner });
     }
     let shared = owners.iter().any(|&owner| owner != 0);
-    let mut out = if shared {
+    let painted = models.iter().any(|m| !m.colours.is_empty());
+    let mut out = if painted {
+        b"AUT3D004".to_vec()
+    } else if shared {
         b"AUT3D003".to_vec()
     } else if part_count > 0 {
         b"AUT3D002".to_vec()
@@ -53,7 +56,7 @@ fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
     };
     out.extend((bodies.len() as u32).to_le_bytes());
     out.extend((models.len() as u32).to_le_bytes());
-    if shared || part_count > 0 {
+    if painted || shared || part_count > 0 {
         out.extend((part_count as u32).to_le_bytes());
     }
     for b in bodies {
@@ -119,8 +122,12 @@ fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
             .as_ref()
             .filter(|_| owner == 0)
             .map(|m| &m.colour);
+        // V4 adds a per-mesh stride. Leave unpainted vertices at 32 bytes
+        // even in the same scene as painted models.
+        let stride = if model.colours.is_empty() { 32 } else { 44 };
         let size = 16
-            + model.positions.len() * 32
+            + 4 * usize::from(painted)
+            + model.positions.len() * stride
             + model.indices.len() * 4
             + tex.map_or(0, |t| t.rgba.len());
         if out.len() + size > LIMIT {
@@ -130,10 +137,18 @@ fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
         out.extend((model.indices.len() as u32).to_le_bytes());
         out.extend(tex.map_or(0, |t| t.width).to_le_bytes());
         out.extend(tex.map_or(owner, |t| t.height).to_le_bytes());
+        if painted {
+            out.extend((stride as u32).to_le_bytes());
+        }
         for (i, p) in model.positions.iter().enumerate() {
             let uv = model.uvs.get(i).copied().unwrap_or_default();
             for v in p.iter().copied().chain(model.normals[i]).chain(uv) {
                 out.extend(v.to_le_bytes());
+            }
+            if let Some(rgb) = model.colours.get(i) {
+                for v in rgb {
+                    out.extend(v.to_le_bytes());
+                }
             }
         }
         for i in &model.indices {
@@ -177,6 +192,40 @@ mod tests {
         assert_eq!((u(108), u(116)), (1, 1));
         assert_eq!(f32::from_bits(u(120)), 0.125);
         assert_eq!(f32::from_bits(u(132)), 3.0);
+    }
+
+    #[test]
+    fn painted_and_plain_meshes_share_a_preview_with_explicit_strides() {
+        let mut world = store::parse(
+            "1.body static\n1.shape box 1 1 1\n2.body static\n2.shape box 1 1 1\nworld.complete\n",
+        )
+        .unwrap();
+        for id in 1..=2 {
+            let model = store::model::Model {
+                file: format!("{id}.gltf"),
+                positions: vec![[1., 0., 0.]],
+                normals: vec![[0., 1., 0.]],
+                colours: if id == 2 {
+                    vec![[1., 0.25, 0.5]]
+                } else {
+                    Vec::new()
+                },
+                ..Default::default()
+            };
+            world.models.insert(id, model.into());
+        }
+        let bytes = encode(&world, true).unwrap();
+        assert_eq!(&bytes[..8], b"AUT3D004");
+        let u = |i: usize| u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap());
+        let first = 20 + 84 * 2;
+        let second = first + 20 + 32;
+        assert_eq!(u(first + 16), 32);
+        assert_eq!(u(second + 16), 44);
+        assert_eq!(bytes.len(), second + 20 + 44);
+        for (i, c) in [1., 0.25, 0.5].into_iter().enumerate() {
+            assert_eq!(f32::from_bits(u(second + 20 + 32 + i * 4)), c);
+        }
+        assert_eq!(&encode(&world, false).unwrap()[..8], b"AUT3D001");
     }
 
     #[test]

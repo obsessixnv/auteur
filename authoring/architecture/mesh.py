@@ -7,6 +7,7 @@ from struct import Struct, pack
 from pathlib import Path
 
 from .space import X, Z, Frame, cross, dot, length, sub, unit
+from .wash import coat
 
 VERTEX = Struct("<8f")
 MAX_TRIANGLES = 20_000
@@ -94,13 +95,12 @@ class Batch:
                     bounds=bounds, triangles=len(self.indices)//3, vertices=len(self.vertices),
                     square_metres=area, uv_tiles=uv_area, relative_density=[low, high])
 
-    def write(self, folder: Path, seed, spec, images):
+    def write(self, folder: Path, seed, spec, images, washes=()):
         report = self.inspect(spec.span)
         stem = f"mesh_{self.identity}"
         data = bytearray().join(VERTEX.pack(*v) for v in self.vertices)
         offset = len(data)
         data += pack(f"<{len(self.indices)}I", *self.indices)
-        (folder / f"{stem}.bin").write_bytes(data)
         bounds = report["bounds"]
         attributes = [
             dict(bufferView=0, byteOffset=start, componentType=5126,
@@ -124,6 +124,17 @@ class Batch:
                          dict(buffer=0, byteOffset=offset, byteLength=len(data)-offset, target=34963)],
                      accessors=attributes, images=[dict(uri=name) for name in images],
                      textures=[dict(source=i) for i in range(len(images))], materials=[material])
+        pigments = coat(washes, self.material, bounds, self.vertices)
+        if pigments is not None:
+            report["painted"], colours = pigments
+            primitive["attributes"]["COLOR_0"] = len(attributes)
+            attributes.append(dict(bufferView=len(model["bufferViews"]), componentType=5126,
+                                   count=len(self.vertices), type="VEC3"))
+            model["bufferViews"].append(dict(buffer=0, byteOffset=len(data),
+                                              byteLength=len(colours), target=34962))
+            data.extend(colours)
+            model["buffers"][0]["byteLength"] = len(data)
+        (folder / f"{stem}.bin").write_bytes(data)
         filename = f"{stem}.gltf"
         (folder / filename).write_text(json.dumps(model, separators=(",", ":"))+"\n", encoding="utf-8")
         recipe = (f"provider architecture\nprompt {folder.name} {self.material} {self.identity}\n"

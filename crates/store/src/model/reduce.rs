@@ -264,7 +264,10 @@ pub(super) fn reduce(model: &mut Model, budget: usize) -> Result<()> {
         let key = p.map(|x| if x == 0. { 0 } else { x.to_bits() });
         let first = *points.entry(key).or_insert(i);
         weld.push(first);
-        if model.normals[i] == model.normals[first] && model.uvs.get(i) == model.uvs.get(first) {
+        if model.normals[i] == model.normals[first]
+            && model.uvs.get(i) == model.uvs.get(first)
+            && model.colours.get(i) == model.colours.get(first)
+        {
             remap.push(first); // repeated corners in an unindexed primitive
         } else {
             vertices[first].seam = true;
@@ -382,6 +385,9 @@ pub(super) fn reduce(model: &mut Model, budget: usize) -> Result<()> {
     compact(&mut model.normals, &keep);
     if !model.uvs.is_empty() {
         compact(&mut model.uvs, &keep);
+    }
+    if !model.colours.is_empty() {
+        compact(&mut model.colours, &keep);
     }
     model.indices = faces
         .iter()
@@ -575,6 +581,18 @@ mod tests {
         assert_eq!(plain, source);
         reduce(&mut plain, 6).unwrap(); // control: the centre can collapse
         assert_eq!(plain.indices.len(), 18);
+        // A seam can also live entirely in vertex paint. Duplicate one
+        // corner of the centre with identical normal and UV coordinates.
+        let mut painted = source.clone();
+        painted.positions.push(source.positions[4]);
+        painted.normals.push(source.normals[4]);
+        painted.uvs.push(source.uvs[4]);
+        *painted.indices.iter_mut().find(|i| **i == 4).unwrap() = 9;
+        painted.colours = vec![[1.; 3]; 10];
+        let mut equal = painted.clone();
+        reduce(&mut equal, 6).unwrap();
+        assert_eq!(equal.positions, plain.positions);
+        painted.colours[9] = [1., 0., 0.];
         let mut uv = source.clone();
         uv.uvs[4][1] += 0.1;
         let mut shaded = source;
@@ -583,6 +601,7 @@ mod tests {
         bare.uvs.clear();
         for (mut m, budget) in [
             (bare, 6),
+            (painted, 6),
             (uv, 6),
             (shaded, 6),
             (sheet(2, 0.2, 8), 6),

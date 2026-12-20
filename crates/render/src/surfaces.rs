@@ -800,6 +800,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn painted_models_keep_linear_rgb_without_changing_opacity() {
+        let mut model = swatch(1);
+        assert!(
+            model_mesh(&model)
+                .attribute(Mesh::ATTRIBUTE_COLOR)
+                .is_none()
+        );
+        model.colours = vec![[0., 0.25, 1.], [1., 0.5, 0.], [0.125; 3]];
+        let mesh = model_mesh(&model);
+        assert_eq!(
+            mesh.attribute(Mesh::ATTRIBUTE_COLOR),
+            Some(&VertexAttributeValues::Float32x4(vec![
+                [0., 0.25, 1., 1.],
+                [1., 0.5, 0., 1.],
+                [0.125, 0.125, 0.125, 1.]
+            ]))
+        );
+        assert_eq!(
+            mesh.attribute(Mesh::ATTRIBUTE_UV_0),
+            Some(&VertexAttributeValues::Float32x2(model.uvs))
+        );
+    }
+
     fn check_maps(images: &Assets<Image>, paint: &StandardMaterial, surface: &Surface) {
         assert!(!paint.flip_normal_map_y);
         assert_eq!(paint.metallic, surface.metallic_factor);

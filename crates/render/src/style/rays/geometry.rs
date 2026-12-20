@@ -421,28 +421,38 @@ fn descriptor(
 }
 
 fn normals(mesh: &Mesh, points: &[[f32; 3]]) -> Vec<[f32; 4]> {
-    fn face([a, b, c]: [Vec3; 3]) -> [f32; 4] {
+    let paint = match mesh.attribute(Mesh::ATTRIBUTE_COLOR) {
+        Some(VertexAttributeValues::Float32x4(rgb)) if rgb.len() == points.len() => Some(rgb),
+        _ => None,
+    };
+    let face = |ids: [usize; 3]| {
+        let [a, b, c] = ids.map(|i| Vec3::from_array(points[i]));
+        // The second hit uses the triangle mean. Pack three linear
+        // attenuation bytes as an exact integer in the spare float.
+        // White leaves this word zero for an ordinary unpainted mesh.
+        let loss = paint.map_or(0, |colours| {
+            let [x, y, z] = ids.map(|i| colours[i]);
+            let mut rgb = 0;
+            for k in 0..3 {
+                let mean = (x[k] + y[k] + z[k]) * (1. / 3.);
+                rgb |= (((1. - mean.clamp(0., 1.)) * 255.).round() as u32) << (8 * k);
+            }
+            rgb
+        });
         (b - a)
             .cross(c - a)
             .normalize_or_zero()
-            .extend(0.)
+            .extend(loss as f32)
             .to_array()
-    }
+    };
     if let Some(indices) = mesh.indices() {
         let mut order = indices.iter();
         (0..indices.len() / 3)
-            .map(|_| {
-                face(std::array::from_fn(|_| {
-                    Vec3::from_array(points[order.next().unwrap()])
-                }))
-            })
+            .map(|_| face(std::array::from_fn(|_| order.next().unwrap())))
             .collect()
     } else {
-        points
-            .as_chunks::<3>()
-            .0
-            .iter()
-            .map(|tri| face(tri.map(Vec3::from_array)))
+        (0..points.len() / 3)
+            .map(|i| face([i * 3, i * 3 + 1, i * 3 + 2]))
             .collect()
     }
 }

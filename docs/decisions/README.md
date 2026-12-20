@@ -312,3 +312,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0307](0307-attachment-order.md) | Check the easy joints first |
 | [0308](0308-fitted-paving.md) | Fit paving around irregular stones |
 | [0309](0309-package-inventory.md) | Check independent files in parallel before opening a packaged game |
+| [0310](0310-vertex-paint.md) | Paint the corners of a model in linear light |

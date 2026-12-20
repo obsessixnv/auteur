@@ -137,6 +137,14 @@ fn model_mesh(model: &Model) -> Mesh {
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, model.positions.clone())
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, model.normals.clone())
     .with_inserted_indices(bevy::mesh::Indices::U32(model.indices.clone()));
+    if !model.colours.is_empty() {
+        let colours: Vec<_> = model
+            .colours
+            .iter()
+            .map(|&[r, g, b]| [r, g, b, 1.])
+            .collect();
+        mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colours);
+    }
     if !model.tangents.is_empty() {
         mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, model.uvs.clone());
         mesh.insert_attribute(Mesh::ATTRIBUTE_TANGENT, model.tangents.clone());

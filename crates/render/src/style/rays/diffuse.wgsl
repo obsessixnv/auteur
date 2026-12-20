@@ -98,7 +98,9 @@ fn gather(@builtin(position) frag: vec4f) -> @location(0) vec4f {
         if hit.kind == 0u { continue; }
         let m = surfaces[hit.instance_custom_data];
         let index = bitcast<u32>(m.a) + hit.primitive_index;
-        let local = faces[index].xyz;
+        let triangle = faces[index];
+        let local = triangle.xyz;
+        let tint = vec3f(1.0) - unpack4x8unorm(u32(triangle.w)).rgb;
         let inv = hit.world_to_object;
         let normal_matrix = transpose(mat3x3f(inv[0], inv[1], inv[2]));
         let nw = normal_matrix * local;
@@ -107,7 +109,7 @@ fn gather(@builtin(position) frag: vec4f) -> @location(0) vec4f {
         let surface = p + hit.t * dir + EPS * outward;
         let incoming = sky(outward) * 0.72 + sun * sunlight(surface, outward);
         let weight = 1.0 - smoothstep(1.25, RANGE, hit.t);
-        change += weight * (m.rgb * incoming - room);
+        change += weight * (m.rgb * tint * incoming - room);
     }
     // Preserve the textured receiver, including detail finer than a
     // quantised face colour. Clamp extreme energy loss in enclosed corners.

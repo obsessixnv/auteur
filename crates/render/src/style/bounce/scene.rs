@@ -35,17 +35,26 @@ fn pixel(t: &Texture, uv: Vec2) -> [u8; 3] {
 
 pub(super) struct Paint {
     tint: Vec3,
+    // Faces retain their insertion serial when the tree partitions them.
+    // Only painted meshes need a second array of corner data.
+    first: usize,
+    colours: Vec<[Vec3; 3]>,
     surface: Option<Surface>,
     finish: Finish,
     lamp: bool,
 }
 
 impl Paint {
-    pub fn sample(&self, uv: Vec2, lookup: &[f32; 256]) -> (Vec3, Vec3) {
+    pub fn sample(&self, face: &Face, weights: Vec2, lookup: &[f32; 256]) -> (Vec3, Vec3) {
         let mut colour = self.tint;
+        if !self.colours.is_empty() {
+            let [a, b, c] = self.colours[face.serial as usize - self.first];
+            colour *= a * (1. - weights.x - weights.y) + b * weights.x + c * weights.y;
+        }
         let mut texture = Vec3::ONE;
         let mut metal = 0.;
         if let Some(s) = &self.surface {
+            let uv = face.coord(weights);
             let base = pixel(&s.colour, uv);
             let finish = pixel(&s.roughness, uv);
             texture = Vec3::from_array(base.map(|v| lookup[v as usize]));
@@ -161,6 +170,8 @@ impl Collected {
         }
         self.paints.push(Paint {
             tint: linear(tint),
+            first: self.faces.len(),
+            colours: Vec::new(),
             surface: mesh.material.clone(),
             finish: f,
             lamp: paint.light.is_some(),
@@ -184,6 +195,11 @@ impl Collected {
                     .map_or(Vec2::ZERO, Vec2::from_array)
             });
             if let Some(face) = Face::new(points, uv, material, self.faces.len() as u32) {
+                if pass == Pass::Light && !mesh.colours.is_empty() {
+                    self.paints[material as usize]
+                        .colours
+                        .push(tri.map(|k| Vec3::from_array(mesh.colours[k as usize])));
+                }
                 self.faces.push(face);
             }
         }

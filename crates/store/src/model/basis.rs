@@ -99,6 +99,9 @@ pub(super) fn build(mesh: &mut Model, mut split: impl FnMut(usize)) -> Result<()
                 mesh.positions.push(mesh.positions[i]);
                 mesh.normals.push(mesh.normals[i]);
                 mesh.uvs.push(mesh.uvs[i]);
+                if !mesh.colours.is_empty() {
+                    mesh.colours.push(mesh.colours[i]);
+                }
                 mesh.tangents.push(t);
                 split(i);
                 new

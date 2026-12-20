@@ -16,8 +16,8 @@ MOUNT=struct.Struct("<QQII10f")
 
 def collect(data, blob, *, include_meshes=True):
     version=blob[:8]
-    require(len(blob)>=16 and version in (b"AUT3D001",b"AUT3D002",b"AUT3D003"),
-            "Expected editor geometry version 1, 2 or 3")
+    require(len(blob)>=16 and version in (b"AUT3D001",b"AUT3D002",b"AUT3D003",b"AUT3D004"),
+            "Expected editor geometry version 1 to 4")
     count,models=struct.unpack_from("<II",blob,8)
     offset=16
     parts=0
@@ -55,23 +55,31 @@ def collect(data, blob, *, include_meshes=True):
         require(offset+16<=len(blob),"Incomplete editor mesh header")
         vertices,indices,width,height=struct.unpack_from("<4I",blob,offset)
         offset+=16
-        # In version 3 (0, n) reuses the inline colour image of mesh n.
+        stride=32
+        if version==b"AUT3D004":
+            require(offset+4<=len(blob),"Incomplete editor vertex stride")
+            stride=struct.unpack_from("<I",blob,offset)[0]
+            offset+=4
+            require(stride in (32,44),"Invalid editor vertex stride")
+        # From version 3, (0, n) reuses the inline colour image of mesh n.
         # Track owners even when collecting only the collision shapes.
         source=0
-        if version==b"AUT3D003":
+        if version in (b"AUT3D003",b"AUT3D004"):
             if width:
                 require(height>0,"Missing editor image height")
                 images.add(index)
             elif height:
                 require(height in images,"Expected an earlier editor mesh with an image")
                 source,height=height,0
-        end=offset+vertices*32+indices*4+width*height*4
+        end=offset+vertices*stride+indices*4+width*height*4
         require(end<=len(blob),"Incomplete editor mesh")
         if include_meshes:
             mesh=dict(vertices=vertices,indices=indices,width=width,height=height,
                       deflate=b64encode(zlib.compress(payload[offset:end],1)).decode("ascii"))
             if source:
                 mesh["texture"]=source
+            if stride==44:
+                mesh["painted"]=True
             meshes.append(mesh)
         offset=end
     require(offset==len(blob),"Unexpected editor data")

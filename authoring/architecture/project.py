@@ -16,6 +16,7 @@ from .mesh import Stock, Surface
 from .probes import probes
 from .shapes import Cut, OPERATORS as SOLIDS, arch_station
 from .space import ZERO, Frame, count, fields, label, mul, scalar, seed_for, vector
+from .wash import brushes
 
 
 OPERATORS = SOLIDS | DETAILS | {"glazing": glazing}
@@ -256,11 +257,11 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         ids.add(identity)
         return identity
 
-    def emit(batch, spec, group, at, box=None, pose=None):
+    def emit(batch, spec, group, at, box=None, pose=None, washes=()):
         identity = reserve(batch.identity)
         account(group, batch.material, len(batch.indices)//3)
         images = [image_name(batch.material, kind) for kind in spec.channels()]
-        report = batch.write(art, seed, spec, images)
+        report = batch.write(art, seed, spec, images, washes)
         frame = pose.frame if pose is not None else None
         if pose is None:
             for check in inspect.get(group, ()):
@@ -281,7 +282,8 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
             lines.append(f"{identity}.emission {_line(spec.emission)}")
 
     for assembly in drawing["assemblies"]:
-        fields(assembly, ("name", "id", "material", "items"), ("at", "box", "rotate", "finishes"))
+        fields(assembly, ("name", "id", "material", "items"),
+               ("at", "box", "rotate", "finishes", "washes"))
         group = label(assembly["name"])
         if group in groups:
             raise ValueError(f"duplicate assembly {group}")
@@ -312,8 +314,11 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
                 lines.extend(saved["lines"])
                 continue
 
+        washes = brushes(assembly.get("washes", ()), specs)
+
         def write(batch, spec):
-            emit(batch, spec, group, at, assembly.get("box") if batch.identity == base else None)
+            box = assembly.get("box") if batch.identity == base else None
+            emit(batch, spec, group, at, box, washes=washes)
 
         # A local material substitution keeps the original slot, including
         # the body used for contact if this is the assembly's first model.

@@ -166,9 +166,8 @@ impl<'a> Integrator<'a> {
                     back += 1;
                     Vec3::ZERO
                 } else {
-                    let uv = hit.face.coord(hit.uv);
                     let surface = &self.scene.paints[hit.face.material as usize];
-                    let (diffuse, emitter) = surface.sample(uv, &self.linear);
+                    let (diffuse, emitter) = surface.sample(hit.face, hit.uv, &self.linear);
                     let p = eye + dir * hit.distance + n * 0.001;
                     if diffuse == Vec3::ZERO {
                         emitter

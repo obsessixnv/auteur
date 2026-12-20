@@ -216,3 +216,23 @@ fn the_spot_only_bounces_from_visible_faces_in_its_cone() {
     assert_eq!(signature(&cone, &plan()).unwrap(), narrow.field.source);
     assert_ne!(lamp.field.source, narrow.field.source);
 }
+
+#[test]
+fn painted_sunlit_floor_tints_the_bounce_in_linear_light() {
+    // Put the painted triangles after another object so their face serials
+    // are nonzero even before the acceleration tree reorders them.
+    let mut w = scene("2.body static\n2.shape box 1 1 1\n2.position 0 0 0\n2.colour 1 1 1\n");
+    let mut floor = crate::survey::primitive_model(kernel::Shape::Box([1900., 0.2, 1900.]));
+    for p in &mut floor.positions {
+        p[1] += 0.4;
+    }
+    floor.colours = vec![[0.25, 0., 0.5]; floor.positions.len()];
+    w.models.insert(2, floor.into());
+    let mut p = plan();
+    p.min[1] = 0.7;
+    let lit = bake(&w, p, 2).unwrap();
+    let [red, green, blue] = lit.field.cubes[0][3];
+    assert!(blue > 10.);
+    assert_eq!(green, 0.);
+    assert_eq!(red * 2., blue);
+}

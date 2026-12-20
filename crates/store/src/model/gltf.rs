@@ -352,8 +352,10 @@ fn geometry(
     let attrs = &triangle["attributes"];
     if let Some(attributes) = attrs.as_object()
         && let Some(key) = attributes.keys().find(|key| {
-            !matches!(key.as_str(), "POSITION" | "NORMAL" | "TEXCOORD_0")
-                && !(skinned && matches!(key.as_str(), "JOINTS_0" | "WEIGHTS_0"))
+            !matches!(
+                key.as_str(),
+                "POSITION" | "NORMAL" | "TEXCOORD_0" | "COLOR_0"
+            ) && !(skinned && matches!(key.as_str(), "JOINTS_0" | "WEIGHTS_0"))
         })
     {
         return Err(format!("unsupported glTF vertex attribute `{key}`").into());
@@ -418,6 +420,12 @@ fn geometry(
         }
         Vec::new()
     };
+    let colours = attrs
+        .get("COLOR_0")
+        .map(|id| vectors(root, bin, id))
+        .transpose()
+        .map_err(|e| format!("bad COLOR_0: {e}"))?
+        .unwrap_or_default();
     let mut model = Model {
         file: String::new(),
         revision: 0,
@@ -426,6 +434,7 @@ fn geometry(
         source_triangles: indices.len() / 3,
         indices,
         uvs,
+        colours,
         ..Model::default()
     };
     model.validate_parts(budget, spec.parts)?;

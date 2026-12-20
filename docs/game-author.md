@@ -419,6 +419,16 @@ Import fails if the reducer cannot keep the bounds or the surface
 checks. See [the balloon fleet](../scenes/look/regatta/build.py)
 and [the projection test](decisions/0107-detail.md).
 
+For local variations over a shared texture, supply an optional glTF
+`COLOR_0` attribute. Give each position one `VEC3` of three 32-bit
+floats. Each component from 0 to 1 multiplies the base colour in
+linear light. White keeps the original surface. Split the vertices
+to paint different colours on the two sides of an edge. Both levels
+of detail keep the colours at the surviving corners. Byte colours,
+a fourth channel and sparse accessors are unsupported. For a building,
+[paint an assembly](../authoring/architecture/README.md#paint-a-wash)
+as you draw it.
+
 Use one opaque single-sided glTF material with float `TEXCOORD_0`.
 Supply the three required PNGs and any optional occlusion map as sibling filenames, embedded PNG data URIs or
 buffer views. Each must fit in 4096 pixels per side and 4,194,304 pixels
@@ -1187,7 +1197,9 @@ uses the same PBR camera and traces nearby diffuse light instead
 of estimating occlusion from the screen. A bright wall behind the
 camera can tint a character. A roof can put the wall in shade and
 reduce that tint. The trace uses opaque triangle meshes including
-skinned clothing. Each object returns its average diffuse colour.
+skinned clothing. The secondary hit uses the object's average diffuse
+colour multiplied by the mean vertex paint on the triangle it hits.
+Visible surfaces interpolate paint between corners.
 It does not trace a sharp reflection in glass or polished metal.
 The bounce fades out at four metres. If this mode reports missing
 hardware, choose `--render pbr` or `--render judge`. See the

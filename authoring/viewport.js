@@ -29,10 +29,11 @@ async function openViewport(){
     layout(location=0) in vec3 point;
     layout(location=1) in vec3 normal;
     layout(location=2) in vec2 uv;
+    layout(location=3) in vec3 pigment;
     uniform vec3 eye, right, up, forward, center;
     uniform float stretch;
     uniform vec4 rotation, projection;
-    out vec3 n, view;
+    out vec3 n, view, wash;
     out vec2 tex;
     vec3 rotate(vec3 v){
       return v+2.*cross(rotation.xyz,cross(rotation.xyz,v)+rotation.w*v);
@@ -45,6 +46,7 @@ async function openViewport(){
       n=rotate(vec3(normal.xy,normal.z/stretch));
       view=-d;
       tex=uv;
+      wash=pigment;
     }
   `);
   shader(gl.FRAGMENT_SHADER,`
@@ -52,13 +54,13 @@ async function openViewport(){
     uniform sampler2D paint;
     uniform vec3 base, tint;
     uniform bool picking, selected;
-    in vec3 n, view;
+    in vec3 n, view, wash;
     in vec2 tex;
     out vec4 pixel;
     void main(){
       if(picking){pixel=vec4(base,1.);return;}
       vec3 N=normalize(n);
-      vec3 colour=texture(paint,tex).rgb*base*pow(max(tint,vec3(0.)),vec3(.4545));
+      vec3 colour=texture(paint,tex).rgb*base*pow(max(tint*wash,vec3(0.)),vec3(.4545));
       colour*=.64+.42*max(0.,dot(N,normalize(vec3(-.4,.85,.55))))+.07*N.y;
       if(selected){
         float rim=pow(1.-clamp(abs(dot(N,normalize(view))),0.,1.),2.);
@@ -76,14 +78,17 @@ async function openViewport(){
   for(const key of "eye right up forward center rotation projection base tint picking selected stretch".split(" "))
     u[key]=gl.getUniformLocation(program,key);
   const white=[1,1,1],cache=new Map();
-  function upload(vertices,indices,rgba,w,h,texture){
+  function upload(vertices,indices,rgba,w,h,texture,painted=false){
+    const stride=painted?11:8;
     const vao=gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
-    for(const [index,count,offset] of [[0,3,0],[1,3,12],[2,2,24]]){
+    const attributes=[[0,3,0],[1,3,12],[2,2,24]];
+    if(painted)attributes.push([3,3,32]);
+    for(const [index,count,offset] of attributes){
       gl.enableVertexAttribArray(index);
-      gl.vertexAttribPointer(index,count,gl.FLOAT,false,32,offset);
+      gl.vertexAttribPointer(index,count,gl.FLOAT,false,4*stride,offset);
     }
     if(indices.length){
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
@@ -97,9 +102,9 @@ async function openViewport(){
       gl.generateMipmap(gl.TEXTURE_2D);
     }
     let radius=0;
-    for(let i=0;i<vertices.length;i+=8)
+    for(let i=0;i<vertices.length;i+=stride)
       radius=Math.max(radius,Math.hypot(vertices[i],vertices[i+1],vertices[i+2]));
-    return {vao,texture,length:indices.length,count:vertices.length/8,radius};
+    return {vao,texture,length:indices.length,count:vertices.length/stride,radius,painted};
   }
   if(scene.preview.colliders_only){
     mode.querySelector('[value="models"]').remove();
@@ -112,11 +117,11 @@ async function openViewport(){
       Uint8Array.from(atob(m.deflate),c=>c.charCodeAt(0));
     const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate"));
     const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
-    const vertices=new Float32Array(bytes.buffer,0,m.vertices*8);
+    const vertices=new Float32Array(bytes.buffer,0,m.vertices*(m.painted?11:8));
     const indices=new Uint32Array(bytes.buffer,vertices.byteLength,m.indices);
     const texture=m.texture?meshes[m.texture-1].texture:null;
     const rgba=bytes.subarray(vertices.byteLength+indices.byteLength);
-    meshes.push(upload(vertices,indices,rgba,m.width,m.height,texture));
+    meshes.push(upload(vertices,indices,rgba,m.width,m.height,texture,m.painted));
   }
   function primitive(o){
     const key=[o.collider,...o.dims].join("/");
@@ -250,6 +255,7 @@ async function openViewport(){
       gl.uniform1i(u.selected,o===current||o.kind==="mount"&&o.parent===current?.id);
       gl.bindTexture(gl.TEXTURE_2D,m.texture);
       gl.bindVertexArray(m.vao);
+      if(!m.painted)gl.vertexAttrib3f(3,1,1,1);
       if(m.length)gl.drawElements(gl.TRIANGLES,m.length,gl.UNSIGNED_INT,0);
       else gl.drawArrays(gl.TRIANGLES,0,m.count);
     }
