@@ -745,3 +745,36 @@ Moving the twelve entries avoided writing a second 477,470,034
 bytes in that draft. In a separate fixture with a nested file in
 each asset tree, editing every installed file left the supplied
 stage intact. In temporary mode the same files kept their inodes.
+
+### The wet edge
+
+On the stair, watch for the instant a cutting edge catches the light.
+The bright point follows the sub-tick contact. A damaging hit above
+3 m/s can leave a mark on the armour and both sides of the Grafter's
+blade. Stowing an extension also stows its marks. A block, a parry
+and a pommel strike leave the edge clean.
+
+There are 168 rigid receivers on the cast and two on the grafts.
+Only active receivers count against the local triangle budget. A
+synthetic case filled the limit with 30 copies of an 8,727-triangle
+chest. The next two stayed clean until the oldest marks retired.
+
+Thorns and melee share eight launches per tick. The game reads
+the blood switch before either can land. The counter hit eight
+in 988 of 20,736 test combinations and never exceeded it. Across
+six captures of 381 frames, switching off new blood before the first
+hit matched the renderer's off mode. Switching on the impact tick
+suppressed that hit and let previous marks dry.
+
+Watch Avel's brass sabatons during her short hook. Seven footstep
+positions moved by up to 468 mm and four changed sound variant.
+On the crown recording all 244 active attack samples and 18 contact
+samples kept their measured hit zones. During the passing motion
+a shin zone can move by up to 420 mm. The route ended with two
+health points. The timings and watched values matched at all 14,346
+states. The gate recording kept all 323 sounds.
+
+The first concurrent `retry` run timed out at tick 3,904. It passed
+alone under the same deadline. Across the 31 cases all results,
+events, peaks and required checks matched the previous game over
+159,967 ticks. State hashes changed with the poses and effects.

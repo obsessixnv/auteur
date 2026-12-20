@@ -405,6 +405,10 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
     base = hinged_door(base,[dest/"ilex.fragment",side/"garth.fragment"],plan,
                        report["models"]+dial["models"])
     stem = base.removesuffix("world.complete\n")
+    for model in report["models"]:
+        if model["assembly"] in ("reach_1", "reach_2") and model["material"] == "iron":
+            owner = plan.named[model["assembly"]]["body"]
+            stem += f"{owner}.stains mount {model['id']}\n"
     (dest/"site.fragment").write_text(stem, encoding="utf-8")
     views = "".join(camera(name, i) for i, name in enumerate(CAMERAS, 1))
     (dest/"scene.world").write_text(stem + views + "world.complete\n", encoding="utf-8")

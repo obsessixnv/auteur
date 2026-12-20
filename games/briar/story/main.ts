@@ -29,6 +29,7 @@ rule("orchard",w=>{
             {lock:orchardCast[orchardRegent].base} : wait ? {} : orchardInput(player)
     orchardThreshold(w,take,reset)
     const press = orchardWheel(w)
+    const impact = orchardImpactBudget(w)
     let plan!: FollowPlan
     let repose = 0
     const battle = combatStep(w, roster, (f,all)=>{
@@ -68,12 +69,12 @@ rule("orchard",w=>{
         return parts
     }, {ground,step:.257,buffer:12,obstacles:orchardSolids(w,roster,press),
          environment:(frames,pushes,cast)=>[
-             ...orchardHazards(w,frames,pushes), ...orchardThorns(w,frames,cast,reset)
+             ...orchardHazards(w,frames,pushes), ...orchardThorns(w,frames,cast,reset,impact)
          ]})
     orchardCrown(w,battle,take,reset)
     orchardIron(w,battle)
     orchardThreads(w,battle)
-    orchardImpacts(w,battle)
+    orchardImpacts(w,battle,impact)
     briarGust(w,battle.actors[0].position)
     orchardShears(w,battle.actors[0],take)
     orchardGather(w,battle.actors[0],take)

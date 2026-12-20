@@ -33,7 +33,8 @@ function orchardShoot(w: World, dart: OrchardDart, caster: CombatFrame|undefined
     w.soundAt("impact_swing_c",p,.96)
 }
 
-function orchardThorns(w: World, fighters: readonly CombatFrame[], cast: CombatCast, reset: boolean) {
+function orchardThorns(w: World, fighters: readonly CombatFrame[], cast: CombatCast, reset: boolean,
+                       impact: OrchardImpacts) {
     const hits: CombatHazard[] = []
     const k = briarThornSpec
     for (const dart of orchardMarks.quiver.darts) {
@@ -75,8 +76,9 @@ function orchardThorns(w: World, fighters: readonly CombatFrame[], cast: CombatC
         const guard = hit.kind==="block"
         const damage = Math.ceil(k.damage*(guard ? .08 : hit.multiplier))
         const blood = hit.material==="leather" || hit.material==="flesh"
-        const material = blood && w.value("clean") ? "metal" : hit.material
-        emitImpact(w,{...hit,material,damage,tick:w.tick+1},impactSounds())
+        const material = blood && impact.quiet ? "metal" : hit.material
+        if (impact.left>0 && emitImpact(w,{...hit,material,damage,tick:w.tick+1},impact.audio))
+            --impact.left
         if (hit.kind==="parry" && !returning) {
             // Strike the barb back down its incoming line. A moving Sealer
             // can still get out of the way, and a Warden can intercept it.

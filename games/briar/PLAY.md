@@ -28,6 +28,9 @@ bell north of the bench summons Avel.
 | Skip a scene | Enter | Start |
 | Return after a fall | Enter | Start |
 
+Press B or D-pad up to stop new blood effects. Marks already on the
+stone or steel will dry. Press again to restore the effect.
+
 ## The Graft Stair
 
 Watch the shield. Try a thrust while the sword arm recovers, turn aside

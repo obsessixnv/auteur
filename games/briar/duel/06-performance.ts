@@ -427,6 +427,7 @@ function briarPose(w: World, f: CombatView, kind: BriarKind, ground: MotionGroun
     const sabaton = !f.guard && kind === "grafter" && !f.stagger && !f.fallen &&
                     (!move || move.kind === "strike")
     const balance = heave || (walk>0 && briarTransfer(w,driver,parts,walk,supportDelta))
+    if (kind === "regent") briarPass(w,driver,parts)
     briarBoot(w,driver,parts,12,ground,balance,walk,sabaton,marching && !focused)
     briarBoot(w,driver,parts,15,ground,balance,walk,sabaton,marching && !focused)
     if (sabaton && (move ? move.id===1 : motionLength(f.velocity)<.14))

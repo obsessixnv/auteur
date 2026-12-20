@@ -1,8 +1,16 @@
-function orchardImpacts(w: World, result: CombatResult) {
+// A thorn can hit before the melee contacts on the same tick. Read
+// the blood setting once and share the launch slots between them.
+function orchardImpactBudget(w: World) {
     const quiet = w.player(1).pressed("blood") ? 1-w.value("clean") : w.value("clean")
     if (w.value("clean")!==quiet) w.set("clean",quiet)
     const audio = impactSounds()
-    briarFeedback(w,result,quiet!==0,audio)
+    return {quiet:quiet!==0,audio,left:Math.min(8,Math.floor(audio.limit ?? 8))}
+}
+
+type OrchardImpacts = ReturnType<typeof orchardImpactBudget>
+
+function orchardImpacts(w: World, result: CombatResult, impact: OrchardImpacts) {
+    briarFeedback(w,result,impact.quiet,{...impact.audio,limit:impact.left})
     for (const f of result.actors) {
         if (f.health<=0 || f.fresh || f.freeze) continue
         const base = humanoidPrefix(f.actor.id)

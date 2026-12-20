@@ -98,6 +98,7 @@ def rules(folder, terrain, cast):
     (folder/"cloth.ts").write_text(atelier.CLOTH,encoding="utf-8")
     shutil.copy2(HERE/"cord"/"cord.ts",folder)
     shutil.copy2(Path(impact.__file__).with_name("impact.ts"),folder)
+    shutil.copy2(Path(impact.__file__).parent/"combat"/"transfer.ts",folder)
     (folder/"ilex.ts").write_text(layout(terrain,cast),encoding="utf-8")
 
 

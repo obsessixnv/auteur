@@ -175,6 +175,9 @@ def equip(kind: str, base: int) -> str:
     for i, pivot, name in _mounts(kind):
         art = base+20+i
         lines.extend([f"{art}.mount {base+pivot}", f"{art}.model atelier/{kind}_{name}.gltf"])
+        # Primary rigid pieces on the eleven hurt zones and striking edge.
+        if i == pivot and pivot in (1, 2, 3, 4, 5, 7, 8, 10, 11, 13, 14, 16):
+            lines.append(f"{base+pivot}.stains mount {art}")
     return "\n".join(lines)+"\n"
 
 

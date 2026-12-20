@@ -66,10 +66,30 @@ function briarFeedback(w: World,result: CombatResult,quiet: boolean,audio: Impac
         if (w.value("forge_scar")) w.set("forge_scar",0)
         return
     }
-    const foe = result.actors.find(f => f.actor.team!==hero.actor.team &&
-        f.move?.kind==="strike" && f.age>=f.move.windup-6 && f.age<=f.move.windup+f.move.active+1)
-    briarSteel(w,0,hero)
-    briarSteel(w,11,foe)
+    // Two reflections are available. Reserve the second for the
+    // opponent making contact, ahead of any upcoming swing.
+    let foe: CombatFrame | undefined, lead = 16
+    let dealt: CombatContact | undefined, received: CombatContact | undefined
+    for (const hit of result.contacts) {
+        if (hit.kind==="evade") continue
+        if (hit.attacker===hero.actor.id) dealt ??= hit
+        else received ??= hit
+    }
+    for (const f of result.actors) {
+        const move = f.move
+        if (f.actor.team===hero.actor.team || move?.kind!=="strike") continue
+        const wait = move.windup-f.age
+        if (received?.attacker===f.actor.id) {
+            foe = f
+            break
+        }
+        if (wait<lead && wait>=-move.active-1) {
+            lead = wait
+            foe = f
+        }
+    }
+    briarSteel(w,0,hero,dealt)
+    briarSteel(w,11,foe,received)
     const stone = briarPaving(w,result)
     briarScars(w,result,stone)
     briarPulse(w,hero,result.contacts)
@@ -103,8 +123,16 @@ function briarFeedback(w: World,result: CombatResult,quiet: boolean,audio: Impac
         ++used
         const bounce = motionAlong(stone.direction,stone.normal,-1.69*stone.direction.y)
         const start = motionAlong(stone.point,stone.normal,.021)
-        if (used < limit) w.effect("hotmetal",start,motionMul(bounce,Math.min(9,stone.speed*1.35)))
-        if (used+1 < limit) w.effect("sparks",start,motionUnit(bounce))
+        if (used < limit) {
+            w.effect("hotmetal",start,motionMul(bounce,Math.min(9,stone.speed*1.35)))
+            ++used
+        }
+        if (used < limit) {
+            w.effect("sparks",start,motionUnit(bounce))
+            ++used
+        }
     }
+    if (!quiet && used<limit && result.contacts.length && (audio.intensity ?? 1)>0)
+        briarCuts(w,result,limit-used,audio.intensity ?? 1)
     briarClash(w,flash ?? stone)
 }
