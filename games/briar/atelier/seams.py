@@ -49,6 +49,9 @@ def sleeve(b, side):
     sleeve_mat = WIRE if not b.cutter else CINDER
     if b.hero:
         shape[:2] = [(-616, 21, 21), (-602, 27, 26)]
+    if b.kind == "warden" and side > 0:
+        # The Gate Warden's mail stops inside a shortened leather cuff.
+        shape[:2] = [(-596, 31, 31), (-586, 34, 33)]
     sleeve = arm.loft(sleeve_mat, shape, 18, warp=fold, caps="lh", density=1.09)
     if b.hero:
         sleeve.zone(HIDE, v0=0., v1=.123, h=.0011)

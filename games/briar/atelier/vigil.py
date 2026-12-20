@@ -2,7 +2,7 @@
 from math import cos, sin, pi, tau
 from random import Random
 from .cut import X, Y, Z, along, frame, band, hoop, smooth, lin, locus, ry, pair
-from .palette import (SABLE, HONE, FROST, OLD, BRASS, HIDE, INK, MILK, SLATE, WHEAT, GLOVE, VOID,
+from .palette import (SABLE, HONE, FROST, OLD, BRASS, HIDE, INK, MILK, SLATE, WHEAT, GLOVE,
                       CORD, filets, dash, stroke, nail, score)
 from . import portrait, steel, belts, legs, arms, mantle
 
@@ -25,46 +25,21 @@ def _depth(x):
     return -140.+60.*(x/350.)**2
 
 
-def _fruit(h, x, y, tilt, size):
-    """Lost-wax pear relief attached to the curved shield, including an
-    engraved vein, stalk, and turned volume to catch a grazing light."""
-    def leaf_pos(u, v, depth=0):
-        xx = x+size*(u*cos(tilt)-v*sin(tilt))
-        yy = y+size*(u*sin(tilt)+v*cos(tilt))
-        return xx, yy, _depth(xx)+depth
-    sections = [(-68, 0, 0), (-65, 24, 6), (-58, 44, 13), (-46, 56, 18),
-                (-27, 60, 19), (-7, 56, 18), (13, 43, 16), (35, 29, 11),
-                (54, 23, 10), (63, 18, 8), (72, 10, 4), (74, 0, 0)]
-    pear = h.loft(WHITE, sections, 20, warp=lambda p, a, t: leaf_pos(p[0], p[1], p[2]*size-2.),
-                  free="v0 v1", density=1.34)
-    for sign in (-1, 1):
-        stroke(pear, [(.5+sign*d, t) for d, t in ((.01, .066), (.023, .15), (.028, .29),
-                                                (.024, .58), (.016, .86), (.011, .941))],
-               1.1, WHEAT, smooth=9, depth=-.0002, taper=.028)
-    h.pipe(OLD, [(*leaf_pos(dx, dy, -5), width*size)
-                 for dx, dy, width in ((0, 68, 6), (4, 84, 5), (21, 104, 2))], n=7, steps=7)
-    for sign in (-1, 1):
-        points = []
-        for t in lin(9):
-            mid = sign*(2+61*t)
-            spread = .58+13*sin(t*pi)
-            level = 83+t*12+sin(pi*t)*10
-            points.append([leaf_pos(mid, level-spread, -3), leaf_pos(mid, level, -3-5*sin(t*pi)),
-                           leaf_pos(mid, level+spread, -3)])
-        h.sheet(points, WAX, flip=sign<0, free="u0 u1")
-        h.pipe(OLD, [p[1] for p in points], r=1.25, n=5, guide=Z)
+_OUTLINE = [(-590, 9), (-580, 24), (-556, 42), (-499, 78), (-431, 115),
+            (-358, 151), (-281, 188), (-193, 224), (-106, 256), (-15, 285),
+            (99, 314), (200, 333), (306, 346), (399, 350), (477, 348),
+            (520, 344), (543, 336)]
 
 
 def shield(b, *, facing=BLACK, emblem=None):
+    if emblem is None:
+        from . import pavise
+        return pavise.gate(b)
     h = b.form(17)
     # The crest rises above the two sloping upper corners. The inside of
     # the shell is braced by unpainted boards and two hand-forged straps.
-    shape = [(-590, 9), (-580, 24), (-556, 42), (-499, 78), (-431, 115),
-             (-358, 151), (-281, 188), (-193, 224), (-106, 256), (-15, 285),
-             (99, 314), (200, 333), (306, 346), (399, 350), (477, 348),
-             (520, 344), (543, 336)]
     rows = []
-    for j, (y, w) in enumerate(shape):
+    for j, (y, w) in enumerate(_OUTLINE):
         points = []
         for u in locus(-1., 1., 25):
             x = w*u
@@ -102,6 +77,11 @@ def shield(b, *, facing=BLACK, emblem=None):
         h.pipe(IRON, [along(p, Z, 7) for p in points], r=13., n=8, guide=Z, caps="lh")
         h.pipe(BRASS, [along(p, Z, -5.) for p in points], r=3.35, n=6, guide=Z, caps="lh")
     h.bead(OLD, (0, -580, -131), (21, 25, 18), n=14)
+    grip(h)
+    emblem(h, hull)
+
+
+def grip(h):
     # Handle at the world guard origin, where the fist is solved.
     h.loft(HIDE, [(-135, 16, 15), (-113, 17, 17), (-69, 15, 16), (72, 15, 16), (105, 17, 17), (132, 15, 15)],
            14, caps="lh")
@@ -113,11 +93,6 @@ def shield(b, *, facing=BLACK, emblem=None):
         for x in (-176, -95, 95, 176):
             h.bead(OLD, (x, sign*166, _depth(x)+42.), (7, 7, 5), n=8, steps=4)
         band(h, OLD, sign*78, 17, 17, 11, n=13)
-    if emblem:
-        emblem(h, hull)
-        return
-    for x, y, tilt, s in ((0, 294, -.034, 1.04), (-111, 110, -.172, 1.), (111, 110, .172, 1.)):
-        _fruit(h, x, y, tilt, s)
 
 
 def sword(b):
@@ -188,48 +163,17 @@ def hood(h, fabric, lining, *, slouch=0.):
     return shell
 
 
-def head(b):
-    h = b.form(3)
-    h.loft(VOID, [(-147, 69, 76), (-113, 77, 88), (-56, 86, 106), (-8, 91, 114),
-                 (36, 91, 119), (88, 82, 97), (133, 52, 64), (159, 0, 0)], 26, caps="l")
-    h.loft(IRON, [(-108, 56, 86, 0, -13), (-96, 69, 98, 0, -6), (-58, 79, 112, 0, -4),
-                  (-16, 84, 119, 0, -1), (46, 84, 113)], 24, caps="lh", density=1.24)
-    mask = h.loft(IRON, [(-99, 61, 83, 0, -25), (-89, 64, 88, 0, -21), (-52, 75, 94, 0, -25),
-                      (-28, 77, 99, 0, -28), (-10, 83, 101, 0, -23)],
-                20, span=(-1.061, 1.061),
-                warp=lambda p, a, t: (p[0], p[1]-16*cos(a)**6, p[2]-14*cos(a)**12))
-    h.trim(mask, OLD, v=0., r=2.)
-    for u in locus(.147, .853, 9):
-        x, y = mask.xy(u, .46)
-        mask.mark("hole", x=x, y=y, r=.0041, sy=3.31, depth=.0032, rim=(163, 125, 71))
-    # A strip of dark, resin-soaked linen wraps over two layers of gauze.
-    # No visible eyes. The knots and the torn ends are under the hood.
-    for i, mat in enumerate((DUN, BIND, BIND)):
-        def winding(p, a, t):
-            x, y, z = p
-            rib = 1.-.023*cos(2*pi*t)+.014*sin(a*8+t)
-            return x*rib, y+(13-13*i)*sin(a)+6*sin(3*a+t), z*rib-12*max(0., cos(a))**7
-        blind = h.loft(mat, [(y, 89+i*3-2*cos(t*tau), 119+i*3-3*cos(t*tau)) for t, y in
-                           zip(lin(7), locus(-32+i*13, 36+i*11, 7))], 30, warp=winding,
-                     density=1.54, free="v0 v1")
-        dash(blind, inset=4., pitch=5.1, colour=(145, 108, 79))
-    for y in (.22, .791):
-        stroke(blind, [(.369, y), (.64, y+.038)], 1.5, (75, 55, 42), depth=.00067)
-    for u in (.456, .50, .544):
-        nail(blind, u, .468, 3., WHEAT)
-    hood(h, SHROUD, DUN)
-
-
 def _shawl(h):
     def folds(p, a, t):
         x, y, z = p
         drape = (1-t)
         center = abs(cos(a))
         s = 1.+(.04+.042*drape)*sin(11*a+.57*t)+.035*sin(6*a-2*t)
-        return x*s, y-105*center**6*drape-11*cos(a*3+1.4)*drape, z*s
+        z = z*(1.+(s-1.)*(1.-.75*center**3))-(7.+14.*drape)*cos(a)
+        return x*s, y-105*center**6*drape-11*cos(a*3+1.4)*drape, z
     cowl = h.loft(ASH, [(43, 216, 159), (51, 219, 161), (73, 214, 158),
                      (102, 211, 153), (123, 200, 147), (142, 184, 139),
-                     (157, 170, 135), (181, 153, 132), (194, 142, 126)],
+                     (157, 170, 135)],
                 48, warp=folds, free="v0 v1", density=1.22)
     h.lining(cowl, DUN)
     dash(cowl, inset=9., pitch=5., colour=(91, 66, 34))
@@ -238,25 +182,41 @@ def _shawl(h):
         u = (a+.5)/15
         stroke(cowl, [(u-.012, .048), (u, .166), (u+.012, .048)],
                1.67, (122, 97, 64), depth=.00032)
-    for i in range(3):
-        y = 114+i*24
-        r = 178-i*13
-        wrap = h.loft(SHROUD, [(y, r-7, 138-i*4), (y+5, r, 149-i*4),
-                            (y+15, r+5, 158-i*4), (y+28, r, 152-i*4), (y+41, r-14, 136-i*4)],
-                    42, warp=lambda p, a, t:(p[0]*(1.+.041*cos(8*a)),
-                        p[1]+13*sin(3*a+i)-56*max(0., cos(a))**3,
-                        p[2]*(1+.036*sin(11*a+i))), density=1.08)
-        h.lining(wrap, DUN)
-    for s in (-1, 1):
-        h.pipe(CORD, [(s*147, 123, -68, 5), (s*124, 62, -122, 5),
-                     (s*80, 14, -161, 6), (s*22, -33, -174, 5), (0, -47, -181, 5)], n=6, steps=17)
-    portrait.boss(h, (0, -51, -176), (0, -.12, -1), 27, n=15)
+    # The upper roll is one continuous pleated surface. It tucks under
+    # the aventail and falls lower over the point of the breast.
+    def fold(p, a, t):
+        x, y, z = p
+        r = 1.+.026*sin(8*a+.7*t)+.014*cos(5*a-5*t)+.012*sin(15*a)
+        dy = 9*sin(2*a-2*t)+4*sin(5*a+3*t)-(51.-37*t)*max(0.,cos(a))**4
+        return x*r, y+dy, z*r-7*cos(a)**6
+    wrap = h.loft(SHROUD, [(104, 190, 149), (114, 204, 163), (129, 210, 176),
+                   (136, 203, 178), (142, 189, 169), (147, 189, 162),
+                   (152, 194, 173), (163, 194, 176), (172, 181, 165),
+                   (176, 173, 155), (182, 183, 162), (187, 176, 169),
+                   (196, 163, 155), (201, 145, 139), (199, 109, 91)],
+                   46, warp=fold, density=1.28)
+    dash(wrap, inset=9., pitch=4.71, colour=(135,109,77))
+    for sign in (-1, 1):
+        for u in (.11, .13, .14):
+            stroke(wrap, [(.5+sign*u, .12), (.5+sign*(u-.048), .36)],
+                   1.64, (139, 117, 84), depth=-.00043, taper=.019)
+    # Tack the suspension to the folds at both ends, then hang the
+    # little counterweight from the socket at the point of the stole.
+    for sign in (-1, 1):
+        cable = [(*h.place(cowl, .5+sign*.137*t, .069+.16*t, 4.)[0],
+                  4.12+1.52*sin(pi*t)) for t in lin(17)]
+        h.pipe(CORD, cable, n=6)
+        for t in (.63,.92):
+            h.pin(cowl, OLD, .5+sign*.137*t, .069+.16*t, 7.1, lift=5.1)
+    point = h.place(cowl, .5, .069, 5.)[0]
+    pendant = h.turn(point)
+    portrait.boss(pendant, (0, 0, 0), (0, -.12, -1), 27, n=15)
     for i in range(4):
-        hoop(h, OLD, (2*sin(i), -83-i*13, -176+i*1.6), (5, 9), 1.75,
+        hoop(pendant, OLD, (2*sin(i), -32-i*13, 1+i*1.6), (5, 9), 1.75,
              normal=(.91 if i%2 else .06, 0, 1), n=11, k=5)
-    h.loft(OLD, [(-171, 8, 8, 0, -163), (-165, 13, 12, 0, -164),
-                (-154, 14, 14, 0, -165), (-143, 11, 11, 0, -167), (-129, 5, 5, 0, -168)],
-           12, caps="lh")
+    pendant.loft(OLD, [(-120, 8, 8, 0, 13), (-114, 13, 12, 0, 12),
+                       (-103, 14, 14, 0, 11), (-92, 11, 11, 0, 9), (-78, 5, 5, 0, 8)],
+                 12, caps="lh")
 
 
 def chest(b):
@@ -270,8 +230,9 @@ def chest(b):
                      (-14, 188, 144), (31, 190, 144), (63, 196, 141), (98, 204, 120),
                      (128, 191, 113), (153, 136, 84)],
                      44, warp=folds, caps="lh", density=1.09)
+    principal.zone(BIND, v0=0., v1=.326)
     dash(principal, side="u")
-    # Two narrow tablet-woven bands of undyed hemp descend from the hood.
+    # Two narrow tablet-woven bands of undyed hemp descend from the shoulders.
     for a in (.433, .567, .085, .915):
         principal.zone(BIND, u0=a-.025, u1=a+.025, h=.0017)
         stroke(principal, [(a, .012), (a, .952)], 2.3, (162, 126, 65), dash=.0062)
@@ -287,14 +248,16 @@ def chest(b):
                      (y+22, r+3, 131+i), (y+36, r, 126+i)], 27,
                      warp=lambda p, a, t:(p[0], p[1]+(12-5*i)*sin(a+.3), p[2]),
                      density=.8)
-        dash(belt, inset=6., pitch=7.)
+        dash(belt, inset=6., pitch=7., colour=(139,99,66))
 
 
-def elbow(h, side, color=ASH):
+def elbow(h, side, color=ASH, *, short=False):
     # Slashed over-sleeve around a profiled hammered-iron vambrace.
     shape = [(-293, 43, 43), (-271, 44, 44), (-201, 50, 48), (-148, 54, 51),
            (-112, 60, 55), (-78, 65, 58), (-57, 67, 61), (-37, 66, 64), (-12, 61, 60),
            (10, 61, 61), (27, 52, 52), (39, 37, 37), (51, 17, 17), (54, 0, 0)]
+    if short:
+        shape[:2] = [(-272, 42, 42), (-254, 44, 44)]
     sock = h.loft(color, shape, 24, warp=lambda p, a, t:(p[0]*(1+.05*sin(7*a+t)),
         p[1]+7*sin(4*a+1.9*t)*smooth(t, 1., .79), p[2]*(1.+.054*cos(11*a-t))), caps="l")
     dash(sock)
@@ -314,7 +277,8 @@ def elbow(h, side, color=ASH):
         a = side*1.71+(i-2)*.658
         def round_tip(p, angle, t):
             return p[0], p[1]+29*cos(4*(angle-a))*t**2, p[2]
-        guard = h.loft(IRON, [(-265, 46, 46), (-257, 49, 49), (-196, 54, 53),
+        start = -244 if short else -265
+        guard = h.loft(IRON, [(start, 46, 46), (start+8, 49, 49), (-196, 54, 53),
                            (-128, 63, 59), (-79, 72, 66), (-63, 74, 68)],
                      7, span=(a-.299, a+.299), warp=round_tip, free="u0 u1 v0 v1")
         h.lining(guard, GLOVE)
@@ -322,10 +286,15 @@ def elbow(h, side, color=ASH):
         stroke(guard, [(.5, .124), (.5, .91)], 2., (93, 64, 34), depth=-.00047)
         for t in (.28, .84):
             h.pin(guard, OLD, .5, t, 3.5)
-    for y, r in ((-267, 51), (-140, 65)):
+    for y, r in ((-241 if short else -267, 51), (-140, 65)):
         tie = band(h, HIDE, y, r, r-2, 21, n=19)
         dash(tie)
         hoop(h, OLD, (side*r, y, 0), (14, 13), 2.7, normal=X, guide=Y, n=11, k=5)
+    if short:
+        band(h, HIDE, -259, 44, 46, 23, n=19, flare=2.)
+        for y in (-267, -258):
+            band(h, CORD, y, 46, 47, 7, n=15, lip=2.)
+        return
     band(h, IRON, -292, 46, 48, 29, n=19, flare=3.)
     band(h, DUN, -316, 42, 45, 24, n=17, flare=2.)
     for i in range(3):
@@ -437,24 +406,26 @@ def skirts(b):
         mantle._distress(c, 91+back)
 
 
-def gaiter(h, side):
+def gaiter(h, side, *, tucked=False):
     h.loft(HIDE, [(-398, 45, 53), (-378, 48, 54), (-342, 53, 56), (-316, 53, 56),
                  (-281, 53, 53), (-234, 54, 57), (-205, 63, 63, 0, 6), (-156, 66, 68, 0, 9),
                  (-119, 67, 75, 0, 9), (-78, 68, 72, 0, 5), (-34, 66, 65), (14, 59, 61)],
            21, caps="lh")
-    for i in range(7):
+    # On the shield side the upper strap clears the pointed shoe in a ram.
+    for i in range(6 if tucked else 7):
         y = -364+29*i
         r = 56.+.36*i+.14*i*i
         c = band(h, DUN if i<5 else HIDE, y, r, r+3, 36, n=18,
                warp=lambda p, a, t:(p[0], p[1]+12*sin(a+.45*i), p[2]))
         stroke(c, [(0., .122), (1., .122)], 1.15, WHEAT, dash=.0068)
-    for y, r in ((-295, 61), (-192, 68)):
+    for y, r in ((-295, 61), (-218, 66) if tucked else (-192, 68)):
         band(h, HIDE, y, r, r+5, 18, n=18)
         hoop(h, OLD, (r*side, y, 0), (14, 11), 2.7, normal=X, guide=Z, n=10, k=6)
 
 
 def ensemble(b):
-    head(b)
+    from . import sallet
+    sallet.helm(b)
     chest(b)
     skirts(b)
     belts.belt(b.form(0), False)
@@ -462,12 +433,18 @@ def ensemble(b):
     belts.pouch(b.form(0), (-139, -48, 107), ry(-.78), 68, 119, 37)
     for side, arm, leg in ((-1, 4, 10), (1, 7, 13)):
         shoulder(b.form(arm), side)
-        elbow(b.form(arm+1), side)
-        arms.gauntlet(b.form(arm+2), side, rich=False, bare=True)
-        gaiter(b.form(leg+1), side)
+        elbow(b.form(arm+1), side, short=True)
+        if side > 0:
+            sallet.gauntlet(b.form(arm+2))
+        else:
+            arms.gauntlet(b.form(arm+2), side, rich=False, bare=True)
+        gaiter(b.form(leg+1), side, tucked=side<0)
         legs.last(b.form(leg+2), side, armored=False)
-    sword(b)
+    sallet.armour(b)
+    sallet.falchion(b)
     shield(b)
+    sallet.finish(b)
+
 
 def votes(h):
     """Three little pewter seals threaded on a hemp tether around the flank."""

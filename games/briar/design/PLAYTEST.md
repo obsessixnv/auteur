@@ -363,3 +363,12 @@ left 367 mm to the Grafter's centre on the rehearsed track against a
 349 mm radius. The fourteen repeated cases, including both wing orders,
 both endings, the lift, retry and all three listening positions, covered
 106,326 ticks. All fourteen final state hashes matched the previous draft.
+
+### The gate harness
+
+The Gate Warden's sallet, worn brass pears, inner grips and split plates
+use 87,711 triangles on the original three sheets. The other seven
+wardrobes reproduced 323 files exactly. The Gate Warden's grip and sword
+checks cover 822 poses. The full castle with the new harness still ends
+the gate case at `68af9ebe730388f5`. Contact at the shield point during
+the fall needs a separate pose pass.
