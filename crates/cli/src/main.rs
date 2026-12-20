@@ -12,6 +12,7 @@ mod look;
 mod native;
 mod profile;
 mod raycast;
+mod recess;
 mod story;
 mod survey;
 
@@ -47,6 +48,7 @@ usage:
   eng look <film> --out <dir> [--against <folder>] [--review <assessment>]
   eng rebuild <file.recipe>
   eng geometry <game.world> --out <new-file> [--meshes on|off]
+  eng recess <assembly> --radius M [--samples 32] [--jobs 4] --out <new-file>
   eng bounce <game.world> [--include 10:99,120 --min X,Y,Z --max X,Y,Z --grid X,Y,Z
       [--samples 256] [--jobs 4] --out <new-file.irr>]
   eng clearance <game.world> --include 10:99,120 --min X,Y,Z --max X,Y,Z --cell M
@@ -605,6 +607,7 @@ fn main_inner() -> Result<()> {
         }
         "build" => build::game(&args),
         "geometry" => geometry::export(&args),
+        "recess" => recess::run(&args),
         "bounce" => bounce::run(&args),
         "clearance" => clearance::run(&args),
         "survey" => survey::run(&args),

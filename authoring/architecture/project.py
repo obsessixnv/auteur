@@ -16,7 +16,7 @@ from .mesh import Stock, Surface
 from .probes import probes
 from .shapes import Cut, OPERATORS as SOLIDS, arch_station
 from .space import ZERO, Frame, count, fields, label, mul, scalar, seed_for, vector
-from .wash import brushes
+from .wash import Recess, brushes
 
 
 OPERATORS = SOLIDS | DETAILS | {"glazing": glazing}
@@ -257,11 +257,11 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         ids.add(identity)
         return identity
 
-    def emit(batch, spec, group, at, box=None, pose=None, washes=()):
+    def emit(batch, spec, group, at, box=None, pose=None, washes=(), recess=None):
         identity = reserve(batch.identity)
         account(group, batch.material, len(batch.indices)//3)
         images = [image_name(batch.material, kind) for kind in spec.channels()]
-        report = batch.write(art, seed, spec, images, washes, assembly=group)
+        report = batch.write(art, seed, spec, images, washes, assembly=group, recess=recess)
         frame = pose.frame if pose is not None else None
         if pose is None:
             for check in inspect.get(group, ()):
@@ -281,9 +281,11 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         if any(spec.emission):
             lines.append(f"{identity}.emission {_line(spec.emission)}")
 
+    engine_version = None
     for assembly in drawing["assemblies"]:
         fields(assembly, ("name", "id", "material", "items"),
-               ("at", "box", "rotate", "finishes", "washes"))
+               ("at", "box", "rotate", "finishes", "washes", "recess"))
+        recess = Recess.read(assembly["recess"], specs) if "recess" in assembly else None
         group = label(assembly["name"])
         if group in groups:
             raise ValueError(f"duplicate assembly {group}")
@@ -302,8 +304,11 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         # Spatial checks consume vertices. An attachment check needs only
         # its named assemblies. All checks can reuse generated PBR maps.
         if store and not rays and not route and group not in inspect:
-            entry = store.file("assembly", [name, seed, blockout, assembly,
-                                            reuse.dependencies(assembly, drawing), resolution])
+            key = [name, seed, blockout, assembly, reuse.dependencies(assembly, drawing), resolution]
+            if recess:
+                engine_version = engine_version or Recess.version()
+                key.append(engine_version)
+            entry = store.file("assembly", key)
             saved = reuse.load(entry, art)
             if saved is not None:
                 _expand(state, saved["items"])
@@ -316,9 +321,16 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
 
         washes = brushes(assembly.get("washes", ()), specs)
 
+        pending = []
+
         def write(batch, spec):
             box = assembly.get("box") if batch.identity == base else None
-            emit(batch, spec, group, at, box, washes=washes)
+            if recess:
+                # A finished batch can still shelter any of the later ones.
+                batch.lookup.clear()
+                pending.append((batch, spec))
+            else:
+                emit(batch, spec, group, at, box, washes=washes)
 
         # A local material substitution keeps the original slot, including
         # the body used for contact if this is the assembly's first model.
@@ -334,6 +346,11 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
                    stocks, drawing, blockout, state)
         for stock in stocks.values():
             stock.finish()
+        if recess:
+            weights = recess.measure(pending, jobs)
+            for batch, spec in pending:
+                box = assembly.get("box") if batch.identity == base else None
+                emit(batch, spec, group, at, box, washes=washes, recess=weights.get(batch.identity))
         if "box" in assembly and not any(m["id"] == base for m in models[before:]):
             raise ValueError(f"{group} box needs geometry in the base material")
         if entry:

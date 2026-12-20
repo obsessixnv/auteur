@@ -1,6 +1,6 @@
 # Architecture
 
-Draw in metres, bake local glTF and PNG assets, and compare the same native PBR views at two levels of detail. A drawing is an ordinary JSON file or the equivalent Python dictionary. Python 3.11 or later and the standard library suffice for generation. The [release engine](../../BUILD.md) and a graphics device are required for pictures. Set `AUTEUR_ENGINE` to a release binary with `eng survey` and glTF occlusion support to use a different build.
+Draw in metres, bake local glTF and PNG assets, and compare the same native PBR views at two levels of detail. A drawing is an ordinary JSON file or the equivalent Python dictionary. Most drawings need only Python 3.11 or later and the standard library. The optional [joint stain](#stain-sheltered-joints) also uses the release engine. The [release engine](../../BUILD.md) and a graphics device are required for pictures. Set `AUTEUR_ENGINE` to a release binary with `eng survey` and glTF occlusion support to use a different build.
 
 ## Start with a passage
 
@@ -236,6 +236,46 @@ When any corner changes, the batch gets a glTF `COLOR_0` attribute
 and its report gives the number of affected vertices in `painted`.
 The geometry, UVs and shared maps stay intact. See
 [the import and lighting checks](../../docs/decisions/0310-vertex-paint.md).
+
+### Stain sheltered joints
+
+Use an assembly's `recess` field for dirt along the joints between
+different pieces. This example lets the ironwork and all the other
+triangles of a door shelter the oak. Only the timber receives pigment.
+
+```json
+{
+  "recess": {
+    "materials": ["oak"],
+    "radius": 0.065,
+    "tint": [0.19, 0.13, 0.08],
+    "samples": 32
+  }
+}
+```
+
+Name distinct materials after local finishes. The radius in metres
+sets how far to look for shelter, from 0.005 to 2. Tint is linear RGB
+from 0 to 1. A fully enclosed corner takes the full multiplier.
+Exposed wood keeps its colour. A wash and a recess tint multiply.
+`samples` defaults to 32. Use 8 to 256, checking thin fittings with a
+higher count. The `recessed` count in a model report gives the number
+of sampled vertices with some shelter. `painted` counts the vertices
+whose final pigment changed.
+
+This option uses the release engine via `AUTEUR_ENGINE` or the default
+local build. It runs once per assembly during generation. A different
+engine binary invalidates the cached result. Every face of this
+assembly can shelter the surface, even the back of a separate material.
+Other assemblies stay independent. Keep moving parts such as a door
+and its fixed jamb in different assemblies. The pigment moves with the
+finished surface.
+
+The samples live at existing vertices. A huge uncut board may miss a
+small clasp or carry a stain too far. Add geometry around a fitting
+before increasing the sample count. Each assembly supports up to two
+million vertices and two million triangles for this calculation, with
+at most 128 million rays. See [the bake and exchange format](../../docs/decisions/0323-recess-wash.md).
 
 ### Lay weathered paving
 

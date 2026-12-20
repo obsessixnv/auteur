@@ -428,7 +428,8 @@ to paint different colours on the two sides of an edge. Both levels
 of detail keep the colours at the surviving corners. Byte colours,
 a fourth channel and sparse accessors are unsupported. For a building,
 [paint an assembly](../authoring/architecture/README.md#paint-a-wash)
-as you draw it.
+or [stain the joints](../authoring/architecture/README.md#stain-sheltered-joints)
+where neighbouring pieces meet.
 
 Use one opaque single-sided glTF material with float `TEXCOORD_0`.
 Supply the three required PNGs and any optional occlusion map as sibling filenames, embedded PNG data URIs or

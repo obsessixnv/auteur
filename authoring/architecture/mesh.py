@@ -105,7 +105,7 @@ class Batch:
                     bounds=bounds, triangles=len(self.indices)//3, vertices=len(self.vertices),
                     square_metres=area, uv_tiles=uv_area, relative_density=[low, high])
 
-    def write(self, folder: Path, seed, spec, images, washes=(), *, assembly=None):
+    def write(self, folder: Path, seed, spec, images, washes=(), *, assembly=None, recess=None):
         report = self.inspect(spec.span)
         stem = f"mesh_{self.identity}"
         data = bytearray().join(VERTEX.pack(*v) for v in self.vertices)
@@ -134,7 +134,9 @@ class Batch:
                          dict(buffer=0, byteOffset=offset, byteLength=len(data)-offset, target=34963)],
                      accessors=attributes, images=[dict(uri=name) for name in images],
                      textures=[dict(source=i) for i in range(len(images))], materials=[material])
-        pigments = coat(washes, self.material, bounds, self.vertices)
+        if recess is not None:
+            report["recessed"] = sum(t > 0. for t in recess[1])
+        pigments = coat(washes, self.material, bounds, self.vertices, recess)
         if pigments is not None:
             report["painted"], colours = pigments
             primitive["attributes"]["COLOR_0"] = len(attributes)

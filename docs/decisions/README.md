@@ -325,3 +325,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0320](0320-binary-mips.md) | Filter power-of-two maps on exact texel boundaries |
 | [0321](0321-combined-mist.md) | Combine local mist across adjoining drawings |
 | [0322](0322-lighting-study.md) | Compare lighting on the same poses in one replay |
+| [0323](0323-recess-wash.md) | Trace nearby surfaces to stain sheltered joints across material boundaries |

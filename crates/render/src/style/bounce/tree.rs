@@ -224,6 +224,11 @@ impl Tree {
         self.trace::<false>(eye, dir, f32::INFINITY, u32::MAX)
     }
 
+    pub fn distance(&self, eye: Vec3, dir: Vec3, stop: f32) -> Option<f32> {
+        self.trace::<false>(eye, dir, stop, u32::MAX)
+            .map(|hit| hit.distance)
+    }
+
     pub fn blocked(&self, eye: Vec3, dir: Vec3, stop: f32, ignore: u32) -> bool {
         self.trace::<true>(eye, dir, stop, ignore).is_some()
     }
