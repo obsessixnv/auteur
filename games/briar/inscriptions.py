@@ -37,6 +37,7 @@ LINES = {
     28: "I can feel the stone scale moving.\nThe light down the passage leads to the old doors.",
     29: "I need both hands. Give me room.",
     30: "Both scales are up. The garden is open.",
+    31: "I can hear my mother. The tree is still alive.",
 }
 
 PROMPTS = {
@@ -50,4 +51,5 @@ PROMPTS = {
     17: "Listen to Lien", 18: "Listen to Maud", 19: "Listen to Rhea",
     20: "Examine the bar",
     21: "Draw the bolt", 22: "Examine the threads", 23: "Lift the stone graft",
+    24: "Toll the bell for Avel", 25: "Touch the living knot",
 }

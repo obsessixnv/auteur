@@ -4,20 +4,20 @@ from math import atan2, cos, exp, hypot, pi, sin, tau
 from random import Random
 
 from authoring.architecture.space import add, cross, length, mul, seed_for, sub, unit
-from .carve import LAC, PIT, RAW, RIND, SHOOT, WOOD, Surface, lerp, stem
+from .carve import LAC, PIT, RAW, RIND, WOOD, Surface, lerp, stem
 from .shell import face_angle
 
 
 BOLE = Surface('elder', 3.46, relief=.011, detail=(.703, 442))
 ARM = Surface('elder', 2.67, relief=.009, detail=(.77, 346))
-BLEACHED = Surface('elder', 1.53, (.95, .89, .81), relief=.005)
-SERE = Surface('elder', 1.76, (.62, .539, .478), relief=.0046)
+BLEACHED = Surface('elder', 1.53, (1, .982, .95), relief=.006)
+SERE = Surface('elder', 1.76, (.444, .375, .314), relief=.0046)
 NAVEL = Surface('bark', .79, (.28, .222, .19))
 
-HEIGHT = 10.738
-HALF = .862
-WIDTH = .182
-FACE = -.09
+HEIGHT = 12.318
+HALF = 1.074
+WIDTH = .166
+FACE = -.053
 
 
 def warp(a):
@@ -139,6 +139,55 @@ def hollow(yard, limb, seed):
     middle = station(HEIGHT)
     limb.wounds.append((middle, face_angle(rings[int(middle)])+FACE,
                         station(HEIGHT+HALF)-middle, WIDTH))
+
+
+def flaws(yard, limb, name):
+    """The oldest timbers have sprung along the grain under their load.
+
+    Below a denuded lip, the dead sapwood has a nearly black cast. The
+    grain splits in two at the swollen sections, rejoining under the straps.
+    """
+    seams = {
+        'stair': ((.046,.282,.094,.084,.269),(.14,.43,.021,.076,.323),
+                  (.23,.49,-.148,.091,.294),(.33,.69,.198,.064,.273),
+                  (.374,.724,.045,.089,.367),(.519,.917,-.19,.079,.297)),
+        'crook': ((.07,.62,.129,.072,.237),(.26,.64,-.024,.071,.32),
+                  (.31,.79,-.193,.061,.284)),
+        'upper': ((.05,.496,-.166,.081,.294),(.13,.684,.081,.059,.258)),
+    }
+    rings = limb.stations
+    span = len(rings)-1
+    for k,(lo,hi,turn,width,lift) in enumerate(seams[name]):
+        steps = max(8,round((hi-lo)*span*1.15))
+        phase = k*1.87 + lo*18
+        layers = [
+            (SERE, ((-.971,-.06),(-.511,.043),(-.14,.058),(.33,.041),(.78,-.108))),
+            (BLEACHED, ((-1.128,-.053),(-.79,.139),(-.491,.14),(-.19,-.041))),
+            (BLEACHED if k%2 else WOOD,
+             ((-.146,-.081),(.159,.141),(.516,lift),(.71,.203),(1.2,-.091))),
+        ]
+        for mat,outline in layers:
+            rows, coords = [], []
+            for i in range(steps+1):
+                t = i/steps
+                s = (lo+(hi-lo)*t)*span
+                j = int(s)
+                ring = rings[j]
+                run = ring.run + (rings[j+1].run-ring.run)*(s-j)
+                a = face_angle(ring)
+                b = (face_angle(rings[j+1])-a+.5)%1-.5
+                weight = sin(t*pi)**.67
+                w = phase+8.134*t
+                centre = a + b*(s-j) + turn + .041*sin(w) + .015*sin(2.42*w)
+                half = width*(.098+weight*.47)*(.91+.321*sin(1.81*w))
+                row, uv = [], []
+                for x,y in outline:
+                    old = (.861+.236*cos(w*2.479+x))*weight*y - .115*(1-weight)
+                    row.append(limb.offset(s,centre+half*x,ring.radius*old))
+                    uv.append((phase+.183*x,-run/mat.span))
+                rows.append(row)
+                coords.append(uv)
+            yard.patch(mat,rows,coords,'riven bark')
 
 
 def ridges(yard, limb, rng, count, *, bole=False):

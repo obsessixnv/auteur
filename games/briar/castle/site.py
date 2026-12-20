@@ -26,9 +26,9 @@ COURT = LANDING + COURT_STEPS*.17
 def approach():
     x = (LEFT+RIGHT)*.5
     width = RIGHT-LEFT
-    a = [bond("walk", (x, -.121, (FOOT+SOUTH)*.5), (width, SOUTH-FOOT, .24), 24, 9,
-              .012, joint=.009, wear=.836, rotate=(-90, 0, 0), flush=True,
-              recess=.003, traffic=[(-.9, -8.5, 0, 8.5, 1.74), (-3.82, -4, .14, -2, .86)]),
+    a = [bond("walk", (x, -.121, (FOOT+SOUTH)*.5), (width, SOUTH-FOOT, .24), 25, 9,
+              .022, joint=.014, wear=.966, variation=.42, rotate=(-90, 0, 0), flush=True,
+              recess=.004, fracture=.55, traffic=[(-.9, -8.5, 0, 8.5, 1.74), (-3.82, -4, .14, -2, .86)]),
          bond("walk", (x, LANDING-.121, (HEAD+COURT_FOOT)*.5), (width, HEAD-COURT_FOOT, .24), 22, 8,
               .011, joint=.01, rotate=(-90, 0, 0), flush=True, recess=.004),
          block("basalt", (x, -2.54, (SOUTH+COURT_FOOT)/2), (width, 4.59, SOUTH-COURT_FOOT)),
@@ -43,10 +43,29 @@ def approach():
     return a
 
 
+# Ends of the remaining capstones, north to south. Snow, candles, the
+# camera boom and the blade test all use the same ledges. The large
+# break is where the gargoyle that drained the chapel tore free.
+COPING = ((15.57, .827), (16.884, .667), (17.607, .636),
+          (18.27, .557), (19.16, .498), (20.81, .461),
+          (21.39, .538), (22.928, .711), (SOUTH, .827))
+
+
+def ledges():
+    north = FOOT
+    for south, top in COPING:
+        yield north, south, top
+        north = south
+
+
+def ledge_at(z):
+    return next(top for north, south, top in ledges() if north <= z <= south)
+
+
 def guard_wall():
-    # The low wall on the gorge is broken into a series of slow steps.
-    a = []
-    for section, (near, far, level) in enumerate([(SOUTH, FOOT, 0)] +
+    from . import crags
+    a = crags.breastwork(RIGHT, ledges())
+    for section, (near, far, level) in enumerate(
             [(FOOT-i*RUN, FOOT-(i+4)*RUN, STEP*(i+3)) for i in range(0, RISERS, 4)] +
             [(HEAD, -.63, LANDING)]):
         centre = (near+far)/2
@@ -54,11 +73,11 @@ def guard_wall():
         a.append(group((RIGHT, level, centre), [
             bond("plinth", (0, .151, 0), (span, 1.07, .574), 4, round(span/.61),
                  bevel=.024, wear=.832),
-            bond("nosing", (0, .755, 0), (span, .144, .747), 1, round(span/1.03),
-                 .027, joint=.012),
+            bond("courses", (0, .755, 0), (span, .144, .747), 1, round(span/.91),
+                 .027, joint=.012, wear=.917),
             block("basalt", (0, .071, 0), (span, .173, .631), .017),
             block("basalt", (0, -4-level/2, 0), (span, 7.61+level, .64), .012)
-        ], -90, name=f"ledge_{section}"))
+        ], -90, name=f"ledge_{section+1}"))
     return a
 
 

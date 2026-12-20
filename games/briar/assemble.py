@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import math
 from pathlib import Path
 import shutil
 import subprocess
@@ -41,12 +40,15 @@ INITIAL = dict(life=1,breath=1,watch=0,display=0,locked=0,threat=0,
                visit=0,remembered=0,vigil=0,litany=0,bier=0,tears=0,
                bolt=0,door_samples=0,door_mm=0,retold=0,weft=0,warp=0,weft_by=0,warp_by=0,tithe=0,
                branch=0,grasp_mm=0,grasp_samples=0,
+               sworn=0,duel=0,victory=0,unmasked=0,answer=0,curtain=0,
+               severed=0,crowned=0,challenge=0,pear_mm=0,pear_samples=0,
                thorn_ally=0,thorn_miss=0,thorn_wall=0,thorn_return=0)
 KEYS = HERE/"play.keys"
 
 
 def copy_stage(stage, root):
-    for name in ("ilex","grove","cliffs","mycelium","air.png","effigies","standards","rules/standards.ts"):
+    for name in ("ilex","grove","cliffs","mycelium","air.png","effigies","standards",
+                 "rules/standards.ts","knot","cord","garth","rules/knot.ts"):
         item = stage/name
         if item.is_dir():
             shutil.copytree(item,root/name)
@@ -62,7 +64,7 @@ def code(value):
 def layout(terrain, cast):
     spawn = cast[0]["at"]
     frame = dict(south=site.SOUTH,eye=[a-b for a,b in zip(compose.OPENING_EYE,spawn,strict=True)],
-                 rise=math.tan(math.radians(compose.ELEVATION)),lens=compose.LENS)
+                 axis=compose.OPENING_AXIS,lens=compose.LENS)
     return f"""// Generated from the same floor planes and solids as scene.world.
 interface OrchardTerrace {{w:number,e:number,n:number,s:number,y:number}}
 interface OrchardPerson {{kind:BriarKind, wardrobe?:string, base:number, at:[number,number,number], yaw:number}}
@@ -71,7 +73,8 @@ const orchardCrests = {code(terrain.crests)}
 const orchardWalls = {code(terrain.obstacles)}
 const orchardMarks = {code(terrain.named)}
 const orchardCast: OrchardPerson[] = {code(cast)}
-const orchardFrame: {{eye:[number,number,number],rise:number,lens:number,south:number}} = {code(frame)}
+const orchardRegent = {next(i for i,c in enumerate(cast) if c["kind"]=="regent")}
+const orchardFrame: {{eye:[number,number,number],axis:[number,number,number],lens:number,south:number}} = {code(frame)}
 """
 
 
@@ -88,6 +91,7 @@ def rules(folder, terrain, cast):
         for item in sorted((HERE/name).glob("*.ts")):
             shutil.copy2(item,folder/item.name)
     shutil.copy2(HERE/"atelier"/"cloth.ts",folder)
+    shutil.copy2(HERE/"cord"/"cord.ts",folder)
     shutil.copy2(Path(impact.__file__).with_name("impact.ts"),folder)
     (folder/"ilex.ts").write_text(layout(terrain,cast),encoding="utf-8")
 

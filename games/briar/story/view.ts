@@ -17,9 +17,11 @@ function orchardPlan(w: World, hero: CombatView, cast: readonly CombatView[], co
         const d = motionLength(motionSub(hero.position,foe.position))
         shoulder = Math.min(shoulder,.157-.478*motionSmooth(d,12.65,7.83))
     }
+    const fight = w.value("duel") || w.value("scene")===4
     return followPlan(w,2,followSubject(hero),cast.slice(1).map(followSubject),
-                      controls,{distance:4.19,fov:orchardFrame.lens,initialPitch:.109+.286*rise,
-                                lockPitch:.178+.222*rise+.237*coping,range:19.2,grace:24,framing:"shoulder",
+                      controls,{distance:fight ? 4.75 : 4.19,fov:fight ? 58 : orchardFrame.lens,initialPitch:.109+.286*rise,
+                                lockPitch:fight ? .059 : .178+.222*rise+.237*coping,
+                                range:fight ? 26 : 19.2,grace:24,framing:"shoulder",
                                 shoulderAngle:shoulder,ignore:[wheel.body]})
 }
 
@@ -57,7 +59,7 @@ function orchardElevation(w: World, cast: CombatFrame[], shot: FollowShot, reset
 function orchardCamera(w: World, plan: FollowPlan, result: CombatResult, reset: boolean, taking: boolean) {
     const [hero,...company] = result.actors
     const shot = followCamera(w,plan,followSubject(hero),company.map(followSubject))
-    const {lens, eye, rise} = orchardFrame
+    const {lens, eye} = orchardFrame
     const old = reset ? 0 : w.value("leave")
     const keys = w.player(1)
     const active = motionLength(hero.velocity)>.01 || plan.target || hero.move ||
@@ -67,7 +69,7 @@ function orchardCamera(w: World, plan: FollowPlan, result: CombatResult, reset: 
     const blend = motionSmooth(tick,0,42)
     const start = motionAdd(hero.position,motionVec(...eye))
     const delta = motionUnit(motionSub(shot.target,shot.eye))
-    const axis = motionUnit(motionVec(0,rise,-1))
+    const axis = motionUnit(motionVec(...orchardFrame.axis))
     const lift = orchardElevation(w,result.actors,shot,reset)
     const raised = motionAdd(shot.eye,motionVec(0,lift))
     const point = motionAlong(start,motionSub(raised,start),blend)

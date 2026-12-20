@@ -9,8 +9,8 @@ from .spurs import BRASS, collar
 
 # Seat X, station Z, head X and height. The feet rest on the level capstone.
 # Two offset knees at either end take the sideways thrust of the branches.
-POSTS = ((.119,-1.69,-.177,1.725), (.066,-.667,.021,1.953),
-         (.011,.573,.203,2.025), (-.137,1.621,.136,1.942))
+POSTS = ((.347,-2.548,.322,1.517), (.104,-1.147,.052,1.972),
+         (.025,.811,.177,2.053), (-.203,1.854,.294,1.205))
 
 
 def fleuron(yard, p):
@@ -34,17 +34,24 @@ def frame(yard):
                 (.134,.062),(.147,.067),(.16,.049)]
         stem(yard,[(x,y,z,r) for y,r in foot],8,IRON,'footing')
         collar(yard,(x,.087,z),.082,.011,BRASS,10)
-        path = [(x,.137,z,.047),(x,.174,z,.042),
-                (x*.79+head*.21,.208,z,.038),
-                (x*.18+head*.82,.293,z,.038),(head,.341,z,.034),
-                (head,.411,z,.032),(head,.46,z,.028),(head,.817,z,.026),
-                (head,1.114,z,.028),(head,1.498,z,.025),
+        midpoint = .408 + .489*(h-.55)
+        path = [(x,.137,z,.047),(x,.174,z,.043),
+                (x*.79+head*.21,.213,z,.039),
+                (x*.18+head*.82,.308,z,.043),(head,.349,z,.04),
+                (head,.411,z,.034),(head,.46,z,.031),(head,midpoint,z,.031),
                 (head,h-.132,z,.03),(head,h-.103,z,.044),
                 (head,h-.011,z,.042),(head,h+.036,z,.053)]
         stem(yard,path,8,IRON,'stanchion',flutes=.31)
-        for y,r in ((.167,.052),(.359,.042),(1.091,.033),(h-.104,.046)):
+        for y,r in ((.167,.052),(.359,.046),(midpoint,.038),(h-.104,.046)):
             q = x if y<.19 else head
             collar(yard,(q,y,z),r,.0083,BRASS,9)
+        # A bent strap returns to the socket to brace the overhang.
+        if abs(x-head)>.128:
+            bar = [(x,.112,z,.023), (x,.196,z,.016),
+                   (x*.84+head*.16,.28,z,.013),
+                   (x*.47+head*.53,.365,z,.016),
+                   (x*.14+head*.86,.438,z,.014), (head,.536,z,.021)]
+            stem(yard,bar,5,IRON,'return brace',step=.083)
         nodes.append((head,h-.044,z))
         fleuron(yard,(head,h+.04,z))
     for i,(p,q) in enumerate(zip(nodes,nodes[1:])):

@@ -31,3 +31,6 @@ def dress(b):
         throne.upper(b)
         gown.lower(b)
     palette.battle_wear(b)
+    if b.hero:
+        from . import temper
+        temper.grafter(b)

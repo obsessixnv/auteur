@@ -1,5 +1,5 @@
 """Gorgets, breastplates and the articulation below the floating ribs."""
-from math import cos
+from math import cos, sin, pi
 from .cut import Y, frame, band, hoop, pulse, smooth
 from .palette import BLUE, SABLE, OLD, BRASS, HIDE, INK, WHEAT, filets, dash, stroke, score, chase
 from .portrait import boss
@@ -128,8 +128,25 @@ def _clasp(form, side):
     mount = form.turn(p, frame(normal))
     mount.loft(HIDE, [(-59, 39, 37), (-18, 35, 33), (-3, 34, 34)],
                18, caps="lh", free="v1")
-    boss(form, p, normal, 32.5)
-    hoop(mount, OLD, (0, 4, 0), (31, 31), 1.55, normal=Y, n=20, k=5)
+    # Pierced brass plate with six overlapping lobes, peened over a
+    # dished steel washer. Both shoulders show the same maker's punch.
+    mount.loft(SABLE, [(-8, 39, 39), (-5, 40, 40), (-2, 39, 39),
+                       (2, 34, 34), (3, 26, 26)], 26, caps="h", free="v0")
+    def lobes(p, a, t):
+        x, y, z = p
+        d = 1.+(.085-.043*t)*cos(6*a+.32*side)
+        return x*d, y+1.4*cos(6*a+.32*side), z*d
+    face = mount.loft(OLD, [(0, 36, 36), (4, 36, 36), (6, 32, 32), (7, 27, 27),
+                            (6, 25, 25), (9, 21, 21), (10, 15, 15)],
+                      36, warp=lobes, free="v0 v1", density=1.39)
+    mount.trim(face, BRASS, v=.27, r=1.62, n=5)
+    for k in range(6):
+        a = (k+.08)*pi/3.
+        mount.bead(BRASS, (25*sin(a), 6.7, 25*cos(a)), (4, 4.7, 4),
+                   n=7, steps=4, density=.58)
+    hoop(mount, BRASS, (0, 10, 0), (17, 17), 2.75, normal=Y, n=20, k=6)
+    mount.bead(BLUE, (0, 10, 0), (14.5, 9.5, 14.5), n=14, steps=6)
+    mount.bead(OLD, (0, 18, 0), (6., 3.8, 6.), n=8, steps=4)
 
 
 def grafter(b):

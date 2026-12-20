@@ -1,0 +1,116 @@
+"""The living ends of the Mother's three upper forks."""
+
+from math import tau
+from random import Random
+
+from authoring.architecture.space import Z, add, cross, length, mul, seed_for, sub, unit
+from .carve import SHOOT, Surface, lerp, orthogonal, radial, stem
+from .spurs import CLARET, blade
+
+
+SCARLET = Surface('crimson', .163, emission=(.524,.027,.014))
+
+# Each spray grows from a bend in the old wood. The wider gaps between
+# them admit the light and keep the openwork of the cages in silhouette.
+# Station, sweep, rise, lean, thickness at the heel and number of laterals.
+SPRAYS = {
+    'stair': [
+        (3,.86,1.51,-1.34,.104,3), (4,.474,1.267,.684,.111,5),
+        (8,1.325,.124,-.78,.086,5), (11,.62,-1.09,-.243,.052,3),
+        (13,.9,.919,-.524,.083,5), (18,.88,.53,-.693,.072,3),
+        (19,.708,-.734,.373,.046,2), (21,.319,.887,-.457,.028,2),
+        (22,1.17,.23,-.27,.022,2)],
+    'spur': [(2,.961,-1.116,-.249,.063,5), (4,.847,-.523,.115,.029,3)],
+    'scion': [(2,.694,-.434,.642,.026,2), (4,-.431,.416,.141,.029,2)],
+    'third': [
+        (3,.72,.47,.74,.089,4), (5,.526,.983,-.682,.062,5),
+        (6,.619,-.563,.916,.073,4), (7,-.417,1.071,.526,.067,6),
+        (8,.359,.791,-.804,.055,4), (10,1.042,.427,.151,.041,5),
+        (11,.798,.21,.526,.017,3)],
+    'plume': [
+        (2,-.69,.67,.851,.075,4), (4,.346,1.402,.753,.08,6),
+        (6,-.668,.796,-.333,.039,3), (7,.984,.16,.344,.024,3)],
+    'finger': [
+        (2,-.521,-.864,.736,.058,4), (3,.436,.317,-.747,.058,4),
+        (5,.851,-.441,.507,.045,4), (6,.9,.224,-.174,.044,4),
+        (8,.689,-.266,.517,.022,4)],
+    'upper': [
+        (4,-.438,1.247,-.22,.093,4), (6,1.074,.527,.928,.067,5),
+        (8,1.013,-.254,.684,.053,4), (11,.58,-.32,.972,.023,3)],
+    'crook': [
+        (5,-.091,.764,.888,.066,2), (7,.63,-.424,-.349,.075,4),
+        (11,1.035,-.711,-.297,.064,5), (12,1.138,-.282,.742,.046,5),
+        (14,.496,-1.292,.729,.037,5)],
+    'rake': [(2,.991,.471,.831,.062,4),(3,.157,-1.147,.134,.061,4)],
+    'west': [
+        (2,-1.472,.64,.861,.063,5), (5,-.536,-.968,-.534,.079,4),
+        (6,-1.083,.72,-.574,.086,6), (7,-1.417,.382,.803,.062,6),
+        (8,-1.004,-.326,.81,.046,5), (9,-1.586,.656,-.231,.03,5)],
+}
+
+
+def tuft(yard, rng, nodes, count, colour):
+    """Several blades nearly flat to the wind and a few rolled backs."""
+    angle = rng.uniform(0,tau)
+    span = len(nodes)-1
+    for i in range(count):
+        t = span * (.19+.797*(i+rng.uniform(.18,.93))/count)
+        j = int(t)
+        p,q = nodes[j:j+2]
+        seat = lerp(p,q,t-j)
+        stem_axis = unit(sub(q,p))
+        side = orthogonal(stem_axis)
+        normal = cross(stem_axis,side)
+        angle += rng.uniform(2.16,2.77)
+        wing = radial(side,normal,angle)
+        axis = add(add(wing,mul(stem_axis,rng.uniform(.04,.89))),(.2,rng.uniform(-.48,.61),0))
+        broad = add(cross(Z,axis),mul(wing,rng.uniform(-.64,.52)))
+        size = rng.uniform(.151,.281)*(1.08 if i==0 else .93)
+        material = CLARET if rng.random()<colour else SCARLET
+        blade(yard,seat,axis,broad,size,rng.uniform(.26,.374),rng.uniform(-.34,.28),material)
+
+
+def cane(yard, rng, root, direction, radius, count):
+    """Diminishing segments with stiff elbows at the fruiting spurs."""
+    axis = unit(direction)
+    u = orthogonal(axis)
+    v = cross(axis,u)
+    line = []
+    for j in range(count+1):
+        t = j/count
+        wave = radial(u,v,rng.uniform(0,tau))
+        drift = length(direction)/count*rng.uniform(.089,.337) if j else 0
+        p = add(root,add(mul(direction,t),mul(wave,drift)))
+        radius_here = radius*(1.025-.792*t)
+        line.append((*p,radius_here))
+    stem(yard,line,4 if radius<.04 else 6,SHOOT,
+         'pear whip',phase=rng.random(),flutes=.53)
+    return [p[:3] for p in line]
+
+
+def sprays(yard, seed, name, arm):
+    for j,(k,dx,dy,dz,radius,n) in enumerate(SPRAYS[name]):
+        rng = Random(seed_for(seed,f'{name} spray {j}'))
+        heading = dx,dy,dz
+        shade = rng.uniform(.19,.62)
+        bare = (name=='stair' and k>=18) or name=='scion'
+        main = cane(yard,rng,arm[k][:3],heading,radius,n+2)
+        lean = unit(heading)
+        axis = orthogonal(lean)
+        side = cross(lean,axis)
+        angle = rng.uniform(0,tau)
+        for i in range(n):
+            anchor = main[2+i]
+            angle += rng.uniform(2.32,2.61)
+            turn = radial(axis,side,angle)
+            aim = unit(add(turn, mul(lean,rng.uniform(.073,.841))))
+            span = rng.uniform(.218,.835)*(1.159-.54*i/n)
+            minor = cane(yard,rng,anchor,mul(aim,span),min(.036,radius*.644),4)
+            if not bare or rng.random()<.42:
+                tuft(yard,rng,minor,rng.randint(3,8),shade)
+            if not bare and span>.416:
+                fork = unit(add(aim,mul(lean,-.87)))
+                tip = cane(yard,rng,minor[2],mul(fork,span*.68),.018,3)
+                tuft(yard,rng,tip,rng.randint(2,6),shade)
+        if not bare:
+            tuft(yard,rng,main[-3:],rng.randint(3,7),shade)

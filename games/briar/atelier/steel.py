@@ -64,7 +64,7 @@ def _backsword(h, length):
 def grafter(b):
     h = b.form(16)
     _backsword(h, 1150.)
-    handle(h)
+    handle(h, length=136, top=76)
     # Forged heel, carrying the pivot that would have joined the missing
     # half of these shears. No part of the grip projects into its ring.
     h.loft(SABLE, [(61, 18, 16), (69, 24, 18), (86, 28, 18),
@@ -76,22 +76,28 @@ def grafter(b):
         h.pipe(BRASS, [(-17, 80, 14*side), (-24, 101, 16*side), (-26, 142, 17*side),
                        (-25, 168, 15*side), (-22, 201, 9*side)],
                1.8, n=6, steps=13, guide=X)
-    # The long lower bow leaves a clear opening in silhouette.
-    hoop(h, OLD, (-80, 58, 0), (34, 47), 8.4, normal=Z, n=28, k=9)
+    # The single remaining finger ring sits behind the edge. The open
+    # bow on the other side is elevated so it clears the turning cuff.
+    hoop(h, BLUE, (72, 91, 0), (30, 31), 7.94, normal=Z, n=31, k=10)
     for side in (-1, 1):
-        hoop(h, BRASS, (-80, 58, side*6), (35, 47), 2.25, normal=Z, n=26, k=5)
-    bud(h, [(-7, 94, 0, 16), (-33, 111, 0, 14), (-55, 105, 0, 13),
-            (-77, 107, 0, 11), (-110, 97, 0, 3.2)], mat=BLUE, sides=9, steps=14)
-    bud(h, [(-8, 79, 0, 15), (-32, 78, 0, 10), (-45, 55, 0, 8),
-            (-57, 30, 0, 6), (-81, 13, 0, 2)], mat=BRASS, steps=10)
-    # A short, curled stop along the cutting side.
-    bud(h, [(13, 72, 0, 15), (34, 83, 0, 13), (56, 90, 0, 10),
-            (86, 79, 0, 8), (94, 52, 0, 7), (84, 36, 0, 4), (72, 35, 0, 0)],
-        mat=BRASS, steps=20, sides=10)
-    bud(h, [(45, 89, 0, 9), (57, 112, 0, 6), (68, 139, 0, 0)],
-        mat=OLD, steps=7)
-    h.loft(BLUE, [(-142, 2, 2), (-133, 16, 16), (-121, 24, 23), (-107, 27, 25),
-                  (-95, 22, 20), (-85, 18, 17), (-75, 17, 17)], 14, caps="lh",
-           free="v0 v1")
-    band(h, BRASS, -109, 28, 26, 11., n=14)
-    h.bead(BRASS, (0, -139, 0), (8, 7, 8), n=10, steps=4)
+        hoop(h, OLD, (72, 91, side*6.4), (30, 31), 1.86, normal=Z, n=29, k=5)
+    bud(h, [(14, 84, 0, 15), (33, 83, 0, 12), (47, 98, 0, 8),
+            (50, 119, 0, 6), (57, 134, 0, 1)], mat=SABLE, steps=14, sides=9)
+    bud(h, [(15, 112, 0, 11), (32, 113, 0, 9), (50, 120, 0, 7),
+            (67, 123, 0, 5), (85, 121, 0, 1)], mat=OLD, steps=12)
+    hinge = [(-12, 91, 0, 12), (-38, 95, 0, 11), (-52, 114, 0, 8),
+             (-74, 136, 0, 7), (-98, 134, 0, 6.5), (-112, 113, 0, 6),
+             (-106, 91, 0, 5), (-88, 82, 0, 4), (-78, 91, 0, 1)]
+    bud(h, hinge, mat=BLUE, sides=10, steps=31)
+    for side in (-1, 1):
+        bud(h, [(x, y, side*r*.9, .272*r) for x, y, z, r in hinge],
+            mat=OLD, sides=6, steps=30)
+    bud(h, [(-19, 122, 0, 14), (-36, 124, 0, 10), (-50, 116, 0, 6),
+            (-63, 117, 0, 3), (-77, 134, 0, 1)], mat=OLD, sides=8, steps=13)
+    # Shallow, peened pommel under the little finger. A long tail here
+    # would enter the sleeve on a downward cut or a two-handed salute.
+    h.loft(BLUE, [(-60, 11, 11), (-59, 17, 17), (-56, 20, 19),
+                  (-53, 21, 20), (-51, 18, 18), (-49, 17, 17)],
+           18, caps="lh", free="v0 v1")
+    band(h, OLD, -55, 21.8, 20.8, 6.8, n=16, lip=1.5)
+    h.bead(BRASS, (0, -60, 0), (8, 3, 8), n=10, steps=4)

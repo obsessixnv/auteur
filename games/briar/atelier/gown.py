@@ -24,6 +24,10 @@ def _train(b, side, pivot):
         # The forward edge catches on the sabaton during deep kneeling.
         toe = smooth(y, -439., -713.)*smooth(z, -34., -161.)*.257
         heel = smooth(y, -504., -809.)*smooth(z, 29., 201.)*.432
+        # She kneels on the right knee. Free the rear corner from the
+        # turning heel so its welt tucks under the last hip plate.
+        if side>0:
+            heel *= 1.-.922*smooth(z, 157., 219.)*smooth(abs(x), 173., 98.)
         return [(pivot, 1.-shin), (pivot+1, shin-toe-heel), (pivot+2, toe+heel)]
     cloth = b.seam(pivot, weighting)
     def drape(p, a, t):
@@ -33,7 +37,10 @@ def _train(b, side, pivot):
         wave = (.108-.07*t)*sin(11*a+1.3*t)+.042*sin(6*a-2.8*t)+.02*cos(19*a+.76*t)
         d = (1.-.171*under)*(1.+wave*(1.-.67*under))
         hem = 94*max(0., cos(a))**2-36*max(0., -cos(a))**3
-        hem+=13*sin(5*a+.1)+16*cos(3*a-.16)
+        hem += 13*sin(5*a+.1)+16*cos(3*a-.16)
+        # The free corner clears the paving when she steps off the right foot.
+        if side>0:
+            hem += 14.25*smooth(-cos(a), .811, .982)*smooth(y, -685., -797.)
         return x*d, y+hem*free, z*d+42*free**2*(1.-.63*under)
     skirt = cloth.loft(NIGHT, [(-797, 206, 214), (-784, 207, 212), (-744, 204, 217),
                   (-682, 194, 211), (-625, 181, 207), (-583, 175, 206), (-504, 165, 201),

@@ -37,7 +37,7 @@ def folded(yard, p, axis, broad, size, plump, curl, mat, twist):
     yard.patch(mat,rows,coords,'curled leaf',both=True)
 
 
-def cluster(yard,rng,points,scale):
+def cluster(yard,rng,points,scale,*,palette=(CLARET,CLARET,CARMINE,CARMINE)):
     """Short fruiting spurs carry two to six levered, twisting leaves."""
     count = rng.randint(2,6)
     start = rng.uniform(.26,.64)
@@ -56,7 +56,7 @@ def cluster(yard,rng,points,scale):
         size = scale*rng.uniform(.123,.212)
         plump = rng.uniform(.236,.361)
         curl = rng.uniform(-.44,.35)
-        mat = rng.choice((CLARET,CLARET,CARMINE,CARMINE))
+        mat = rng.choice(palette)
         seat = add(p,mul(axis,size*.184))
         stem(yard,[(*p,size*.018), (*add(seat,mul(axis,size*.017)),size*.009)],
              4,DARK,'petiole')

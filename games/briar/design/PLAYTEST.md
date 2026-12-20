@@ -284,3 +284,37 @@ fold during the Warden ram and shorter hems clear the shield. The first
 unwind on an interrupted ram snapped the shin back in one frame. Using
 the preceding thigh angle reduced the largest sampled turn from 48 to
 11.6 degrees per tick.
+
+## 19 December 2026 · Avel and the living knot
+
+These five cases use the same opening, the iron and stone grafts, the lift
+and the passage under the court. They continue north through the actual
+grille. Each run has one starting state and one input log. There are no
+warps to the boss or checkpoints inserted for the test.
+
+| Check | Ticks | What happened |
+| --- | ---: | --- |
+| `sever` | 13,726 | Avel fell, the Grafter kept 81 health and severed the cord. |
+| `skip_regent` | 13,442 | Skipping the salute and the last scene kept the same result and health. |
+| `crown` | 14,345 | The Grafter survived with 2 health. Her hand came within 1.82 mm of the new fruit. |
+| `early_crown` | 14,236 | An early skip kept the decision and sound. No contact sample was claimed. |
+| `retry` | 12,122 | The Grafter died, rose with both grafts, 100 health and four charges, then locked onto Avel again at 345 health. |
+
+The first skip exposed a timing issue. The rack above the stairs still
+occluded the target when the camera requested lock. The camera now gets
+one more opportunity after the rack moves. The two versions of the fight
+use identical controls timed from the return of control.
+
+The two rehearsed finishes take 3 min 49 s and 3 min 59 s at 60 Hz.
+The target of 15–30 minutes for a new player is still unmeasured.
+
+### Checking the concept against the player view
+
+The opening uses the actual follow camera before the first movement. The
+approach has broken, rain-worn flags, an iron lamp over carved pear stems,
+a memorial with a candle shelf, a succession of arches along the gorge
+and a wind-bent pear tree. The sky allocates its 4,096 by 1,024 samples
+to the band between the fog and the high clouds. Compare the opening
+with the same walk at ticks 24, 52, 98, 152 and 238. Check the visibility
+of the Warden, motion of the cloak, water highlights and the silhouette
+of the rising parapet. The director's visual review remains open.

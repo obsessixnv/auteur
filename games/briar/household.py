@@ -2,7 +2,7 @@
 
 import math
 import actors
-from castle import ascent, site, wax, winter
+from castle import ascent, garden, site, wax, winter
 
 WARDEN = dict(kind="warden",base=200,at=(1.03,site.LANDING,1.81),yaw=math.pi)
 CAST = (actors.GRAFTER, WARDEN,
@@ -16,4 +16,5 @@ CAST = (actors.GRAFTER, WARDEN,
         dict(kind="cutter",base=1000,at=(wax.X-5.828,wax.Y,wax.Z-6.193),yaw=1.879),
         dict(kind="cutter",base=1100,at=(-34.44,0,9.31),yaw=0),
         dict(kind="warden",wardrobe="reeve",base=1200,at=(-39.66,0,13.39),yaw=.57),
-        dict(kind="sealer",base=1300,at=(-27.224,0,14.81),yaw=-1.233))
+        dict(kind="sealer",base=1300,at=(-27.224,0,14.81),yaw=-1.233),
+        dict(kind="regent",base=1400,at=garden.REGENT,yaw=math.pi))

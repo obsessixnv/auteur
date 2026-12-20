@@ -3,13 +3,14 @@
 from math import cos, exp, sin, tau
 from random import Random
 
-from authoring.architecture.space import X, Y, Z, add, cross, length, mul, seed_for, sub, unit
+from authoring.architecture.space import X, Z, add, cross, mul, seed_for, sub, unit
 from .boughs import ARMS, HEART, OFFERINGS
-from .carve import LAC, PIT, RAW, RIND, SHOOT, WOOD, lerp, orthogonal, radial, stem
-from .elder import ARM, BOLE, channel, hollow, ridges
+from .canopy import SPRAYS, sprays
+from .carve import RIND, SHOOT, WOOD, orthogonal, radial, stem
+from .elder import ARM, BOLE, channel, flaws, hollow, ridges
 from .offerings import cinch, votive
 from .spurs import sprig
-from .shell import face_angle, graft, scales, splinter, strips, wax
+from .shell import graft, scales, splinter, strips, wax
 
 
 def furrow(p, ring, theta, t):
@@ -24,7 +25,7 @@ def furrow(p, ring, theta, t):
     extension = (-1.02*g*d + 1.08*g*flank + .143*lower*cos(theta*7 + .25*h)
                  + .025*sin(theta*25 + 2.6*t) + .019*sin(theta*37 + h))
     # Where the graft was lost there is a second, deeper cavity.
-    if 9.17 < h < 12.8:
+    if 9.17 < h < 13.81:
         extension -= channel(ring, theta)
     x, y, z = add(p, mul(ring.spoke(theta), extension*min(1,ring.radius*2)))
     # The return wall of the mill flattens the south face of the bole.
@@ -85,6 +86,9 @@ def roots(yard, seed):
 
 
 def buds(yard, name, path, seed):
+    if name in SPRAYS:
+        sprays(yard,seed,name,path)
+        return
     rng = Random(seed_for(seed, name + '-sprouts'))
     angle = rng.uniform(0, tau)
     for i in range(2, len(path)):
@@ -119,8 +123,7 @@ def buds(yard, name, path, seed):
 
     # Uppermost twigs exposed to the light bear the reddest clusters.
     # These branchlets leave an open pocket under the long arm for the lamps.
-    extra = {'stair': (4, 6, 8, 11, 14), 'upper': (4,6,9), 'third': (3,),
-             'lower': (4,7), 'crown': (5,8), 'cradle': (5,), 'heart': (16,18,20),
+    extra = {'lower': (4,7), 'crown': (5,8), 'cradle': (5,), 'heart': (16,18,20),
              'palm': (7,), 'grasp': (5,7,9), 'balcony': (9,12), 'apse': (8,),
              'reach': (4,6), 'choir': (6,8), 'consecration': (4,6)}
     for i in extra.get(name, ()):
@@ -158,9 +161,11 @@ def mother(yard, seed):
         n = (15 if heavy else 8) if yard.draft else (21 if heavy else 12)
         # A narrow start keeps the hidden end of each arm in the parent.
         grafted = [(*arm[0][:3], .44*arm[0][3]), *arm[1:]]
-        limb = stem(yard, grafted, n, ARM if heavy else RIND, name,
+        old = name in ('stair', 'crook', 'upper')
+        skin = ARM if heavy else (SHOOT if name in SPRAYS else RIND)
+        limb = stem(yard, grafted, n, skin, name,
                     step=.57 if yard.draft else .327, twist=rng.uniform(-.18, .19),
-                    flutes=1.27, phase=rng.random(), cap=True)
+                    flutes=1.71 if old else 1.27, phase=rng.random(), cap=True)
         limbs[name] = limb
         for key, index, drop, size in OFFERINGS:
             if name == key:
@@ -170,7 +175,8 @@ def mother(yard, seed):
             scales(yard, limb, rng, 5, .1, .61)
         if heavy:
             ridges(yard, limb, Random(seed_for(seed, 'flutes-'+name)), 9 if yard.draft else 16)
-        if heavy:
+            if old:
+                flaws(yard, limb, name)
             broken = Random(seed_for(seed, name + '-broken'))
             for _ in range(2):
                 splinter(yard, limb, broken, broken.uniform(.21, .79),

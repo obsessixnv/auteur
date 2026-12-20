@@ -19,7 +19,8 @@ from .treeline import chapel, fir
 
 BARE = Surface('scree', 6.1)
 FROST = Surface('rime', 6.1)
-SNOW = Surface('drift', 6.1)
+SCARP = Surface('scarp', 8.73)
+GLACIER = Surface('glacier', 8.73)
 
 
 class Geology(Yard):
@@ -67,7 +68,84 @@ def bedding(points, n, span):
     return tuple((dot(p,u)/span, dot(p,v)/span) for p in points)
 
 
-def stone(yard, rows, name, *, wrap=False, winter=False, lip=False, begin=0, end=None):
+def exposure(points, normal, uv, *, limit, ratio):
+    """Keep rock grain visible on vertical faces. Work in a local tangent
+    plane, raising the smaller principal stretch without shifting the mean
+    snow cover of the face.
+    """
+    x,y = sub(points[1],points[0]), sub(points[2],points[0])
+    e,span = unit(x), length(x)
+    u,v = dot(e,y), dot(cross(normal,e),y)
+    a = (uv[1][0]-uv[0][0])/span
+    c = (uv[1][1]-uv[0][1])/span
+    b = (uv[2][0]-uv[0][0]-u*a)/v
+    d = (uv[2][1]-uv[0][1]-u*c)/v
+    # Temporarily undo mirroring. The real-linear map z -> R*z + S*conj(z)
+    # reaches its widest and narrowest scale when the two terms align.
+    sign = -1 if a*d < b*c else 1
+    a,b = sign*a, sign*b
+    rot = complex(a+d,c-b)*.5
+    shear = complex(a-d,c+b)*.5
+    high, low = abs(rot)+abs(shear), abs(rot)-abs(shear)
+    longest = max(span,hypot(u,v),hypot(span-u,v))
+    least = min(limit,.129/longest)
+    if low >= least and high <= ratio*low:
+        return uv
+    high = max(least,.059,min(.184,high))
+    low = min(high,max(least,low,high/ratio))
+    rot = (rot/abs(rot) if rot else 1)*(.5*(high+low))
+    shear = (shear/abs(shear) if shear else 1)*(.5*(high-low))
+    dx,dy = rot+shear,(rot-shear)*1j
+    left = sign*sum(p[0] for p in uv)/3
+    top = sum(p[1] for p in uv)/3
+    q,r = span*dx, u*dx+v*dy
+    base = complex(left,top)-(q+r)/3
+    return tuple((sign*z.real,z.imag) for z in (base,base+q,base+r))
+
+
+def diagonals(p):
+    """Keep the short diagonal. A fixed bias would stripe long ice faces."""
+    ac, bd = sub(p[0],p[2]), sub(p[1],p[3])
+    return ((0,1,2), (0,2,3)) if dot(ac,ac) < dot(bd,bd) else ((0,1,3), (3,1,2))
+
+
+def chart(rows, weights, begin, end, across):
+    """Share the grain of the rock over the faces meeting at each vertex."""
+    m, n = len(rows)-1,end-begin
+    touches = []
+    for i, row in enumerate(rows):
+        tile = []
+        for j in range(begin,end+1):
+            p = row[j%len(row)]
+            x,y,z = p
+            along = dot(p,across) if across else x-.817*z
+            uv = ((along-.137*y+.035*z)/SCARP.span,weights[i][j-begin])
+            tile.append((p,uv,[]))
+        touches.append(tile)
+    for i in range(m):
+        for j in range(n):
+            q = touches[i][j],touches[i][j+1],touches[i+1][j+1],touches[i+1][j]
+            for tri in diagonals([corner[0] for corner in q]):
+                points, coords, incident = zip(*(q[k] for k in tri))
+                normal = unit(cross(sub(points[1],points[0]),sub(points[2],points[0])))
+                stretch = exposure(points,normal,coords,limit=.072,ratio=3.48)
+                for group, uv in zip(incident,stretch):
+                    group.append(uv)
+    result = []
+    for row in touches:
+        line = []
+        for j,(_,uv,group) in enumerate(row):
+            # Pin the boundaries where separate mounts meet.
+            if j in (0,n):
+                line.append(uv)
+            else:
+                line.append(tuple(sum(axis)/len(axis) for axis in zip(*group)))
+        result.append(line)
+    return result
+
+
+def stone(yard, rows, name, *, wrap=False, winter=False, lip=False, begin=0, end=None,
+          across=None, far=False):
     """Keep glacial hollows smooth but split normals at large dihedral angles.
 
     Snow gathers by altitude, on upturned strata and in the lee of each rib.
@@ -99,26 +177,42 @@ def stone(yard, rows, name, *, wrap=False, winter=False, lip=False, begin=0, end
                           + .35*lee + .149*noise(x-.5*z, y+1.2*z, 736))
             else:
                 weight = .22*n[1] + .36*noise((x-z*.51)/2.4, (y+.21*z)/3.2, 343)
+            if winter or lip:
+                # Depth in the tile runs from sun-exposed limestone to loose
+                # snow. Swathes of exposed stone cross every triangle.
+                wind = noise((x-.71*z-.36*y)/5.41,(y+.35*x)/6.7,452)
+                height = weight-.611+.314*wind + (.19 if winter else .097)*n[1]
+                weight = (.482+.299*height/(.58+height*height)**.5
+                          + .022*noise(x-z*.817,y*.81,732))
             weights.append(weight)
         shading.append(shade)
         faces.append(weights)
+    if winter or lip:
+        faces = chart(rows,faces,begin,stop,across)
     for i in range(count-1):
         for j in range(begin, stop):
             u, k, v = j-begin, (j+1)%width, j%width
             p = (rows[i][v], rows[i][k], rows[i+1][k], rows[i+1][v])
             n = (shading[i][u], shading[i][u+1], shading[i+1][u+1], shading[i+1][u])
             s = (faces[i][u], faces[i][u+1], faces[i+1][u+1], faces[i+1][u])
-            # Use the short diagonal. A fixed bias would stripe long ice faces.
-            ac, bd = sub(p[0],p[2]), sub(p[1],p[3])
-            tris = ((0,1,2), (0,2,3)) if dot(ac,ac) < dot(bd,bd) else ((0,1,3), (3,1,2))
             local = [sub(q,yard.origin) for q in p]
-            for a,b,c in tris:
+            for a,b,c in diagonals(p):
                 normal = unit(cross(sub(p[b],p[a]), sub(p[c],p[a])))
-                snow = (s[a] + s[b] + s[c])/3 + (.2 if winter else .11)*normal[1]
-                mat = SNOW if snow>.935 else FROST if snow>.51 else BARE
-                cosine = .76 if winter else .885
-                shades = tuple(n[t] if dot(n[t],normal)>cosine else normal for t in (a,b,c))
-                uv = bedding((p[a], p[b], p[c]), normal, 9.2 if winter else mat.span)
+                if winter or lip:
+                    mat = GLACIER if far else SCARP
+                    shades = []
+                    for t in (a,b,c):
+                        cosine = dot(n[t],normal)
+                        shades.append(n[t] if cosine>.579 else
+                                      unit(lerp(n[t],normal,.43-.36*cosine)))
+                    # The rare edges folding back on themselves need their
+                    # own seam so a single column of texels cannot smear.
+                    uv = exposure((p[a],p[b],p[c]),normal,(s[a],s[b],s[c]),
+                                  limit=.022,ratio=10.423)
+                else:
+                    mat = FROST if (s[a] + s[b] + s[c])/3 + .11*normal[1]>.51 else BARE
+                    shades = tuple(n[t] if dot(n[t],normal)>.885 else normal for t in (a,b,c))
+                    uv = bedding((p[a], p[b], p[c]), normal, mat.span)
                 yard.face(mat, (local[a], local[b], local[c]), shades, uv, name)
 
 
@@ -163,7 +257,8 @@ def ridge(yard, toward, start, stations, seed, *, far=False):
     for k in range(pieces):
         origin = add(mul(across,round(mix(s0,s1,(k+.5)/pieces))), mul(toward,-start))
         yard.begin(origin)
-        stone(yard, rows, 'ridge', winter=True, begin=k*per, end=(k+1)*per)
+        stone(yard, rows, 'ridge', winter=True, begin=k*per, end=(k+1)*per,
+              across=across, far=far)
 
 
 def ranges(yard):
@@ -575,7 +670,8 @@ def cornice(yard, toward, limit, stations, copses, seed, *, far=False, garth=Fal
     for i in range(pieces):
         at = mix(start,stop,(i+.5)/pieces)
         yard.begin(add(mul(across,round(at)),mul(toward,-limit)))
-        stone(yard,rows,'hanging valley',lip=True,begin=i*per,end=(i+1)*per)
+        stone(yard,rows,'hanging valley',lip=True,begin=i*per,end=(i+1)*per,
+              across=across,far=far)
         for region,p,h,key in trees:
             if region == i:
                 fir(yard,p,h,key,far)

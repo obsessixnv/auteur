@@ -2,7 +2,8 @@
 
 from math import cos, radians, sin
 
-from .mason import along, block, bond, cap, group, line, opening, piece, radial, turn
+from . import towerwork
+from .mason import along, block, bond, cap, group, line, piece, radial, turn
 from .site import LANDING
 
 
@@ -28,12 +29,13 @@ def taper(at, high, width, n=8):
 
 def lantern(x, z, deck, high, radius, lit=0, sides=8, *, rooftop=False):
     """Octagonal stair tower. The stair runs in the opaque lower shell."""
+    if rooftop:
+        return towerwork.stair_head(x, deck, z, radius)
     shaft = high - 2*radius
     dy = high-deck
     top = 2*radius
     b = radius * cos(radians(180/sides))
-    base = [(radius,-.174)] if rooftop else [(1.26*radius,-32-deck),
-                                                  (1.091*radius,-8.356),(radius,-5.447)]
+    base = [(1.26*radius, -32-deck), (1.091*radius, -8.356), (radius, -5.447)]
     result = [
         turn("courses", (0, 0, 0),
              base+[(radius, shaft-deck-.229), (radius*1.107, shaft-deck),
@@ -70,7 +72,7 @@ def lantern(x, z, deck, high, radius, lit=0, sides=8, *, rooftop=False):
                  [(.1, -.21), (.084, .067), (.074, top*.717), (.122, top*.77), (.113, top*.831)],
                  sides=7, smooth=False),
         ]
-        for k in range(min(4,max(0 if rooftop else 1,int((shaft-deck)/2.92)))):
+        for k in range(min(4, max(1, int((shaft-deck)/2.92)))):
             y = -(k+1)*2.823
             section.append(block("shade", (0, y, b+.004), (.22, 1.17, .086)))
         result.append(group((0, shaft-deck+.328, 0), section, j*360/sides))
@@ -144,8 +146,9 @@ def chapter():
             block("copper", (x, y+5.876, z+.119), (width, .133, 1.356), .021),
         ]
         # Roof above the winter passage, ridge east-west.
+        high = 3.713 if start==0 else 2.873
         side += [group((x, y+5.849, z-2.235),
-                         cap("slate",(0, 0, 0), 6.792, 2.873, width+.29, .181), 90)]
+                         cap("slate",(0, 0, 0), 6.792, high, width+.29, .181), 90)]
         for k in range(count):
             mid = start+k*4.344
             side += [
@@ -153,15 +156,30 @@ def chapter():
                 block("nosing", (mid, y+5.521, z+.597), (1.012, .249, 1.577), .036),
                 taper((mid, y+5.639, z+1.019), 1.689, .955, 4),
             ]
+        if start==0:
+            side.append(group((x, y+5.849, z-2.235), towerwork.cap_tiles(width+.29, 3.396, high)))
         result.append(group((4, 0, -.68), side, 45) if start==0 else group((0,0,0),side))
     return result
 
 
 def skyline():
+    from . import ascent, winter
+    long_span = winter.LAST - winter.E
+    low = towerwork.river_piers()
+    for side in (-1, 1):
+        low.append(group((winter.E+long_span/2, winter.DECK, side*winter.PITCH*.475),
+                         parapet(long_span, round(long_span/2))))
+    # The roofed landing carries the spring at the end of the high viaduct.
+    upper = viaduct(ascent.RIVER, ascent.WEST, ascent.HIGH, 3, 5.49, ascent.SIDE,
+                    join=True, rails=False)
     return [lantern(4.699, -10.49, 5.83, 14.173, 1.96, 2),
             lantern(-3.92, -7.919, 6.12, 16.672, 1.491, 0),
-            lantern(24.068, -14.324, 5.138, 12.393, 1.496, 1),
+            towerwork.bridge_lamp(24.068, winter.DECK, -14.324, 1.496),
             lantern(-8.67, -29.8, 8.63, 23.01, 2.763, 0),
-            group((0, 0, -15.62), viaduct(22.73, 46.75, 5.138, 1, 10.112, 4.71, exposed=31.263)),
-            group((0, 0, -35.6), viaduct(16.431, 46.75, 11.76, 3, 5.49, 4.564, rails=False)),
-            block("courses", (4.11, .958, -24.07), (34.96, 5.175, 21.67), .043)]
+            group((0, 0, winter.BRIDGE), low),
+            group((0, 0, ascent.TOP), upper),
+            block("courses", (4.11, .958, -24.07), (34.96, 5.175, 21.67), .043),
+            towerwork.vestry(),
+            towerwork.valance(),
+            group((0, 0, 0), towerwork.braces()),
+            group((0, 0, 0), towerwork.raking_parapet())]

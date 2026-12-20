@@ -1,9 +1,10 @@
-// A sphere of high winter cloud, cut by a luminous disc behind its front layer.
+// A full turn of high winter cloud, cut by a luminous disc behind its front layer.
 // Output packed sRGB, north at the centre, east to the right.
 import { writeFileSync } from 'node:fs'
 
-const width = Number(process.argv[2]), height = width / 2
-if (![1024, 2048, 2880].includes(width)) throw Error('Expected a 2:1 sky')
+const [width, height, horizon] = process.argv.slice(2).map(Number)
+if (![1024,2048,4096].includes(width) || height*4!==width || !(horizon>0 && horizon<1))
+    throw Error('Expected a 90 degree strip and horizon row')
 const image = Buffer.alloc(width * height * 3)
 let state = 0x321f9029
 const lattice = Float32Array.from({ length: 1024 * 1024 }, () => {
@@ -34,7 +35,7 @@ function vapour(x, z, n = 7) {
     }
     return v
 }
-const tau = Math.PI * 2, heading = .626, altitude = .399, radius = .052
+const tau = Math.PI * 2, heading = .683, altitude = .393, radius = .034
 const sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt
 const xSun = sin(heading) * cos(altitude), ySun = sin(altitude), zSun = cos(heading) * cos(altitude)
 const skyX = new Float64Array(width), skyZ = new Float64Array(width)
@@ -45,12 +46,12 @@ for (let i=0; i<width; ++i) {
 }
 let pos = 0
 for (let row=0; row<height; ++row) {
-    const pitch = (height/2 - row-.5)*tau/width
+    const pitch = (horizon*height - row-.5)*tau/width
     const h = sin(pitch), d = cos(pitch)
     const air = exp(-4.3*Math.max(h,0))
     const fog = ramp(-.38,.006,h), edge = ramp(-.006,.17,h)
     const depth = 1/(Math.max(0,h)+.091)
-    const cloud = 1.73 * depth
+    const cloud = 2.71 * depth
     for (let col=0; col<width; ++col) {
         const x = d * skyX[col], z = d * skyZ[col]
         const angle = Math.max(0, 2*(1-(x*xSun+h*ySun+z*zSun)))
@@ -65,12 +66,13 @@ for (let row=0; row<height; ++row) {
             const wind = vapour(.68*a+.22*c, 1.54*c, 4)
             const curl = vapour(a-.4*wind, c+.37*wind, 5)
             const lo = vapour(2.94*a-.46*wind, 6.05*c + .97*curl, 6)
-            const thick = .195 + curl*.64 - .318*wind + lo*.227
-            const grey = 37*air + 18*halo
+            const scud = vapour(6.6*a-.74*wind+lo, 18.1*c+.854*curl, 4)
+            const thick = .185 + curl*.62 - .318*wind + lo*.26 + scud*.13
+            const grey = 38*air + 28*halo
             const v = ramp(.044,.54,thick)
-            const scatter = 30*exp(-angle*15) + 32*exp(-angle*156)
-            const core = 158 - 83*v + grey + 17*lo - 20*wind
-            const veil = ramp(-.166,.216,thick) * edge
+            const scatter = 38*exp(-angle*18) + 36*exp(-angle*177)
+            const core = 164 - 91*v + grey + 22*lo + 12*scud - 19*wind
+            const veil = ramp(-.158,.204,thick) * edge
             r = mix(r,core,veil) + scatter
             g = mix(g,core+12,veil) + scatter
             b = mix(b,core+31,veil) + scatter
@@ -78,16 +80,19 @@ for (let row=0; row<height; ++row) {
                 const px = (x*cos(heading)-z*sin(heading))/radius
                 const py = (h*cos(altitude)-(x*sin(heading)+z*cos(heading))*sin(altitude))/radius
                 const fromCentre = sqrt(angle)/radius
-                const sea = vapour(6.11*px, 4.77*py, 6)
-                const colour = 247 - 28*ramp(-.25,.25,sea) + 10*sea + 4*py + 4*px
-                const rim = 1-ramp(.98-.15*1024/width,1.016,fromCentre)
-                r = mix(r,colour-5,rim)
+                const pits = vapour(17*px, 14.5*py, 4)
+                const sea = vapour(3.12*px+.632*pits, 3.13*py, 6)
+                const low = ramp(-.091,.161,sea-.14*pits)
+                const rim = 1-ramp(.955,1.029,fromCentre)
+                const limb = ramp(.814,1.028,fromCentre)
+                const colour = 244 - 64*low + 28*pits + 31*limb + 6*py + 5*px
+                r = mix(r,colour-10+4*limb,rim)
                 g = mix(g,colour,rim)
-                b = mix(b,colour+8,rim)
+                b = mix(b,colour+14,rim)
             }
             const dark = vapour(2.76*a+6.46, 3.22*c-13.77+.653*lo, 7)
-            const mantle = ramp(.045,.6,dark-.141*wind)*edge*(1-.906*exp(-angle*70))
-            const storm = 81 + 45*air - 50*dark + 27*halo + 20*lo
+            const mantle = ramp(.092,.58,dark-.141*wind+.125*scud)*edge*(1-.87*exp(-angle*182))
+            const storm = 91 + 45*air - 58*dark + 33*halo + 27*lo + 22*scud
             r = mix(r,storm,mantle)
             g = mix(g,storm+11,mantle)
             b = mix(b,storm+27,mantle)

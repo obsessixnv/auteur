@@ -1,17 +1,19 @@
 """Orchard trees pruned against parapets and thorn roots following stone arches."""
 
-from math import cos, sin, tau
+from math import sin, tau
 from random import Random
 
-from authoring.architecture.space import X, Y, Z, add, cross, mul, seed_for, sub, unit
+from authoring.architecture.space import Z, add, cross, mul, seed_for, sub, unit
 from .carve import RAW, RIND, Surface, lerp, orthogonal, radial, stem
+from .canopy import SCARLET
 from . import paling
 from .fallen import FROST, HOAR, scatter, soil
-from .spurs import BRASS, leaves
+from .spurs import BRASS, CARMINE, CLARET, leaves
 from .winter import DARK, RUSSET, burr, cluster, cork
 
 VINE = Surface('bark', .87, (.598, .496, .424))
-TRAINED = Surface('elder', .463, RUSSET.tint, relief=.0011, detail=(.81,329))
+TRAINED = Surface('elder', .463, (.473,.366,.291), relief=.0011, detail=(.81,329))
+RED = (CLARET, CARMINE, SCARLET, SCARLET)
 
 
 def twist_tie(yard, p, tangent, r, angle):
@@ -37,8 +39,8 @@ def shoot(yard, rng, p, extent, direction, radius, *, terminal=False):
         r = radius * (.86, .61, .325, .095)[j]
         pts.append((*q, max(.0016,r)))
     stem(yard, pts, 5, DARK, 'pruned spur', phase=rng.random())
-    if terminal or rng.random() < .61:
-        cluster(yard,rng,pts[2:],.772)
+    if terminal or rng.random() < .421:
+        cluster(yard,rng,pts[2:],.712,palette=RED)
     # The second bud sits low on the previous year's living spur.
     p = pts[2][:3]
     vector = unit((rng.uniform(-.18,.18), rng.uniform(.26,.9), rng.choice((-1,1))))
@@ -47,22 +49,21 @@ def shoot(yard, rng, p, extent, direction, radius, *, terminal=False):
     c = add(b, mul(add(vector, (0,.26,0)), .38*extent))
     stem(yard, [(*p,radius*.57), (*b,radius*.31), (*c,.0016)], 4, DARK,
          'pruned spur', phase=rng.random())
-    if rng.random() < (.74 if terminal else .31):
-        cluster(yard,rng,(a,b,c),.61)
+    if rng.random() < (.411 if terminal else .167):
+        cluster(yard,rng,(a,b,c),.621,palette=RED)
 
 
 def escape(yard, seed, leader):
     """Untrained wood bends away from the grille and out over the gorge."""
     rng = Random(seed_for(seed,'untied'))
     arms = [
-        [(*leader[11][:3],.023), (.101,1.71,.258,.034),(.237,1.804,.427,.031),
-         (.334,1.782,.65,.025),(.446,1.946,.834,.03),(.539,2.073,.979,.028),
-         (.711,2.103,1.316,.023),(.789,2.032,1.624,.018),(.965,2.088,1.823,.014),
-         (1.094,2.003,2.004,.012),(1.182,1.99,2.193,.007)],
-        [(*leader[7][:3],.024),(-.118,1.097,.03,.021),(-.214,1.152,.049,.018),
-         (-.283,1.289,.145,.013),(-.346,1.321,.219,.009),(-.422,1.475,.201,.004)],
-        [(*leader[13][:3],.018),(-.126,1.814,.219,.021),(-.241,1.993,.258,.017),
-         (-.261,2.039,.327,.012),(-.397,2.071,.462,.009),(-.473,2.147,.604,.004)],
+        [(*leader[11][:3],.023), (-.101,1.676,-.235,.036),(.037,1.754,-.027,.031),
+         (.138,1.782,.15,.025),(.183,1.89,.234,.021),(.109,1.957,.39,.021),
+         (.214,2.001,.516,.018),(.137,2.032,.624,.012),(.053,2.201,.624,.005)],
+        [(*leader[7][:3],.024),(-.023,1.071,-.418,.021),(-.037,1.161,-.366,.018),
+         (-.142,1.201,-.205,.013),(-.198,1.327,-.167,.009),(-.276,1.472,-.062,.004)],
+        [(*leader[14][:3],.018),(-.151,1.914,-.349,.021),(-.224,2.029,-.26,.017),
+         (-.236,2.137,-.127,.012),(-.171,2.259,-.088,.009),(-.144,2.443,-.131,.004)],
     ]
     for i,arm in enumerate(arms):
         limb = stem(yard,arm,7,TRAINED,'escaped arm',step=.064,flutes=1.12,
@@ -74,19 +75,46 @@ def escape(yard, seed, leader):
             sign = 1 if not i else -1
             axis = (rng.uniform(.12,.67)*sign,rng.uniform(-.72,.91),rng.uniform(.25,.87))
             shoot(yard,rng,p[:3],rng.uniform(.15,.295),axis,min(.009,p[3]*.71),terminal=apex)
-        cluster(yard,rng,arm[-3:],.67)
+        cluster(yard,rng,arm[-3:],.687,palette=RED)
 
 
 def mulch(yard,seed):
     """A shelf of broken mortar, ice and leaf mould around the heel."""
     rng = Random(seed_for(seed,'frosted feet'))
     for i in range(13):
-        x,z = rng.uniform(-.127,.114),rng.uniform(-.351,.294)
+        x,z = rng.uniform(-.127,.089),rng.uniform(-.872,-.211)
         soil(yard,rng,x,z,rng.uniform(.061,.144),rng.uniform(.117,.246),
              rng.uniform(.015,.048),HOAR if i%3==1 else FROST,level=.023)
         scatter(yard,rng,(x,.034,z),rng.uniform(.074,.131),rng.random()<.25)
     for x,z,_,_ in paling.POSTS:
         soil(yard,rng,x,z,.066,.136,.024,HOAR,level=.029)
+
+
+def runner(yard, seed, rack):
+    """Unbound limb drooping out of the rail and resting on the next step."""
+    rng = Random(seed_for(seed,'north whip'))
+    path = [(*rack[-5][:3], .024),(.315,.967,-2.163,.031),
+            (.341,1.023,-2.332,.027),(.408,1.006,-2.593,.032),
+            (.456,.873,-2.839,.025),(.597,.813,-3.044,.023),
+            (.641,.674,-3.203,.023),(.692,.538,-3.373,.026),
+            (.765,.506,-3.566,.023),(.789,.53,-3.699,.017),
+            (.817,.631,-3.834,.015),(.838,.702,-4.019,.011),
+            (.922,.925,-4.158,.013),(.91,1.09,-4.32,.006),
+            (.942,1.162,-4.573,.003)]
+    limb = stem(yard,path,7,TRAINED,'escaped runner',step=.088,
+                flutes=1.179,phase=.641,twist=.317)
+    cork(yard,limb,rng,6)
+    for j in (3,5,7,10,11,13,14):
+        direction = (rng.uniform(.09,.43),rng.uniform(.11,1.024),-1)
+        shoot(yard,rng,path[j][:3],rng.uniform(.179,.373),direction,.008,terminal=j>9)
+    arm = [(*rack[-4][:3],.019),(.299,1.103,-2.34,.016),(.317,1.278,-2.505,.015),
+           (.271,1.422,-2.817,.014),(.285,1.486,-2.946,.013),
+           (.196,1.48,-3.242,.011),(.097,1.568,-3.493,.009),
+           (.057,1.659,-3.674,.007),(.083,1.761,-3.768,.003)]
+    stem(yard,arm,6,RUSSET,'windborne bud',step=.136,flutes=1.15,phase=.141)
+    for j in (3,4,6,8):
+        shoot(yard,rng,arm[j][:3],rng.uniform(.144,.308),
+              (rng.uniform(-.52,.26),.65,-.79),.007,terminal=j==8)
 
 
 def espalier(yard, seed):
@@ -104,6 +132,7 @@ def espalier(yard, seed):
         (-.051,1.644,.087,.033), (-.038,1.75,.127,.027), (-.06,1.874,.179,.023),
         (-.035,2.053,.218,.019), (-.092,2.127,.258,.011), (-.118,2.238,.207,.004),
     ]
+    leader = [(x+.007,y,z-.568,r*1.204) for x,y,z,r in leader]
     bole = stem(yard,leader,14 if yard.draft else 19,TRAINED,'trained leader',
                 step=.071 if yard.draft else .047,phase=rng.random(),twist=.42,flutes=1.36)
     cork(yard,bole,buds,20 if yard.draft else 46)
@@ -112,37 +141,41 @@ def espalier(yard, seed):
     for k in range(3):
         spread = (-.11, .13, .184)[k]
         run = (-.38,.41,-.23)[k]
-        base = [(*leader[2][:3], .046), (spread*.4,.057,run*.28,.033),
-                (spread*.68,.03,run*.62,.018), (spread,-.038,run,.008)]
+        base = [(*leader[2][:3], .046), (spread*.4,.057,run*.28-.568,.033),
+                (spread*.68,.03,run*.62-.568,.018), (spread,-.038,run-.568,.008)]
         stem(yard,base,7,TRAINED,'trained root',step=.062,phase=rng.random())
     # Tier number, reach, and the course of the laterals above their
     # junction. Shape the two sides independently around the ironwork.
     tiers = [
-        (3,-2.16,(.05,.14,.12,.19,.16,.17,.13,.17,.16,.24,.31)),
-        (4, 1.94,(.061,.12,.12,.06,.09,.16,.155,.14,.19,.21,.174)),
-        (6,-2.23,(.15,.22,.21,.22,.16,.17,.21,.28,.27,.25,.29)),
-        (7, 2.05,(.03,.099,.098,.193,.205,.28,.278,.234,.31,.36,.48)),
-        (11,-2.18,(.09,.11,.08,.15,.16,.27,.27,.24,.19,.27,.35)),
-        (12,1.78,(.11,.16,.16,.13,.17,.15,.21,.24,.31,.39,.39)),
+        (3,-2.864,(.05,.106,.12,.012,.044,.024,.021,.063,.071,.106,.181)),
+        (4, 2.036,(.061,.12,.12,.06,.09,.16,.155,.14,.19,.21,.174)),
+        (6,-2.691,(.15,.22,.21,.22,.114,.101,.142,.133,.123,.093,.162)),
+        (7, 2.181,(.03,.099,.098,.193,.205,.236,.21,.127,.066,.124,.163)),
+        (11,-2.892,(.09,.11,.08,.15,.16,.191,.167,.112,.081,.017,.024)),
+        (12,1.986,(.11,.16,.16,.13,.17,.15,.112,-.036,-.268,-.434,-.411)),
     ]
     for i, reach, rise in tiers:
         foot = leader[i]
         bend = rng.uniform(-.063,.073)
         d = 1 if reach > 0 else -1
+        # The lower arms lie over the capstone. Above head height the
+        # top arm on the north side can escape over the walk.
+        sway = .321 if d>0 else (.474 if i<9 else -.043)
         rack = [(*foot[:3],foot[3]*.63)]
         for j,h in enumerate(rise,1):
             t = j/len(rise)
-            x = foot[0]*(1-t) + bend*sin(t*5) + rng.uniform(-.044,.044) + d*t*.143
-            if d<0:
-                x += t*.053
+            x = foot[0]*(1-t) + bend*sin(t*5) + rng.uniform(-.046,.044)
+            x += t*sway
             y = foot[1] + h + rng.uniform(-.032,.032)
             z = foot[2]*(1-t) + reach*t + rng.uniform(-.041,.035)
-            r = .003 + (.046 if i<9 else .033)*(1-t)**.81
+            r = .003 + (.05 if i<9 else .038)*(1-t)**.76
             rack.append((x,y,z,r*rng.uniform(.91,1.14)))
         arm = stem(yard,rack,9 if yard.draft else 13,TRAINED,'trained arm',
                    step=.078 if yard.draft else .053,flutes=1.26,
                    phase=rng.random(),twist=rng.uniform(-.6,.6))
         paling.bind(yard,rack)
+        if i==6:
+            runner(yard,seed,rack)
         cork(yard,arm,buds,7 if yard.draft else 16)
         for u in (.091,.299,.371,.483,.577,.722):
             burr(yard,arm,buds,u)
@@ -170,7 +203,7 @@ def espalier(yard, seed):
             free.append((*add(free[-1],delta),r))
         stem(yard,free,6,RUSSET,'unpruned arm',step=.119,phase=rng.random())
         shoot(yard,rng,free[2][:3],.213,(.09,1,-.38*d),.006)
-        cluster(yard,rng,free[2:],.697)
+        cluster(yard,rng,free[2:],.671,palette=RED)
     for j in (5,10,13,14,16):
         shoot(yard,rng,leader[j][:3],rng.uniform(.176,.341),
               (rng.uniform(-.34,.34), .72, rng.uniform(-.91,.54)),leader[j][3]*.4,terminal=j==16)

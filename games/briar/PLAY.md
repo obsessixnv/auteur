@@ -4,8 +4,8 @@ In an editable project, start with `./game play --fresh`. In a standalone
 build, run `./game`. Press Escape to close the game.
 
 Find two living grafts to open the Crown Garden. The two routes start at
-the bench in the Court of Names. You can take them in either order. This
-build ends when the garden opens.
+the bench in the Court of Names. You can take them in either order. The
+bell north of the bench summons Avel.
 
 | Action | Keyboard and mouse | Controller |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ build ends when the garden opens.
 | Eat a healing fruit | H | East |
 | Inspect, rest or operate a device | E | West |
 | Reduce blood | B | D-pad up |
-| Bind reach or healing at a bench | A / D, left / right arrow or Z / X | D-pad left / right |
+| Choose at the bench or the living knot | A / D, left / right arrow or Z / X | D-pad left / right |
 | Skip a scene | Enter | Start |
 | Return after a fall | Enter | Start |
 
@@ -81,3 +81,18 @@ restore your health and fill your pouch. Press E again or evade to
 leave the graft unspent. The scale above the garden stays raised
 whichever you choose. Both scales together lift the grille north of
 the bench.
+
+## The Crown Garden
+
+Walk through the open grille to the bell and press E. Watch Avel's
+wrist as she draws the blade back. Her advance is longer than it looks.
+A parry can buy you time for a cut. If you dodge past her, try a thrust
+as she turns. When the music changes, watch for the next stroke
+before committing your own.
+
+Falling here brings you back to the bell with your grafts and a full
+pouch. Ring again to fight. Once the court falls quiet, follow the
+voice to the tree opposite the bell. Press E at the living knot.
+Choose left to sever the cord or right to accept the crown. Press E
+again to step away before choosing. The final image holds until you
+close the window.

@@ -29,6 +29,11 @@ function orchardFeet(w: World, c: OrchardPerson): Vec3 {
 function orchardRoster(w: World) {
     const hero = orchardFeet(w,orchardCast[0])
     return orchardCast.filter(c=>{
+        if (c.kind==="regent") {
+            if (w.value("victory") && w.value("victory")>=135) return false
+            return !!(w.value("duel") || w.value("victory") || w.value("scene")===4 ||
+                      w.value("order")===4)
+        }
         if (c.base<=200 || w.value("dead")) return true
         const part = combatPrefix(c.base)
         if (w.value(part+"fallen")>85) return false
@@ -81,6 +86,7 @@ function orchardDefend(w: World,f: CombatView,all: readonly CombatView[]): Comba
     if (f.health<=0 || all[0].health<=0) return {}
     const d = motionLength(motionSub(all[0].position, f.position))
     const kind = orchardCast.find(c => c.base===f.actor.id)!.kind
+    if (kind==="regent") return w.value("duel") ? briarEnemy(w,f,kind,all[0],all) : {}
     const inquiry = briarHunt(w,f,all,kind)
     if (inquiry) return inquiry
     const armed = kind==="sealer" && f.move?.id===briarThornSpec.move

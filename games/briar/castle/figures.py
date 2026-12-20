@@ -6,14 +6,22 @@ from random import Random
 from .carving import leaf, pear
 from .mason import block, group, line, piece, turn
 
-ORRIS = (3.958, .808, 16.743)
+from . import site
+
+ORRIS_Z = 16.243
+ORRIS = (3.958, site.ledge_at(ORRIS_Z)-.009, ORRIS_Z)
+ICON = .668
 BEARING = -28
 
 
-def reliquary_light():
+def seat(rise, forward):
     x,y,z = ORRIS
     a = radians(BEARING)
-    return (x+sin(a)*.607, y+.612, z+cos(a)*.607)
+    return (x+sin(a)*forward*ICON, y+rise*ICON, z+cos(a)*forward*ICON)
+
+
+def reliquary_light():
+    return seat(.638,.639)
 
 
 def head():
@@ -161,4 +169,4 @@ def shrine():
         ])
         for i in range(5):
             parts.append(leaf("nosing", (s*(.481-.092*i),1.649+.144*i,.18), .164,-s*47,.38))
-    return [group(ORRIS,parts,BEARING)]
+    return [group(ORRIS,parts,BEARING,scale=ICON)]

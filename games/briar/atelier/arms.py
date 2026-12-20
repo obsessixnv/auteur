@@ -1,6 +1,6 @@
 """The Grafter's pauldrons, couters and jointed finger plates."""
 from math import cos, sin, pi
-from .cut import X, Y, Z, O, frame, band, hoop, lin, mesh
+from .cut import X, Y, Z, O, frame, band, hoop, lin, mesh, arc, smooth
 from .palette import (BLUE, SABLE, FROST, OLD, BRASS, RUSSET, HIDE, WHEAT, GLOVE, filets, dash,
                       stroke, nail, score, chase)
 
@@ -27,9 +27,10 @@ def pauldron(h, side, rich=True):
     size = 1. if free else 1.113
     origin = side*pi/2
     count = (2 if free else 3) if rich else 1
-    h.loft(GLOVE, [(-180, 68, 71), (-126, 76, 80), (-67, 87, 90),
+    h.loft(GLOVE, [(-167, 66, 68), (-126, 74, 79), (-67, 87, 90),
                    (-22, 87, 96), (36, 76, 79), (68, 46, 49)], 18, caps="h", density=.46)
-    strap = band(h, HIDE, -174 if free else -202, 69, 70, 24, n=18)
+    strap = band(h, HIDE, -138 if free else -185, 74, 79, 24, n=20,
+                 warp=lambda p, a, t: (p[0], p[1]-8*cos(a), p[2]))
     dash(strap, pitch=6.)
     # Each lame laps under the one above and the arm can rise under the
     # cap. The sword arm has a shorter hem and one fewer plate.
@@ -40,16 +41,19 @@ def pauldron(h, side, rich=True):
         def flare(p, a, t):
             x, y, z = p
             return x+9*side, y-18*cos(a-origin)-11*cos(a-origin)**7, z
-        extent = 1.87-index*.055
+        extent = 1.73-index*.055
         plate = h.loft(BLUE if index%2 == 0 else SABLE,
                        [(y, w, d), (y+4, w+2, d+1), (y+11, w-2, d-3),
                         (y+37, w-4, d-8), (y+71, w-7, d-11)], 19,
                        span=(origin-extent, origin+extent), warp=flare,
                        free="u0 u1 v0", density=1.2)
         filets(plate, count=9)
-        h.trim(plate, OLD, v=.05, r=1.85, n=5)
-        for u in (.09, .91):
-            h.pin(plate, BRASS, u, .33, r=4.2)
+        h.trim(plate, OLD, v=.05, r=2.21, n=6)
+        for u in (.082, .918):
+            h.pin(plate, FROST, u, .37, r=7.6, n=9)
+            h.pin(plate, OLD, u, .37, r=4.98, n=8, lift=3.78)
+            h.trim(plate, FROST, u=u-.041 if u < .5 else u+.041, r=1.69, n=5)
+            stroke(plate, [(u, .395), (u, .89)], 3.2, (56, 42, 32), depth=-.00043)
         returned(h, plate, HIDE)
         if rich:
             scars(plate, .262+index*.034)
@@ -67,7 +71,11 @@ def pauldron(h, side, rich=True):
                         (91, 29*size, 38*size), (95, 10, 14), (96, 0, 0)],
                  32, warp=mould, density=1.28, free="v0")
     filets(cap, count=19)
-    h.trim(cap, OLD, v=.029, r=2.3, n=6)
+    h.trim(cap, OLD, v=.029, r=2.81, n=6)
+    h.trim(cap, FROST, v=.003, r=1.72, n=5)
+    for u in (.046, .954):
+        h.pin(cap, OLD, u, .163, 5.34)
+        h.pin(cap, BLUE, u, .163, 3.1, lift=3.87)
     returned(h, cap, HIDE, 15)
     crown = .5+.25*side
     for du in (-.22, -.118, 0., .118, .22):
@@ -83,28 +91,57 @@ def pauldron(h, side, rich=True):
             chase(cap, (crown+.07*alt, .414), (crown+.124*alt, .395), 16., WHEAT)
     # A standing stop along the neckward edge prevents a blade sliding
     # into the gap at the collar.
-    if rich and not free:
+    if rich:
         rows = []
-        for v in lin(5):
+        height = 28 if free else 39
+        edge = 109 if free else 117
+        for v in lin(6):
             row = []
-            for t in lin(21):
+            for t in lin(25):
                 a = t*pi
-                row.append((-side*(25+v*22)*sin(a),
-                            -16+99*sin(a)+v*(15+39*sin(a)**2),
-                            (105+v*17)*cos(a)))
+                row.append((-side*(19+v*20)*sin(a),
+                            -24+107*sin(a)+v*(15+height*sin(a)**2),
+                            (edge+v*17)*cos(a)))
             rows.append(row)
-        stop = h.sheet(rows, SABLE, free="v1")
-        h.sheet(rows, HIDE, flip=True, density=.52)
-        filets(stop, border="v1", count=9)
-        h.trim(stop, BRASS, v=1., r=2.7)
+        stop = h.sheet(rows, BLUE, flip=not free, free="v1", density=1.33)
+        h.sheet(rows, HIDE, flip=free, density=.51)
+        filets(stop, border="v1", count=8)
+        h.trim(stop, SABLE, v=.969, r=4.8, n=7, caps="lh")
+        h.trim(stop, OLD, v=.995, r=2.48, lift=3.89, caps="lh")
+        for u in (0., 1.):
+            p, axis = h.place(stop, u, .782)
+            foot = h.turn(p, frame(axis))
+            foot.loft(SABLE, [(-7, 14, 14), (3, 15, 15), (5, 14, 14)],
+                      14, caps="lh")
+            hoop(foot, OLD, (0, 5, 0), (12, 12), 1.47, normal=Y, n=15, k=5)
+            foot.bead(BRASS, (0, 6, 0), (7.5, 5., 7.5), n=10, steps=4)
+        for u in (.114, .287, .721, .882):
+            h.pin(stop, BRASS, u, .518, 3.4)
+        # A stay from the rear rivet to the last lame, bedded on the
+        # dark band around the mail. A worn end shows under the cap.
+        x = side*9
+        d = 106*size
+        tongue = h.loft(HIDE, [(-146, 9, 4, x, d-22), (-132, 13, 5, x, d-12),
+                               (-103, 13, 4, x, d-7), (-72, 12, 4, x, d-6),
+                               (-43, 13, 5, x, d+4), (-25, 14, 4, x, d+5)],
+                        10, power=.51, caps="lh")
+        for u in (.133, .867):
+            stroke(tongue, [(u, .112), (u, .717)], 1.49, WHEAT, dash=.0053)
+        for v in (.162, .46):
+            h.pin(tongue, OLD, .0, v, r=4.82)
 
 
 def vambrace(h, side, rich=True):
     # The outer elbow is opposite the direction of flexion in the forearm
     # frame. These cups therefore protect +Z and the lateral edge.
     origin = side*2.39
-    band(h, GLOVE, -294, 43, 41, 54, 18, flare=-2., lip=4.)
-    cuff = band(h, HIDE, -252, 45, 45, 45, 18)
+    # The soft wrist fills the gap on a rolled fist. The rolled steel
+    # edge above it stays beyond the sweep of the pommel.
+    gaiter = h.loft(GLOVE, [(-307, 30, 30), (-299, 36, 36), (-293, 38, 37),
+                            (-285, 36, 36), (-279, 41, 39), (-266, 42, 40),
+                            (-242, 38, 37)], 18, free="v0")
+    dash(gaiter, pitch=5., inset=6.)
+    cuff = band(h, HIDE, -285, 40, 39, 14, 18)
     dash(cuff, pitch=6.)
     band(h, GLOVE, -49, 59, 57, 48, 20, flare=4.)
     def flute(p, a, t):
@@ -128,22 +165,32 @@ def vambrace(h, side, rich=True):
         for y in (.16, .71):
             nail(plate, center+du, y, 3.2)
     if rich:
-        band(h, RUSSET, -202, 46.5, 46, 17, 18, flare=1.6,
-             warp=lambda p, a, t: (p[0], p[1]+13*sin(a)*side, p[2]))
+        def turn(p, a, t):
+            x, y, z = p
+            front = 1.+.077*max(0., cos(a-origin))**17
+            return x*front, y+14*sin(a)*side, z*front
+        strap = band(h, HIDE, -202, 46.5, 46, 18, 22, flare=1.6, warp=turn)
+        dash(strap, pitch=5., inset=3.)
+        h.pin(strap, OLD, center, .45, 4.26)
+        h.pin(strap, BRASS, center+side*.135, .47, 3.81)
         h.pin(plate, BRASS, center, .248, 4.)
         score(plate, (center-.151, .118), (center+.019, .434), 2.)
         score(plate, (center-.121, .128), (center-.09, .212), 1.2)
         chase(plate, (center-.012, .68), (center-.012, .826), 12.)
     # Bell-shaped rolled wrist. Below this point a leather gaiter allows
     # wrist rotation independent of the grip's direction.
-    bell = h.loft(SABLE, [(-303, 48, 46), (-295, 49, 47), (-282, 46, 45),
-                          (-261, 43, 43), (-256, 46, 45)], 20, free="v0")
+    bell = h.loft(SABLE, [(-274, 48, 46), (-270, 49, 47), (-265, 46, 45),
+                          (-260, 45, 44), (-254, 43, 42)], 20, free="v0")
     h.lining(bell, GLOVE)
     filets(bell, count=8, width=1.2)
-    h.trim(bell, BRASS, v=.042, r=1.8, n=5)
+    h.trim(bell, OLD, v=.042, r=1.98, n=5)
+    stay = band(h, HIDE, -238, 45, 45, 16, n=22, flare=.4)
+    dash(stay, pitch=5.1, inset=2.71)
+    h.pin(stay, OLD, center, .46, 4.08)
+    h.pin(stay, BRASS, center+side*.113, .43, 3.5)
     # Forearm y=0 is the elbow hinge. The raised fan is set outboard.
-    guard = h.loft(BLUE, [(-83, 58, 61), (-79, 63, 64), (-51, 65, 65),
-                           (-22, 68, 74), (0, 76, 80), (16, 73, 72),
+    guard = h.loft(BLUE, [(-87, 69, 73), (-81, 72, 76), (-55, 69, 73),
+                           (-24, 72, 76), (0, 76, 80), (16, 73, 72),
                            (35, 60, 59), (56, 46, 42)],
                    23, span=(origin-1.6, origin+1.6), free="u0 u1 v0 v1",
                    warp=lambda p, a, t: (p[0], p[1]+18*sin(a-origin)*(1.-t), p[2]))
@@ -155,10 +202,108 @@ def vambrace(h, side, rich=True):
         h.pin(guard, BRASS, u, .602, 5.)
     scars(guard, .376, y=.352)
     if rich:
-        h.trim(guard, FROST, u=.57, r=2.4, lift=.26, samples=13)
-        p, normal = h.place(guard, .476, .623)
-        hoop(h, BRASS, p, (12, 12), 1.7, normal=normal, n=12, k=5)
-        h.pin(guard, OLD, .476, .623, 9.5)
+        for flank in (-1, 1):
+            path = [(.5+flank*d, v) for d, v in
+                    ((.45, .094), (.341, .173), (.218, .339), (.149, .421), (.023, .493))]
+            stroke(guard, path, 4.56, (62, 49, 39), depth=-.00064, smooth=13)
+            for inset, metal, r in ((.018, FROST, 2.76), (.064, OLD, 1.41)):
+                edge = [h.place(guard, u, v+inset, 1.3)[0] for u, v in arc(path, 13)]
+                h.pipe(metal, edge, r=r, n=6, guide=Y)
+        p, normal = h.place(guard, .5, .56)
+        hoop(h, OLD, p, (14, 14), 2.29, normal=normal, n=16, k=6)
+        h.pin(guard, SABLE, .5, .56, 12.35, n=11)
+        h.pin(guard, BRASS, .5, .56, 7.19, n=8, lift=6.)
+        h.pin(guard, BLUE, .5, .56, 3.7, n=7, lift=10.4)
+
+
+def _grip(h):
+    """The blade turns in the clenched right hand. The leather in contact
+    with the shaft is concave, running into the hollow under the thumb."""
+    sections = [(-68, -13, 12), (-58, -22, 23), (-42, -27, 31),
+                (-31, -27, 34), (-23, -21, 36), (-18, -13, 37),
+                (-16.8, -4, 38), (-15.5, 5, 38), (-12, 11.6, 39),
+                (-7, 15, 39), (0, 16.3, 38), (8, 17.3, 37),
+                (15, 17.6, 35), (22, 18.5, 32), (27, 21, 27)]
+    def hand(i, y):
+        edge = (abs(y)/47.)**6
+        row = []
+        for x, inner, outer in sections:
+            x += edge*(21*smooth(x, -26, -68)-7*smooth(x, 6, 27))
+            z = outer-edge*9 if i else inner+edge*6*smooth(x, -17, -63)
+            row.append((x, y, z))
+        return row
+    ends = (-45, -41, -31, -14, 8, 27, 39, 45, 47)
+    back = [hand(1, y) for y in ends]
+    palm = [hand(0, y) for y in ends]
+    h.sheet(back, GLOVE)
+    lining = h.sheet(palm, GLOVE, flip=True, density=1.28)
+    for u in (.137, .193):
+        stroke(lining, [(u, .043), (u, .95)], 1.18, (153, 113, 79), dash=.0047)
+    for i in (0, -1):
+        h.sheet([[a[i], b[i]] for a, b in zip(palm, back)], GLOVE, flip=i < 0)
+        h.sheet([palm[i], back[i]], HIDE, flip=i < 0, density=.75)
+
+
+def _handplate(palm, side):
+    # A returned outer plate and an overlapping set of four finger stalls.
+    # The crests are beaten up from the inside in line with the knuckles.
+    def flute(p, a, t):
+        x, y, z = p
+        d = max(0., cos(a)*side)
+        roll = 2.4*sin((x+4)*pi/11.)
+        return x, y+d*(1.9+roll)*t**3, z-side*(2.9+roll)*d*t
+    a = 0. if side == 1 else pi
+    plate = palm.loft(BLUE, [(-65, 43, 33), (-61, 47, 36),
+                             (-54, 46, 37, 0, -side*2), (-46, 45, 36, 0, -side*4),
+                             (-27, 48, 37, 0, -side*7), (-14, 51, 36, 0, -side*9),
+                             (1, 52, 33, 0, -side*11), (11, 52, 32, 0, -side*12),
+                             (19, 51, 32, 0, -side*13), (24, 49, 31, 0, -side*14)],
+                      25, span=(a-1.54, a+1.54), free="u0 u1 v0 v1", power=.85,
+                      warp=flute, density=1.44)
+    returned(palm, plate, HIDE, amount=5.1)
+    filets(plate, count=5)
+    palm.trim(plate, OLD, v=.052, r=1.77, n=5)
+    palm.trim(plate, FROST, v=.995, r=1.44, n=5)
+    for u in (.21, .415, .585, .79):
+        crest = [(.5+(u-.5)*d, v) for d, v in
+                 ((.51, .244), (.69, .459), (.94, .674), (1., .86))]
+        stroke(plate, crest, 2.42, WHEAT, depth=.00071, round=True,
+               smooth=9, taper=.011, rough=.42)
+        palm.pin(plate, BRASS, u, .874, 2.48, n=6)
+    for u in (.016, .984):
+        palm.trim(plate, SABLE, u=u, r=1.71, n=5)
+    scars(plate, .266, lean=-.49, y=.566)
+
+
+def _finger(h, path, side, index):
+    # Dorsal shell on the outside of a leather finger. Nothing passes
+    # beneath the pad where the shaft contacts the curled fingertips.
+    joints = arc(path, 19)
+    for j, (first, last) in enumerate(((1, 6), (6, 11), (11, 16))):
+        rows = []
+        for i in range(first, last+1):
+            x, y, z = joints[i]
+            dx = joints[i+1][0]-joints[i-1][0]
+            dz = joints[i+1][2]-joints[i-1][2]
+            length = (dx*dx+dz*dz)**.5
+            v = (i-first)/(last-first)
+            width = 10.77+.53*sin(pi*v)-.41*j
+            crown = 13.32+2.35*sin(.24+pi*v)-.42*j
+            rows.append([(x-side*(crown*dz/length)*cos(a), y+width*sin(a),
+                          z+side*(crown*dx/length)*cos(a))
+                         for a in ((u-.5)*3.11 for u in lin(9))])
+        plate = h.sheet(rows, BLUE if j < 2 else SABLE, flip=side > 0,
+                        free="u0 u1 v1", density=1.43)
+        for u in (.127, .873):
+            nail(plate, u, .456, 1.87)
+        stroke(plate, [(.05, .881), (.95, .881)], 1.72, WHEAT if j == 0 else (134, 124, 109),
+               rough=.36, metal=.64, depth=.00054)
+        if j == 0:
+            h.pin(plate, OLD, .5, .47, r=3.32, n=7)
+        if j < 2:
+            h.trim(plate, SABLE, v=.997, r=1.26, n=5)
+    if index == 0:
+        h.pipe(HIDE, [(x, y+9., z) for x, y, z in joints[6:16]], r=1.93, n=5)
 
 
 def gauntlet(h, side, rich=True, bare=False, relax=False):
@@ -168,23 +313,15 @@ def gauntlet(h, side, rich=True, bare=False, relax=False):
     # The wrist is broad enough for the hand to make a fist at a different
     # angle from its forearm. This shape overlaps the end of the sleeve.
     palm = h.turn(O, frame(X, Y))
-    palm.loft(GLOVE, [(-71, 30, 26), (-55, 39, 31), (-36, 45, 32, 0, -s*4),
-                      (-13, 49, 34, 0, -s*8), (11, 51, 29, 0, -s*11),
-                      (27, 44, 24, 0, -s*10), (32, 29, 15, 0, -s*8)],
-              16, caps="lh", power=.79)
+    if not bare and side > 0:
+        _grip(h)
+    else:
+        palm.loft(GLOVE, [(-71, 30, 26), (-55, 39, 31), (-36, 45, 32, 0, -s*4),
+                          (-13, 49, 34, 0, -s*8), (11, 51, 29, 0, -s*11),
+                          (27, 44, 24, 0, -s*10), (32, 29, 15, 0, -s*8)],
+                  16, caps="lh", power=.79)
     if not bare:
-        a = 0. if s == 1 else pi
-        plate = palm.loft(BLUE, [(-63, 45, 34), (-58, 48, 37), (-46, 45, 37, 0, -s*4),
-                                 (-25, 49, 38, 0, -s*7), (-5, 52, 35, 0, -s*11),
-                                 (13, 54, 35, 0, -s*12), (24, 52, 32, 0, -s*13)],
-                          17, span=(a-1.52, a+1.52), free="u0 u1 v0 v1", power=.83,
-                          density=1.35)
-        filets(plate, count=5)
-        palm.trim(plate, OLD, v=.04, r=1.9)
-        palm.trim(plate, FROST, v=1., r=1.85)
-        for u in (.235, .412, .588, .765):
-            stroke(plate, [(u, .241), (u, .922)], 1.55, WHEAT, depth=.0007, round=True)
-            palm.pin(plate, BRASS, u, .823, 2.15)
+        _handplate(palm, side)
     for k in range(4):
         y = 33-k*22
         reach = (1., 1.02, .972, .87)[k]
@@ -197,28 +334,28 @@ def gauntlet(h, side, rich=True, bare=False, relax=False):
             path = [(mesh.mix(x, dx*reach, opened), py+(1.5-k)*max(0, i-2)*.61,
                      mesh.mix(z, s*dz, opened))
                     for i, ((x, py, z), (dx, dz)) in enumerate(zip(path, extend))]
-        h.pipe(GLOVE, path, 11., n=8, guide=Y, caps="h")
-        if not bare:
-            # Three independent pieces draw across the knuckle, middle and
-            # terminal joints. The folds remain dark between them.
-            for j, (i, end) in enumerate(((0, 2), (2, 4), (4, 6))):
-                section = path[i:end+1]
-                ribs = [(x, y, z, w, d) for (x, y, z), w, d in
-                        zip(section, (10.4, 11.9, 10.1), (13.7, 16., 14.))]
-                plate = h.pipe(BLUE if j < 2 else SABLE, ribs, n=8, guide=Y, density=1.12)
-                if rich and j == 0:
-                    h.bead(OLD, (28*reach, y, s*35.5), (5, 5, 3), n=6, steps=3)
-                for u in (.28, .72):
-                    nail(plate, u, .48, 1.9)
+        if not bare and side > 0:
+            roll = (1., 1.024, .97, .878)[k]
+            path = [(x*roll, y+f, z) for x, z, f in
+                    ((6, 27, 0), (22, 28, 0), (35, 18, 0), (40, 4, 0),
+                     (36, -12, 0), (24, -23, 0), (10, -27, 1), (-5, -26, 2))]
+        if bare:
+            h.pipe(GLOVE, path, 11., n=8, guide=Y, caps="h")
+        else:
+            h.pipe(GLOVE, path, 10.66, n=10, steps=16, guide=Y, caps="h")
+            _finger(h, path, side, k)
     # Thumb crosses the first two fingers and reaches around from the thenar
     # eminence, on the opposite side to the metacarpal plate.
     path = [(-44, 14, -s*14, 17), (-31, 31, -s*22, 18), (-14, 39, -s*27, 16),
             (3, 37, -s*34, 14), (17, 26, -s*34, 12), (23, 16, -s*30, 9)]
+    if not bare and side > 0:
+        path = [(-44, 14, -15, 17), (-31, 31, -24, 18), (-14, 39, -32, 16),
+                (3, 37, -40, 14), (17, 26, -41, 12), (23, 16, -35, 9)]
     h.pipe(GLOVE, path, n=10, guide=Z, caps="lh", steps=9)
     if not bare:
         for first, last in ((0, 3), (2, 5)):
             pts = [(x, y+2, z-s*2, r*1.11) for x, y, z, r in path[first:last]]
-            c = h.pipe(SABLE, pts, n=9, guide=Z)
+            c = h.pipe(SABLE, pts, n=11, steps=5, guide=Z)
             nail(c, .47, .44, 2.35)
 
 

@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import math
 import os
 from pathlib import Path
 import shutil
@@ -16,19 +15,19 @@ from authoring import architecture, scenery
 from authoring.architecture.materials import png
 from household import CAST
 import standards
-from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory, catwalk, windlass, wax, transom, procession, cellar
+from castle import site, mason, precinct, joinery, figures, crown, court, path, descent, graft, winter, ascent, thorn, rainheads, oratory, catwalk, windlass, wax, transom, procession, cellar, garden
 
-OPENING_EYE = (1.22, 1.375, 23.127)
-ELEVATION = 5
+OPENING_EYE = (1.066, 1.235, 22.692)
+OPENING_AXIS = (.0193, .0915, -1.)
 LENS = 52
-MOON = (.545, .394, -.74)
+MOON = (.539, .472, -.757)
+HORIZON = .8125
 HOST = 9000
 MOTHER = site.MOTHER
 CAMERAS = {
-    "stair": (OPENING_EYE, (OPENING_EYE[0], OPENING_EYE[1]+20*math.tan(math.radians(ELEVATION)),
-                            OPENING_EYE[2]-20), LENS),
+    "stair": (OPENING_EYE, tuple(a+20*b for a,b in zip(OPENING_EYE, OPENING_AXIS)), LENS),
     "passage": ((.57, 4.07, 6.43), (-.34, 5.841, -4.275), 57),
-    "shrine": ((1.38, 1.51, 18.27), (4.11, 1.493, 16.58), 44),
+    "shrine": ((1.976, 1.461, 17.933), figures.seat(1.246,.174), 47),
     "porch": ((-.46, 1.63, 18.76), (-3.76, 2.162, 16.435), 55),
     "return": ((-.6, 4.15, -.584), (.919, 3.185, 11.736), 54),
     "court": ((-.53, 5.524, -13.996), (.12, 6.796, -24.71), 62),
@@ -88,6 +87,14 @@ CAMERAS = {
     "tomb": ((-41.403,1.671,16.057),(-23.63,2.127,14.417),66),
     "undertow": ((-26.421,1.582,16.219),(-17.131,1.773,16.44),54),
     "latchbolt": ((-8.786,1.618,16.662),(-4.113,1.561,16.481),54),
+    "peal": ((-.923,5.417,-27.989),(.531,7.27,-37.266),63),
+    "clock": ((.411,5.474,-35.675),(.126,7.137,-52.427),58),
+    "husk": ((-7.73,5.452,-45.148),(.6,6.382,-42.881),73),
+    "petals": ((.35,6.843,-43.264),(-.231,5.116,-41.803),69),
+    "quince": ((-1.25,5.481,-48.023),(-.226,5.743,-54.171),55),
+    "knot": ((-1.124,5.446,-51.778),(-.033,5.442,-53.769),59),
+    "apple": ((2.467,6.911,-57.756),(.21,5.504,-42.37),58),
+    "cales": ((-.81,5.491,-38.496),(.212,7.045,-32.175),57),
     "stone": ((-.279, .674, 12.06), (-.3, .219, 10.539), 51),
 }
 
@@ -103,10 +110,14 @@ def camera(which, index=1):
 
 
 def weather(dest, width):
-    pixels = subprocess.check_output(["node", Path(__file__).parent/"castle"/"air.mjs", str(width)])
-    if len(pixels) != 3*width*width//2:
+    # Reserve the most angular detail for the band between the fog
+    # and the upper sky, within four million samples for a full turn.
+    height = width//4
+    pixels = subprocess.check_output(["node", Path(__file__).parent/"castle"/"air.mjs",
+                                      str(width), str(height), str(HORIZON)])
+    if len(pixels) != 3*width*height:
         raise ValueError("Incomplete sky")
-    (dest/"air.png").write_bytes(png(width, width//2, pixels))
+    (dest/"air.png").write_bytes(png(width, height, pixels))
 
 
 def spot(i, xyz, aim, colour, power, reach, cone, inner, size, shadow=False):
@@ -116,38 +127,47 @@ def spot(i, xyz, aim, colour, power, reach, cone, inner, size, shadow=False):
 
 
 def lighting():
-    silver = (.793, .876, 1)
-    gold = (1, .717, .408)
-    light = f"""world.sun {row((*MOON, *silver, 6950))}
-world.ambient .948 .941 1 848
-world.skylight .752
-world.fog .586 .631 .714 .0103
-world.mist .646 .701 .773 .044 -3.1 3.163 .44 -.186
-world.halos 1.14
+    silver = (.892, .934, 1)
+    light = f"""world.sun {row((*MOON, *silver, 10180))}
+world.ambient .962 .955 .987 391
+world.skylight .492
+world.fog .634 .689 .815 .0127
+world.mist .646 .701 .773 .029 -3.1 2.419 .49 -.207
+world.halos 1.37
 world.reflections stable
-world.horizon air.png 360 .5 0
+world.horizon air.png 360 {HORIZON} 0
 """
-    for index, (x, y, z) in enumerate(joinery.LAMPS):
-        light += spot(8010+2*index, (x+.213, y-.141, z+.109), (-1.231, .173, z+2.706),
-                      (1, .631, .286), 73940, 10.71, 66, 12, .238, index == 0)
-        light += spot(8011+2*index, (x-.174, y+.141, z-.02), (-3.713, 3.02, z+.441),
-                      gold, 28540, 6.19, 71, 17, .237)
+    # Two opposed lanterns. One edge catches the stonework overhead,
+    # one grazes the traveller crossing the light between them.
+    (a,b,c),(x,y,z) = joinery.LAMPS
+    light += spot(8010, (a+.446,b+.233,c+.213),(-1.62,.82,c+3.351),
+                  (1,.67,.358),118785,11,68,21,.26,True)
+    light += spot(8011, (a-.174,b+.141,c-.02),(-3.713,3.02,c+.441),
+                  (1,.732,.456),50818,7,75,28,.228)
+    light += spot(8012, (x+.013,y-.107,z-.443),(-.056,1.32,z-3.728),
+                  (1,.768,.524),23822,8.44,42,17,.237)
+    light += spot(8013, (x-.174,y+.141,z-.02),(-3.457,2.031,z-3.759),
+                  (1,.716,.385),59511,8,73,21,.231)
+    for index, at in enumerate(joinery.LAMPS):
         light += (f"{8020+index}.body static\n{8020+index}.shape ball .01\n"
-                  f"{8020+index}.collision off\n{8020+index}.position {row((x,y,z))}\n"
+                  f"{8020+index}.collision off\n{8020+index}.position {row(at)}\n"
                   f"{8020+index}.light 1 .702 .382 3361 3.91\n")
-    light += spot(8001, (0, 7.24, -2.332), (0, 3, 2.1), gold, 125000, 12, 47, 21, .321, True)
-    light += spot(8002, (-1.44, 5.84, -5.69), (1.478, 6.74, -.453), gold, 92100, 8, 61, 22, .151)
-    light += spot(8003, (-.933, 5.28, 2.67), (.947, 4.1, 6.436), silver, 86200, 10, 52, 23, .228)
-    light += spot(8004, (3.569, 8.846, 5.438), (-1.22, 1.84, 15.88), silver, 171800, 22, 51, 15, .55)
-    light += spot(8005, (-1.311, 7.624, 17.106), (.58, 2.406, 6.882), (.989, .913, .822),
-                  151900, 20, 33, 17, .448)
+    light += spot(8001, (0,7.24,-2.332),(0,3,2.1),(1,.792,.554),198000,14,55,29,.46,True)
+    light += spot(8002, (-1.44,5.84,-5.69),(1.478,6.74,-.453),(1,.774,.493),198000,9,61,23,.237)
+    light += spot(8003, (-.933,5.28,2.67),(.947,4.1,6.436),(1,.786,.567),116274,11,51,22,.256)
+    light += spot(8004, (3.569,8.846,5.438),(-1.22,1.84,15.88),(.826,.91,1),198000,23,49,15,.48)
+    light += spot(8005, (-1.311,7.624,17.106),(.58,2.406,6.882),(.989,.844,.74),171700,20,42,17,.413)
     vigil = figures.reliquary_light()
-    light += spot(8006, vigil, (3.919, 1.816, 16.83), (1, .637, .287),
-                  6408, 2.64, 57, 24, .117)
-    light += spot(8007, vigil, (2.491, .126, 16.99), (1, .58, .297),
-                  12538, 4.358, 66, 24, .228)
-    light += spot(8008, (12.8, 24, -15.5), (15.3,17,-22), (.818,.887,1),
-                  155000, 25, 66, 26, .39)
+    light += spot(8006, vigil, figures.seat(1.195,.183), (1,.681,.314),2098,1.82,61,24,.081)
+    light += spot(8007, vigil, (2.491,.126,vigil[2]-.318), (1,.595,.297),5643,3.463,69,26,.149)
+    light += spot(8008, (12.8,24,-15.5),(15.3,17,-22),(.818,.887,1),155000,25,66,26,.39)
+    # Cold light through the parapet and a shallow amber return from
+    # the threshold across the treads. Keep the reflections broken.
+    light += spot(8034, (2.84,3.15,17.39),(.35,.945,19.2),(.806,.911,1),32767,7,32,11,.202)
+    light += spot(8035, (-.32,4.977,2.691),(.37,-.02,14.8),(1,.741,.434),84460,29,31,11,.374)
+    light += spot(8036, (.341,6.315,-.493),(-1.621,6.332,-9.211),(1,.802,.533),164710,14,52,19,.417)
+    light += spot(8037, (1.24,4.07,-3.771),(-1.943,4.6,-6.121),(1,.817,.596),109000,12,62,23,.434)
+    light += spot(8038, (-1.81,4.29,-4.01),(2.24,5.081,-8.694),(1,.767,.475),148211,10.77,47,17,.314)
     for i, s in enumerate((-1,1)):
         light += spot(8030+i, (s*2.962, 5.013, 2.167), (s*2.241, 4.77, .246),
                       (1, .694, .331), 12878, 4.8, 74, 22, .199)
@@ -164,15 +184,15 @@ def foundation():
 DOORS = ((21000, 9100, 1), (21600, 9101, -1))
 
 
-def hinged_door(world, source, plan, report):
+def hinged_door(world, sources, plan, models):
     partitions = {key: [] for key in [HOST, *(hinge for _,hinge,_ in DOORS)]}
     for _, hinge, side in DOORS:
         world += (f"{hinge}.body static\n{hinge}.shape ball .01\n{hinge}.collision off\n"
                   f"{hinge}.position {row(joinery.pivot(side))}\n")
-    receivers = {m["id"] for m in report["models"] if m["assembly"] in plan.receivers}
+    receivers = {m["id"] for m in models if m["assembly"] in plan.receivers}
     grouped = {m["id"]: plan.parents[start] for start in plan.parents
-               for m in report["models"] if start <= m["id"] < start+512}
-    for record in source.read_text(encoding="utf-8").splitlines(keepends=True):
+               for m in models if start <= m["id"] < start+512}
+    for record in (r for source in sources for r in source.read_text(encoding="utf-8").splitlines(keepends=True)):
         identity = int(record.split(".", 1)[0])
         root = next((hinge for start,hinge,_ in DOORS if start<=identity<start+512),HOST)
         if identity in receivers:
@@ -202,7 +222,7 @@ def planting():
     for z,scale,seed in [
             (10.86,.68,345),(12.391,1.08,127),(13.88,.89,168),(15.37,.81,141),
             (17.83,.51,681),(18.98,.91,635),(20.29,1,125),(21.89,.59,137),(23.73,.93,752)]:
-        plants.append(dict(kind="moss",at=(3.728,.825,z),yaw=-90,seed=seed,scale=scale))
+        plants.append(dict(kind="moss",at=(3.728,site.ledge_at(z)-.006,z),yaw=-90,seed=seed,scale=scale))
     for z,scale,seed in [(11.527,.52,674),(14.169,.83,954),(18.346,.46,131),(20.819,.618,712)]:
         plants.append(dict(kind="vine",at=(3.79,.009,z),yaw=-90,seed=seed,scale=scale))
     for z,scale,seed in [(10.883,.57,671),(14.787,.416,727),(15.21,.36,551),
@@ -249,10 +269,32 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
                                 cache=cache)
     print(f"{report['items']:,} parts, {len(report['models'])} batches, {report['triangles']:,} "
           f"triangles in {time.monotonic()-started:.1f} s", flush=True)
-    weather(dest, 2880 if resolution >= 1024 else 2048)
+    # Keep the new cloister on its own drawing. Each district fits the
+    # importer's limits, sharing the same terrain and world coordinates.
+    first = len(plan.assemblies)
+    garden.build(plan)
+    if tree:
+        import knot, cord
+        knot.install(plan,garden.KNOT)
+        cord.install(plan,garden.KNOT)
+        plan.light(garden.KNOT,(1,.447,.174),6114,3.124,"budlight")
+    north = dict(version=1,name="garth",seed=6513,materials=mason.masonry(),budget=1_270_000,
+                 assemblies=plan.assemblies[first:])
+    side = dest/"garden"
+    dial = architecture.build(north,side,resolution=resolution,jobs=jobs,blockout=flat,cache=cache)
+    (side/"garth").rename(dest/"garth")
+    print(f"Crown Garden, {dial['items']:,} parts, {len(dial['models'])} batches, "
+          f"{dial['triangles']:,} triangles",flush=True)
+    weather(dest, 4096 if resolution >= 1024 else 2048)
     base = foundation() + lighting() + ''.join(plan.rows) + ''.join(plan.lights)
     if not flat:
         base += transom.light(dest,spot)
+        base += spot(8074,(6.78,15.312,-49.694),garden.DIAL,garden.MOON,
+                     191796,23.72,48,18,.491)
+        base += spot(8075,(-6.688,10.741,-55.666),garden.KNOT,
+                     (.861,.939,1),127061,13.881,54,23,.341)
+        base += spot(8076,(.155,12.779,-33.988),garden.PLEDGE,court.GOLD,
+                     62741,12.534,39,11,.479)
     (dest/'walk.json').write_text(json.dumps(plan.controls(),allow_nan=False),encoding='utf-8')
     if tree:
         base += standards.bake(dest,ascent.STANDARDS,draft=resolution < 1024)
@@ -260,9 +302,12 @@ def build_stage(dest, *, resolution=256, jobs=3, flat=False, tree=False, cache=N
         base += effigies.bake(dest,wax.PLACEMENTS,draft=resolution < 1024)
         base += mycelium.bake(dest,draft=resolution < 1024)
         import grove
-        base += grove.build(dest, planting()+plan.plants, draft=resolution < 1024)
+        base += grove.build(dest, planting()+plan.plants+grove.weather(), draft=resolution < 1024)
         base += grove.cliffs(dest, draft=resolution < 1024)
-    base = hinged_door(base, dest/"ilex.fragment", plan, report)
+        base += knot.bake(dest,garden.KNOT,draft=resolution < 1024)
+        base += cord.bake(dest,garden.KNOT,draft=resolution < 1024)
+    base = hinged_door(base,[dest/"ilex.fragment",side/"garth.fragment"],plan,
+                       report["models"]+dial["models"])
     stem = base.removesuffix("world.complete\n")
     (dest/"site.fragment").write_text(stem, encoding="utf-8")
     views = "".join(camera(name, i) for i, name in enumerate(CAMERAS, 1))

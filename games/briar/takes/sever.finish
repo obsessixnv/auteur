@@ -1,0 +1,111 @@
+11193 1 +forward +run
+11237 1 -forward -run
+11264 1 +guard
+11268 1 -guard +parry
+11269 1 -parry
+11282 1 +forward +thrust +run
+11283 1 -forward -thrust -run
+11342 1 +cut
+11343 1 -cut
+11384 1 +forward +run
+11390 1 -forward -run
+11392 1 +forward +run
+11396 1 -forward -run
+11398 1 +forward +run
+11401 1 -forward -run
+11403 1 +forward +run
+11406 1 -forward -run
+11407 1 +forward +run
+11408 1 -forward -run
+11409 1 +forward +run
+11411 1 -forward -run
+11447 1 +guard
+11451 1 -guard +parry
+11452 1 -parry
+11465 1 +forward +cleave +run
+11466 1 -forward -cleave -run
+11549 1 +forward +run
+11559 1 +thrust
+11560 1 -forward -thrust -run
+11606 1 +parry
+11607 1 -parry
+11643 1 +forward +run
+11647 1 -forward -run
+11658 1 +cut
+11659 1 -cut
+11713 1 +forward +run
+11721 1 -forward -run
+11725 1 +forward +run
+11739 1 -forward -run
+11740 1 +cut
+11741 1 -cut
+11832 1 +reverse +run
+11838 1 -reverse -run
+11854 1 +guard
+11858 1 -guard +parry
+11859 1 -parry
+11923 1 +cut
+11924 1 -cut
+11968 1 +forward +run
+11987 1 -forward -run
+12005 1 +cut
+12006 1 -cut
+12050 1 +forward +run
+12067 1 -forward -run
+12074 1 +forward +run
+12083 1 -forward -run
+12143 1 +guard
+12147 1 -guard +parry
+12148 1 -parry
+12169 1 +cut
+12170 1 -cut
+12190 1 +cut
+12191 1 -cut
+12287 1 +guard
+12291 1 -guard +parry
+12292 1 -parry
+12343 1 +cut
+12344 1 -cut
+12421 1 +guard
+12425 1 -guard +parry
+12426 1 -parry
+12462 1 +forward +run
+12470 1 -forward -run
+12497 1 +cut
+12498 1 -cut
+12542 1 +forward +run
+12551 1 -forward -run
+12560 1 +forward +run
+12575 1 -forward -run
+12580 1 +cut
+12581 1 -cut
+12657 1 +guard
+12661 1 -guard +parry
+12662 1 -parry
+12698 1 +forward +run
+12708 1 -forward -run
+12732 1 +reverse +run
+12733 1 -reverse -run
+12760 1 +forward +run
+12771 1 -forward -run
+12778 1 +forward +run
+12788 1 -forward -run
+12794 1 +forward +run
+12803 1 -forward -run
+12809 1 +forward +run
+12813 1 -forward -run
+12869 1 +guard
+12873 1 -guard +parry
+12874 1 -parry
+12895 1 +cut
+12896 1 -cut
+13066 1 +centre
+13067 1 -centre
+13118 1 +turn=-1067
+13119 1 -turn
+13185 1 +forward +run
+13326 1 -forward -run
+13346 1 +use
+13347 1 -use
+13384 1 +left
+13385 1 -left

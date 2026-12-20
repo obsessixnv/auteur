@@ -11,11 +11,19 @@ FOLLOWS = {
     "home":"lower", "reach":"home", "salve":"home",
     "doors":"cellar", "cellar":"lien",
     "east_first":"salve", "west_first":"doors",
+    "call":"east_first", "sever":"call", "crown":"call", "early_crown":"crown", "retry":"call",
     "choir":"rest", "lien":"choir", "maud":"choir", "rhea":"choir",
 }
 
 
 def recording(name):
+    if name=="skip_regent":
+        # Skip both scenes. Replay the very same fight relative to the
+        # first playable tick (10960 with the skip, 11163 without).
+        fight = (TAKES/"sever.finish").read_text().splitlines()
+        early = "".join(f"{int(t)-203} {s}\n" for t,s in (row.split(" ",1) for row in fight))
+        return (recording("call")+"10959 1 +accept\n10960 1 -accept\n"+early+
+                "13254 1 +accept\n13255 1 -accept\n")
     if name in FOLLOWS:
         return recording(FOLLOWS[name]) + (TAKES/(name+".finish")).read_text()
     return (TAKES/(name+".log")).read_text()
@@ -47,6 +55,11 @@ def install(root,project):
             ("doors",5260,"litany",["parry","wood"]),
             ("east_first",10660,"litany",["parry","blood","wood"]),
             ("west_first",10830,"litany",["parry","blood","wood"]),
+            ("retry",12122,"duel",["parry","blood"]),
+            ("sever",13726,"severed",["parry","blood","wood"]),
+            ("crown",14345,"crowned",["blood","wood"]),
+            ("early_crown",14236,"crowned",["blood","wood"]),
+            ("skip_regent",13442,"severed",["parry","blood","wood"]),
             ("stone",160,"unfinished",["chips"])):
         take = templates.case(name,ticks,outcome)
         (root/take["inputs"]).write_text(recording(name))
@@ -77,4 +90,8 @@ def install(root,project):
             # A missed barb in the earlier combat should not answer which
             # effigy opened the portcullis. Check the exact mask separately.
             take["outcomes"] = ["litany","rested"]
+        if outcome in ("duel","severed","crowned"):
+            required.extend(["ilex_regent","ilex_graft"])
+            take.update(outcomes=["severed","crowned","duel","returns"],
+                        measure=["cb100_health","cb1400_health","unmasked","challenge"])
         project.cases[name] = take

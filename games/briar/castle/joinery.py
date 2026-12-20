@@ -3,6 +3,7 @@
 from .carving import capital, archivolt, leaf, relief, arm
 from .mason import along, block, bond, group, line, piece, turn
 from .site import LEFT
+from . import stonefruit
 
 # North leaf and south leaf are independent shapes. Each origin is the centre
 # of its pintle, so changing the opening angle never displaces a hinge.
@@ -10,7 +11,8 @@ DOOR_Z = 16.444
 PINTLE_X = LEFT - .676
 WIDTH = 1.611
 HEIGHT = 3.631
-LAMPS = ((LEFT + 1.532, 4.027, 13.919), (LEFT + 1.532, 4.027, 22.567))
+BAY = 4.324
+LAMPS = tuple((LEFT+1.919, 4.242, DOOR_Z+BAY*index-.087) for index in (-.5, 1.5))
 
 
 def pivot(side):
@@ -61,8 +63,8 @@ def half(side):
         piece("orb","shade",(grip,1.052,.101),radius=.035,segments=8,latitudes=4),
         block("iron", (s*1.472, 2.014, .069), (.117,2.994,.084), .013),
         block("iron", (s*.211, 2.014, .069), (.135,2.994,.079), .009),
-        relief("iron", (centre, 1.658, .074), 1.112),
-        relief("copper", (centre, 1.781, .098), .865),
+        relief("iron", (centre, 1.688, .054), .663),
+        relief("iron", (centre, 1.691, .083), .496),
         block("iron", (centre, .726,-.183), (.12,1.395,.078), .012, rotate=(0,0,s*51)),
         block("iron", (centre, 2.193,-.183), (.127,1.972,.086), .015, rotate=(0,0,-s*44)),
     ])
@@ -85,6 +87,26 @@ def fascia():
     return group((PINTLE_X, 0, DOOR_Z), parts, 90)
 
 
+def corbel():
+    """A wrought bracket bolted through the face of the ashlar."""
+    items = [
+        block("plinth",(0,.79,-.193),(.418,.962,.384),.051),
+        block("nosing",(0,1.235,-.147),(.478,.136,.407),.028),
+        block("nosing",(0,.399,-.194),(.37,.198,.308),.036),
+        turn("iron",(0,-.116,1.363),[(.038,-.119),(.031,-.081),(.062,-.026),(.026,.043)],12),
+        turn("gilt",(0,-.167,1.363),[(.018,-.063),(.049,-.021),(.056,.026),(.035,.044)],9),
+        line("iron",(0,0,0), [(0,1.076,.65),(0,.922,.81),(0,.889,.667),(0,.948,.666),
+             (0,1.025,.662),(0,1.097,.773),(0,1.098,.878)],.019,7,cubic=9,end_radius=.011),
+        line("iron",(0,0,0), [(0,1.092,1.343),(0,.946,1.237),(0,.774,1.226),
+             (0,.809,1.128),(0,.83,1.077),(0,.913,1.097),(0,.875,1.154)],
+             .019,7,cubic=7,end_radius=.008)]
+    for s in (-1,1):
+        for j in range(3):
+            items.append(piece("orb","copper",(s*.068,.516+j*.211,.073),
+                               radius=.018, segments=8, latitudes=5))
+    return items
+
+
 def porch():
     parts = [fascia()]
     for i, z in enumerate([12.12+4.324*i for i in range(4)]):
@@ -95,7 +117,7 @@ def porch():
                           [(.223,.26),(.203,.441),(.226,.542),(.196,.655),(.197,1.21),
                            (.184,1.246),(.181,2.825),(.184,2.991),(.205,3.601)],
                           sides=24, flutes=6, groove=.091),
-                     group((sign*1.842,3.746,.428),capital(.534,i in (0,1))),
+                     group((sign*1.842,3.746,.428),capital(.534,False)),
                      block("nosing", (sign*1.872, .236, .49), (.552,.464,.511), .037),
                      block("calcite",(sign*1.87, .509, .49),(.59,.086,.519),.016)]
         if i != 1:
@@ -109,11 +131,12 @@ def porch():
             turn("nosing",(LEFT+.165,0,z),
                  [(.304,0),(.339,.202),(.318,.446),(.262,.581),(.295,.645),(.251,.728),
                   (.223,.846),(.216,2.951),(.238,3.191),(.221,3.497)],sides=18,flutes=6,groove=.091),
-            group((LEFT+.165,3.766,z),capital(.787, k in (1,2,3))),
+            group((LEFT+.165,3.766,z),stonefruit.pear_cap() if k in (1,2,3) else capital(.787,False)),
+            group((LEFT+.165,0,z),stonefruit.bands()),
             block("plinth",(LEFT+.058,5.318,z),(.685,3.108,.652),.074),
             block("calcite",(LEFT+.113,6.821,z),(.883,.228,.812),.034),
             block("nosing",(LEFT+.071,4.291,z),(.719,.135,.717),.019),
         ]
     for x, y, z in LAMPS:
-        parts.append(group((x-1.363, y-.213, z), arm(), 90))
+        parts.append(group((x-1.363, y-.213, z), [*arm(), *corbel()], 90))
     return parts

@@ -79,9 +79,15 @@ export function prompt(press,shroud,copy) {
         wash(info.width+116,records)
         group(info,320,records)
     }
-    const records=['show ink_pair']
-    const length=labels[-6].width+labels[-7].width+88
-    wash(length+114,records)
-    group(labels[-6],320-(length-labels[-6].width-26)*.5,records,6)
-    group(labels[-7],320+(length-labels[-7].width-26)*.5,records,7)
+    function choice(number,left,right) {
+        const records=['show ink_pair '+number]
+        const length=left.width+right.width+88
+        wash(length+114,records)
+        group(left,320-(length-left.width-26)*.5,records,6)
+        group(right,320+(length-right.width-26)*.5,records,7)
+    }
+    choice(1,labels[-6],labels[-7])
+    add(-8,'Sever the cord')
+    add(-9,'Accept the crown')
+    choice(2,labels[-8],labels[-9])
 }

@@ -1,11 +1,11 @@
 """Fitted thorn plate of the Regent, with painted recesses under the ivory."""
 from math import cos, sin, pi, tau
 from .cut import X, Y, Z, O, add, sub, along, frame, band, arc, lin, locus, mesh
-from .palette import SABLE, OLD, BRASS, GILT, WHEAT, filets, dash, stroke, nail, chase, leaf
+from .palette import GLOVE, SABLE, OLD, BRASS, GILT, WHEAT, filets, dash, stroke, nail, chase, leaf
 from .crescent import BONE, GOLD, ANTIQUE, ENAMEL, TARNISH, JET
 from .likeness import VEIL, DAMASK, GRIEF
 from .portrait import boss, bud
-from . import arms, crescent, likeness, mourning
+from . import crescent, likeness, mourning
 
 MIDNIGHT = dict(SABLE, coat=dict(colour=(41, 38, 38), metal=.47, rough=.453, hold=.35), wear=.26)
 
@@ -160,8 +160,22 @@ def waist(h):
 
 def shoulder(h, side):
     size = 1.027 if side<0 else 1.
+    # The left interior edge is cut back where the lower lames pass
+    # the broken collar. The upper thorn sockets stay in place.
+    def cutback(p, a, t):
+        x, y, z = p
+        if side>0:
+            return p
+        # The forward lip rolls inward as the arm rises, while the
+        # outside remains as broad as the other shoulder.
+        press = mesh.smooth(y, -14., -60.)*mesh.smooth(x, -47., -7.)*mesh.smooth(z, 52., 19.)
+        radius = (x*x+z*z)**.5
+        excess = max(0., radius-40.)
+        roll = .865+.064*mesh.smooth(y, -115., -153.)
+        m = 1.-roll*press*excess*excess/((excess+11.)*max(1., radius))
+        return x*m, y, z*m
     h.loft(VEIL, [(-292, 56, 52), (-233, 64, 61), (-174, 69, 68), (-83, 75, 78), (-37, 86, 83),
-                 (13, 86, 85), (33, 81, 76), (62, 58, 56), (76, 0, 0)], 18, caps="l")
+                 (13, 86, 85), (33, 81, 76), (62, 58, 56), (76, 0, 0)], 18, caps="l", warp=cutback)
     band(h, GRIEF, -247, 67, 65, 21, n=18)
     for i in range(3):
         y = -209+42*i
@@ -169,8 +183,14 @@ def shoulder(h, side):
         d = (75+9*i)*size
         folio = h.loft(ENAMEL if i%2==0 else MIDNIGHT,
                     [(y, w, d), (y+5, w+4, d+4), (y+14, w, d), (y+59, w-1, d-1)],
-                    21, free="v0", warp=lambda p, a, t:
-                    (p[0], p[1]-17*sin(a)*side+9*cos(3*a), p[2]))
+                    21, free="v0", density=1.36, warp=lambda p, a, t:
+                    cutback((p[0], p[1]-17*sin(a)*side+9*cos(3*a), p[2]), a, t))
+        # Rolled rims cast a dark shadow over the hinge between layers.
+        h.lining(folio, GRIEF)
+        edge = [h.place(folio, u, .0)[0] for u in folio.us]
+        h.sheet([[(x*m, y+rise, z*m) for x, y, z in edge]
+                 for m, rise in ((.873, 3.8), (.938, -.62), (1., 0.))],
+                OLD, flip=True, wrap=True)
         filets(folio, tint=WHEAT, count=7)
         h.trim(folio, OLD, v=.052, r=1.9, n=5)
         folio.mark("shade", edge="v1", depth=.045, strength=.69)
@@ -186,18 +206,26 @@ def shoulder(h, side):
         x, y, z = p
         f = 1.+.046*cos(9*a)
         angle = sin(a)*side
-        return x*f+side*(4+16*t), y-(17*angle+11*cos(a))*(1.-t), z*f+4*t
+        return cutback((x*f+side*(4+16*t), y-(17*angle+11*cos(a))*(1.-t), z*f+4*t), a, t)
     plate = h.loft(ENAMEL, [(-91, 99*size, 111*size), (-81, 103*size, 115*size),
                   (-68, 101*size, 112*size), (-24, 100*size, 110*size),
                   (11, 96*size, 106*size), (45, 83*size, 94*size), (76, 61*size, 79*size),
                   (104, 31*size, 43*size), (111, 0, 0)], 32, warp=fold, free="v0", density=1.12)
-    h.lining(plate, MIDNIGHT)
-    h.trim(plate, OLD, v=.036, r=3.81, n=6)
+    h.lining(plate, VEIL)
+    edge = [h.place(plate, u, .0)[0] for u in plate.us]
+    h.sheet([[(x*m, y+rise, z*m) for x, y, z in edge]
+             for m, rise in ((.832, 13.), (.841, 3.6), (.929, -.81), (1., 0.))],
+            GRIEF, flip=True, wrap=True)
+    h.trim(plate, OLD, v=.036, r=3.66 if side<0 else 3.81, n=6)
     filets(plate, count=18, tint=TARNISH)
-    for k in range(5):
-        u = .5+side*(.053+k*.093)
-        p, n = h.place(plate, u, .371, -13.)
-        q, _ = h.place(plate, u, .592, 8.)
+    # Seat each thorn separately on the narrower left plate. Their tips
+    # keep the spread of the full shoulder despite the shorter circumference.
+    left = (.46546, .36739, .27087, .17435, .07784)
+    sockets = left if side<0 else locus(.553, .925, 5)
+    lower, upper = (.3812, .598634) if side<0 else (.371, .592)
+    for k, u in enumerate(sockets):
+        p, _ = h.place(plate, u, lower, -13.)
+        q, _ = h.place(plate, u, upper, 8.)
         j = 1.-abs(2-k)*.31
         tip = add(q, (side*(24+72*j), 93+51*j, 12.+29*j))
         bend = add(mesh.lerp(q, tip, .45), (13*side, -6., -9.))
@@ -240,8 +268,8 @@ def armoured(b):
 
 
 def _cuff(h, side):
-    h.loft(VEIL, [(-334, 34, 35), (-302, 41, 38), (-267, 43, 41), (-203, 45, 46),
-                 (-121, 57, 51), (-82, 60, 54), (-53, 61, 57), (-6, 61, 61), (27, 56, 52),
+    h.loft(VEIL, [(-334, 34, 35), (-302, 41, 38), (-267, 41, 39), (-203, 43, 42),
+                 (-121, 53, 48), (-82, 60, 54), (-53, 61, 57), (-6, 61, 61), (27, 56, 52),
                  (47, 42, 37), (54, 26, 25)], 18, caps="lh")
     for y, r in ((-307, 43), (-281, 42)):
         band(h, MIDNIGHT, y, r, r-2, 26, n=16, flare=1.6)
@@ -296,47 +324,136 @@ def _cuff(h, side):
     boss(h, p, n, 14.4, n=11)
 
 
+def _finger(h, side, index):
+    # A hook of padded kid around the staff. Its inner radius follows
+    # the leather winding. The outer knuckles vary by finger and reach.
+    y = 33.-22.*index
+    size = (1., 1.034, .98, .904)[index]
+    reach = (3.24, 3.32, 3.22, 3.03)[index]
+    def seat(theta):
+        t = theta/reach
+        bend = sin(pi*t)
+        rise = (1.5-index)*(.63-t*.92)-1.9*bend+1.73*t*t
+        width = 10.77*size*(1.-.219*t*t)
+        depth = size*(12.42+3.51*bend-4.9*t*t)
+        if index < 2:
+            depth -= 1.57*mesh.smooth(t, .654, .91)
+        return y+rise, width, depth
+    def point(theta, u=0., add=0.):
+        a, w, d = seat(theta)
+        r = 15.31+d+add
+        return r*sin(theta), a+w*u, side*r*cos(theta)
+    palm = []
+    for theta in locus(-.31, reach, 17):
+        _, w, d = seat(theta)
+        palm.append((*point(theta), w, d))
+    h.pipe(GLOVE, palm, n=9, guide=Y, caps="h", density=1.03)
+    # Turned hems divide the three joint plates. The central crease is
+    # black iron, while the polished tip shows a leaf cut through the gold.
+    joints = [(.086, .446, ENAMEL), (.433, .707, MIDNIGHT), (.704, .966, ENAMEL)]
+    for j, (first, last, mat) in enumerate(joints):
+        rows = []
+        for t, lift in ((0., -3.), (.09, 1.63), (.23, 2.71), (.5, 3.5), (.77, 3.23),
+                        (.91, 2.37), (1., -.96)):
+            row = []
+            for a in locus(-1.37, 1.37, 9):
+                theta = reach*(first+(last-first)*t)+(.03*t+.03)*cos(2.*a)
+                _, w, d = seat(theta)
+                edge = lift+1.29*max(0., cos(2.*a))**4
+                point_on_shell = point(theta, 1.056*sin(a), cos(a)*(d+edge))
+                row.append(point_on_shell)
+            rows.append(row)
+        shell = h.sheet(rows, mat, flip=side>0, free="v0 v1", density=1.81)
+        h.trim(shell, GOLD if j!=2 else OLD, v=.813, r=1.17, n=5)
+        for u in (.217, .783):
+            nail(shell, u, .424, 1.87, GILT)
+        if j==1:
+            for u in (.43, .57):
+                stroke(shell, [(u, .12), (u, .764)], 1.21, WHEAT, depth=.00032, metal=.84)
+        if j==2:
+            chase(shell, (.5, .15), (.5, .81), 9.2, TARNISH)
+        if j==0:
+            # One of the four bosses on each hand carries a cut jet ring.
+            inscribed = index==(2 if side<0 else 1)
+            h.pin(shell, OLD, .5, .53, 8.52 if inscribed else 6.83, n=10, lift=-1.24)
+            h.pin(shell, JET if inscribed else GOLD, .5, .53,
+                  6.7 if inscribed else 4.96, n=10, lift=2.64)
+            if inscribed:
+                h.pin(shell, GOLD, .5, .53, 2.22, n=8, lift=7.21)
+
+
 def _hand(h, side):
-    arms.gauntlet(h, side, rich=False, bare=True)
+    # Hand +X runs forward from the wrist. The dorsal shell is +Z on the
+    # right hand and -Z on the left. The pole occupies the central hollow.
     m = h.turn(O, frame(X, Y))
+    m.loft(GLOVE, [(-73, 31, 26), (-54, 39, 31), (-36, 44, 32, 0, -side*4),
+                   (-24, 46, 31, 0, -side*9), (-17, 47, 21, 0, -side*19),
+                   (-14, 47, 17, 0, -side*24), (-9, 47, 14, 0, -side*27),
+                   (-2, 46, 13, 0, -side*28), (7, 45, 13, 0, -side*27),
+                   (16, 43, 13, 0, -side*24), (23, 41, 12, 0, -side*20)],
+           18, caps="lh", power=.79)
     center = 0. if side==1 else pi
+    def knuckles(p, a, t):
+        x, y, z = p
+        valley = .5+.5*cos(.283*x)
+        return x, y-5.8*t*t*valley, z+side*2.3*t*t*valley
     back = m.loft(ENAMEL, [(-72, 39, 32), (-67, 45, 36), (-48, 47, 38, 0, -side*3),
-                        (-26, 49, 38, 0, -side*7), (-8, 53, 37, 0, -side*10),
-                        (12, 54, 34, 0, -side*11), (26, 51, 31, 0, -side*13)],
-                18, span=(center-1.53, center+1.53), power=.814,
-                free="u0 u1 v0 v1", density=1.33)
+                        (-26, 49, 38, 0, -side*7), (-8, 53, 37, 0, -side*13),
+                        (6, 54, 36, 0, -side*15), (16, 51, 35, 0, -side*16)],
+                24, span=(center-1.42, center+1.42), power=.814, warp=knuckles,
+                free="u0 u1 v0 v1", density=1.71)
+    # Fold the lip around the knuckles and back into the glove. This
+    # edge is visible from the palm side when she shows the hook.
+    edge = [h.place(back, u, 1.)[0] for u in back.us]
+    rolled = [[(x-.84*t-2.1*t*t, y*(1.-.18*t), z*(1.-.26*t))
+               for x, y, z in edge] for t in (0., .338, 1.)]
+    h.sheet(rolled, GRIEF, flip=True)
+    m.lining(back, GRIEF)
     m.trim(back, GOLD, v=.036, r=2.2)
-    m.trim(back, OLD, v=1., r=2.88)
+    m.trim(back, OLD, v=1., r=2.22)
     filets(back, count=7, tint=TARNISH)
     twin(back, .5, .161, .604, .178)
     for u in (.133, .867):
         m.pin(back, GOLD, u, .816, 3.31)
+        m.trim(back, GOLD, u=u, r=1.7)
+    for sign in (-1, 1):
+        for i in range(3):
+            start = .188+.203*i
+            tip = (.681-.024*i) if sign>0 else (.319+.024*i)
+            line = arc([(.5, start), (.5+sign*.061, start+.043),
+                        (.5+sign*.116, start+.117), (tip, start+.217)], 11)
+            h.pipe(GOLD, [(*h.place(back, u, v, .77)[0], r)
+                          for (u, v), r in zip(line, (.17, .81, 1., 1.54, 2., 2.39, 2.17, 1.87, 1.28, .81, .09))],
+                   n=6, guide=Z)
     for k in range(4):
-        y = 33-22*k
-        r = (1., 1.02, .972, .87)[k]
-        # Fine joint covers are open at the palm where they meet the haft.
-        path = [(1, y, 29*side), (21*r, y, 27*side), (37*r, y, 20*side),
-              (43*r, y, 6*side), (40*r, y, -12*side), (26*r, y, -24*side),
-              (12*r, y+1, -28*side)]
-        for j in range(3):
-            part = path[j*2:j*2+3]
-            shell = h.pipe(ENAMEL if j!=1 else MIDNIGHT,
-                    [(*p, w, w*1.14) for p, w in zip(part, (10.6, 12.41, 10.22))],
-                    n=8, guide=Y)
-            for u in (.311, .71):
-                nail(shell, u, .51, 2.1, WHEAT)
-        h.bead(GOLD, (27*r, y, side*38.1), (8., 7., 6.), n=9, steps=5)
-        if k==2:
-            h.bead(JET, (28*r, y, side*43.2), (5.4, 4., 4.1), n=8, steps=4)
-    h.pipe(ENAMEL, [(-39, 24, -side*19, 18), (-23, 37, -side*25, 19),
-                     (-9, 41, -side*32, 16), (4, 39, -side*37, 16)],
-           n=10, guide=Z)
-    h.pipe(GRIEF, [(1, 39, -side*37, 17), (14, 30, -side*36, 16),
-                  (26, 19, -side*32, 12)], n=9, guide=Z)
+        _finger(h, side, k)
+    # The thumb crosses two finger plates before tucking back. Three
+    # overlapping pieces follow the arc over a stitched leather gusset.
+    path = [(-46, 11, -side*11, 16), (-35, 29, -side*18, 18),
+            (-22, 38, -side*27, 15), (-7, 40, -side*37, 13),
+            (7, 36, -side*42.3, 11), (17, 26, -side*42., 10),
+            (23, 15, -side*39, 9), (24, 9, -side*36, 6)]
+    h.pipe(GLOVE, [(*p[:3], p[3]*.71, p[3]) for p in path],
+           n=11, guide=Z, caps="lh", steps=19)
+    for i, mat in enumerate((ENAMEL, MIDNIGHT, ENAMEL)):
+        pts = []
+        for t, thickness in ((0., .94), (.09, 1.12), (.24, 1.14),
+                             (.44, 1.17), (.74, 1.17), (.89, 1.14), (1., .91)):
+            x, y, z, r = mesh.spline(path, .04+i*.286+t*.287)
+            pts.append((x, y+.33, z-side*.57, r*thickness*.74, r*thickness))
+        cap = h.pipe(mat, pts, n=11, guide=Z, density=1.61)
+        h.trim(cap, GOLD, v=.783, r=1.48, n=5)
+        for u in (.12, .42, .69, .94):
+            nail(cap, u, .424, 2.48, GILT)
     for i in range(2):
         x = -51+i*27
         bud(h, [(x, 0, side*(36+i*7), 6), (x-11, 0, side*(46+i*7), 4),
                (x-29, 0, side*(48+i*7), 0)], sides=6, steps=7, mat=GOLD)
+
+
+def gloves(b):
+    for side, index in ((-1, 6), (1, 9)):
+        _hand(b.form(index), side)
 
 
 def upper(b):
@@ -346,7 +463,7 @@ def upper(b):
     armoured(b)
     for sign, i in ((-1, 4), (1, 7)):
         _cuff(b.form(i+1), sign)
-        _hand(b.form(i+2), sign)
+    gloves(b)
 
 
 def _graft(h, plate):
@@ -360,18 +477,35 @@ def _graft(h, plate):
              (.462, .602, 11., 11.), (.458, .639, 18., 16.), (.454, .666, 21., 13.),
              (.451, .703, 23., 14.), (.444, .735, 21., 17.), (.446, .769, 19., 18.),
              (.439, .792, 16., 16.), (.436, .813, 19., 13.), (.432, .848, 14., 14.),
-             (.422, .873, 9., 7.), (.42, .901, 10., 9.), (.411, .941, 4., 7.),
-             (.408, .963, 1., 3.)]
+             (.422, .873, 9., 7.), (.42, .891, 7.9, 7.), (.416, .904, 4.4, 5.),
+             (.411, .921, .6, 1.)]
     section = [(-1.83, -2.), (-1.24, 1.05), (-1., .89), (-.81, .59), (-.23, .81),
                (.15, 1.), (.34, .68), (.82, .71), (1., 1.), (1.21, 1.14), (1.9, -2.)]
     for begin, end, mat in ((0, 1, ANTIQUE), (1, 2, BONE), (2, 3, rim), (3, 4, flesh),
                             (4, 6, heart), (6, 7, flesh), (7, 8, rim), (8, 9, BONE),
                             (9, 10, ANTIQUE)):
         rows = []
-        for u, v, r, lift in marks:
-            rows.append([h.place(plate, u+.001*x*r, v, max(-2., z*lift))[0]
-                         for x, z in section[begin:end+1]])
-        h.sheet(rows, mat, flip=True, density=1.42)
+        for j, (u, v, r, lift) in enumerate(marks):
+            row = []
+            for x, z in section[begin:end+1]:
+                # Offset the meniscus without opening gaps between adjacent materials.
+                wave = 0. if j==9 else .169*sin(3.19*x+1.91*j)*sin(pi*j/(len(marks)-1))
+                row.append(h.place(plate, u+.001*(x+wave*.42)*r, v, max(-2., (z+wave)*lift))[0])
+            rows.append(row)
+        c = h.sheet(rows, mat, flip=True, density=1.93)
+        if mat in (heart, flesh):
+            for i in range(10):
+                u = .5+.31*sin(i*8.15+begin)
+                v = .089+.087*i
+                colour = (248, 113, 48) if (i+begin)%4==0 else (66, 14, 11)
+                stroke(c, [(u, v), (u+.12, v+.026), (u-.16, v+.083), (u-.09, v+.171)],
+                       1.53, colour, smooth=9, depth=-.00043, opacity=.49, rough=.35, taper=.01)
+                x, y = c.xy(.5+.32*sin(3.3*i+begin), v)
+                c.mark("blot", x=x, y=y, r=.0025+.0014*sin(i*2.9+begin), run=1.41,
+                       colour=colour, rough=.43, opacity=.36, metal=.09, h=.00045)
+        elif mat in (ANTIQUE, BONE):
+            stroke(c, [(.5+.21*sin(j*3.13+begin), t) for j, t in enumerate(lin(21))],
+                   1.82, TARNISH, depth=-.00031, opacity=.65, taper=.002)
     for path in (
         [(.421, .843), (.389, .874), (.381, .91), (.364, .936)],
         [(.451, .78), (.463, .829), (.462, .897), (.478, .946)],
@@ -396,6 +530,26 @@ def _graft(h, plate):
         tip = along(pos, normal, d+8.)
         bud(h, [(*pos, 6.), (*add(tip, (sign*2, 4, 0)), 4.),
                 (*add(tip, (sign*8+shift, 18., 0)), 0.)], sides=6, steps=6, mat=BONE)
+    # A gold wire holds the foot of the split. Just above, the next
+    # pair have been pulled apart and curl back over the raised edges.
+    for j in (4, 7):
+        u, v, r, d = marks[j]
+        wire = []
+        for sign in (-1, 1):
+            start = u+.001*sign*r*1.78
+            h.pin(plate, GRIEF, start, v, 4.4)
+            h.pin(plate, GOLD, start, v, 2.71, lift=2.2)
+            a = h.place(plate, start, v, 3.9)[0]
+            b = h.place(plate, u+.001*sign*r*1.31, v, d+3.1)[0]
+            if j==4:
+                wire.extend((a, b) if sign<0 else (b, a))
+            else:
+                c = h.place(plate, u+.001*sign*r*.96, v+.008, d+6.84)[0]
+                tip = h.place(plate, u+.001*sign*r*.74, v+.026*sign, d+10.11)[0]
+                h.pipe(GOLD, [a, b, c, tip], 1.53, n=7, steps=11, guide=Y, caps="h")
+        if wire:
+            wire.insert(2, h.place(plate, u, v+.003, d+5.4)[0])
+            h.pipe(GOLD, wire, 1.48, n=7, steps=14, guide=Y)
     for i, u in enumerate((.479, .449, .434)):
         end = (.274, .52, .553)[i]
         tail = [(.478, .543), (.448, .67), (.438, .711)][i]

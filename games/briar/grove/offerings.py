@@ -1,13 +1,13 @@
 """Votive cages hung from the live boughs of the Mother Tree."""
 
-from math import atan2, cos, sin, tau
+from math import atan2, cos, hypot, sin, tau
 
 from authoring.architecture.space import X, Y, Z, add, length, mul, sub
 from .carve import GILT, Surface, radial, stem
 from .spurs import BRASS, collar
 
 IRON = Surface('gilt', .516, (.259, .294, .36))
-AMBER = Surface('honey', .861, emission=(2.51, 1.94, 1.08))
+AMBER = Surface('honey', .861, emission=(2.492, 1.45, .511))
 
 
 def link(yard, centre, angle, radius, height, wire, metal):
@@ -41,7 +41,10 @@ def sling(yard, limb, p, drop, size, phase):
     ring = limb.stations[k]
     down = atan2(-ring.side[1],-ring.axis[1])/tau
     bottom = limb.rind(k,down)
-    fall = min(drop*.79, max(1.31*ring.radius,p[1]-bottom[1])+.148*size)
+    # Carry the lug past the sloping underside. On a near-vertical
+    # spur that is several radii below the strap's centre.
+    slope = max(.336, hypot(ring.tangent[0],ring.tangent[2]))
+    fall = min(drop*.79, max(1.31*ring.radius/slope**1.78,p[1]-bottom[1])+.148*size)
     lug = add(p,(0,-fall,0))
     for sign in (-1,1):
         n = 15 if yard.draft else 25
@@ -111,7 +114,7 @@ def votive(yard, limb, p, drop, size, phase):
             a = phase+tau*j/8+.126*sin(t*4.79)
             width = size*(.023+.008*abs(1-t))
             path.append((*point(t,r,a),width))
-        stem(yard,path,4 if yard.draft else 5,BRASS if j%2 else IRON,'votive rib')
+        stem(yard,path,4 if yard.draft else 5,BRASS if j in (1,3,5) else IRON,'votive rib')
     for t,r,w,mat in ((.035,.079,.023,GILT),(.14,.155,.029,GILT),(.327,.184,.023,BRASS),
                       (1.063,.486,.023,BRASS),(1.338,.363,.029,GILT),(1.409,.255,.036,IRON)):
         collar(yard,point(t),r*size,w*size,mat,12 if yard.draft else 17)

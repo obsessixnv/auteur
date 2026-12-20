@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from math import cos, radians, sin
 
-from . import joinery, site
+from . import figures, joinery, site
 
 
 def row(*values):
@@ -116,11 +116,17 @@ def entrance():
         t.wall(u-.341, u+.28, n, s, y-1.24, y+.809)
         t.crests.append(dict(x=u-.35,n=n,s=s,y=y+.836))
 
-    coping(b, site.SOUTH, 0)
+    for north, south, height in site.ledges():
+        coping(north,south,height-.827)
     for i in range(0,site.RISERS,4):
         coping(b-(i+4)*site.RUN, b-i*site.RUN, (i+3)*site.STEP)
     coping(-.4, k, h)
-    t.wall(u-.548, u+.28, 16.262, 17.337, 0, 3.292)
+    x, y, z = figures.ORRIS
+    size = figures.ICON
+    t.wall(x-.683*size,x+.677*size,z-.612*size,z+.749*size,0,y+2.403*size)
+    a, _, c = figures.reliquary_light()
+    t.mark("porch_lamp", joinery.LAMPS[0])
+    t.mark("orris", figures.seat(1.13,.402), foot=(a,0,c))
     # The portal and passage are wide enough for a dodge on either side.
     for sign in (-1, 1):
         a,b = sorted((1.91*sign, u*sign))

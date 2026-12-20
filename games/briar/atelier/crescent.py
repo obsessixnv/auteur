@@ -1,8 +1,9 @@
 """The Regent's pole sickle. The inner arc is shared with the authored motion."""
 from math import cos, sin, pi, tau
-from .cut import X, Z, O, band, hoop, lin, locus, ry
+from random import Random
+from .cut import X, Z, O, band, hoop, lin, locus, ry, spline
 from .palette import (HIDE, GLOVE, SABLE, FROST, HONE, BRASS, OLD, INK, WHEAT, GILT,
-                      filets, stroke, nail, score, chase)
+                      filets, stroke, nail, score, leaf)
 from .portrait import boss, bud
 
 JET = dict(name="plain", colour=(30, 25, 23), rough=.195, metal=.28, vary=.11, bump=.000027)
@@ -15,6 +16,96 @@ ENAMEL = dict(name="metal", tint=(218, 186, 128), rough=.35, hammer=.000057,
               coat=dict(colour=(218, 196, 151), metal=.134, rough=.39, hold=.48),
               patina=dict(amount=.23, bloom=(93, 66, 34), deep=(56, 39, 23)),
               filmColour=(114, 87, 53), film=.28, scratch=.44, wear=.17, grime=.26)
+
+
+def _temper(chart, side):
+    """The pale edge is let into a darker blade. The ripple follows the
+    weld, then the strips are ground together from edge toward shoulder."""
+    hammer = Random(519+side)
+    def wave(t):
+        return .41+.067*sin(51.*t)+.058*sin(212.*t+.46)+.026*sin(387.*t)
+    for i, tint in enumerate(((156, 127, 103), (145, 130, 113), (106, 98, 87),
+                              (199, 183, 151), (106, 105, 117))):
+        for start in range(8):
+            run = []
+            for t in locus(start/8, (start+1)/8, 24):
+                u = wave(t)+.072*i+.035*sin(86.*t+i)
+                run.append((u, t))
+            stroke(chart, run, 1.29 if i!=2 else 1.38, tint,
+                   rough=.29+i*.034, metal=.89, depth=-.00012 if i==2 else .000087,
+                   opacity=.51 if i in (2, 3) else .27, shade=.071)
+    for at in (.068, .121, .135, .141, .32, .44, .644, .661, .886, .902):
+        # Oblique strokes deepen and thin at a few scars on the edge.
+        for _ in range(6):
+            v = at+hammer.uniform(-.0043, .0037)
+            score(chart, (.0, v), (hammer.uniform(.3, .96), v+hammer.uniform(.0017, .0093)),
+                  hammer.uniform(.53, 1.68), hammer.choice(((189, 181, 159), (95, 98, 106))),
+                  depth=hammer.uniform(.17, .61))
+
+
+def _enamel(h, chart, side):
+    """A long ivory panel is broken at the shoulder and stapled across
+    the break. Three short repairs echo the gold tears in her portrait."""
+    wear = Random(271+side)
+    stroke(chart, [(.43, .031), (.417, .916)], 3.34, TARNISH, rough=.62, depth=-.00083)
+    for i, v in enumerate(locus(.173, .798, 13)):
+        if i==4:
+            continue
+        for y, tip, breadth in ((v, .824, 12.), (v+.014, .083, 9.)):
+            outline, vein = leaf(chart.xy(.43, y), chart.xy(tip, y+.024), breadth*.001)
+            chart.mark("poly", pts=outline, colour=(173, 120, 47), metal=.72,
+                       rough=.43, opacity=.84, h=-.00032)
+            chart.mark("line", pts=outline+[outline[0]], width=.00158, depth=-.00036,
+                       colour=TARNISH, rough=.53)
+            chart.mark("line", pts=vein, width=.00123, depth=.00035, colour=(239, 192, 106),
+                       rough=.34, metal=.77, taper=.006)
+        if i%2==0:
+            nail(chart, .43, v+.011, 3.82, (143, 77, 26))
+    for u in (.044, .933):
+        stroke(chart, [(u, .081), (u, .914)], 1.49, TARNISH, depth=-.00037)
+        for _ in range(63):
+            x, y = chart.xy(u+wear.uniform(-.063, .061), wear.uniform(.075, .892))
+            chart.mark("blot", x=x, y=y, r=wear.uniform(.0013, .0045), run=wear.uniform(.5, 2.4),
+                       colour=wear.choice((TARNISH, WHEAT, (82, 64, 46))),
+                       opacity=.51, h=-.00023, rough=.63)
+    join = [(0., .386), (.173, .384), (.38, .391), (.49, .387),
+            (.72, .401), (.789, .397), (.89, .404), (1., .407)]
+    stroke(chart, join, 6.4, (98, 67, 45), opacity=.63, rough=.63, depth=-.0013)
+    stroke(chart, join, 2.27, (56, 32, 19), depth=-.00041)
+    for u, v, twist in ((.194, .385, .024), (.474, .389, -.031), (.801, .398, .052)):
+        points = []
+        for t, lift, r in ((-1., -.9, 3.48), (-.88, 2., 3.14), (-.37, 3.47, 2.35),
+                           (.33, 3.82, 2.43), (.87, 2., 3.02), (1., -.83, 3.61)):
+            a, b = u+t*twist, v+.0147*t
+            if abs(t)==1.:
+                nail(chart, a, b, 4.93, TARNISH)
+            p, _ = h.place(chart, a, b, lift)
+            points.append((*p, r))
+        h.pipe(GOLD, points, n=6, guide=Z)
+
+
+def _joint(h):
+    # The long dark socket fills the gap under the cast spine. Wide seams
+    # are black at their roots and bright where the hammer has closed them.
+    stock = dict(SABLE, tint=(133, 129, 121), film=.67, hammer=.00026, scratch=.79)
+    ferrule = h.loft(stock, [(896, 21, 17, -11), (945, 29, 21, -19),
+                         (1009, 42, 24, -23), (1093, 54, 27, -32),
+                         (1164, 53, 26, -33), (1235, 41, 22, -24),
+                         (1294, 31, 16, -2), (1348, 18, 12, 19)],
+                     15, power=.86, density=1.41, caps="lh")
+    for start in (.092, .408):
+        for d in (-1, 1):
+            stroke(ferrule, [(start+.021*d, .031), (start+.012*d, .327),
+                              (start+.031*d, .446), (start+.014*d, .974)], 2.74,
+                   TARNISH, metal=.77, depth=.00061, smooth=11)
+        for u, v, r in ((start, .438, 5.), (start-.007, .561, 5.8), (start+.012, .696, 5.3)):
+            h.pin(ferrule, GOLD, u, v, r, n=8, lift=.41)
+            x, y = ferrule.xy(u, v)
+            ferrule.mark("blot", x=x, y=y, r=.0061, colour=(104, 59, 33),
+                         run=1.27, h=-.00067, rough=.53)
+    for y, x, z, width in ((909, 33, 29, 13), (932, 35, 33, 7)):
+        c = band(h, OLD, y, x, z, width, n=16, lip=2.)
+        stroke(c, [(0., .57), (1., .57)], 2.4, GILT, metal=.84, rough=.32, depth=.00036)
 
 
 def _hook(h):
@@ -49,55 +140,73 @@ def _hook(h):
         (839, 1113,          852, 1154,           4.),
         (853, 1087,          858, 1108,           2.),
         (860, 1070,          860, 1070,           0.)]
+    # Smooth the spine and bevels between surveyed sections without
+    # departing from the exact authored polyline at the cutting edge.
+    sections = []
+    for i, (a, b) in enumerate(zip(shape, shape[1:])):
+        sections.append(a)
+        p = spline(shape, (i+.5)/(len(shape)-1))
+        sections.append(((a[0]+b[0])*.5, (a[1]+b[1])*.5, *p[2:]))
+    sections.append(shape[-1])
     section = [(0., 0.), (.043, .21), (.153, .67), (.192, .76), (.231, .83),
              (.292, .72), (.373, .89), (.447, 1.), (.635, .91), (.776, .73), (.802, .78),
              (.836, .669), (.95, .44), (1., .05)]
     def edge(i, j, s):
-        x, y, a, b, d = shape[i]
+        x, y, a, b, d = sections[i]
         u, r = section[j]
+        if 3<=j<=5:
+            u += .0087*sin(i*1.77)+.0023*cos(i*.346)
+            r += .031*cos(i*1.283+j)
         return x+(a-x)*u, y+(b-y)*u, s*r*d
     for side in (-1, 1):
         for start, end, mat in ((0, 1, HONE), (1, 3, FROST), (3, 4, HONE), (4, 6, SABLE),
                               (6, 7, GOLD), (7, 9, ENAMEL), (9, 10, GOLD), (10, 12, SABLE), (12, 13, BRASS)):
-            c = h.sheet([[edge(i, j, side) for j in range(start, end+1)] for i in range(len(shape))],
-                      mat, flip=side>0, density=1.42 if start in (4, 7) else 1.12,
+            c = h.sheet([[edge(i, j, side) for j in range(start, end+1)] for i in range(len(sections))],
+                      mat, flip=side>0, density=1.88 if start in (1, 7) else 1.3,
                       free="u0 v0 v1" if start==0 else "v0 v1")
             if start==1:
-                for v in (.068, .121, .135, .141, .32, .44, .644, .661, .886, .902):
-                    score(c, (0., v), (.867, v+.006), 1.31)
+                _temper(c, side)
             elif start==4:
                 stroke(c, [(.5, .054), (.5, .91)], 1.86, WHEAT, rough=.32, depth=-.00043)
                 for t in locus(.103, .86, 13):
                     nail(c, .5, t, 2.4, GILT)
             elif start==7:
-                stroke(c, [(.43, .031), (.417, .916)], 2.8, TARNISH, rough=.62, depth=-.00073)
-                for i, t in enumerate(locus(.173, .798, 13)):
-                    chase(c, (.43, t), (.824, t+.018), 13., TARNISH)
-                    chase(c, (.43, t+.014), (.083, t+.029), 10., TARNISH)
-                    if i%2==0:
-                        nail(c, .43, t+.011, 3.8, (143, 77, 26))
+                _enamel(h, c, side)
             elif start==10:
                 for u in (.27, .651):
                     stroke(c, [(u, .051), (u, .931)], 1.4, WHEAT, depth=-.00047)
         # One gold rail crosses the widest part of the forged ridge.
-        h.pipe(GOLD, [(*edge(i, 7, side), 3.7) for i in range(3, 22)], n=7, guide=Z, caps="lh")
-    h.sheet([[edge(i, 13, s) for s in (-1, 1)] for i in range(len(shape))],
+        h.pipe(GOLD, [(*edge(i, 7, side), 3.61+.62*sin(i*2.7)) for i in range(5, 45)],
+               n=6, guide=Z, caps="lh")
+    h.sheet([[edge(i, 13, s) for s in (-1, 1)] for i in range(len(sections))],
             OLD, flip=True)
     # A branch root, grown around the socket, breaks into thorns over
     # the outside of the blade. Protect the silhouette of the cutting edge.
-    bud(h, [(-12, 851, 0, 20), (-45, 985, 0, 29), (-87, 1111, 0, 32),
+    spine = bud(h, [(-12, 851, 0, 20), (-45, 985, 0, 29), (-87, 1111, 0, 32),
            (-67, 1235, 0, 27), (3, 1355, 0, 21), (141, 1453, 0, 13),
            (285, 1512, 0, 8), (395, 1522, 0, 0)], sides=11, steps=34, mat=GOLD)
+    # Black scale remains at the pull of each weld into the beaten
+    # brass. Rubbed areas catch the light beside those scars.
+    weld = Random(829)
+    for u in (.251, .749):
+        for v in (.162, .347, .55, .741, .798, .872):
+            for _ in range(13):
+                x, y = spine.xy(u+weld.uniform(-.17, .18), v+weld.uniform(-.018, .013))
+                spine.mark("blot", x=x, y=y, r=weld.uniform(.0016, .006), run=.92,
+                           colour=weld.choice((GILT, TARNISH, (75, 43, 26))), opacity=.53,
+                           rough=.51, h=-.00034)
+            stroke(spine, [(u-.137, v), (u, v+.004), (u+.104, v-.002)],
+                   1.27, TARNISH, metal=.68, taper=.006, rough=.48, depth=-.00057)
     bud(h, [(-53, 1187, 0, 24), (-119, 1221, 0, 19), (-168, 1281, 0, 11),
            (-171, 1343, 0, 5), (-149, 1381, 0, 0)], sides=10, steps=18, mat=BRASS)
     bud(h, [(-121, 1229, 0, 12), (-174, 1249, 7, 8), (-202, 1289, 18, 0)],
         steps=10, mat=CREAM)
     bud(h, [(-29, 1292, 0, 20), (-51, 1353, 0, 13), (-48, 1412, 0, 7),
            (-8, 1471, 0, 0)], steps=11, mat=BONE)
-    bud(h, [(-41, 1381, 0, 9), (-76, 1407, -4, 7), (-89, 1451, -14, 0)], steps=9, mat=GOLD)
+    bud(h, [(-48, 1381, 0, 9), (-76, 1407, -4, 7), (-89, 1451, -14, 0)], steps=9, mat=GOLD)
     for x, y, lean, size in ((53, 1402, -.33, 91.), (108, 1443, -.08, 153.),
                            (201, 1487, .17, 79.), (281, 1513, .32, 58.)):
-        bud(h, [(x, y, 0, 17), (x+lean*size-.09*size, y+size*.54, 0, 10),
+        bud(h, [(x, y-14., 0, 19), (x+lean*size-.09*size, y+size*.54, 0, 10),
                (x+lean*size+.21*size, y+size, 0, 0)], sides=9, steps=10, mat=GOLD)
     # Pierced ornament. The negative space stays visible at a distance.
     hoop(h, OLD, (-96, 1308, 0), (46, 56), 6.1, n=27, k=7)
@@ -144,20 +253,21 @@ def _grips(h):
             band(h, OLD, offset+k*118, 23, 23, 9, n=17)
         for sign in (-1, 1):
             path = []
-            for t in lin(81):
+            for t in lin(57):
                 a = t*tau*7.
                 path.append((20.6*cos(a), offset-83.+166*t, sign*20.6*sin(a)))
-            h.pipe(HIDE if sign>0 else BRASS, path, r=1.51, n=5)
+            h.pipe(HIDE if sign>0 else BRASS, path, r=1.51, n=4)
     # Slender thorns climb the lacquered middle of the haft in a helix.
     for sign in (-1, 1):
         path = []
-        for t in lin(79):
+        for t in lin(53):
             a = t*tau*1.71
             x, z = 22*cos(a)*sign, 22*sin(a)*sign
             path.append((x, 141.+t*611., z, 4.+2.4*sin(t*3*pi)**2))
         h.pipe(GOLD, path, n=6)
         for i in (11, 29, 54, 71):
-            x, y, z, _ = path[i]
+            a = (i/78)*tau*1.71
+            x, y, z = 22*cos(a)*sign, 141.+(i/78)*611., 22*sin(a)*sign
             bud(h, [(x, y, z, 6.), (1.71*x, y+21, 1.71*z, 6.),
                    (2.31*x, y+47, 2.31*z, 0.)], sides=6, steps=6, mat=BONE)
     for y, r in ((-191, 23), (136, 26), (379, 27), (519, 27), (757, 31)):
@@ -197,4 +307,5 @@ def sickle(b):
     h = b.form(16)
     _rose(h)
     _grips(h)
+    _joint(h)
     _hook(h)

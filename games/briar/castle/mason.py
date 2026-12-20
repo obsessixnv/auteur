@@ -4,9 +4,11 @@ from math import degrees, atan2, hypot
 
 
 def surface(slot, colour, depth, roughness, patina, span, *, kind="stone",
-            wet=.28, wear=.73, res=1024, parallax=False, glow=None):
+            wet=.28, wear=.73, res=1024, parallax=False, glow=None, deposits=None):
     spec = dict(slot=slot, kind=kind, base=colour, patina=patina, depth=depth,
                 roughness=roughness, wet=wet, wear=wear, resolution=res, span=span)
+    if deposits:
+        spec["deposits"] = dict(colour=deposits[0], amount=deposits[1])
     if parallax:
         spec["relief"] = True
     if glow:
@@ -20,14 +22,19 @@ def masonry():
         **crown.stocks(),
         "lament": shards.stock(),
         "bed": surface(0, "353537", .0065, .82, "24242a", 1.77, res=512),
-        "walk": surface(1, "716964", .0092, .54, "39404a", 3.32, kind="flagstone", wet=.746,
-                        wear=.89, res=2048, parallax=True),
-        "nosing": surface(2, "979089", .011, .654, "4c4946", 1.49, wet=.465, parallax=True),
-        "courses": surface(3, "847c74", .024, .79, "353937", 2.45, wet=.412, res=2048, parallax=True),
-        "calcite": surface(4, "b1a69a", .0091, .61, "554e43", 1.13, wear=.64, parallax=True),
+        "walk": surface(1, "6a635c", .0148, .588, "292f32", 3.32, kind="flagstone", wet=.746,
+                        wear=.958, res=2048, parallax=True, deposits=("c2bdb2", .859)),
+        "nosing": surface(2, "8c837a", .013, .651, "3b3532", 1.49, wet=.52,
+                          parallax=True, deposits=("beb9ae", .806)),
+        "courses": surface(3, "847c74", .024, .79, "353937", 2.45, wet=.412, res=2048,
+                           parallax=True, deposits=("cac5bb", .657)),
+        "calcite": surface(4, "b1a69a", .0091, .61, "554e43", 1.13, wear=.711,
+                           parallax=True, deposits=("e1d6c3", .575)),
+        "lapis": surface(27, "41618b", .0048, .726, "1a3157", 1.27, wet=.203, res=512),
         "slate": surface(5, "414b60", .0033, .46, "263036", 1.2, wet=.51),
         "basalt": surface(6, "464144", .019, .74, "24252a", 1.75, wet=.547, parallax=True),
-        "plinth": surface(7, "66615c", .025, .86, "262724", 1.832, wet=.547, parallax=True),
+        "plinth": surface(7, "66615c", .025, .86, "262724", 1.832, wet=.517, parallax=True,
+                          deposits=("afa896", .872)),
         "copper": surface(8, "98705a", .003, .42, "2a6967", 1.3, kind="metal", wear=.92),
         "iron": surface(9, "49454b", .0032, .42, "773b28", .85, kind="metal", wear=.87),
         "gilt": surface(10, "cea05a", .001, .389, "48331f", .568, kind="metal", res=512),

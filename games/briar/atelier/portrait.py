@@ -45,10 +45,16 @@ def _crest(form):
     bud(socket, [(0, 24, 0, 9.5, 10), (-5, 47, 2, 8, 9), (-1, 68, 11, 7, 8),
                  (-7, 96, 18, 5, 7), (-6, 116, 22, 3.2, 4),
                  (3, 143, 27, 0., 0.)], steps=18, sides=10, mat=BLUE)
-    bud(socket, [(-3, 69, 13, 6), (-16, 86, 22, 4.5), (-23, 111, 30, 0.)])
-    bud(socket, [(-4, 94, 19, 5), (8, 101, 19, 3), (18, 115, 13, 0.)], mat=BRASS)
-    bud(socket, [(-4, 38, 2, 6), (-21, 45, 9, 4), (-33, 54, 18, 0.)], mat=BRASS)
-    bud(socket, [(0, 56, 8, 6), (12, 72, -4, 3), (14, 89, -13, 0.)], mat=FROST)
+    bud(socket, [(-3, 69, 13, 6.7), (-14, 83, 21, 5.2), (-32, 87, 30, 3.7),
+                 (-41, 101, 32, 0.)], mat=SABLE, steps=9)
+    bud(socket, [(-4, 94, 19, 5), (10, 106, 19, 4.3), (29, 109, 13, 0.)], mat=OLD)
+    bud(socket, [(-4, 38, 2, 6), (-21, 45, 9, 4), (-29, 62, 18, 0.)], mat=OLD)
+    bud(socket, [(0, 56, 8, 6.4), (13, 64, 4, 5), (26, 61, 1, 3.8),
+                 (36, 74, 1, 0.)], mat=BLUE, steps=9)
+    bud(socket, [(15, 64, 5, 3.9), (24, 73, 1, 2.71), (23, 82, 1, 0.)], mat=OLD)
+    # Twisted collars around the cut tips catch isolated highlights.
+    hoop(socket, OLD, (-2, 71, 12), (8.4, 9.), 2.34, normal=Y, n=13, k=5)
+    hoop(socket, SABLE, (-5, 97, 19), (6.6, 8.), 1.89, normal=Y, n=13, k=5)
     socket.pipe(BRASS, [(6, 27, -5, 2), (1, 46, -3, 2.2), (5, 69, 6, 1.8),
                         (-3, 99, 14, 1.5), (-2, 117, 19, .2)], n=6, steps=18)
 
@@ -112,7 +118,8 @@ def grafter(b):
         x, y, z = p
         f = max(0., cos(a))
         arch = (1-smooth(t, .11, .6))*(24*(f-1)-3*f**22)
-        return x, y+arch, z-14*f**16*(1-t)
+        back = max(0., -cos(a))
+        return x, y+arch-4*back**21*(1-t), z-14*f**16*(1-t)+2.4*back**15
     skull = h.loft(BLUE, [(14, 94, 115, 0, 3), (18, 99, 119, 0, 3),
                            (29, 99, 117, 0, 3), (52, 96, 114, 0, 4),
                            (75, 91, 108, 0, 6), (98, 82, 98, 0, 9),
@@ -120,7 +127,14 @@ def grafter(b):
                            (145, 33, 41, 0, 15), (151, 15, 19, 0, 15),
                            (153, 0, 0, 0, 15)], 40, warp=brow, free="v0", density=1.54)
     h.trim(skull, OLD, v=.023, r=2.3, lift=.35)
-    stroke(skull, [(0., .057), (1., .057)], 1.45, GILT, depth=-.00023, shade=.2)
+    stroke(skull, [(0., .057), (1., .057)], 1.75, GILT, depth=-.00023, shade=.2)
+    for sign in (-1, 1):
+        for d, colour in ((.013, (49, 36, 24)), (.021, WHEAT)):
+            u = .5+(.5-d)*sign
+            stroke(skull, [(u, .081), (u, .587), (u, .876)], 1.94,
+                   colour, taper=.025, depth=-.0003)
+        for u, t in ((.033, .129), (.027, .464)):
+            h.pin(skull, OLD, .5+(.5-u)*sign, t, 3.64)
     for u in (.045, .117, .185, .36, .423, .577, .64, .815, .883, .955):
         h.pin(skull, BRASS, u, .091, r=2.5)
     score(skull, (.25, .48), (.315, .12), 1.8)
@@ -130,14 +144,19 @@ def grafter(b):
         y, extent = -108+37*i, 1.87-.09*i
         w, d = 86+i*6, 112+i*2
         def tail(p, a, t):
-            return p[0], p[1]+13*(1-cos(a)), p[2]
+            back = max(0., -cos(a))
+            return p[0], p[1]+13*(1-cos(a))-6*back**21*(1-t), p[2]+3.2*back**22
         plate = h.loft(BLUE if i else SABLE,
                        [(y, w, d), (y+4, w+2, d+2), (y+14, w, d),
                         (y+36, w-3, d-3), (y+49, w-6, d-5)],
                        28, warp=tail, span=(pi-extent, pi+extent), density=1.22, free="v0")
         h.lining(plate, HIDE)
-        h.trim(plate, OLD if not i else FROST, v=0., r=1.8)
-        filets(plate, count=0, width=1.1)
+        h.trim(plate, FROST if i == 2 else OLD, v=0., r=1.97)
+        filets(plate, count=0, width=1.36)
+        h.trim(plate, SABLE, u=.5, samples=6, r=2.69, lift=.41, n=5)
+        for u in (.329, .671):
+            h.pin(plate, OLD, u, .42, r=5.1, n=7)
+            h.pin(plate, SABLE, u, .42, r=2.64, n=6, lift=2.95)
         for u in (.076, .248, .435, .565, .752, .924):
             h.pin(plate, BRASS, u, .36, r=3.2)
     _bevor(h)

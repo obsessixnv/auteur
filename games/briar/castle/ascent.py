@@ -2,7 +2,7 @@
 
 from math import cos, sin, tau
 
-from . import carving, court, crown, method, objects, precinct, service, winter
+from . import carving, court, crown, method, objects, precinct, service, towerwork, winter
 from .mason import along, block, bond, cap, group, line, piece, turn
 
 LOW, HIGH = winter.DECK, 11.76
@@ -58,7 +58,7 @@ def end(t,high):
         method.stone(t,name+"tail",b,s,WEST,y,h,axis="z",side=-1,skirt=False)
     if a-n>.064:
         method.stone(t,name+"tip",n,a,WEST,y,h,axis="z",side=-1,skirt=False)
-    method.floor(t,name+"base",WEST,EAST,n,s,y,pitch=(1.174,.969),below=-26.4)
+    method.floor(t,name+"base",WEST,EAST,n,s,y,pitch=(1.174,.969),below=-.842 if high else -26.4)
     method.portal(t,name+"throat",(X,y,s if high else n),MOUTH,SPAN,h,side=-facing,
                   rise=2.216)
     outer = []
@@ -92,8 +92,10 @@ def end(t,high):
             u,v = sign*(SPAN/2-.186),k*((s-n)/2-.17)
             parts += [
                 precinct.taper((u,h+.286,v),4.646 if high else 3.059,1.584,6),
-                turn("plinth",(u,0,v),[(.448,-19.),(.397,.362),(.37,1.492),
+                turn("plinth",(u,0,v),[(.400651,-1.024) if high else (.448,-19.),(.397,.362),(.37,1.492),
                      (.307,h-.739),(.482,h-.513),(.522,h-.252)],7)]
+    if high:
+        parts += towerwork.stair_arcade(SPAN, s-n)
     t.geometry(name+"head",parts,at=(X,y,(n+s)/2))
     # Each keeper made one alteration. The low door has twin pendant
     # lanterns. At the high one they have moved the left lamp indoors.

@@ -2,11 +2,12 @@
 
 A Grafter returns to a mountain castle where the dead bear fruit. A voice
 in a tree calls her into the garden. Find the iron graft above a working
-press and the stone graft in the tombs. Bring them back to the court.
+press and the stone graft in the tombs. Face Avel under the winter tree
+and decide what should grow there in spring.
 
 [Production brief](design/BRIEF.md) · [Test record](design/PLAYTEST.md) · [Controls](PLAY.md)
 
-## Walk both wings
+## From the stair to the Crown Garden
 
 Prepare the [Auteur toolchain](../../BUILD.md), then start in the checkout.
 
@@ -25,8 +26,15 @@ Run `./game check --case east_first` and `./game check --case west_first`
 to replay the two routes, from the first step to the raised garden gate.
 Each uses ordinary recorded input. The tests check hand contact with each
 graft, the return through the bolted doors, the descent by lift, both
-bench choices and the living player at the end. See the [castle plan](design/ROUTE.md)
-for the planned encounter beyond the gate.
+bench choices and the living player at the end.
+
+Run `./game check --case sever` or `./game check --case crown` to play
+the entire [route](design/ROUTE.md) through Avel's two phases and the
+last choice. The fight and **both endings** take place on the
+[garden floor](design/GARDEN.md). The same rules accept live controls
+and recorded ones. `retry` loses the fight and challenges her again.
+`skip_regent` and `early_crown` interrupt the scenes at different points
+and check that the correct ending still plays.
 
 ## Direct a change
 
@@ -43,6 +51,7 @@ collision zones, attached equipment and authored motion.
 | Memorial figures, their faces and offerings | [Effigies](effigies/) |
 | Crypt roots and fruiting bodies | [Mycelium](mycelium/) |
 | The Cutter's pursuit around columns | [Pursuit](hunt/) |
+| The living knot, Lien and the two final gestures | [Knot](knot/) and [Cord](cord/) |
 | Armour, clothing, weapons and binding | [Atelier](atelier/) |
 | Choreography, damage and enemy decisions | [Duel](duel/) |
 | Controls, camera, contact cues and retry | [Rules](story/) |

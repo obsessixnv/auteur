@@ -47,7 +47,19 @@ def sleeve(b, side):
         k = (.007+.023*pulse(t, .36, .44, .62, .79))*sin(7*a+4*t)
         return x*(1+k), y+5*sin(2*a+t*7), z*(1+k)
     sleeve_mat = WIRE if not b.cutter else CINDER
-    arm.loft(sleeve_mat, shape, 18, warp=fold, caps="lh", density=1.09)
+    if b.hero:
+        shape[:2] = [(-616, 21, 21), (-602, 27, 26)]
+    sleeve = arm.loft(sleeve_mat, shape, 18, warp=fold, caps="lh", density=1.09)
+    if b.hero:
+        sleeve.zone(HIDE, v0=0., v1=.123, h=.0011)
+    if b.hero and side > 0:
+        # A replaceable friction wrap moves with the shaft in the
+        # hollow of the right glove. The braid stands proud of it.
+        grip = b.seam(shaft)
+        grip.loft(GLOVE, [(-42, 15, 15), (-39, 15.9, 15.9), (-12, 15.3, 15.3),
+                          (13, 15.3, 15.3), (37, 15.8, 15.8), (41, 15., 15.)],
+                  18, free="v0 v1")
+        return
     # The middle of the gripping palm and the shaft turn around the same
     # axis. Keep the glove's friction pad in slight contact when the thumb
     # rolls under a turn of the wrist.

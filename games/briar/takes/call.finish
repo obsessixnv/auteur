@@ -1,0 +1,9 @@
+10624 1 +turn=8
+10625 1 -turn
+10640 1 +run +right
+10680 1 -right +forward
+10747 1 +left
+10803 1 -left
+10900 1 -run -forward
+10931 1 +use
+10932 1 -use

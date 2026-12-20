@@ -289,8 +289,40 @@ function straw(u,v,grit) {
           .43 + .12*midrib + .04*hair + .06*grit, .69 + .17*grit,0];
 }
 
-// Limestone cut along the bedding planes. The three deposits use the same
-// fault field, with frost first settling on the lips and in the hollows.
+// Snow piled against the rails turns to pitted black ice where the boots
+// have cut it. Dirt and ochre needles stay trapped under the glaze.
+function thaw(u,v,grit) {
+  const cinder = noise(u,v,4,4,378);
+  const grain = noise(u,v,89,63,379);
+  const grit2 = noise(u,v,183,221,380);
+  const harsh = noise(u,v,337,311,381);
+  const x = u+.014*noise(u,v,8,7,382)+.003*grain+.0015*grit2;
+  const y = v+.034*cinder+.009*noise(u,v,9,13,383)+.003*grain+.001*harsh;
+  const rime = noise(x,y,24,17,384);
+  const ripple = noise(x+.061*y,y,16,139,385);
+  const [cut,flint] = plates(x,y,15,12,386);
+  const [edge,chip] = plates(x,y,62,47,387);
+  const [seam,vein] = plates(x+.137*y,y,8,52,389);
+  const wear = .28*grain+.24*grit2+.23*harsh+.21*grit;
+  const shot = gate(wear+.231*rime,.327,.724);
+  const brine = gate(cut,.153,0)*gate(.411*ripple+.538*grain,-.426,.33);
+  const pit = gate(edge,.084,.013);
+  const chaff = gate(seam,.083,.012)*gate(vein+.263*wear,.687,.863);
+  const salt = gate(y-.131*rime+.166*wear+.122*brine,.691,.248);
+  const facet = flint*.24+chip*.26-.27*brine+.33*rime+.61*wear;
+  const shade = .8+.24*gate(v,.09,.43);
+  const crust = (167+59*facet-27*pit-81*shot+7*grit)*shade;
+  const water = 46+27*facet+16*cinder+18*shot+11*pit+26*brine;
+  const cover = mix(water,crust,salt);
+  const h = .452+.13*facet-.088*pit-.12*shot+.13*salt+.21*wear*salt-.073*brine;
+  const clay = gate(noise(x,y,9,23,392)+wear,.43,.81);
+  return [cover+21*chaff+16*clay,cover+4-19*chaff+4*clay,
+          cover+13-37*chaff-18*clay,sat(h),
+          sat(.156+.546*salt+.151*wear+.211*shot+.092*chaff),0];
+}
+
+// Limestone cut along the bedding planes. Frost first settles on the lips
+// and in the hollows along a common field of faults.
 function limestone(u,v,grit,snow) {
   const pressure = noise(u,v,4,3,121);
   const iron = noise(u,v,16,7,122);
@@ -398,11 +430,18 @@ if (wanted.includes('autumn')) paint('autumn', draft ? 128 : 512, autumn, .003);
 if (wanted.includes('mould')) paint('mould', draft ? 128 : 512, mould, .007);
 if (wanted.includes('lichen')) paint('lichen', draft ? 128 : 512, lichen, .008);
 if (wanted.includes('hoar')) paint('hoar', draft ? 128 : 512, hoar, .0054);
+if (wanted.includes('thaw')) paint('thaw', draft ? 256 : 512, thaw, .0084);
 if (wanted.includes('straw')) paint('straw', draft ? 64 : 256, straw, .002);
 if (wanted.includes('fir')) paint('fir', draft ? 128 : 256, fir, .003);
 if (wanted.includes('scree')) paint('scree',draft ? 512 : 1024,
                                     (u,v,g) => limestone(u,v,g,-.36), .009);
-if (wanted.includes('rime')) paint('rime',draft ? 256 : 1024,
+if (wanted.includes('rime')) paint('rime',draft ? 256 : 512,
                                    (u,v,g) => limestone(u,v,g,.4), .009);
 if (wanted.includes('drift')) paint('drift',draft ? 256 : 512,
                                     (u,v,g) => limestone(u,v,g,1.11), .006);
+if (wanted.includes('scarp')) paint('scarp',512,
+                                    (u,v,g) => limestone(u,v,g,2.77*(v-.482)+.419), .009);
+if (wanted.includes('glacier')) paint('glacier',256,(u,v,grain) => {
+    const [r,g,b,h,rough] = limestone(u,v,grain,2.77*(v-.482)+.419);
+    return [mix(r,127,.301),mix(g,142,.314),mix(b,169,.337),h,rough,0];
+},.006);

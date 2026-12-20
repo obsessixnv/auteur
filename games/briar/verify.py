@@ -121,4 +121,24 @@ def install(root,project):
             value("cb100_health",100,100),value("chapter",2,2),
             value("retold",0,0),value("returns",0,0),
             count("ilex_bind",3),count("ilex_graft",2),count("ilex_unlock",6)])
+    ready = [
+        value("chapter",7,7),value("sworn",0,0),value("scene",0,0),
+        value("garden",171,171),value("reach",1,1),value("ink",2,2),
+        value("charges",4,4),count("ilex_graft",2)]
+    add("reprise","retry","Fall to Avel, rise at her bell and skip directly into a second duel.",[
+        *ready, value("duel",1,1),value("returns",1,1),value("challenge",2,2),
+        value("locked",3,3),value("answer",0,0),value("unmasked",0,0),
+        value("cb100_health",0,0,"min"),value("cb100_health",100,100),
+        value("cb1400_health",345,345),count("ilex_death",1),count("ilex_rise",1),
+        count("ilex_regent",2),count("ilex_fall",0)])
+    for name,crown in [("sever",0),("skip_regent",0),("crown",1),("early_crown",1)]:
+        samples = int(name=="crown")
+        health = 2 if crown else 81
+        add("knot_"+name,name,"Face both phases of Avel and choose one fate for the orchard.",[
+            *ready, value("duel",0,0),value("returns",0,0),value("challenge",1,1),
+            value("unmasked",1,1),value("victory",135,135),value("cb1400_health",0,0),
+            value("cb100_health",health,health),value("answer",5+crown,5+crown),
+            value("curtain",100,420),value("pear_samples",samples,samples),
+            value("pear_mm",0,6,"max"),count("ilex_regent",1),count("ilex_fall",1),
+            count("ilex_cut",1-crown),count("ilex_keep",crown)])
     save()

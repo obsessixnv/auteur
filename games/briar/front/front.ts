@@ -18,7 +18,7 @@ interface BriarFront {
 }
 
 // Actions are 1 interact, 2 parry, 3 heal, 4 skip, 5 retry, 6 reach,
-// 7 healing, 8 choose either binding. Positive prompts replace a label.
+// 7 healing, 8 choose a binding, 9 choose the ending. Positive prompts replace a label.
 // A prompt on its own uses the interaction key.
 function briarFront(w: World, opts: BriarFront = {}): void {
     const grafts = Math.max(0, Math.min(2, Math.floor(opts.grafts ?? 0)))
@@ -44,6 +44,6 @@ function briarFront(w: World, opts: BriarFront = {}): void {
     // Keep the longer Enter and Start caps centred with their labels.
     w.set("ink_cap", index === 3 ? -5 : 0)
     w.set("ink_label", index === 3 ? 5 : 0)
-    w.set("ink_pair", action === 8 ? 1 : 0)
+    w.set("ink_pair", action === 8 ? 1 : action === 9 ? 2 : 0)
     w.set("ink_pad", pad)
 }

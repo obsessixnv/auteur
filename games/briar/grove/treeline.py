@@ -3,7 +3,7 @@
 from math import cos, sin, tau
 from random import Random
 
-from authoring.architecture.space import add, cross, mul, sub, unit
+from authoring.architecture.space import add, cross, dot, mul, sub, unit
 
 from .carve import Surface, lerp
 
@@ -34,10 +34,105 @@ def girth(yard, material, rings, name):
 
 
 def tuft(yard, start, end, skirt):
-    for i,p in enumerate(skirt):
-        q = skirt[i-1]
-        face(yard,FIR,(start,p,q),'fir')
-        face(yard,FIR,(end,q,p),'fir')
+    """A pair of fans sharing a radial field of needles. Split only where
+    the branch kinks tightly enough to expose the underside of a shoot.
+    """
+    count = len(skirt)
+    points = [sub(p,yard.origin) for p in (*skirt,start,end)]
+    caps = []
+    sums = [(0,0,0) for _ in points]
+    for i in range(count):
+        j = i-1 if i else count-1
+        for a,b,c in ((count,i,j), (count+1,j,i)):
+            u = sub(points[b],points[a])
+            v = sub(points[c],points[a])
+            n = unit(cross(u,v))
+            for k in (a,b,c):
+                sums[k] = add(sums[k],n)
+            caps.append(((a,b,c),n))
+    shade = [unit(n) if dot(n,n)>1e-8 else (0,0,0) for n in sums]
+    chart = [(i/count,.5) for i in range(count)]+[(.5,0),(.5,1)]
+    for tri,n in caps:
+        uv = [chart[k] for k in tri]
+        if abs(tri[1]-tri[2])>1:
+            uv[tri.index(0)] = (1,.5)
+        normals = [shade[k] if dot(n,shade[k])>.113 else n for k in tri]
+        yard.face(FIR,[points[k] for k in tri],normals,uv,'fir')
+
+
+def fringe(yard,a,b,c):
+    """Light both sides of the fine, hanging end of a fir spray."""
+    face(yard,FIR,(a,b,c),'sprays')
+    face(yard,FIR,(a,c,b),'sprays')
+
+
+def pennant(yard,stem,h,spread,skirt,wind,seed,dead,near):
+    """The windward branches are short and lifted at the tip. On the other
+    side longer boughs trail almost vertical strings of dark needles.
+    """
+    rng = Random(seed+18)
+    count = (24 if yard.draft else 36)+int(h*1.31)
+    if near:
+        count = int(count*1.68)
+    if dead:
+        count = int(count*.51)
+    curl = rng.uniform(-.13,.14)
+    turn = rng.uniform(0,tau)
+    for j in range(count):
+        twig = Random(seed*217+j)
+        v = (j+rng.uniform(.12,.86))/count
+        t = skirt+(1-(1-v)**1.11)*((.731 if dead else .984)-skirt)
+        a = turn+2.39*j+rng.uniform(-.441,.67)
+        axis = (cos(a),0,sin(a))
+        side = (-sin(a),0,cos(a))
+        scale = rng.uniform(.62,1.31)*(1+.29*cos(a-wind))*(1-v*.983)**.706
+        reach = h*spread*scale*(.774 if dead else 1)
+        fall = reach*rng.uniform(.349,.651)
+        rise = rng.uniform(-.36,.1)+.46*v
+        attach = stem(t)
+
+        def grow(x,y,z):
+            return add(attach,add(mul(axis,x*reach),
+                    add(mul(side,reach*(z+curl*x*x)),(0,fall*(y+x*rise),0))))
+        # A concave shoulder and a slightly lifted tip. Fine cross-shoots
+        # share the two edges below the spine, including on the crown.
+        width = rng.uniform(.124,.261) if not dead else rng.uniform(.033,.092)
+        shaft = stem(t+min(.028,.44*fall/h))
+        tip = grow(1,rng.uniform(-.419,.073),rng.uniform(-.084,.093))
+        left = grow(.327,-.167,width)
+        right = grow(.352,-.197,-width)
+        ridge = grow(.391,.173,.013)
+        low = grow(.339,rng.uniform(-.68,-.424),.018)
+        tuft(yard,shaft,tip,(right,ridge,left,low))
+
+        # A few broken branches keep only the bare spine.
+        if dead and rng.random()<.54:
+            continue
+        n = 4 if yard.draft else 6
+        if near:
+            n += 2
+        for k in range(n):
+            sign = 1 if (k+j)%2 else -1
+            edge = left if sign > 0 else right
+            along = (k+twig.uniform(.16,1.7))/(n+1)
+            along = .995*along**1.017
+            p = lerp(edge,tip,along)
+            q = lerp(ridge,tip,along+twig.uniform(.133,.308)*(1-.63*along))
+            dx = twig.uniform(.073,.317)*reach*(1-.452*along)
+            dz = twig.uniform(.086,.311)*reach*sign*(1-.641*along)
+            dy = -twig.uniform(.624,1.349)*fall*(1-.481*along)
+            end = add(lerp(p,q,.82),add(mul(axis,dx),add(mul(side,dz),(0,dy,0))))
+            fringe(yard,p,q,end)
+            if (near or not yard.draft) and k%2 == 0 and v < .912:
+                # Split the blade into a longer weeping tip.
+                r = lerp(q,end,.475)
+                tail = add(end,add(mul(axis,-.442*dx),add(mul(side,dz*.137),(0,.528*dy,0))))
+                fringe(yard,r,end,tail)
+        if near or not yard.draft:
+            point = lerp(low,tip,.344)
+            for edge in (left,right):
+                tail = add(lerp(point,edge,.43),mul(axis,-.144*reach))
+                fringe(yard,low,point,add(tail,(0,-1.121*fall,0)))
 
 
 def fir(yard, p, h, seed, far):
@@ -73,17 +168,20 @@ def fir(yard, p, h, seed, far):
     cap = [add(neck,(radius*cos(a),-h*rng.uniform(0,.175),-radius*sin(a)))
            for a in (0,1.31,2.4,3.98,5.08)]
     tuft(yard,stem(skirt-.02),peak,cap)
-    close = (60<p[0]<75 and -63<p[2]<12) or (0<p[0]<63 and -79<p[2]<-66)
+    # The east pass and the upper cloister are close enough for the fine
+    # lateral shoots to be visible against the snow and the sky.
+    close = (60<p[0]<77 and -66<p[2]<12) or (0<p[0]<83 and -86<p[2]<-66)
     far = far or p[0]<-24 or p[2]<-83 or p[2]>53
-    count = (15 if yard.draft else 20) + int(h*.93)
     if close:
-        count = int(count*1.36)
+        near = (60<p[0]<71 and -52<p[2]<-7) or (10<p[0]<40 and -77<p[2]<-66)
+        pennant(yard,stem,h,spread,skirt,wind,seed,dead,near)
+        return
+    count = (15 if yard.draft else 20) + int(h*.93)
     if far:
         count = int(count*.706)
     if dead:
         count = int(count*.64)
     phase = rng.random()*tau
-    needles = Random(seed*31+205)
     for j in range(count):
         v = 1-(1-(j+rng.random())/count)**1.083
         t = skirt + v*((.721 if dead else .984)-skirt)
@@ -116,8 +214,6 @@ def fir(yard, p, h, seed, far):
         # Trains of short lateral twigs hang from each branch. The shapes
         # share a root along its upper surface, with narrow, torn edges.
         tips = 2 if not far else 1
-        if close and not dead:
-            tips += 1 if yard.draft else 3
         for i in range(tips):
             sign = 1 if (i+j)%2 else -1
             edge = left if sign>0 else right
@@ -127,22 +223,7 @@ def fir(yard, p, h, seed, far):
             c = add(lerp(a,b,.38), add(
                 mul(side,sign*rng.uniform(.12,.39)*reach),
                 add(mul(axis,reach*rng.uniform(.04,.34)),(0,-rng.uniform(.62,1.57)*drape,0))))
-            face(yard,FIR,(a,b,c),'sprays')
-            face(yard,FIR,(a,c,b),'sprays')
-
-        # At the two nearest overlooks, break the long edge of a spray
-        # with fine subsidiary shoots hung from its last third.
-        if close and v<.84 and not yard.draft:
-            for i,edge in enumerate((left,right)):
-                sign = 1 if i==0 else -1
-                a = lerp(edge,tip,needles.uniform(.36,.58))
-                b = lerp(ridge,tip,needles.uniform(.68,.95))
-                c = add(lerp(a,b,.77),add(
-                    mul(side,sign*needles.uniform(.063,.244)*reach),
-                    add(mul(axis,needles.uniform(.137,.331)*reach),
-                        (0,-needles.uniform(.23,.94)*drape,0))))
-                face(yard,FIR,(a,b,c),'sprays')
-                face(yard,FIR,(a,c,b),'sprays')
+            fringe(yard,a,b,c)
 
 
 class Mason:
