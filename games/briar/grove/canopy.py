@@ -9,6 +9,7 @@ from .spurs import CLARET, blade
 
 
 SCARLET = Surface('crimson', .163, emission=(.524,.027,.014))
+VERMILION = Surface('crimson', .171, (1,.491,.397), emission=(.874,.01,.004))
 
 # Each spray grows from a bend in the old wood. The wider gaps between
 # them admit the light and keep the openwork of the cages in silhouette.
@@ -67,7 +68,7 @@ def tuft(yard, rng, nodes, count, colour):
         axis = add(add(wing,mul(stem_axis,rng.uniform(.04,.89))),(.2,rng.uniform(-.48,.61),0))
         broad = add(cross(Z,axis),mul(wing,rng.uniform(-.64,.52)))
         size = rng.uniform(.151,.281)*(1.08 if i==0 else .93)
-        material = CLARET if rng.random()<colour else SCARLET
+        material = CLARET if rng.random()<colour else VERMILION
         blade(yard,seat,axis,broad,size,rng.uniform(.26,.374),rng.uniform(-.34,.28),material)
 
 

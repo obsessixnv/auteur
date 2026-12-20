@@ -10,6 +10,9 @@ from typing import Iterable
 
 from .cut import LIB, Form, mesh, mul
 
+# The bake, posed opening and installed rule must use one revision.
+CLOTH = Path(__file__).with_name("cloth.ts").read_text(encoding="utf-8")
+
 HEIGHT = dict(grafter=1.84, warden=1.92, cutter=1.77, regent=2.45, sealer=1.72)
 BUDGET = dict(grafter=145_000, warden=90_000, cutter=90_000, regent=180_000, sealer=90_000)
 PIVOTS = ("girdle", "waist", "ribs", "head", "arm_l", "cuff_l", "hand_l",
@@ -32,7 +35,7 @@ def _mounts(kind):
 
 
 def _bones(kind):
-    return [*range(18), *range(70, 73)] if kind == "grafter" else list(range(18))
+    return sorted(_bind()[1]) if kind == "grafter" else list(range(18))
 
 
 def _typescript(tail):
@@ -45,12 +48,29 @@ def _typescript(tail):
 
 @cache
 def _bind():
-    code = Path(__file__).with_name("cloth.ts").read_text()
-    b = _typescript(code+"\nconsole.log(JSON.stringify({h: humanoidBlock.height, "
+    b = _typescript(CLOTH+"\nconsole.log(JSON.stringify({h: humanoidBlock.height, "
                           "at: humanoidBind(), cloth: briarTailBind()}))")
     centers = {i: (p["x"], p["y"], p["z"]) for i, p in enumerate(b["at"])}
     centers.update({70+i: (p["x"], p["y"], p["z"]) for i, p in enumerate(b["cloth"])})
     return b["h"], centers
+
+
+def check_attire(out: Path, kinds: Iterable[str]) -> None:
+    """Detect an earlier bind pose before copying a pre-baked wardrobe."""
+    centers = _bind()[1]
+    for kind in sorted(set(kinds)):
+        file = out/"atelier"/f"{kind}_cloth.gltf"
+        doc = json.loads(file.read_text(encoding="utf-8"))
+        bones = _bones(kind)
+        skin = doc["skins"][0]
+        matrices = doc["accessors"][skin["inverseBindMatrices"]]
+        # wardrobe.mesh writes absolute root and root-relative children.
+        pose = [list(centers[0])]
+        pose.extend([v-u for u, v in zip(centers[0], centers[i])] for i in bones[1:])
+        if (skin["joints"] != list(range(len(bones))) or matrices["count"] != len(bones)
+                or [node.get("translation") for node in doc["nodes"][:len(bones)]] != pose):
+            raise ValueError(f"{kind} cloth has a different bind pose. "
+                             "Rebuild without --attire or supply a matching wardrobe.")
 
 
 class Bench:
@@ -162,8 +182,7 @@ def cloth(kind: str, base: int, pose) -> str:
     """Place trailing cloth in the opening pose, including when far from the origin."""
     if kind != "grafter":
         return ""
-    code = Path(__file__).with_name("cloth.ts").read_text()
-    initial = _typescript(code+"\nconsole.log(JSON.stringify(briarDrape("+
+    initial = _typescript(CLOTH+"\nconsole.log(JSON.stringify(briarDrape("+
                           json.dumps(pose)+", 0, motionVec())))")
     lines = []
     for i, part in enumerate(initial):

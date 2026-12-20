@@ -12,6 +12,7 @@ from .offerings import cinch, votive
 from .scars import scars, shoulder
 from .spurs import sprig
 from .shell import graft, scales, splinter, strips, wax
+from .whorl import articulate, whorls
 
 
 def furrow(p, ring, theta, t):
@@ -164,10 +165,11 @@ def mother(yard, seed):
         n = (15 if heavy else 8) if yard.draft else (21 if heavy else 12)
         # A narrow start keeps the hidden end of each arm in the parent.
         grafted = [(*arm[0][:3], .44*arm[0][3]), *arm[1:]]
+        grafted = articulate(seed,name,grafted)
         old = name in ('stair', 'crook', 'upper')
         if heavy or name in ('third','finger'):
             skin = ARM
-        elif name == 'plume' or name not in SPRAYS:
+        elif name not in SPRAYS:
             skin = RIND
         else:
             skin = SHOOT
@@ -200,6 +202,7 @@ def mother(yard, seed):
                          broken.uniform(0, tau), broken.uniform(.26, span))
         buds(yard, name, arm, seed)
         limb.wounds.clear()
+    whorls(yard,seed)
     for i, (name, index, drop, size) in enumerate(OFFERINGS):
         a = ARMS[name][index]
         votive(yard, limbs[name], a[:3], drop, size, phase=i*1.31)

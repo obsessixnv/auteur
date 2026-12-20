@@ -89,7 +89,7 @@ def rules(folder, terrain, cast):
     for name in ["duel","story"]:
         for item in sorted((HERE/name).glob("*.ts")):
             shutil.copy2(item,folder/item.name)
-    shutil.copy2(HERE/"atelier"/"cloth.ts",folder)
+    (folder/"cloth.ts").write_text(atelier.CLOTH,encoding="utf-8")
     shutil.copy2(HERE/"cord"/"cord.ts",folder)
     shutil.copy2(Path(impact.__file__).with_name("impact.ts"),folder)
     (folder/"ilex.ts").write_text(layout(terrain,cast),encoding="utf-8")
@@ -98,10 +98,12 @@ def rules(folder, terrain, cast):
 def assemble(root, stage, *, attire=None, draft=True):
     templates.generate(root,"empty")
     terrain = path.Terrain(**json.loads((stage/"walk.json").read_text(encoding="utf-8")))
+    kinds = sorted({c.get("wardrobe",c["kind"]) for c in CAST})
     if attire:
+        atelier.check_attire(attire,kinds)
         shutil.copytree(attire/"atelier",root/"atelier")
     else:
-        atelier.build(root,sorted({c.get("wardrobe",c["kind"]) for c in CAST}), draft=draft)
+        atelier.build(root,kinds,draft=draft)
     scene = copy_stage(stage,root)
     scene += actors.rig(CAST,fields=False)
     scene += compose.camera("stair",1)+compose.camera("stair",2)

@@ -154,8 +154,53 @@ def hollow(yard, limb, seed):
                  6,LAC,'clotted sap')
     middle = station(HEIGHT)
     fray(yard, shell, seed)
+    shed(yard, shell)
     limb.wounds.append((middle, face_angle(rings[int(middle)])+FACE,
                         station(HEIGHT+HALF)-middle, WIDTH))
+
+
+def shed(yard, shell):
+    """Rain has split the oldest lip along its upper, overhanging edge.
+
+    The curled plates run obliquely to the broken collar. Each peters out
+    in a narrow dark channel and a lighter, irregular ridge above it.
+    """
+    for k,(lo,hi,radius,width,rise) in enumerate((
+            (.338,1.437,.84,.079,.186), (.936,1.933,.74,.056,.157),
+            (1.186,2.351,.907,.089,.224), (1.554,2.715,.787,.068,.181),
+            (2.144,2.637,.676,.048,.155), (2.261,3.376,.891,.049,.229),
+            (2.933,3.883,.812,.087,.194), (3.495,4.267,.871,.056,.153),
+            (4.208,4.918,.781,.057,.127))):
+        steps = round((hi-lo)*(11 if yard.draft else 21))
+        phase = .317 + 2.273*k
+        layers = [
+            (SERE, ((-1.583,-.168),(-1.11,.261),(-.53,.47),(.01,.519),(.51,-.127))),
+            (RIND if k in (6,8) else ARM,
+             ((-.67,-.116),(-.413,.639),(-.211,.956),(.351,.834),(.81,.321),(1.05,-.149))),
+        ]
+        if not yard.draft:
+            layers.append((RAW,((-.991,-.16),(-.665,.497),(-.517,.673),(-.205,.162))))
+        for mat,outline in layers:
+            rows, coords = [], []
+            for i in range(steps+1):
+                t = i/steps
+                a = lo+(hi-lo)*t
+                w = phase+8.171*t
+                weight = sin(t*pi)**.731
+                drift = .049*sin(a*5.31+phase)+.013*sin(2.78*w)
+                centre = radius+drift+(.11 if k%2 else -.137)*(t-.51)
+                wide = width*(.36+.72*weight)*(.78+.18*sin(w)+.28*cos(1.63*w))
+                tip = rise*weight*(.781+.281*sin(w*1.711)+.148*cos(w*3.13))
+                row, uv = [], []
+                for d,h in outline:
+                    u = centre+d*wide
+                    base = .479 - 1.86*abs(u-.772)
+                    lift = base+tip*h-.159*(1-weight)
+                    row.append(shell(a,u,lift))
+                    uv.append((phase+.093*d,-a*2.731/mat.span))
+                rows.append(row)
+                coords.append(uv)
+            yard.patch(mat,rows,coords,'torn rim')
 
 
 def fray(yard, shell, seed):
@@ -292,6 +337,15 @@ def ridges(yard, limb, rng, count, *, bole=False, rough=False):
             strength = sin(t*pi)**.57
             width = breadth*(.34+strength)*(.83+.19*cos(w*2.7))
             lift = depth * strength*(.91+.26*sin(2.51*w))
+            if bole and 8.53 < node.p[1] < 15.92:
+                # Shorter flakes under the scar interrupt the long vertical
+                # run, flaring where the grain has twisted round the hollow.
+                y = node.p[1]
+                split = min(1.,y-8.53,15.92-y)
+                beat = y*3.271+phase+.483*cos(y*1.63+phase)
+                centre += split*(.0083*sin(beat)+.0027*cos(2.237*beat))
+                width *= 1+split*(-.126+.21*sin(1.438*beat)+.181*cos(beat*.863))
+                lift *= 1+split*(-.128+.187*cos(1.718*beat)+.153*sin(beat*2.417))
             if rough and node.radius>.44:
                 # The broken shell draws itself into shorter, staggered scales.
                 width *= .685+.349*sin(w*2.379)+.154*cos(w*4.031)

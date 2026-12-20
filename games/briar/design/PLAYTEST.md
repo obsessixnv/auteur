@@ -535,3 +535,35 @@ picture was visible in a capture completed within 2.9 seconds. All 735
 states on the approach matched the uncovered game. Try a tall window
 as well as a wide one. The pear and all of the title should stay in
 frame. The opening art belongs to the window and stays out of the film.
+
+### Two free corners
+
+Follow the back of the right heel at tick 119 on the approach and the
+left skirt apron at walk 367. The old train cut through the heel on 15
+sprint frames. The new train missed the sole by at least 9.187 mm and
+the apron by 2.842 mm. Across 2,186 recorded poses, 26 selected pairs
+of cloth, equipment and body groups per pose had no intersections.
+The average share of mantle edges stretching by more than a fifth fell
+from 4.29% to 0.87%. Some short edges still pull at a deep crouch.
+
+The Grafter costs 137,887 triangles. Two more cloth pivots change the
+world hash from tick zero. Replay the original inputs and compare the
+watched fields and sound cues before accepting a new track. All watched
+fields, events and cues matched on the 735-state approach and 14,346-state
+crown route. All 2,190 sight lines in the salute stayed open. The pale
+tree also gained 25,798 triangles on three mounts. Look up for the
+spiral scars and the broken limb above the lead lantern.
+
+All 31 draft cases passed over 159,967 ticks. The relocated Linux game
+matched all 14,346 new hashes through `279802fed30f6a18`. Two window
+runs matched the 735 approach states through `ef3cbf103c7369f9`. On an
+RTX 3060 at 1,280 × 720, a run with screen captures took 29.91 s to
+play. A run without captures took 27.92 s, with a median gameplay
+interval of 16.74 ms, a 95th percentile of 19.30 ms and two skipped
+poses. These runs used Vulkan and sound output off.
+
+Mixing an older wardrobe and a newer drape rule during assembly had
+caused the opening pose to fail. The assembler now reads that rule once.
+It refused the old wardrobe and mismatched joint order, count and rest
+positions in isolation. Changing the source file during a separate build
+left the scene, rule set and cover byte-identical to the matching build.

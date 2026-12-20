@@ -183,10 +183,13 @@ def mantle(b):
         x, y, z = p
         y += 958
         if y >= 1110:
-            t = smooth(y, 1400, 1110)
+            t = smooth(y, 1400, 1110 + 136*smooth(x, -53, -193))
             return [(2, 1-t), (1, .14*t), (70, .86*t)]
-        t = smooth(y, 1110, 650)
-        return [(1, .14*(1-t)), (70, .86*(1-t)), (71, t)]
+        # Two long folds part at the torn edge. Follow the line of the
+        # warp from the pinned shoulder down to the two loose corners.
+        t = smooth(y, 1110, 603)
+        spread = .047+.906*smooth(x-.309*(y-650), -478, -239)
+        return [(1, .14*(1-t)), (70, .86*(1-t)), (71, (1.-spread)*t), (73, spread*t)]
     coat = b.seam(0, weight)
     rail = [(-5, 1510, 149, 142), (-18, 1397, 167, 162), (-51, 1272, 162, 183),
             (-93, 1146, 151, 212), (-145, 1024, 139, 255), (-182, 911, 136, 302),
@@ -295,7 +298,10 @@ def scarf(b):
 
 def tails(b):
     def weight(p):
-        return pair(0, 72, smooth(p[1], -159, -467))
+        x, y, _ = p
+        free = smooth(y, -117, -493)
+        fan = .076+.848*smooth(x-.401*(y+488), -330, -124)
+        return [(0, 1.-free), (72, free*fan), (74, free*(1.-fan))]
     train = b.seam(0, weight)
     def cut(u, v, k):
         t = 1.-v-.87*_fray(u, k, 1)*(1-v)**5
@@ -306,6 +312,16 @@ def tails(b):
         slide = smooth(t, .22, .31)*(1.-smooth(t, .47, .68))*(1.-u)**2
         x += 17*slide
         z += 22*slide
+        # A pressed fold under the keeper turns over the left lames
+        # before the short riding slit opens into two torn points.
+        neck = 1. - smooth(y, -146., -223.)
+        x += (84. + 31.*smooth(y, -83., -162.))*neck*(1. - u)**1.48
+        x -= 27.*smooth(u, .48, .954)*(1. - smooth(y, -255., -401.))
+        rise = smooth(y, -41., -112.)
+        heel = smooth(y, -137., -201.)
+        roll = smooth(x, -55., -103.)
+        z += rise*(1. - smooth(y, -202., -342.))*(11. + 9.*roll + heel*(22. + 17.*roll))
+        z += 16.*smooth(y, -175., -241.)*(1. - smooth(y, -294., -346.))
         return x, y, z
     rows = [[cut(u, v, k) for k, u in enumerate(lin(40))] for v in lin(23)]
     panel = _cloth(train, rows, MADDER, density=1.16,
@@ -331,16 +347,18 @@ def tails(b):
     # The hidden lining has weathered to walnut on the right, under
     # the tassets. Its weight follows the planted or lifted right thigh.
     def bias(p):
-        t = smooth(p[1], -5., -71.)
-        hem = .19*t*smooth(p[1], -321., -445.)
-        return [(0, 1.-t), (13, t-hem), (72, hem)]
+        return pair(13, 14, .089*smooth(p[1], -260., -469.))
     skirt = b.seam(0, bias)
     def lining(u, v, k):
         t = 1.-v-1.6*_fray(u, k, 9)*(1-v)**3
-        a = (-.012+.497*u)*pi
-        x = (86+8*t)*sin(a)+110+8*t-28*smooth(t, .57, .81)*(1.-u)
+        # Spiral the vent towards the outside of the knee to release
+        # the heel at full flexion. The top is sewn under the plate.
         y = 11-489*t + t*(41*sin(5*u+.38)+31*u)
-        z = (111+7*t)*cos(a)+11+11*t+4*t*sin(16*u-t)-42*(1.-smooth(t, .03, .17))
+        fan = smooth(y, -126., -289.)
+        tip = smooth(y, -241., -373.)
+        a = (.017+.481*(u+.563*fan*(1.-u)))*pi
+        x = 102+(67+20*fan)*sin(a)+tip*(65. - 8.*u - 3.8*sin(14*u-.48*t))
+        z = (83+26*fan+43*tip)*cos(a)+2*t*sin(16*u-t)+9-8*t*u
         return x, y, z
     rows = [[lining(u, v, k) for k, u in enumerate(lin(21))] for v in lin(13)]
     walnut = dict(MADDER, colour=(149, 91, 65), weft=(121, 76, 57), fade=.32)
