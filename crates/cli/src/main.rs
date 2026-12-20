@@ -32,7 +32,7 @@ usage:
       [--view ID] [--size WxH] [--render judge|pbr|balanced|rays]
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
       [--levels <file> --rules <dir> [--requests <picture>]
-       [--pictures <list> --out <new-dir> [--size WxH] [--render judge|pbr|balanced|rays]]]
+       [--pictures <list> --out <new-dir> [--size WxH] [--render judge|pbr|balanced|rays] [--relight <plan>]]]
   eng run <scene> --levels <file> --rules <dir> --ticks N [--inputs <log>] --hashes <out>
       --cuts START:END,... --mix <new-dir> [--stream rgba [--size WxH] [--render judge|pbr|balanced|rays]]
   eng run <scene> --levels <file> --rules <dir> --ticks N [--inputs <log>] --hashes <out>
@@ -109,6 +109,9 @@ For film with --levels, --movie off keeps PNGs and WAV without invoking ffmpeg.
 For run with --levels, --pictures 0,48,93 writes only the selected PNGs to a
 new --out directory. Choose 1–6 increasing absolute picture numbers from
 the replay, including the initial and final pictures if wanted.
+With --render balanced, pbr or rays add --relight <plan> for up to 16 lighting
+takes on the same pictures. Start with level NAME and put replacement lighting
+records under each take NAME. All selected pictures must be in that level.
 For run with --levels, --mix <new-dir> writes the film's timeline.wav
 without drawing. --without <sound> also writes without/timeline.wav with
 that sound silenced. Each mix spans at most 36000 pictures including the first.

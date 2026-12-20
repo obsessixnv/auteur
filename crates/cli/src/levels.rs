@@ -5,6 +5,7 @@ mod cuts;
 mod manifest;
 mod player;
 mod present;
+mod relight;
 mod save;
 #[cfg(test)]
 mod tests;

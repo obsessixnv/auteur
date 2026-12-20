@@ -425,7 +425,7 @@ pub fn parse(text: &str) -> Result<World> {
 }
 
 /// The lines of a file as `(key, value, line number)`, without comments.
-fn lines<'a>(text: &'a str, file: &str) -> Result<Vec<(&'a str, &'a str, usize)>> {
+pub(crate) fn lines<'a>(text: &'a str, file: &str) -> Result<Vec<(&'a str, &'a str, usize)>> {
     let mut out = Vec::new();
     for (n, line) in text.lines().enumerate() {
         let n = n + 1;

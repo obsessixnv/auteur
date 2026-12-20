@@ -149,17 +149,26 @@ fn parse(line: &str, left: u64) -> Result<Command> {
     Ok(command)
 }
 
-fn save(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(super) fn save(path: &Path, bytes: &[u8]) -> Result<()> {
     File::create_new(path)?.write_all(bytes)?;
     Ok(())
 }
 
 pub(super) fn draw(game: &mut Journey, renderer: &mut Renderer) -> Result<render::Picture> {
+    draw_lit(game, renderer, None)
+}
+
+pub(super) fn draw_lit(
+    game: &mut Journey,
+    renderer: &mut Renderer,
+    lighting: Option<&store::lighting::Lighting>,
+) -> Result<render::Picture> {
     let view = game.view()?;
     let bodies = game.session.kernel.bodies();
     let world = &game.level().world;
     let panel = game.panel();
     let looks = Looks::from(world)
+        .with_lighting(lighting.unwrap_or(&world.lighting))
         .with_subtitle(game.subtitle())
         .with_dialogue(panel.as_ref())
         .at_tick(game.local());

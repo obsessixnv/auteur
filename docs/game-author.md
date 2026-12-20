@@ -164,7 +164,7 @@ Use [`end_slide`](decisions/0203-span-travel.md) when the second anchor also mov
 
 #### Lighting and motion
 
-The PBR player and film renderer share these optional fields. Omit a field to restore its default. Each body example assumes the corresponding body exists. Use separate bodies for the display, lamp and moving surface.
+The PBR player and film renderer share these optional fields. Omit a field to restore its default. Each body example assumes the corresponding body exists. Use separate bodies for the display, lamp and moving surface. To [compare lights on the same poses](../authoring/AGENT.md#compare-lighting-on-a-moving-subject), use `./game relight` with a campaign recording and a lighting plan.
 
 ```text
 world.sun .2 .29 -1 1 .56 .26 5550

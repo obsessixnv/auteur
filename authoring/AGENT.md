@@ -929,6 +929,29 @@ One native replay draws only the requested pictures. It checks each picture agai
 
 Open `tick_000508.png` and find its entry in `report.json` under `stills` for the level, local clock, camera, state hash and SHA-256 digests of the raw RGBA and PNG. For named stills and reels compare `case_result` with `expected`. The [resolved result](../docs/decisions/0319-filmed-result.md) accounts for final value flags even when the game lets the player keep walking. Use `check` separately to evaluate a case's requirements.
 
+### Compare lighting on a moving subject
+
+When a lantern washes out a carving, compare the light on the wood, the nearby actor and the floor as the actor moves away. Start with a level and existing lighting records from its world file. Give each alternative a short, distinct name. In this example the level is `scene` and the lantern uses spotlight 8011.
+
+```text
+level scene
+take narrower
+8011.spot 1 .691 .322 39766 7 14 44 .228
+8011.target -3.713 3.46 14.035
+take lower
+8011.target -3.713 2.71 14.23
+```
+
+```sh
+./game relight --case gate --plan ../lights.plan --pictures 0,32,89,174 --size 1920x1080 --out ../lamps
+```
+
+Open `../lamps/index.html`. Use the split to inspect the two images at the same tick. Left and right move along the filmstrip. Up and down change the tick with the same take selected. Check the reflected light, the route in reverse and the effect on combat readability before editing the source drawing. The page includes the plan, original PNGs and a `pairs.json` report.
+
+Each take starts from the original lighting. Replace individual fields on existing spotlights or local mist volumes, including their positions. World records include `sun`, `ambient`, `skylight`, `fog`, `ground_fog`, `mist`, `halos` and `clarity`. Use a separate world edit for a new light, a body, a surface or an asset. All 1–6 selected ticks must be in the named level. A plan accepts up to 16 takes in 64 KiB. Use `--render pbr` (default), `balanced` or `rays` on supported hardware.
+
+Use `--recording ../take.log` in place of `--case` for a recorded journey. Add `--hashes ../take.states` to check the full recording, even between pictures. The report measures pixels whose displayed luma changes by at least eight byte levels. A colour change can preserve luma. Judge hue in the PNGs.
+
 ### Find a message the player missed
 
 When you import a playtest, the new case keeps a small list of observations in `takes/CASE.views.json`. The original pictures stay in the recording directory. The author tools can line up any event with the player's requests. For example, after importing a Clocktower attempt as `handover`, run the following.

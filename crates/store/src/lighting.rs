@@ -12,6 +12,7 @@ use std::{
 
 mod mist_volume;
 mod projector;
+mod relight;
 mod shelter;
 mod spot;
 pub use mist_volume::{MAX_MIST_VOLUMES, MistVolume};

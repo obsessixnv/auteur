@@ -86,6 +86,12 @@ impl<'a> Looks<'a> {
         }
     }
 
+    /// Draw a lighting alternative while retaining the world's geometry and UI.
+    pub fn with_lighting(mut self, lighting: &'a store::lighting::Lighting) -> Self {
+        self.lighting = Some(lighting);
+        self
+    }
+
     /// Simulation tick for a direct draw of a scene with active effects.
     /// Films and play windows supply this automatically.
     pub fn at_tick(mut self, tick: u64) -> Self {

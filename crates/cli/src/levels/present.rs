@@ -92,7 +92,7 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
     } else {
         args.req("hashes")?;
         if args.opt("pictures").is_some() {
-            allowed.extend(["pictures", "out", "size", "render", "blood"]);
+            allowed.extend(["pictures", "out", "size", "render", "blood", "relight"]);
         }
         allowed.extend(["details", "requests", "mix", "without", "physics", "watch"]);
         validate_trace(args)?;
@@ -138,6 +138,10 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         let dir = Path::new(args.req("out")?);
         let size = crate::size_of(args)?;
         let mode = args.render_mode()?;
+        let study = args
+            .opt("relight")
+            .map(|path| super::relight::Study::load(Path::new(path), &game.map, mode))
+            .transpose()?;
         if Path::new(args.req("hashes")?).starts_with(dir) {
             return Err("keep --hashes outside the --pictures output directory".into());
         }
@@ -146,7 +150,7 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         let mut renderer =
             render::Renderer::with_mode(size, mode)?.ok_or("no graphics adapter for pictures")?;
         renderer.set_blood(blood);
-        Some((renderer, dir))
+        Some((renderer, dir, study))
     };
     if let Some(dir) = mix {
         fs::create_dir(dir)
@@ -213,10 +217,14 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
             println!("{sound}");
         }
         writeln!(hashes, "{tick} {:016x}", game.hash)?;
-        if let Some((renderer, dir)) = &mut sparse
+        if let Some((renderer, dir, study)) = &mut sparse
             && selected.contains(&tick)
         {
-            super::player::picture(&mut game, renderer, dir)?;
+            if let Some(plan) = study {
+                plan.picture(&mut game, renderer, dir)?;
+            } else {
+                super::player::picture(&mut game, renderer, dir)?;
+            }
         }
         if draw || mix.is_some() {
             let view = game.view()?;
@@ -238,6 +246,9 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
                 looks,
             )?;
         }
+    }
+    if let Some((_, dir, Some(plan))) = &sparse {
+        plan.finish(dir)?;
     }
     let film = film.map(|recording| recording.finish()).transpose()?;
     if let Some(path) = args.opt("hashes") {
