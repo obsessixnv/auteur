@@ -54,14 +54,16 @@ def dependencies(assembly, drawing):
 # Geometry, lighting and navigation change independently. Include every new
 # module in both keys until its role is clear. In particular paving supplies
 # both the mesh operator and the flagstone painter.
-_OUTSIDE_ENTRIES = {"__main__", "attachments", "compare", "picture_tests", "sky"}
+# __init__ only re-exports public names. Changing the inspection API
+# leaves the art producers and their on-disk representations intact.
+_OUTSIDE_ENTRIES = {"__init__", "__main__", "attachments", "compare", "picture_tests", "sky"}
 # A painter listed here is used exclusively by the material of the same
 # name. It must not supply geometry or code shared with another painter.
 _PAINTERS = {"heartwood"}
 _EXCLUDE = {
     "assembly": _OUTSIDE_ENTRIES | {"deposits", "glazing_atlas"},
     "surface": _OUTSIDE_ENTRIES | {"clearance", "cleft", "details", "fieldstone", "mesh", "navigation",
-                          "probes", "project", "shapes", "support", "wash"},
+                          "probes", "project", "scour", "shapes", "support", "wash"},
 }
 
 

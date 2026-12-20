@@ -143,7 +143,7 @@ def choose_tile(rng, previous, i, j, cx, cy, lines, a, b):
 
 
 def lay(cut, size, rows, columns, joint, bevel, wear, variation,
-        recess, holes, bed, flush, lines, fracture=0, irregular=False):
+        recess, holes, bed, flush, lines, fracture=0, irregular=False, scour=0):
     w, h, d = size
     if min(w/columns, h/rows) < .095 or bevel < .0005:
         raise ValueError("flagstone courses need a pitch of 95 mm and a bevel of at least 0.5 mm")
@@ -153,6 +153,12 @@ def lay(cut, size, rows, columns, joint, bevel, wear, variation,
         inset = min(d*.22, .1*w, .1*h, max(joint*.72, bevel*.54))
         bed_top = d*.5-min(.82*d, recess+inset)
         _bed(cut.bed(bed), w, h, -.5*d+inset*.5, bed_top, 0. if flush else inset)
+    if scour and lines:
+        from .scour import WornEdge
+        # Keep the worn face above the mortar, even at maximum recess.
+        if bed_top is not None:
+            scour = min(scour, .85*(d*.5-recess-bed_top))
+        face = WornEdge(face, lines, scour, h, d, rows)
     if irregular:
         from .fieldstone import lay_cells
         return lay_cells(cut.rng, face, size, rows, columns, joint, bevel, wear,

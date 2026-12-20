@@ -34,6 +34,35 @@ class ArchitecturalCache(unittest.TestCase):
         (self.root/"read/morrow/stone_height.png").write_bytes(b"edited")
         self.assertEqual(self.bake("second"), first)
 
+    def test_paint_queue_starts_large_tiles_and_preserves_reports(self):
+        from concurrent.futures import Future
+        from unittest.mock import Mock
+
+        self.doc["materials"]["stone"]["resolution"] = 64
+        self.doc["materials"]["walk"] = dict(slot=3, kind="flagstone", span=2.8, resolution=64)
+        self.doc["assemblies"][1]["items"][0]["material"] = "walk"
+        reference = self.bake("serial", False)
+        self.assertEqual(self.bake("parallel", False, jobs=2), reference)
+        seen = []
+
+        def observe(fn, *args):
+            fn(*args)
+            key = args[1]
+            task = Mock(spec=Future)
+            task.result.side_effect = lambda: seen.append(key)
+            return task
+
+        with patch.object(project, "ProcessPoolExecutor") as start:
+            pool = start.return_value.__enter__.return_value
+            pool.submit.side_effect = observe
+            self.assertEqual(self.bake("queue", jobs=2), reference)
+            self.assertEqual([call.args[2] for call in pool.submit.call_args_list],
+                             ["walk", "stone", "copper"])
+            self.assertEqual(seen, ["copper", "stone", "walk"])
+            pool.submit.reset_mock()
+            self.assertEqual(self.bake("warm", jobs=2), reference)
+            pool.submit.assert_not_called()
+
     def test_changed_assembly_and_budgets(self):
         first = self.bake("before")
         self.doc["assemblies"][1]["items"][0]["rows"] = 4
@@ -60,7 +89,8 @@ class ArchitecturalCache(unittest.TestCase):
                 ("shapes", True, False), ("project", True, False), ("wash", True, False),
                 ("deposits", False, True), ("glazing_atlas", False, True),
                 ("paving", True, True), ("space", True, True), ("heartwood", False, False),
-                ("materials", True, True), ("compare", False, False)]:
+                ("materials", True, True), ("compare", False, False),
+                ("__init__", False, False), ("scour", True, False)]:
             def changed(path):
                 data = original(path)
                 return data+b"\n" if path.name == module+".py" else data

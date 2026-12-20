@@ -260,7 +260,28 @@ Choose `kind: "flagstone"` for a surface with worn edges, chips, calcite streaks
 }
 ```
 
-Each `traffic` record sweeps a strip `[x0,y0,x1,y1,radius]` across the unrotated course. In this example local +Y runs toward world −Z. A strip with coincident ends wears a round spot. The strongest overlapping strip wins. Leave the field out for a central path along Y or supply `[]` for low traffic. A course accepts up to 64 strips. Selection happens per stone, so use radii comparable to the pitch or larger. Changing traffic leaves positions, normals and colliders fixed.
+Each `traffic` record sweeps a strip `[x0,y0,x1,y1,radius]` across the unrotated course. In this example local +Y runs toward world −Z. A strip with coincident ends wears a round spot. The strongest overlapping strip wins. Leave the field out for a central path along Y or supply `[]` for low traffic. A course accepts up to 64 strips. Selection happens per stone, so use radii comparable to the pitch or larger. By default traffic changes the finish and leaves the geometry fixed.
+
+Set `scour` on a flagstone course to wear down its leading edge. For a
+flight of stairs, make each tread one course. Its local −Y edge faces
+the climber at the rotation shown here.
+
+```json
+{
+  "name": "step", "op": "courses", "material": "flags",
+  "size": [4,0.46,0.06], "rotate": [-90,0,0], "rows": 1, "columns": 5,
+  "joint": 0.012, "bevel": 0.017, "recess": 0.002, "wear": 0.88,
+  "bed": "flags", "traffic": [[-0.7,-0.3,-0.6,0.3,1.3]], "scour": 0.007
+}
+```
+
+The value is a maximum loss in metres. The limit is the smallest of
+25 mm, 20% of the stone depth and 8% of one row's pitch. Mortar can
+reduce the available depth further. Wear fades across the leading
+62% of one pitch, up to 24 cm. The original deck collider and blockout
+stay level. Inspect the foot gap at the worn edge. The generator samples
+existing corners, so a narrow line of traffic between samples can be
+missed. Empty traffic strips leave the edge intact.
 
 The map has four rows of wear and four columns of water retention. Each slab uses one randomly oriented cell. Set `span` near four times the typical stone width and use 2048 for close shots. Texel density varies with slab size. The shoulders and mortar can have much lower density. Plain blocks retain the ordinary planar chart and show the whole repeating grid. Set the material's `wet` to zero for a dry surface. Water here is baked into the finish.
 

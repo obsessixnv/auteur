@@ -385,9 +385,17 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
             paint(*args)
     elif tasks:
         with ProcessPoolExecutor(max_workers=min(len(tasks), jobs)) as pool:
-            pending = [pool.submit(paint, *args) for args in tasks]
-            for future in pending:
-                future.result()
+            # Keep a large late-named tile from becoming the only job
+            # left. At equal resolution, start the detailed flags first.
+            def priority(i):
+                spec = tasks[i][2]
+                return spec.resolution, spec.kind == "flagstone"
+
+            order = sorted(range(len(tasks)), key=priority, reverse=True)
+            pending = {i: pool.submit(paint, *tasks[i]) for i in order}
+            # Preserve the serial order of any errors reported to the artist.
+            for i in range(len(tasks)):
+                pending[i].result()
     for tile, files in save:
         reuse.save(tile, art, {}, files)
     if "sky" in drawing:

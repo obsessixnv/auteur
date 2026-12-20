@@ -185,13 +185,14 @@ def block(cut, size, bevel=0, wear=0):
 
 def courses(cut, size, rows, columns, joint=.012, bevel=.015, wear=.4,
             variation=.18, recess=.008, omit=(), bed=None, flush=False, traffic=None,
-            fracture=0, irregular=False):
+            fracture=0, irregular=False, scour=0):
     """Fill a centred rectangle with staggered bonded stone. Omit [row, column] pairs."""
     w, h, d = vector(size, low=.001)
     count(rows, 1, 128)
     count(columns, 1, 128)
     scalar(variation, 0, .45)
     scalar(fracture, 0, 1)
+    scalar(scour, 0, min(.025, .2*d, .08*(h/rows)))
     if type(irregular) is not bool:
         raise ValueError("irregular must be a boolean")
     scalar(recess, 0, d*.5)
@@ -210,7 +211,9 @@ def courses(cut, size, rows, columns, joint=.012, bevel=.015, wear=.4,
         lines = passages(traffic, w, h)
         if cut.finish:
             return lay(cut, size, rows, columns, joint, bevel, wear, variation,
-                       recess, holes, bed, flush, lines, fracture, irregular)
+                       recess, holes, bed, flush, lines, fracture, irregular, scour)
+    elif scour:
+        raise ValueError("scour needs a flagstone material")
     elif irregular:
         raise ValueError("irregular needs a flagstone material")
     elif fracture:
