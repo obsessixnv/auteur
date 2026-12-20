@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0313](../decisions/0313-check-traces.md) selects the values a check and its required tools read. The 31 campaign reports matched the full runs apart from elapsed time. The long retry case wrote 2.8 MB of trace data, down from 372.6 MB. The older engine still passed the interface check using its original trace.
+
 - [0312](../decisions/0312-mounted-stains.md) lets a joint route direct contacts to one fixed mount. A plate can share a moving joint with cloth. Update the generated stain table when the route changes. PBR and Balanced placed the moving spot within 0.01 pixels of the expected displacement on this machine.
 
 - [0311](../decisions/0311-heartwood.md) adds `heartwood` for boards with weathered grain. Point V along the board. The 72 architecture checks included wear, wrapping at a branch and cache reuse.

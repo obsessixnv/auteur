@@ -142,10 +142,37 @@ def report_fields(spec):
         return ",".join(names) or "-"
 
 
+def check_fields(spec, tools):
+    """Include every value a required tool reads, in declaration order.
+
+    Layout and displacement tools compare against a second spatial
+    replay. Keep the complete witness for those comparisons.
+    """
+    from .toolkit import screen_check
+    names = dict.fromkeys([*spec.get("outcomes", []), *spec.get("measure", [])])
+    for tool in tools:
+        for check in tool["checks"]:
+            if "body" in check or screen_check(check):
+                return None
+            for key in ("value", "on_increase"):
+                if key in check:
+                    names[check[key]] = None
+            if "event" in check:
+                kind, _, key = check["event"].partition(":")
+                if kind == "value":
+                    names[key] = None
+                elif kind not in {"won", "lost", "exit", "checkpoint", "sound", "input",
+                                  "subtitle", "contact", "control", "clipped"}:
+                    return None
+    if len(names) <= 64 and all(re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", k) for k in names):
+        return ",".join(names) or "-"
+
+
 def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None,
            motion_trace=False, mounted=False, report_time=False, prepared=None, for_delivery=False):
     spec = game.cases[key]
     ticks = spec["ticks"]
+    explicit_details = details
     details = details or key in game.required
     stage = spec.get("stage")
     hashes = work/"states"
@@ -167,26 +194,32 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
     if mounted:
         mode="mounted"
     fields = None
-    if (for_delivery and not any((budgets, motion_trace, details, layout, mounted, report_time))
+    projection = "events"
+    if (for_delivery and not any((budgets, motion_trace, explicit_details, layout, mounted, report_time))
             and history is None and mix is None and prepared is None):
-        fields = report_fields(spec)
+        if not details:
+            fields = report_fields(spec)
+        if fields is None:
+            projection = "checks"
+            fields = check_fields(spec, game.required.get(key, {}).values())
     try:
         if prepared is not None:
             log,seconds=prepared
             started-=seconds
         elif fields is not None:
             try:
-                log = run(["--watch", fields, "--details", "events"])
+                log = run(["--watch", fields, "--details", projection])
             except subprocess.CalledProcessError as e:
                 # The first watch implementation had no event columns.
                 # Fall back only for known rejections before a trace opens.
-                if (e.stderr or "").strip() not in (
+                if trace.exists() or (e.stderr or "").strip() not in (
                     "eng: unknown option --watch",
                     "eng: --watch cannot be combined with --details or --physics",
+                    "eng: use --watch alone or with --details events and omit --physics",
                     "eng: unknown option --details",
                 ):
                     raise
-                log = run([])
+                log = run(["--details",mode] if details else [])
         else:
             log = run(["--details",mode] if details or layout or mounted else [])
     except subprocess.CalledProcessError as e:
@@ -265,8 +298,10 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
 
 
 def check(project, key):
+    # The same report verifies a delivery. Neither caller publishes
+    # the private trace or hands it to a tool that needs full poses.
     with tempfile.TemporaryDirectory() as temp:
-        return replay(project, key, Path(temp))[0]
+        return replay(project, key, Path(temp),for_delivery=True)[0]
 
 
 def differences(old, new):

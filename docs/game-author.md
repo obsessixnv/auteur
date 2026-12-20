@@ -1910,6 +1910,13 @@ local clock, raw controls and values present in that level, in request
 order. Use `--watch -` to omit the values. The native engine simulates
 every tick and [writes fewer columns](decisions/0223-input-responses.md).
 
+Add `--details checks` to watch up to 64 values with ordered events
+and sounds, subtitles, contacts, outcomes, control names and clipped
+captions. Use this mode for a [small report](decisions/0313-check-traces.md).
+For body poses keep the ordinary watch mode. `./game check` chooses
+the columns automatically and retains a full trace when a required
+check needs spatial data.
+
 ### Listen during a long playtest
 
 Start a visual MCP session with an audio-capable client. This example allows 30 minutes at 60 ticks per second and 1,800 moves.

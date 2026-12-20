@@ -273,3 +273,58 @@ fn invalid_selections_do_not_overwrite_the_output() {
     }
     assert_eq!(game.text("kept"), "original");
 }
+
+#[test]
+fn report_columns_match_interface_checks_and_skip_unrequested_values() {
+    let game = Game::new("checks");
+    fs::write(
+        game.0.join("rules/result.ts"),
+        r#"rule("report", w => {
+            w.button("yes", "Continue towards the bell", {x: 100, y: 120, width: 30, height: 24})
+            if (w.tick === 2 && !w.player(1).pressed("exit")) w.report("won", 4)
+        })"#,
+    )
+    .unwrap();
+    game.run(&["--trace", "all", "--details", "interface"], true);
+    let mut keys = (0..62).map(|i| format!("v{i}")).collect::<Vec<_>>();
+    keys.extend(["a".into(), "counter".into()]);
+    let names = keys.join(",");
+    game.run(
+        &["--trace", "table", "--watch", &names, "--details", "checks"],
+        true,
+    );
+    let full = game.text("all");
+    let table = game.text("table");
+    let mut rows = table.lines();
+    assert_eq!(
+        rows.next().unwrap(),
+        "tick\thash\tlevel\tlocal\traw\tvalues\tevent\tsounds\tsubtitle\tcontacts\toutcome\tcontrols\tclipped"
+    );
+    let mut seen = (false, false, false);
+    for row in full.lines().skip(1) {
+        let n: Vec<_> = row.split('\t').collect();
+        let short: Vec<_> = rows.next().unwrap().split('\t').collect();
+        assert_eq!(&short[..5], [n[0], n[1], n[10], n[11], n[14]]);
+        let prefix = if n[10] == "east" { "a=9.5 " } else { "" };
+        assert_eq!(short[5], format!("{prefix}counter={}", n[11]));
+        assert_eq!(&short[6..9], [n[13], n[4], n[3]]);
+        assert_eq!(&short[9..], &n[15..]);
+        seen.0 |= short[10] == "won 4";
+        seen.1 |= short[11] == "yes";
+        seen.2 |= short[12].starts_with("yes:");
+    }
+    assert_eq!(seen, (true, true, true));
+    assert_eq!(rows.next(), None);
+    for bad in ["body:8", "a,body:8", "a,a", &format!("{names},extra")] {
+        game.run(
+            &["--trace", "table", "--watch", bad, "--details", "checks"],
+            false,
+        );
+    }
+    game.run(&["--trace", "table", "--details", "checks"], false);
+    game.run(
+        &["--trace", "table", "--watch", &names, "--details", "events"],
+        false,
+    );
+    assert_eq!(game.text("table"), table);
+}

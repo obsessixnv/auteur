@@ -315,3 +315,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0310](0310-vertex-paint.md) | Paint the corners of a model in linear light |
 | [0311](0311-heartwood.md) | Follow the grain around knots in weathered wood |
 | [0312](0312-mounted-stains.md) | Choose a fixed attachment to receive contact marks |
+| [0313](0313-check-traces.md) | Record only the observations a campaign check reads |

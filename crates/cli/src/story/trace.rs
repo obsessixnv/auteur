@@ -49,9 +49,17 @@ impl Trace {
     /// is sampled in full, even if it did not move since the last picture.
     pub fn watched(path: &str, selection: &str, mode: Option<&str>) -> Result<Self> {
         let mut watch = Watch::default();
+        let checks = mode == Some("checks");
         if selection != "-" {
             for name in selection.split(',') {
-                if watch.values.len() + watch.bodies.len() == 24 {
+                if checks {
+                    if watch.values.len() == 64 || name.starts_with("body:") {
+                        return Err(
+                            "--watch with --details checks accepts up to 64 values and no bodies"
+                                .into(),
+                        );
+                    }
+                } else if watch.values.len() + watch.bodies.len() == 24 {
                     return Err("--watch accepts at most 24 values and bodies in total".into());
                 }
                 if let Some(raw) = name.strip_prefix("body:") {
@@ -100,7 +108,7 @@ impl Trace {
         let story = mode == Some("story");
         let coverage = mode == Some("coverage");
         let layout = coverage || mode == Some("layout");
-        let interface = spatial || story || layout || mode == Some("interface");
+        let interface = spatial || story || layout || matches!(mode, Some("interface" | "checks"));
         let suffix = if interface {
             "\tcontacts\toutcome\tcontrols\tclipped"
         } else if details {
@@ -124,12 +132,17 @@ impl Trace {
         let metrics = if physics { "\tphysics" } else { "" };
         if let Some(keys) = &watch {
             let events = if details { "\tevent\tsounds" } else { "" };
+            let report = if interface { "\tsubtitle" } else { "" };
+            let columns = if interface { suffix } else { "" };
             let poses = if keys.bodies.is_empty() {
                 ""
             } else {
                 "\tposes"
             };
-            writeln!(file, "tick\thash\tlevel\tlocal\traw\tvalues{events}{poses}")?;
+            writeln!(
+                file,
+                "tick\thash\tlevel\tlocal\traw\tvalues{events}{report}{columns}{poses}"
+            )?;
         } else {
             writeln!(
                 file,
@@ -148,6 +161,42 @@ impl Trace {
             mounted,
             statics: spatial.then(Default::default),
         })
+    }
+
+    // Full and selected traces must apply the same caption and contact rules.
+    fn observations(&self, kernel: &mut Kernel, line: &mut String) -> Result<()> {
+        if self.details {
+            line.push('\t');
+            let mut separator = "";
+            for (a, b) in kernel.touching() {
+                write!(line, "{separator}{a}:{b}")?;
+                separator = " ";
+            }
+            line.push('\t');
+            if let Some(result) = &kernel.structure().outcome {
+                write!(line, "{} {}", result.result, result.score)?;
+            }
+        }
+        if self.interface {
+            // Report the renderer's capacity without copying a player's typed text.
+            let controls = &kernel.structure().controls;
+            line.push('\t');
+            for (i, name) in controls.keys().enumerate() {
+                if i > 0 {
+                    line.push(' ');
+                }
+                line.push_str(name);
+            }
+            line.push('\t');
+            let mut separator = "";
+            for (name, control) in controls {
+                if let Some((length, fits)) = render::clipped_caption(control) {
+                    write!(line, "{separator}{name}:{length}:{fits}")?;
+                    separator = " ";
+                }
+            }
+        }
+        Ok(())
     }
 
     pub fn write(
@@ -201,6 +250,10 @@ impl Trace {
             }
             if self.details {
                 write!(line, "\t{}\t{}", info.event, names())?;
+            }
+            if self.interface {
+                write!(line, "\t{subtitle}")?;
+                self.observations(kernel, &mut line)?;
             }
             if !keys.bodies.is_empty() {
                 line.push('\t');
@@ -286,37 +339,7 @@ impl Trace {
                 info.raw.to_text()
             )?;
         }
-        if self.details {
-            line.push('\t');
-            let mut separator = "";
-            for (a, b) in kernel.touching() {
-                write!(line, "{separator}{a}:{b}")?;
-                separator = " ";
-            }
-            line.push('\t');
-            if let Some(result) = &kernel.structure().outcome {
-                write!(line, "{} {}", result.result, result.score)?;
-            }
-        }
-        if self.interface {
-            // Report the renderer's capacity without copying a player's typed text.
-            let controls = &kernel.structure().controls;
-            line.push('\t');
-            for (i, name) in controls.keys().enumerate() {
-                if i > 0 {
-                    line.push(' ');
-                }
-                line.push_str(name);
-            }
-            line.push('\t');
-            let mut separator = "";
-            for (name, control) in controls {
-                if let Some((length, fits)) = render::clipped_caption(control) {
-                    write!(line, "{separator}{name}:{length}:{fits}")?;
-                    separator = " ";
-                }
-            }
-        }
+        self.observations(kernel, &mut line)?;
         if self.layout {
             line.push('\t');
             let mut separator = "";

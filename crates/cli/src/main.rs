@@ -138,8 +138,10 @@ For a smaller campaign trace use --watch health,state or --watch - for
 inputs alone. Keep the clock, hash, level, local clock, raw controls and
 up to 24 named values or body:ID selectors. Body selectors append a
 poses column with each present body's ID, position and rotation.
-Add --details events for level events and sound cues. Omit other
-detail modes and --physics with --watch.
+Add --details events for level events and sound cues. For campaign
+checks use --watch with --details checks to select up to 64 values
+without bodies. This also records subtitles, contacts, outcomes, control
+names and clipped captions. Omit other detail modes and --physics with --watch.
 review, live and mcp also accept --dialogue and --strings with --inputs.
 Each session keeps the conversation and translation it opened. Restart
 to change either. Reviews use one conversation for both sides.

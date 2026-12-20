@@ -45,8 +45,12 @@ pub(crate) fn pictures(list: &str) -> Result<Vec<u64>> {
 pub(super) fn validate_trace(args: &Args) -> Result<()> {
     if args.opt("watch").is_some() {
         args.req("trace")?;
-        if !matches!(args.opt("details"), None | Some("events")) || args.opt("physics").is_some() {
-            return Err("use --watch alone or with --details events and omit --physics".into());
+        if !matches!(args.opt("details"), None | Some("events" | "checks"))
+            || args.opt("physics").is_some()
+        {
+            return Err(
+                "use --watch alone or with --details events or checks and omit --physics".into(),
+            );
         }
         return Ok(());
     }
@@ -58,8 +62,8 @@ pub(super) fn validate_trace(args: &Args) -> Result<()> {
     }
     if let Some(mode) = args.opt("details") {
         args.req("trace")?;
-        if mode == "events" {
-            return Err("use --details events with --watch and --trace".into());
+        if matches!(mode, "events" | "checks") {
+            return Err(format!("use --details {mode} with --watch and --trace").into());
         }
         if !matches!(
             mode,
