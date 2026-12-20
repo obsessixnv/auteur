@@ -310,3 +310,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0305](0305-framing-clearance.md) | Keep room around a subject |
 | [0306](0306-loading-window.md) | Show the cover while loading the game |
 | [0307](0307-attachment-order.md) | Check the easy joints first |
+| [0308](0308-fitted-paving.md) | Fit paving around irregular stones |

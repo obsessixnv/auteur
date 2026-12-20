@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 20 December
 
+- [0308](../decisions/0308-fitted-paving.md) adds `irregular` to flagstone courses. Joint width stays in metres, split pieces share their chart and the walking surface stays continuous. Budget by inspecting the assembly report.
+
 - [0307](../decisions/0307-attachment-order.md) shares the attachment budget across candidate pairs. Search 256 tree nodes, then resume unresolved pairs from their saved branches. The 2,478-source portal stays inside the original limit.
 
 - [0306](../decisions/0306-loading-window.md) adds an optional project PNG and window title. Keep the same play window during background import and warmup. Check the first capture and `ready_ms` separately. The first loader poll alone cannot show when the picture was visible.

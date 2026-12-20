@@ -218,9 +218,18 @@ Each `traffic` record sweeps a strip `[x0,y0,x1,y1,radius]` across the unrotated
 
 The map has four rows of wear and four columns of water retention. Each slab uses one randomly oriented cell. Set `span` near four times the typical stone width and use 2048 for close shots. Texel density varies with slab size. The shoulders and mortar can have much lower density. Plain blocks retain the ordinary planar chart and show the whole repeating grid. Set the material's `wet` to zero for a dry surface. Water here is baked into the finish.
 
-Allow at least 95 mm of pitch along both axes and a 0.5 mm bevel. Budget 96 triangles per stone, including extra half stones on staggered rows, and 12 for an optional bed. A navigation deck with `tiles` and this finish gets the central path automatically. See [the paving study](../../docs/decisions/0263-paving.md) for a district swap and close native views.
+Allow at least 95 mm of pitch along both axes and a 0.5 mm bevel. For regular courses budget 96 triangles per stone, including extra half stones on staggered rows, and 12 for an optional bed. A navigation deck with `tiles` and this finish gets the central path automatically. See [the paving study](../../docs/decisions/0263-paving.md) for a district swap and close native views.
 
-Add `"fracture": 0.55` to the `courses` item to split about 55% of eligible flags. The range is zero to one and the default is zero. Each flag needs at least 190 mm on both axes after subtracting the joint. The two pieces share the grain of their original slab, with an irregular worn shoulder on either side of the break. Use a dark `bed` for the exposed gap. Budget 288 triangles per split flag. The support and contact surface stay continuous. See [broken paving](../../docs/decisions/0290-broken-paving.md).
+Add `"fracture": 0.55` to the `courses` item to split about 55% of eligible flags. The range is zero to one and the default is zero. A regular flag needs at least 190 mm on both axes after subtracting the joint. The two pieces share the grain of their original slab, with an irregular worn shoulder on either side of the break. Use a dark `bed` for the exposed gap. Budget 288 triangles per split flag. The support and contact surface stay continuous. See [broken paving](../../docs/decisions/0290-broken-paving.md).
+
+For a path laid in fitted polygonal slabs, add `"irregular": true` to
+the flagstone `courses` item. Start with `"variation": 0.38`.
+`rows` and `columns` control the pitch. The joints follow the neighbouring
+stones. The usual `omit`, `bed`, `traffic` and `fracture` fields still work.
+An irregular slab needs a bounding rectangle of at least 310 mm along
+both axes to receive a cut. Triangle counts vary with perimeter and
+fractures. Check the assembly report before committing the drawing.
+See [fitted paving](../../docs/decisions/0308-fitted-paving.md).
 
 ### Light a patch of air
 

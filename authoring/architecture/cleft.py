@@ -24,35 +24,39 @@ def halves(rng, w, h):
         yield [(w*x,h*y) for x,y in corners]
 
 
-def edges(rng, outline, bevel, wear):
-    """Trace a convex trapezoid, clipping at both ends of each edge."""
+def edges(rng, outline, bevel, wear, irregular):
+    """Clip the ends of each edge. Short polygon sides get fewer samples."""
     for i, (x,y) in enumerate(outline):
         u,v = outline[i-1]
         a,b = x-u, y-v
         length = hypot(a,b)
         corners = [min(.162, bevel*(.61+wear*(.55+5*rng.random()**3))/length)
                    for _ in range(2)]
-        for t in (corners[0], rng.uniform(.186,.334), rng.uniform(.362,.515),
-                  rng.uniform(.546,.667), rng.uniform(.689,.814), 1-corners[1]):
+        if irregular:
+            middle = (rng.uniform(.24,.45), rng.uniform(.53,.72)) if length>.162 else ()
+        else:
+            middle = (rng.uniform(.186,.334), rng.uniform(.362,.515),
+                      rng.uniform(.546,.667), rng.uniform(.689,.814))
+        for t in (corners[0], *middle, 1-corners[1]):
             yield u+a*t, v+b*t
 
 
-def broken(face, rng, size, point, chart, top, bevel, wear, bed):
-    """Build two closed solids with dark mortar visible in the gap.
+def broken(face, rng, size, point, chart, top, bevel, wear, bed, outlines=None):
+    """Build closed solids with dark mortar visible in the gaps.
 
     All setbacks follow rays from the centre of one piece, preserving
     the angular order even on the short end of a skewed cut. UVs on the
     remaining face still follow one common chart across the fault.
     """
     w,h,d = size
-    for outline in halves(rng,w,h):
-        x0 = sum(x for x,_ in outline)/4
-        y0 = sum(y for _,y in outline)/4
+    for outline in (halves(rng,w,h) if outlines is None else outlines):
+        x0 = sum(x for x,_ in outline)/len(outline)
+        y0 = sum(y for _,y in outline)/len(outline)
         centre = chart(.946*x0/w,.946*y0/h)
         crown = point(x0,y0,top)
         base = point(x0,y0,-.5*d)
         boundary = []
-        for x,y in edges(rng,outline,bevel,wear):
+        for x,y in edges(rng,outline,bevel,wear,outlines is not None):
             dx,dy = x-x0, y-y0
             length = hypot(dx,dy)
             chip = wear*rng.random()**5

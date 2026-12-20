@@ -57,7 +57,7 @@ def dependencies(assembly, drawing):
 _OUTSIDE_ENTRIES = {"__main__", "attachments", "compare", "picture_tests", "sky"}
 _EXCLUDE = {
     "assembly": _OUTSIDE_ENTRIES | {"deposits", "glazing_atlas"},
-    "surface": _OUTSIDE_ENTRIES | {"clearance", "cleft", "details", "mesh", "navigation",
+    "surface": _OUTSIDE_ENTRIES | {"clearance", "cleft", "details", "fieldstone", "mesh", "navigation",
                           "probes", "project", "shapes", "support"},
 }
 

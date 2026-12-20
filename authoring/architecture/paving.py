@@ -48,11 +48,7 @@ def _bed(face, width, height, bottom, top, edge):
         face.facet([lower[i-1], lower[i], upper[i], upper[i-1]])
 
 
-def _slab(face, rng, at, size, tile, bevel, wear, recess, bed_top, split=None):
-    """A closed fan on sixteen rays. Two chipped margins and a slightly
-    rounded shoulder on each edge. Every ray keeps its angular order."""
-    cx, cy, shear, lower, upper = at
-    w, h, d = size
+def chart_for(face, rng, tile):
     u0, v0 = tile%GRID+.5, tile//GRID+.5
     scale = face.stock.spec.span/GRID
     turns = rng.randrange(4)
@@ -61,6 +57,16 @@ def _slab(face, rng, at, size, tile, bevel, wear, recess, bed_top, split=None):
         for _ in range(turns):
             u, v = -v, u
         return ((u0+u)*scale, (v0-v)*scale)
+
+    return chart
+
+
+def _slab(face, rng, at, size, tile, bevel, wear, recess, bed_top, split=None):
+    """A closed fan on sixteen rays. Two chipped margins and a slightly
+    rounded shoulder on each edge. Every ray keeps its angular order."""
+    cx, cy, shear, lower, upper = at
+    w, h, d = size
+    chart = chart_for(face, rng, tile)
 
     def point(dx, dy, z):
         # Both adjoining courses follow the same pitched joint. Interpolate
@@ -119,8 +125,25 @@ def _slab(face, rng, at, size, tile, bevel, wear, recess, bed_top, split=None):
         face.facet([crown, a[2], b[2]], normals=[(0., 0., 1.), a[4], b[4]], uv=[centre, a[7], b[7]])
 
 
+def choose_tile(rng, previous, i, j, cx, cy, lines, a, b):
+    """Match foot traffic and wetness while avoiding adjacent repeats."""
+    used = {previous.get((i+k, j-1)) for k in (-1, 0, 1)}
+    used.add(previous.get((i-1, j)))
+    usage = .13+.74*use_at(cx, cy, lines)+rng.uniform(-.17, .17)
+    wet = .52+.25*sin(a+.62*cx+1.23*cy)+.28*sin(b+1.51*cx-.57*cy)
+
+    def cost(k):
+        row, col = divmod(k, GRID)
+        distance = abs(usage-(row+.5)/GRID)+.84*abs(wet-(col+.5)/GRID)
+        return distance+rng.random()*.29+(k in used)
+
+    tile = min(range(GRID*GRID), key=cost)
+    previous[i, j] = tile
+    return tile
+
+
 def lay(cut, size, rows, columns, joint, bevel, wear, variation,
-        recess, holes, bed, flush, lines, fracture=0):
+        recess, holes, bed, flush, lines, fracture=0, irregular=False):
     w, h, d = size
     if min(w/columns, h/rows) < .095 or bevel < .0005:
         raise ValueError("flagstone courses need a pitch of 95 mm and a bevel of at least 0.5 mm")
@@ -130,6 +153,10 @@ def lay(cut, size, rows, columns, joint, bevel, wear, variation,
         inset = min(d*.22, .1*w, .1*h, max(joint*.72, bevel*.54))
         bed_top = d*.5-min(.82*d, recess+inset)
         _bed(cut.bed(bed), w, h, -.5*d+inset*.5, bed_top, 0. if flush else inset)
+    if irregular:
+        from .fieldstone import lay_cells
+        return lay_cells(cut.rng, face, size, rows, columns, joint, bevel, wear,
+                         variation, recess, holes, bed_top, lines, fracture)
     rng = cut.rng
     # Change the pitch of each course independently. Limit the tilt of
     # each flag to less than half the joint at either end.
@@ -158,18 +185,7 @@ def lay(cut, size, rows, columns, joint, bevel, wear, variation,
             x += width
             if (j, i) in holes:
                 continue
-            used = {previous.get((i+k, j-1)) for k in (-1, 0, 1)}
-            used.add(previous.get((i-1, j)))
-            usage = .13+.74*use_at(cx, cy, lines)+rng.uniform(-.17, .17)
-            wet = .52+.25*sin(a+.62*cx+1.23*cy)+.28*sin(b+1.51*cx-.57*cy)
-
-            def cost(k):
-                row, col = divmod(k, GRID)
-                distance = abs(usage-(row+.5)/GRID)+.84*abs(wet-(col+.5)/GRID)
-                return distance+rng.random()*.29+(k in used)
-
-            tile = min(range(GRID*GRID), key=cost)
-            previous[i, j] = tile
+            tile = choose_tile(rng, previous, i, j, cx, cy, lines, a, b)
             shear = rng.uniform(-.82, .82)*joint/width
             split = None
             if fracture and min(width, rise)-joint >= .19:
