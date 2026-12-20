@@ -68,6 +68,27 @@ def _lights(doc):
         yield "world.reflections on"
 
 
+def mist_volumes(volumes):
+    """Emit a native fragment for a group of lit ellipsoids."""
+    if not isinstance(volumes, (list, tuple)) or len(volumes)>16:
+        raise ValueError("use a list of up to 16 mist volumes")
+    lines, identities = [], set()
+    for volume in volumes:
+        fields(volume, ("id", "at", "colour", "density", "radiance", "size"))
+        identity = count(volume["id"], 1, 2**32-1)
+        if identity in identities:
+            raise ValueError(f"overlapping stable ID {identity}")
+        identities.add(identity)
+        at = _position(volume["at"])
+        colour = vector(volume["colour"], low=0, high=1)
+        density = scalar(volume["density"], .0001, 8)
+        radiance = scalar(volume["radiance"], 0, 16)
+        size = vector(volume["size"], low=.02, high=240)
+        lines.append(f"{identity}.mist_volume {_line((*colour,density,radiance,*size))}\n")
+        lines.append(f"{identity}.position {_line(at)}\n")
+    return "".join(lines)
+
+
 def _body(identity, at, size=None):
     yield f"{identity}.body static"
     yield f"{identity}.position {_line(at)}"
@@ -166,7 +187,7 @@ def _run_items(items, parent, frame, inherited, stocks, drawing, blockout, state
 
 def _build(drawing, dest, root, blockout, resolution, jobs, store):
     fields(drawing, ("version", "name", "seed", "materials", "assemblies"),
-           ("definitions", "lights", "views", "probes", "budget", "lamps", "sky", "navigation"))
+           ("definitions", "lights", "views", "probes", "budget", "lamps", "mist_volumes", "sky", "navigation"))
     count(drawing["version"], 1, 1)
     name = label(drawing["name"])
     seed = count(drawing["seed"], 0, 2**64-1)
@@ -319,6 +340,10 @@ def _build(drawing, dest, root, blockout, resolution, jobs, store):
         reach = scalar(lamp["range"], .01, 1000)
         lines.append(f"{identity}.light {_line((*colour, power, reach))}")
         lines.append(f"{identity}.emission {_line(mul(colour, 18))}")
+    volumes = drawing.get("mist_volumes", ())
+    lines.extend(mist_volumes(volumes).splitlines())
+    for volume in volumes:
+        reserve(volume["id"])
     cameras = []
     for view in drawing.get("views", ()):
         fields(view, ("id", "at", "target", "fov"))

@@ -130,6 +130,7 @@ const JOINT_VALUES: [&str; 9] = [
 const INTENT_VALUES: [&str; 4] = ["intent", "anchor1", "anchor2", "drive"];
 const VIEW_VALUES: [&str; 3] = ["view", "position", "target"];
 const SPOT_VALUES: [&str; 3] = ["spot", "position", "target"];
+const MIST_VOLUME_VALUES: [&str; 2] = ["mist_volume", "position"];
 const SHELTER_VALUES: [&str; 2] = ["shelter", "position"];
 const LABEL_VALUES: [&str; 3] = ["label", "position", "size"];
 
@@ -264,6 +265,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     }
     for (&id, spot) in &world.lighting.spots {
         spot.records(id, &mut put);
+    }
+    for (&id, volume) in &world.lighting.mist_volumes {
+        volume.records(id, &mut put);
     }
     for (&id, shelter) in &world.lighting.shelters {
         shelter.records(id, &mut put);
@@ -738,6 +742,20 @@ fn read(
         };
     for (id, mut fields) in owners {
         fitted_skins.expand(id, &mut fields)?;
+        if let Some(definition) = fields.remove("mist_volume") {
+            use crate::lighting::{MAX_MIST_VOLUMES, MistVolume};
+            if lighting.mist_volumes.len() >= MAX_MIST_VOLUMES {
+                return Err(format!(
+                    "line {}: at most {MAX_MIST_VOLUMES} mist volumes in one world",
+                    definition.1
+                )
+                .into());
+            }
+            lighting
+                .mist_volumes
+                .insert(id, MistVolume::parse(id, definition, fields)?);
+            continue;
+        }
         if let Some(definition) = fields.remove("shelter") {
             use crate::lighting::{MAX_SHELTERS, Shelter};
             if lighting.shelters.len() >= MAX_SHELTERS {
@@ -932,7 +950,7 @@ fn read(
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.view` or `{id}.label` and no `{id}.mount`, `{id}.panel`, `{id}.spot` or `{id}.shelter`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.view` or `{id}.label` and no `{id}.mount`, `{id}.panel`, `{id}.spot`, `{id}.mist_volume` or `{id}.shelter`"
             )
             .into());
         };
@@ -978,6 +996,7 @@ fn read(
         .chain(lighting.mounts.keys().copied())
         .chain(lighting.spots.keys().copied())
         .chain(lighting.shelters.keys().copied())
+        .chain(lighting.mist_volumes.keys().copied())
         .chain(lighting.panels.keys().copied())
         .collect();
     others.sort_unstable();
@@ -1016,6 +1035,7 @@ fn read(
             || lighting.mounts.contains_key(&id)
             || lighting.spots.contains_key(&id)
             || lighting.shelters.contains_key(&id)
+            || lighting.mist_volumes.contains_key(&id)
             || lighting.panels.contains_key(&id)
     };
     for (f, n) in fixed.iter().zip(fixed_lines) {
@@ -1064,6 +1084,7 @@ fn read(
                     Ok(id) if lighting.mounts.contains_key(&id) => crate::mount::FIELDS,
                     Ok(id) if lighting.spots.contains_key(&id) => &SPOT_VALUES,
                     Ok(id) if lighting.shelters.contains_key(&id) => &SHELTER_VALUES,
+                    Ok(id) if lighting.mist_volumes.contains_key(&id) => &MIST_VOLUME_VALUES,
                     Ok(id) if lighting.panels.contains_key(&id) => crate::panel::FIELDS,
                     _ => &[],
                 };

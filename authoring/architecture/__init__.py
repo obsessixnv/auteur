@@ -3,6 +3,6 @@
 from .compare import compare
 from .glazing import Cartoon
 from .materials import Material, bake
-from .project import build, read
+from .project import build, mist_volumes, read
 
-__all__ = ["Cartoon", "Material", "bake", "build", "compare", "read"]
+__all__ = ["Cartoon", "Material", "bake", "build", "compare", "mist_volumes", "read"]

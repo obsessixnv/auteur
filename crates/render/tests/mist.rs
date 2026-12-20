@@ -134,3 +134,105 @@ fn a_lamp_scattering_volume_is_finite_and_hidden_by_a_nearer_wall() {
         );
     }
 }
+
+const VOLUME: &str = "77.mist_volume 1 .57 .29 .28 1.3 5.4 2.4 4\n77.position 0 0 -7.5";
+
+fn red(image: &[u8], x: usize, y: usize) -> u8 {
+    image[(y * SIZE.width as usize + x) * 4]
+}
+
+#[test]
+fn illuminated_ellipsoids_stop_at_surfaces_even_when_the_lens_is_inside() {
+    for mode in [RenderMode::Pbr(Default::default()), RenderMode::Balanced] {
+        let Some(mut r) = Renderer::with_mode(SIZE, mode).unwrap() else {
+            println!("SKIPPED: no graphics adapter for local mist");
+            return;
+        };
+        let eye = [0.; 3];
+        let dry = draw(&mut r, "", 12, eye, -20.);
+        let lit = draw(&mut r, VOLUME, 12, eye, -20.);
+        let full = changed(&lit, &dry);
+        let clipped = draw(&mut r, VOLUME, 12, eye, -7.55);
+        let inside = draw(&mut r, VOLUME, 12, [0., 0., -7.5], -20.);
+        // Sample off the centre ray to avoid the small solid lamp at -7.
+        let centre = |img: &[u8]| red(img, 195, 108);
+        println!(
+            "{mode:?} covered {full}, centre dry {} half {} full {} inside {}",
+            centre(&dry),
+            centre(&clipped),
+            centre(&lit),
+            centre(&inside)
+        );
+        assert!((2300..16000).contains(&full));
+        assert!(centre(&clipped) > centre(&dry) + 15);
+        assert!(centre(&lit) > centre(&clipped) + 4);
+        assert!(centre(&inside).abs_diff(centre(&clipped)) < 6);
+        // Equal offsets from the centre on the long and short axes.
+        assert!(red(&lit, 235, 108) > red(&dry, 235, 108) + 15);
+        assert!(red(&lit, 192, 65).abs_diff(red(&dry, 192, 65)) < 4);
+        for (eye, z) in [(eye, -5.), ([0., 0., -11.], -20.), ([0., 0., -7.5], -7.73)] {
+            let wet = draw(&mut r, VOLUME, 12, eye, z);
+            let clear = draw(&mut r, "", 12, eye, z);
+            if z == -7.73 {
+                assert!(centre(&wet) > centre(&clear));
+                assert!(centre(&wet) < centre(&inside));
+            } else {
+                assert!(wet == clear, "local mist showed behind the wall or camera");
+            }
+        }
+        let mixed = format!("{MIST}\n{HALOS}\n{VOLUME}");
+        assert!(changed(&draw(&mut r, &mixed, 12, eye, -20.), &lit) > 10_000);
+        assert!(
+            draw(&mut r, VOLUME, 12, eye, -20.) == lit,
+            "volume changed after a cut"
+        );
+        assert!(
+            draw(&mut r, "", 12, eye, -20.) == dry,
+            "volume survived removal"
+        );
+    }
+}
+
+#[test]
+fn all_volume_slots_draw_and_the_fog_switch_disables_them_together() {
+    let count = store::lighting::MAX_MIST_VOLUMES;
+    let mut banks = String::new();
+    for i in 0..count {
+        let id = 100 + i;
+        let x = (i % 4) as f32 * 2. - 3.;
+        let y = (i / 4) as f32 * 2. - 3.;
+        banks.push_str(&format!(
+            "{id}.mist_volume 1 .54 .18 .67 1.2 1 1 1\n{id}.position {x} {y} -8\n"
+        ));
+    }
+    for mode in [
+        RenderMode::Balanced,
+        RenderMode::Pbr(PbrSettings {
+            fog: false,
+            ..Default::default()
+        }),
+    ] {
+        let Some(mut r) = Renderer::with_mode(SIZE, mode).unwrap() else {
+            println!("SKIPPED: no graphics adapter for mist slots");
+            return;
+        };
+        let eye = [0.; 3];
+        let dry = draw(&mut r, "", 2, eye, -20.);
+        let lit = draw(&mut r, &banks, 2, eye, -20.);
+        if mode == RenderMode::Balanced {
+            let samples = |img: &[u8]| {
+                let mut hits = 0;
+                for y in [35, 84, 132, 181] {
+                    for x in [119, 168, 216, 265] {
+                        hits += usize::from(red(img, x, y) > red(&dry, x, y) + 35);
+                    }
+                }
+                hits
+            };
+            println!("visible local volumes {}", samples(&lit));
+            assert_eq!(samples(&lit), count);
+        } else {
+            assert!(lit == dry, "local mist remained when fog was off");
+        }
+    }
+}

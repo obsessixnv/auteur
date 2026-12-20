@@ -10,9 +10,11 @@ use std::{
     path::Path,
 };
 
+mod mist_volume;
 mod projector;
 mod shelter;
 mod spot;
+pub use mist_volume::{MAX_MIST_VOLUMES, MistVolume};
 pub use projector::{Decal, MAX_DECALS, MAX_PROJECTORS, Projector};
 pub use shelter::{MAX_SHELTERS, Shelter};
 pub use spot::{MAX_SHADOW_SPOTS, MAX_SPOTS, Spot};
@@ -119,6 +121,8 @@ pub struct Lighting {
     pub projectors: BTreeMap<u64, Projector>,
     pub spots: BTreeMap<u64, Spot>,
     pub shelters: BTreeMap<u64, Shelter>,
+    /// Finite, locally lit ellipsoids. No scene body or effect on simulation.
+    pub mist_volumes: BTreeMap<u64, MistVolume>,
     /// Roots of weighted receivers that accept direct marks in bind metres.
     pub stains: BTreeSet<u64>,
     /// Marks applied to visible surfaces before mist and translucent objects.

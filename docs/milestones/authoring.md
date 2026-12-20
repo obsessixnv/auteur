@@ -2,6 +2,10 @@
 
 Follow the [engine plan](../plan.md). This log records evidence and unfinished work. The initial local base was `a7e335b` on 14 December 2026.
 
+## Handover · 20 December
+
+- [0292](../decisions/0292-local-mist.md) adds up to 16 local banks of mist. Place one behind an actor with `architecture.mist_volumes` or a drawing’s `mist_volumes` list. Inspect both approaches. Depth clips the view and increasing IDs set overlap order. PBR and Balanced passed the wall, inside, cut and slot tests. All 735 states of the gate fight matched on the completed run.
+
 ## Handover · 19 December
 
 - [0291](../decisions/0291-mineral-deposits.md) adds `deposits` to stone and flagstone. Four tests cover channel agreement, water, atlas boundaries and invalid recipes. The five-material opening walk retained all 239 hashes.

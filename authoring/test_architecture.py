@@ -131,6 +131,29 @@ class Architecture(unittest.TestCase):
         self.assertEqual((a/"hashes").read_bytes(), (c/"hashes").read_bytes())
         self.assertEqual(len((c/"hashes").read_text().splitlines()), 4)
 
+    def test_light_in_a_local_volume_leaves_the_native_walk_unchanged(self):
+        a,b = self.root/"lit",self.root/"clear"
+        source = drawing()
+        build(source,b)
+        bank = dict(id=7042,at=[1,3,-2],colour=[1,.72,.44],density=.133,radiance=2,size=[5,4,8])
+        source["mist_volumes"] = [bank]
+        build(source,a)
+        self.assertIn("7042.mist_volume 1 0.72 0.44 0.133 2 5 4 8\n7042.position 1 3 -2\n",
+                      (a/"morrow.fragment").read_text())
+        for folder in (a,b):
+            result = subprocess.run([ENGINE,"run",folder/"scene.world","--ticks","3",
+                                     "--hashes",folder/"hashes"], capture_output=True, timeout=30)
+            self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual((a/"hashes").read_bytes(),(b/"hashes").read_bytes())
+        for invalid in [None, "fog", [bank,bank], [dict(bank,id=600)], [dict(bank,id=1)],
+                        [dict(bank,id=10000+i) for i in range(17)], [dict(bank,density=0)],
+                        [dict(bank,radiance=17)], [dict(bank,size=[1,.01,1])],
+                        [dict(bank,at=[0,0,float("inf")])], [dict(bank,colour=[1.1,1,1])]]:
+            source["mist_volumes"] = invalid
+            with self.assertRaises(ValueError):
+                build(source,self.root/"bad")
+            self.assertFalse((self.root/"bad").exists())
+
     def test_cavity_and_depth_are_coherent(self):
         for kind in ("stone", "metal", "timber", "enamel"):
             opts = dict(slot=2, span=.6, kind=kind, resolution=64)

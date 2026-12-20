@@ -18,7 +18,7 @@ use bevy::{
     },
 };
 use kernel::BodyState;
-use store::lighting::{Lighting, Mist};
+use store::lighting::{Lighting, MAX_MIST_VOLUMES, Mist, MistVolume};
 
 mod projector;
 
@@ -43,6 +43,7 @@ struct Shadow {
 struct Air {
     camera: Option<Entity>,
     layer: Option<Mist>,
+    volumes: Vec<MistVolume>,
     drift: [f32; 2],
     lamps: Vec<Lamp>,
     shadows: Vec<Shadow>,
@@ -92,7 +93,7 @@ pub(crate) fn place(
     let occlusion = style.is_some_and(|s| s.occlusion);
     let Some(lighting) = lighting.filter(|l| {
         let env = l.environment;
-        ((env.mist.is_some() || env.halos.is_some()) && fog)
+        ((env.mist.is_some() || env.halos.is_some() || !l.mist_volumes.is_empty()) && fog)
             || (occlusion && !l.capsule_shadows.is_empty())
             || (style.is_some() && (!l.projectors.is_empty() || !l.decals.is_empty()))
     }) else {
@@ -118,6 +119,16 @@ pub(crate) fn place(
     if fog && let Some(mist) = env.mist {
         next.layer = Some(mist);
         next.drift = drift(mist.wind, tick);
+    }
+    if fog {
+        // Keep a stable order across cuts, even for intersecting volumes.
+        next.volumes.extend(
+            lighting
+                .mist_volumes
+                .values()
+                .copied()
+                .take(MAX_MIST_VOLUMES),
+        );
     }
     if occlusion && !lighting.capsule_shadows.is_empty() {
         next.shadows = shadows(lighting, bodies, Vec3::from_array(eye));
@@ -213,6 +224,9 @@ struct Field {
     tints: [Vec4; LIGHTS],
     origins: [Vec4; SHADOWS],
     axes: [Vec4; SHADOWS],
+    volumes: [Vec4; MAX_MIST_VOLUMES],
+    radiance: [Vec4; MAX_MIST_VOLUMES],
+    profile: [Vec4; MAX_MIST_VOLUMES],
 }
 
 struct Pass {
@@ -314,6 +328,9 @@ fn draw(
         tints: [Vec4::ZERO; LIGHTS],
         origins: [Vec4::ZERO; SHADOWS],
         axes: [Vec4::ZERO; SHADOWS],
+        volumes: [Vec4::ZERO; MAX_MIST_VOLUMES],
+        radiance: [Vec4::ZERO; MAX_MIST_VOLUMES],
+        profile: [Vec4::ZERO; MAX_MIST_VOLUMES],
     };
     let frame = projector::Frame {
         device: &device,
@@ -335,12 +352,23 @@ fn draw(
             *slot = None;
         }
     }
-    if air.layer.is_none() && air.lamps.is_empty() && air.shadows.is_empty() {
+    if air.layer.is_none()
+        && air.lamps.is_empty()
+        && air.shadows.is_empty()
+        && air.volumes.is_empty()
+    {
         return;
     }
     if let Some(m) = air.layer {
         data.air = linear(m.colour, m.density);
         data.band = Vec4::new(m.base, m.height, air.drift[0], air.drift[1]);
+    }
+    for (i, volume) in air.volumes.iter().enumerate() {
+        let span = Vec3::from_array(volume.size);
+        let centre = Vec3::from_array(volume.position);
+        data.volumes[i] = centre.extend(span.max_element() * 0.5);
+        data.profile[i] = Vec4::new(2. / span.x, 2. / span.y, 2. / span.z, volume.density);
+        data.radiance[i] = linear(volume.colour, volume.radiance);
     }
     for (i, lamp) in air.lamps.iter().enumerate() {
         data.centres[i] = lamp.centre;
@@ -385,10 +413,17 @@ fn draw(
     if !air.shadows.is_empty() {
         render.draw(0..4, 0..air.shadows.len() as u32);
     }
-    let start = SHADOWS as u32 + u32::from(air.layer.is_none());
-    let end = SHADOWS as u32 + 1 + air.lamps.len() as u32;
-    if start < end {
-        render.draw(0..4, start..end);
+    let layer = SHADOWS as u32;
+    let lamps = layer + 1;
+    let volumes = lamps + LIGHTS as u32;
+    if air.layer.is_some() {
+        render.draw(0..4, layer..lamps);
+    }
+    if !air.volumes.is_empty() {
+        render.draw(0..4, volumes..volumes + air.volumes.len() as u32);
+    }
+    if !air.lamps.is_empty() {
+        render.draw(0..4, lamps..lamps + air.lamps.len() as u32);
     }
 }
 

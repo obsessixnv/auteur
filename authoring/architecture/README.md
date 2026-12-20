@@ -222,6 +222,18 @@ Allow at least 95 mm of pitch along both axes and a 0.5 mm bevel. Budget 96 tria
 
 Add `"fracture": 0.55` to the `courses` item to split about 55% of eligible flags. The range is zero to one and the default is zero. Each flag needs at least 190 mm on both axes after subtracting the joint. The two pieces share the grain of their original slab, with an irregular worn shoulder on either side of the break. Use a dark `bed` for the exposed gap. Budget 288 triangles per split flag. The support and contact surface stay continuous. See [broken paving](../../docs/decisions/0290-broken-paving.md).
 
+### Light a patch of air
+
+Set `mist_volumes` on the drawing to place static, feathered ellipsoids in the world. The compiler reserves their IDs with those for lamps, cameras and bodies. For a world assembled by hand, `architecture.mist_volumes(banks)` returns the same native lines with a trailing newline.
+
+```python
+banks = [dict(id=77, at=(0, 0, -7.5), size=(5.4, 2.4, 4),
+              colour=(1, .57, .29), density=.28, radiance=1.3)]
+drawing["mist_volumes"] = banks
+```
+
+`at` is the centre and `size` gives the three full spans in metres. The sRGB colour and linear radiance describe the light emerging from the air. Density measures extinction per metre at the centre. Raise it to obscure distant objects. Start with the bank well behind the subject and check both sides of the doorway. See the [limits and blend order](../../docs/decisions/0292-local-mist.md).
+
 ## Verify geometry and pictures
 
 1. **Check the physical opening.** A `probe` sends a world-space segment from `from` to `to` through the exported float32 triangles, including models with collision disabled. `expect` is `clear` or `hit`. A hit can require the nearest `source`, such as `portal/sides[1]`, and a `distance` interval in metres. `grid` is [width, height, columns, rows] perpendicular to the segment and centred on it. Width follows the cross product of the direction with +Y, switching to +X for near-vertical rays. A vertical grid therefore spans Z then X. The limit is 256 rays including grids. Samples check visible surfaces only. Openings between samples, an actor's swept volume and physics contacts need separate tests.
