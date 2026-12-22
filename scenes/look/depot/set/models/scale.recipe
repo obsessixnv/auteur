@@ -1,8 +1,0 @@
-provider depot
-prompt scale
-seed 65608876707
-scale 1
-triangles 12000
-cost 0
-# material source 01.recipe
-# surface recipe ware/finish.recipe

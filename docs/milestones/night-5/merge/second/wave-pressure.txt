@@ -1,6 +1,0 @@
-direct-wave2 68844 states, 20004 rolling seconds, minimum N s, take, tick, body (0.16917992, 58, 943, 32) minimum averages N {22: 72.48389714, 32: 28.88475737, 20: 164.1167552, 30: 281.1216487} maximum total load error N 10.47120102000008
-direct-low2-0 24292 states, 8012 rolling seconds, minimum N s, take, tick, body (0.09988019, 1, 1074, 32) minimum averages N {22: 90.77773380000001, 32: 23.956666166, 20: 162.9492238, 30: 317.8455507} maximum total load error N 10.342493060000038
-direct-low2-1 24629 states, 8349 rolling seconds, minimum N s, take, tick, body (0.12114787, 8, 1045, 32) minimum averages N {22: 91.69729290000001, 32: 25.618506984, 20: 165.5045581, 30: 321.9371231} maximum total load error N 10.335570039999993
-direct-low2-2 23998 states, 7718 rolling seconds, minimum N s, take, tick, body (0.08532985, 13, 982, 32) minimum averages N {22: 83.17391208, 32: 22.5640285, 20: 160.9910736, 30: 309.5445244} maximum total load error N 10.338952660000018
-direct-extremes 73005 states, 24165 rolling seconds, minimum N s, take, tick, body (0.09462836, 17, 982, 32) minimum averages N {22: 58.57481871, 32: 22.96915309, 20: 110.7135495, 30: 279.3679187} maximum total load error N 10.482879000000025
-180 performances, 214768 states, 68248 complete one-second windows

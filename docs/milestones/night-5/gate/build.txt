@@ -1,8 +1,0 @@
-simplified 3456 to 1800 triangles, bounds 0.108 0.32 0.108 m
-rebuilt scenes/enamel/flask.gltf triangles 1800 hash b2d47dc9b5c52997
-29c10c57e81050d7aa867c85b50acfa1a7d6a209d53a32af028fadd54563825d  scenes/enamel/flask.gltf
-simplified 3456 to 1800 triangles, bounds 0.108 0.32 0.108 m
-rebuilt scenes/enamel/flask.gltf triangles 1800 hash b2d47dc9b5c52997
-simplified 3456 to 1800 triangles, bounds 0.108 0.32 0.108 m
-rebuilt scenes/enamel/flask.gltf triangles 1800 hash b2d47dc9b5c52997
-?? scenes/enamel/

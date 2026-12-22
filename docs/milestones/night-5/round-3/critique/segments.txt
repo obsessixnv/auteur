@@ -1,9 +1,0 @@
-running 4 tests
-test build::runner::tests::pe_checks_dll_flag_header_sizes_and_section_padding ... ok
-test build::data::tests::both_build_hosts_refuse_windows_device_and_parent_paths ... ok
-test build::runner::tests::elf_checks_headers_addresses_and_declared_sections ... ok
-linux: 20/20 marker-bearing cuts, 20/20 invalid entries and an overlay-only marker refused
-windows: 20/20 marker-bearing cuts, 20/20 invalid entries and an overlay-only marker refused
-test build::runner::tests::the_marker_survives_a_cut_but_the_build_must_fail ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s

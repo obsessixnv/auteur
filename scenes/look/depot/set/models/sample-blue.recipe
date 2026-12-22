@@ -1,7 +1,0 @@
-provider depot
-prompt sample-blue
-seed 36545811669
-scale 1
-triangles 12000
-cost 0
-# material source 01.recipe

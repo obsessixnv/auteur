@@ -1,8 +1,0 @@
-timeline 1
-# Input N first affects the recorded picture N+1.
-subtitle 40 158 first
-subtitle 173 188 left
-subtitle 253 382 second
-subtitle 399 414 right
-subtitle 636 745 stop
-timeline.complete

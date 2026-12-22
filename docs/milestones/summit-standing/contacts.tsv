@@ -1,5 +1,0 @@
-input	start	end	foot	first_mm	middle_mm	last_mm	total_mm	trace	reason
-pause-164294	236	255	left	0.875	19.425	46.915	67.216	429afe7c75dee438	slide
-pause-72063	274	293	left	0.569	11.434	40.902	52.905	d89d1e3e4206c502	slide
-pause-82038	290	309	right	46.041	25.648	8.576	80.265	f7f5db75447577f8	shoe upside down at 502.0 (prefix through 392 only)
-hold-94630	254	271	right	9.718	20.959	21.671	52.347	8eec63ad1da11fc3	slide

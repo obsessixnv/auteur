@@ -1,8 +1,0 @@
-# turns five seconds apart: the token has gone to sleep in between
-# tick player changes: +action begins a hold, -action ends it
-5 1 +back
-6 1 -back
-300 1 +back
-301 1 -back
-600 1 +right
-601 1 -right

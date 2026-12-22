@@ -1,8 +1,0 @@
-{
-  "room": "first/09",
-  "brief": "Create a sorting desk where the player uses pointer buttons to route a moving queue of parcels to three destinations, with two bad deliveries costing the shift.",
-  "guide_sha256": "912127f0b57992ae1b303d5a06462671195d6d7cd2da2c8c9c13cb5c5ebb37d8",
-  "revision": "d30b60a0a0a2a2291b995affd33e08e8bd952071",
-  "started_ns": 226238740318477,
-  "utc": "2026-12-13T00:41:04Z"
-}

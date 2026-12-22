@@ -1,2 +1,0 @@
-44118 15 53 72 101 156159dc43d2ec6e 5.68 4.53 5.68 4.53
-1 pairs held, devices 2 least side ratio 5.676, least near/far 4.531

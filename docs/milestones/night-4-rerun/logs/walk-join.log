@@ -1,7 +1,0 @@
-ffmpeg -i target/night3/render/walk/film.mp4 -i target/night3/render/feet/film.mp4 -filter_complex hstack=inputs=2 -c:v libx264 -pix_fmt yuv420p -crf 18
-f91d4595906946c563c53f5168afbdcbeb3624ea550937db892391a14ee22059  docs/milestones/night-3-films/walk.mp4
-37be3ae9c12dbbf3adf61b5eae907d776e722f34e9873290bd07a232f5064e2f  target/night3/render/walk-from-mp4.mp4
-ffmpeg -framerate 60 -i target/night3/render/walk/tick_%06d.png -framerate 60 -i target/night3/render/feet/tick_%06d.png -filter_complex hstack=inputs=2 -c:v libx264 -pix_fmt yuv420p -crf 18
-f91d4595906946c563c53f5168afbdcbeb3624ea550937db892391a14ee22059  docs/milestones/night-3-films/walk.mp4
-f91d4595906946c563c53f5168afbdcbeb3624ea550937db892391a14ee22059  target/night3/render/walk-from-png.mp4
-png combined MP4 matches

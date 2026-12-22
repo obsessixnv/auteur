@@ -1,7 +1,0 @@
-# Player 1 walks forward. Player 2 loads the chest for 15 ticks each way.
-0 1 +forward
-172 2 +force_x=100
-187 2 -force_x
-398 2 +force_x=-100
-413 2 -force_x
-635 1 -forward

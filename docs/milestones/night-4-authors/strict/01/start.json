@@ -1,9 +1,0 @@
-{
-  "room": "strict/01",
-  "brief": "Move a lighthouse keeper around a cramped pier to push three heavy lenses onto their matching sockets before high tide, with no way to pull a lens back.",
-  "guide_sha256": "3cfe1b20ff7e08114deb5fab0293bfbc89eb5f8f92a3c1a53595810d1cde7892",
-  "revision": "3e2824ba31430acd332da13c0eb95d39f444b274",
-  "started_ns": 265797682993493,
-  "utc": "2026-12-13T11:40:23Z",
-  "engine_sha256": "77b01fc5c2d8d56586b6439a5a12792bfd6b168c4092f1f4a9cc1789b618c936"
-}

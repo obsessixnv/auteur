@@ -19,7 +19,3 @@ Both files use vector paths and need no fonts.
 | Ivory | `#F3F1E8` | Lettering and shared path |
 | Orange | `#FF643E` | Play button, playhead and new path |
 | Sea glass | `#BCE0D9` | Earlier path |
-
-The [opening image](../showcase/orchard.png) is the first frame of the
-Spindrift playthrough in The Sable Orchard. The [separate concept drawing](../../games/briar/design/graft-stair.png)
-records the art direction for that view.

@@ -1,8 +1,0 @@
-10 1 +forward
-234 1 -forward
-329 1 +left
-516 1 -left +slow +forward
-642 1 -slow
-788 1 -forward
-869 1 +back
-938 1 -back

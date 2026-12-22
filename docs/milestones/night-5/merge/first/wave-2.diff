@@ -1,8 +1,0 @@
---- a/scenes/body/signal/rules/perform.ts
-+++ b/scenes/body/signal/rules/perform.ts
-@@ -50,2 +50,3 @@
--          if (id===63) return w.motor(id,idle - 1.00*extension + .435*flick,speed);
--          if (id===64) return w.motor(id,idle - .926*extension - 1.19*flick,speed);
-+          // Keep the upper arm closer to level and lift more at the elbow.
-+          if (id===63) return w.motor(id,idle - .90*extension + .435*flick,speed);
-+          if (id===64) return w.motor(id,idle - 1.03*extension - 1.19*flick,speed);

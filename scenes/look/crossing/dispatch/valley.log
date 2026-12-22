@@ -1,9 +1,0 @@
-# Order lunch, then send the cart the wrong way.
-231 1 +ok
-237 1 -ok
-458 1 +ok
-462 1 -ok
-672 1 +ok
-676 1 -ok
-699 2 +right
-802 2 -right

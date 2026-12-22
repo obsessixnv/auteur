@@ -1,9 +1,0 @@
-33/136 single loads at ticks 127 to 194, 255 further ticks each
-height 0.11778 1.22516
-up -0.98978 0.9975
-air 0.0 160.0
-longest 0.0 91.0
-anchor 0.000103 0.088719
-max_x 0.09011 3.04143
-x -3.04143 1.96988
-With gain=0 spine=0 carry=0, 103 runs triggered the probe fall detector

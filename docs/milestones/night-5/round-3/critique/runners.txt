@@ -1,9 +1,0 @@
-source run 49208509557, commit e8258d381305bc1e56a9e1a926e53665030e05a2
-eng-windows-x86_64	16716597313	41636115	sha256:454470eee243db8aef19f1de55a88853ce2bda58cfc45d99d31f336e4e2a1a12
-target/night5-codex/e3/ci-49208509557/windows.zip: OK
-target/night5-codex/e3/ci-49208509557/eng.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 7 sections
-81d3276e40d0a49c73b7d7983079ea0b2a395ae83183a9b7dbee5593bb0f11b8  target/night5-codex/e3/ci-49208509557/eng.exe
-source run 49208509557, commit e8258d381305bc1e56a9e1a926e53665030e05a2
-eng-linux-x86_64	16715314527	51566849	sha256:4629279de2bdbbb7dc9f884e39a32d31a844e9d5182b1eae5b681aadf223ac9e
-target/night5-codex/e3/ci-49208509557/linux.zip: OK
-74e4861343daae300746710a2cec761906ac61a889a8dfd0a0332ac73c96cd08  target/night5-codex/e3/ci-49208509557/eng

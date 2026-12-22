@@ -1,9 +1,0 @@
-{
-  "room": "strict/04",
-  "brief": "Guide a circus balloon past rooftops and beneath bridges with one player controlling its heat and a second winching the dangling basket, keeping both balloon and basket intact to the end of the parade.",
-  "guide_sha256": "3cfe1b20ff7e08114deb5fab0293bfbc89eb5f8f92a3c1a53595810d1cde7892",
-  "revision": "3e2824ba31430acd332da13c0eb95d39f444b274",
-  "started_ns": 266200475468504,
-  "utc": "2026-12-13T11:47:06Z",
-  "engine_sha256": "77b01fc5c2d8d56586b6439a5a12792bfd6b168c4092f1f4a9cc1789b618c936"
-}

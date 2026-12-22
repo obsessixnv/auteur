@@ -1,8 +1,0 @@
-w forward
-up forward
-pad_axis_y throttle
-a left
-left left
-d right
-right right
-pad_axis_x steer

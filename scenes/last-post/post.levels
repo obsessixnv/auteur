@@ -1,9 +1,0 @@
-levels 1
-level yard yard.world
-level freight freight.world
-level tower tower.world
-carry order
-carry posted
-exit yard arrived freight
-exit freight delivered tower
-levels.complete

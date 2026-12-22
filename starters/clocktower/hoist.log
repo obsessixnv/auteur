@@ -1,8 +1,0 @@
-60 1 +forward +left
-92 2 +forward +right
-150 1 -left
-182 2 -right
-590 1 -forward
-622 2 -forward
-760 1 +grab +fire
-780 2 +grab +fire

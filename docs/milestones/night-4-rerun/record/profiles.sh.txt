@@ -1,5 +1,0 @@
-set -eu
-python3 -u docs/milestones/night-3-perf.py > "$LOGDIR/profile-default.log" 2>&1
-python3 -u docs/milestones/night-3-perf.py walk > "$LOGDIR/profile-walk.log" 2>&1
-python3 -u docs/milestones/night-3-perf.py hoist crossfade echo sift > "$LOGDIR/profile-games.log" 2>&1
-python3 -u docs/milestones/night-3-perf.py 500 2000 5000 > "$LOGDIR/profile-scale.log" 2>&1

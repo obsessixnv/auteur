@@ -1,6 +1,0 @@
-6856 triangles, 3430 welded vertices, 5438 split vertices, 192.7 litres
-2a1b90ce62ede855ab0e3448f4b84443357fb5e44e98ad010e16e72efb04867d  scenes/body/porter/mara-finish.png
-f81bd92713e229ad417ce2bc43829a3a9be8b7846986544aa11a8be64dec08a3  scenes/body/porter/mara-relief.png
-098ccbcad72d7f7988d335046b6f58368b26ddc7f096120c07bd58d8066ec499  scenes/body/porter/mara.gltf
-829eb19ec4e7dd5db89d16b1598814ec440e8555ab56a5984ab0f1d786053776  scenes/body/porter/mara.png
-ed32a503ce09a38ebb3b26e033be017868bdb3745d31faea9d027dba42ed053e  scenes/body/porter/mara.recipe

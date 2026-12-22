@@ -1,4 +1,0 @@
-arm	group	seed	ticks	final	trace	grip_mm	rest_drift_mm	left_path_mm	right_path_mm	left_offset_mm	right_offset_mm	missing	physics	rest_grip	max_mm	first	last	foot	whole
-transfer	pad	183001	2268	9437a7a65615501f	f06b5af7b4b7d27f	25.648388	5.609348	39.987961	26.960099	31.438946	4.665584	0	pass	pass	49.980515	406	2268	right	pass
-transfer	pad	183002	2281	3c6ab5a73321e728	4f5acfa316e57d5d	30.928497	3.204891	38.337581	27.376522	31.970199	9.742385	0	pass	pass	74.43832	425	2281	left	fail
-transfer	pad	183003	2250	791c5dc6f69d6445	f11dda2466d0f2b0	36.4567	11.964626	38.011156	30.030861	23.619254	11.006277	0	pass	pass	64.247798	387	408	left	fail

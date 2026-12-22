@@ -1,5 +1,9 @@
-/target
-/node_modules
+/target/
+/node_modules/
 /projects/
-/authoring/__pycache__/
 /dist/
+/games/
+/scenes/
+__pycache__/
+*.py[cod]
+.ruff_cache/

@@ -1,4 +1,0 @@
-2026-12-14T07:06:46.6768823Z thread 'levels::manifest::tests::the_entry_world_and_manifest_must_match_the_cli_arguments' (7512) panicked at crates\cli\src\levels\manifest\tests.rs:272:9:
-2026-12-14T07:06:46.6769839Z assertion failed: err.to_string().contains("expected a file path")
-2026-12-14T07:06:47.8452584Z test result: FAILED. 59 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
-2026-12-14T07:06:47.8870007Z error: test failed, to rerun pass `-p cli --bin eng`

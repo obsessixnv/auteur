@@ -1,6 +1,0 @@
-timeline 1
-cut 0 90
-clip 85 245 1 10 wave
-clip 265 408 1 10 point
-clip 434 755 1 10 sit
-timeline.complete

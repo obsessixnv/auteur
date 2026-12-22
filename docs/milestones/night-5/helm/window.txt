@@ -1,2 +1,0 @@
-ok tick 1800 hash 37c95636a1e4dcee
-Replay of recorded window input matches all 1801 unrendered states

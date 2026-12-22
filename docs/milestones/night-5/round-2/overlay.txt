@@ -1,5 +1,0 @@
-judge 20 walls, 20 controls, 25 distances, repeated near click min changed channels 96168 same 508x82 crop 9720a1c85d7fc79ff64d709605192585e2ba3869b88acaecf629f358044141ee
-judge 66 edits change the draft, original image and simulation restored, choice 2 draft crop a9e35d2b30310f6899eea827b87a9c5aac98d9e4761d3e881ca7399e6b440e0f
-pbr 20 walls, 20 controls, 25 distances, repeated near click min changed channels 108696 same 508x82 crop 9720a1c85d7fc79ff64d709605192585e2ba3869b88acaecf629f358044141ee
-pbr 66 edits change the draft, original image and simulation restored, choice 2 draft crop a9e35d2b30310f6899eea827b87a9c5aac98d9e4761d3e881ca7399e6b440e0f
-Both modes matched headless play, dialogue click, 132 captures, 396 paused frames.

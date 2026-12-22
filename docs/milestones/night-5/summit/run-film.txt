@@ -1,6 +1,0 @@
-target/night5-codex/summit/film/running/out/film.mp4
-531 pictures, mean 41.2 ms and worst 2147.6 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
-ok tick 530 hash 5b1fd5e68d694b9b
-3a6fd94c3ee683e8388c597d69c9e04bfbc31524eb2fd3b6419d782b537e1e01  target/night5-codex/summit/film/running/replay
-3a6fd94c3ee683e8388c597d69c9e04bfbc31524eb2fd3b6419d782b537e1e01  target/night5-codex/summit/film/running/drawn
-83038a71fdd719b0a9e11e902f0e5ed36912aef99bf2f492efc37fa2892b7371  target/night5-codex/summit/film/running/out/film.mp4

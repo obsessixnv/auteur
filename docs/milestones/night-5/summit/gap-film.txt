@@ -1,7 +1,0 @@
-target/piste/gap
-target/night5-codex/summit/film/jump3/out/film.mp4
-237 pictures, mean 37.5 ms and worst 974.6 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
-ok tick 236 hash f682cecb66eadd30
-ea3c5c98b7e7fc126d001450a3659b5df2fb0a73b7c5e333b9e83f546f57b972  target/night5-codex/summit/film/jump3/replay
-ea3c5c98b7e7fc126d001450a3659b5df2fb0a73b7c5e333b9e83f546f57b972  target/night5-codex/summit/film/jump3/drawn
-aa98c134fd421d3fb391258a1905b769abc8b9926933d9bb3df8d2db2017e07a  target/night5-codex/summit/film/jump3/out/film.mp4

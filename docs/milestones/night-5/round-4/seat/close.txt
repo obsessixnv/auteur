@@ -1,8 +1,0 @@
-656 pictures, mean 38.4 ms and worst 1347.5 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
-target/night5-codex/r4/seat/close/tick_000994.png
-target/night5-codex/r4/seat/close/tick_000995.png
-target/night5-codex/r4/seat/close/timeline.wav
-target/night5-codex/r4/seat/close/film.mp4
-ok tick 995 hash 9c2babc22f4f41b2
-656 target/night5-codex/r4/seat/film.hashes
-4.6M	target/night5-codex/r4/seat/close/film.mp4

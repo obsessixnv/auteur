@@ -1,2 +1,0 @@
-20/20 games recovered, 20497 byte flips rejected, 20497 truncations loaded no game (640 errors, 19857 plain engines)
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.43s

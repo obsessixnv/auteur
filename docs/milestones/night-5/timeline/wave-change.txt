@@ -1,7 +1,0 @@
---- a/scenes/body/post/rules/greet.ts
-+++ b/scenes/body/post/rules/greet.ts
-@@ -40,13 +40,13 @@
--  const amount = p.held("stage_gesture_wave") ? ease(age / 52)*ease((158-age)/52) : 0;
-+  const amount = p.held("stage_gesture_wave") ? ease(age / 52)*ease((158-age)/45) : 0;
--      if (joint === 63) angle = mix(angle, -2.20 + .10*flick, amount);
-+      if (joint === 63) angle = mix(angle, -2.20 - .08*flick, amount);

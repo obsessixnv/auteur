@@ -1,2 +1,0 @@
-# Same gravity, masses, segment lengths, joint limits and drives as A1.
-80.fixed world.gravity world.substeps 1 10 11 12 20 21 22 23 24 30 31 32 33 34 40 41 50 51 52 53 54 60 61 62 63 64 100 101 102 103 104 105 106 107 108 109 110 value.goal

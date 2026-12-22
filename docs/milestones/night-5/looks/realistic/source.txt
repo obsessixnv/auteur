@@ -1,8 +1,0 @@
-241 target/night5-codex/look/realistic.hashes
-Matched headless and filmed hashes
-look 51670da4681cd890 frames 241 references 1 measured 88.57 worst tick 9 score 87.73
-measurements only, compare the pictures and add --review
-target/night5-codex/look/source-realistic/report.md
-look 2bd55a39f840b56f frames 241 references 1 measured 88.01 worst frame 0 score 86.19
-measurements only, compare the pictures and add --review
-docs/milestones/night-5/looks/realistic/report.md

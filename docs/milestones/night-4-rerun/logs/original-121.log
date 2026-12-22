@@ -1,9 +1,0 @@
-outcome won 2
-ok tick 121 hash 272469b92e61fba9
-world file scenes/local.world
-rule files scenes/local_rules
-rules cross
-bodies 4 joints 0 intents 0
-director's file scenes/local.director
-outcome won 2
-ok tick 121 hash 272469b92e61fba9

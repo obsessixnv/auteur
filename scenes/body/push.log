@@ -1,3 +1,0 @@
-# Load cell at the centre of the chest. 15 ticks at 60 Hz.
-600 2 +force_x=100
-615 2 -force_x

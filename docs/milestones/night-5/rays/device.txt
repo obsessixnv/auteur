@@ -1,6 +1,0 @@
-   Compiling render v0.1.0 (crates/render)
-    Finished `dev` profile [optimized + debuginfo] target(s) in 16.29s
-     Running `target/debug/examples/ray_device`
-NVIDIA GeForce RTX 3060 Vulkan, 610.57.04
-EXPERIMENTAL_RAY_QUERY true
-blas geometry 16777215 primitives 536870911 tlas instance 16777215 AS bindings 524288

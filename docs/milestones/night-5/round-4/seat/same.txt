@@ -1,3 +1,0 @@
-62091 records matched, including physical poses and motor goals, 62091 state hashes changed, 6bbd127089a587495dc57896e7de06de337879ed34fb4d0e5061eaafe1602e6c
-62589 records matched, including physical poses and motor goals, 62589 state hashes changed, 463ffa85d50a3073d74cd9669c0728d68a7eae3ebb881d902ba2d1ba896dd037
-124680 of 124680 from both earlier runs reproduced

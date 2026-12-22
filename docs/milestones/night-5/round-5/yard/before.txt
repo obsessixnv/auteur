@@ -1,6 +1,0 @@
-look cddf918b3e139790 frames 601 references 1 measured 62.79 worst frame 315 score 59.30
-measurements only, compare the pictures and add --review
-target/night5-codex/r5/yard/stylised/proposal/report.md
-look a085a5785e3965f8 frames 601 references 1 measured 70.26 worst frame 337 score 64.20
-measurements only, compare the pictures and add --review
-target/night5-codex/r5/yard/semi-realistic/proposal/report.md

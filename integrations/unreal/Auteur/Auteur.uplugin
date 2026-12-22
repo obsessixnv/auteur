@@ -1,0 +1,27 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "0.1.0",
+    "FriendlyName": "Auteur Review",
+    "Description": "Record controls and inspect gameplay decisions in local standalone development runs.",
+    "Category": "Testing",
+    "EnabledByDefault": true,
+    "CanContainContent": false,
+    "Modules": [
+        {
+            "Name": "AuteurObserver",
+            "Type": "Runtime",
+            "LoadingPhase": "Default",
+            "TargetAllowList": [
+                "Editor"
+            ],
+            "PlatformAllowList": [
+                "Linux"
+            ],
+            "TargetConfigurationDenyList": [
+                "Test",
+                "Shipping"
+            ]
+        }
+    ]
+}

@@ -1,7 +1,0 @@
-# Too late to brake.
-0 1 +launch
-2 1 -launch
-146 1 +left
-172 1 +burn
-185 1 -left
-212 1 -burn

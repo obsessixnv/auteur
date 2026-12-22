@@ -1,9 +1,0 @@
-[(85, 245, 'wave'), (265, 408, 'point'), (434, 755, 'sit'), (846, 1006, 'wave')] from 755 through 1186
-timeline replay 755 ticks in 1458.307 ms
-target/night5-codex/merge/film-wave2/pictures/timeline.wav
-target/night5-codex/merge/film-wave2/pictures/film.mp4
-432 pictures, mean 60.1 ms and worst 1784.8 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
-ok tick 1186 hash fb89457e785ca646
-432 states reproduced
-stream|codec_type=video|width=1280|height=720|duration=7.200000|nb_frames=432
-stream|codec_type=audio|duration=7.200000|nb_frames=339

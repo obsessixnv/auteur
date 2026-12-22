@@ -1,7 +1,0 @@
-target/night5-codex/depot/counter/film.mp4
-1800 pictures, mean 31.6 ms and worst 6364.7 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
-ok tick 1799 hash aa5593d4fea8dd30
-1800 target/night5-codex/depot/counter.trace
-look 4334fe59c52c3d0d frames 1800 references 1 measured 83.77 worst frame 686 score 77.40
-c75b2e377d1cb4ba2e26add782c2e0bd746a76f42fef15acd74aa85e6a7bb6e7  target/night5-codex/depot/counter/film.mp4
-44e40179928c27abbe01e4a21f83483ddbaa4c539849139fd3f807f1d6a9d012  target/night5-codex/depot/counter.trace

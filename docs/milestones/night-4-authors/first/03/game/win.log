@@ -1,8 +1,0 @@
-# Turn 37 degrees to clear Pier 03. Ease back to east while moving.
-0 1 +port
-37 1 -port
-37 2 +ahead
-266 1 +starboard
-303 1 -starboard
-499 2 -ahead +brake
-558 2 -brake

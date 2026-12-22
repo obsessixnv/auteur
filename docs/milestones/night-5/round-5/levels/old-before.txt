@@ -1,3 +1,0 @@
-['target/release/eng', 'build', 'target/night5-codex/r5/level-package/trial-544699/Author project/first.world', '--levels', 'target/night5-codex/r5/level-package/trial-544699/Author project/trip.levels', '--rules', 'target/night5-codex/r5/level-package/trial-544699/Author project/rules', '--out', 'target/night5-codex/r5/level-package/old-before', '--linux', 'target/night5-codex/e3/ci-49218769101/eng', '--windows', 'target/night5-codex/e3/ci-49218769101/eng.exe'] 0 built target/night5-codex/r5/level-package/old-before/linux
-built target/night5-codex/r5/level-package/old-before/windows
-['target/night5-codex/r5/level-package/old-before/linux/game', '--verify', '0', '--hashes', 'target/night5-codex/r5/level-package/none'] 1  eng: unknown game setting levels

@@ -1,7 +1,0 @@
-target/night5-codex/summit/film/loads2/out/timeline.wav
-target/night5-codex/summit/film/loads2/out/film.mp4
-816 pictures, mean 25.8 ms and worst 1663.9 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
-ok tick 815 hash 3ca1f0d8179e7d4b
-0701f28a4c4399a262626063b80d0715150d138d8d442d5734e5359a779e960c  target/night5-codex/summit/film/loads2/replay
-0701f28a4c4399a262626063b80d0715150d138d8d442d5734e5359a779e960c  target/night5-codex/summit/film/loads2/drawn
-4be1b818136cb8902e40e06edc763cd9a4eedf5793fb8cb4a64fee6b69b691f4  target/night5-codex/summit/film/loads2/out/film.mp4

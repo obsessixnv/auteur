@@ -1,2 +1,0 @@
-issued 30 props, 6 samples, 107100 prop triangles
-film ticks 1799 in target/night5-codex/depot/base

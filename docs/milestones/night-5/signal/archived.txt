@@ -1,3 +1,0 @@
-20 original absent-seat cases measured, 1 over tolerance 0.0273395 m 0.00455666 rad
-old 53775 610 0.027339466
-old 53775 621 0.0067014485

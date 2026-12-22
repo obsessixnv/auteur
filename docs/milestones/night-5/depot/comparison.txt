@@ -1,6 +1,0 @@
-handles 30 joined, 30 suspended rejected
-30 different normalised meshes and six material samples
-triangles 107100
-min changed percent 6.2396 over 600 comparisons
-held 30 of 30 misses []
-measured film score 83.77

@@ -1,3 +1,5 @@
+> Original project brief. See [the current plan](plan.md) for the switch to Unreal.
+
 # The director
 
 Who I am
@@ -25,4 +27,3 @@ What I will not do yet
 What good looks like to me
 - Impressive, not merely passing. If a result meets the words of a test but would not impress a person watching, it is not done.
 - Good graphics matter to me. Judge looks against the references in docs/look when I provide them.
-- Use generators through connected tools for assets, such as

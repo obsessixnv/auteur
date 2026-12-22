@@ -1,9 +1,0 @@
-ascent          20/20 exact rows, 20 same ticks & digests, 22353/22353 states,  0 pending
-ascent-pad      20/20 exact rows, 20 same ticks & digests, 22158/22158 states,  0 pending
-ascent-audit    20/20 exact rows, 20 same ticks & digests, 22109/22109 states,  0 pending
-ascent-fresh    20/20 exact rows, 20 same ticks & digests, 21997/21997 states,  0 pending
-traverse        40/40 exact rows, 40 same ticks & digests, 52389/52389 states,  0 pending
-traverse-pad    20/20 exact rows, 20 same ticks & digests, 26036/26036 states,  0 pending
-traverse-audit  40/40 exact rows, 40 same ticks & digests, 52219/52219 states,  0 pending
-Completed 180/180, 180 exact, 180 same ticks & digests, 219261/219261 states
-Entire log including board checks and pad inputs: 234/234 lines matched, 0 unexpected

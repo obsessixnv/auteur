@@ -1,61 +1,77 @@
-# ![Auteur](docs/brand/auteur.svg)
+![Auteur](docs/brand/auteur.svg)
 
-**Auteur is a PC game engine built for coding agents.** You direct a game by playing it. Press **F8** when a camera hides an enemy, a parry misses or a line of dialogue lands too late. The note gives your agent the picture, the state of the game and the inputs that led there. The agent can try a change and hand the controls back to you just before the moment you marked.
+# Auteur · Game development with coding agents
 
-[Build Auteur](BUILD.md#quick-start) · [Connect an agent](BUILD.md#connect-an-agent) · [Make a game](START.md) · [Engine guide](docs/game-author.md) · [Engineering plan](docs/plan.md)
+Auteur gives a game team a way to **record a playable moment, explain what matters about it, and check it again after a change**. Unreal runs the game. Blender supplies editable assets. The agents you already use can build, inspect and critique the work through a local CLI and a read-only MCP server.
 
-[![The Grafter facing the Warden across a wet stair under the silver pear tree](docs/showcase/orchard.png)](games/briar/README.md)
+Consider a boss raising a weapon. A level artist adds a pillar. The attack still does the right damage at the right time, but the player loses sight of the wind-up. In our Unreal trial, a depth check caught **7 obstructed frames out of 54**. After moving the obstruction, the same controls produced **0 out of 54** and the wind-up still lasted 0.9 seconds. The reviewer can scrub both recordings, listen to the mix and judge whether the attack actually reads.
 
-*The Sable Orchard. Opening frame from the playable Spindrift build at 1920 × 1080.* [View the original concept](games/briar/design/graft-stair.png) · [Read the brief](games/briar/design/BRIEF.md) · [Follow the playtests](games/briar/design/PLAYTEST.md#spindrift)
+## First project
 
-## Play The Sable Orchard
-
-A Grafter returns to a castle where the dead bear fruit. Two routes lead through the press and the tombs. Carry both grafts into the garden, face Avel and decide what to do with the tree.
-
-On Linux, follow the [build guide](BUILD.md#quick-start). Run these commands from the repository root with a fresh project directory.
+Use Python 3.11 or newer. The CLI has no third-party Python dependencies. Keep the game in its own repository. From this checkout, point Auteur at an existing game directory.
 
 ```sh
-python3 -B games/briar/assemble.py projects/orchard
-./play
+export PATH="$PWD:$PATH"
+cd /path/to/Game
+auteur init
+# Edit Auteur/brief.md with the experience, references and constraints.
+auteur context
 ```
 
-For a faster first build, add `--draft` to the assembly command. The editable project includes controls, rules, a guide for your agent and recorded playthroughs. [See the game guide](games/briar/README.md) for alternative routes, packaging and source locations.
+You can also run `./auteur --project /path/to/Game context` from here. All relative arguments then resolve inside the game directory.
+
+### Record a moment
+
+The recorder currently targets **Unreal Engine 5.9 on Linux**, in a C++ project with one .uproject. Install the plugin, then build your game's Development Editor target with the editor closed. For example, for a project named Game, use the following commands. Set UE_ROOT to your local engine installation.
 
 ```sh
-cd projects/orchard
-./game check --case crown
-./game check --case sever
+auteur install
+"$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" GameEditor Linux Development -Project="$PWD/Game.uproject"
+printf '15 +w\n158 -w\n' > walk.keys
+auteur record walk.keys Takes/walk --ticks 300 --frames 120:180 --depth --audio
+auteur inspect Takes/walk
 ```
 
-These checks play both endings through the same controls available to a player. In the Spindrift build, the packaged Linux game reproduced all 14,346 states on the Crown route. The 32 scripted routes exercise 172,957 ticks in total. Those checks establish repeatability. A player still has to judge whether the warning before a strike is clear and the fight feels fair.
+The recorder starts a standalone play session on the default game map, sends keyboard events at 60 Hz and writes a trace plus selected footage. Video and audio need FFmpeg and ffprobe. Use `--null` without footage for a trace with no rendering. A take supports up to 18,000 ticks and 900 captured frames. The frame range excludes its end.
 
-## What an agent can do with a moment
+### Keep the design decision
 
-Suppose you mark an attack because you can’t see the windup. Ask your agent to try this.
+For a project that exposes the relevant tags, attach `Mark.weapon` to the weapon and maintain `Read.phase=lift` during the wind-up. Keep a phase value on every tick. To observe a component, tag its owning actor `ObserveParts`. Use a recording that includes the full action and its end.
 
-> Turn the shield just enough to reveal the sword hand. Keep the impact timing and damage the same. Show me both versions from the player’s camera, then let me try the fight.
+```sh
+auteur pin windup Takes/attack --intent "Keep the weapon visible through the lift" \
+  --rule phase=lift durations 2 --rule weapon@phase=lift clear 65
+auteur notes
+# After changing the level or camera
+auteur check windup Reports/camera-02
+```
 
-1. **Find the moment.** The [play note](docs/game-author.md#leaving-a-note-in-play) ties your words to a particular tick, camera and recording.
-2. **Check the explanation.** The agent can inspect [camera visibility](authoring/AGENT.md#check-the-camera), measure [weapon motion](docs/decisions/0227-impact-poses.md) and listen to a [cue in isolation](docs/decisions/0128-soundcheck.md).
-3. **Compare the change.** Replay the same approach, inspect the first changed state and [take control](authoring/AGENT.md#take-a-players-controls) before the strike. A recorded co-op partner can keep playing.
-4. **Keep the decision.** Save the take, the intended behaviour and its checks with the project. A fresh agent can run those checks without the original chat.
+Open `Reports/camera-02/review/index.html` for the synchronized comparison. The first rule allows two ticks of timing drift. The second requires a solid surface gap of at most 65 cm on every lift frame. Choose a tolerance that accounts for the object's pivot and size. A missing capture fails the visibility check. Depth alone cannot tell you if the silhouette, lighting or animation is convincing.
 
-## How it works
+Use `auteur check windup Reports/camera-03 --against Takes/other` to check a recording offline, or `auteur compare Takes/one Takes/two Reports/pair` for a one-off comparison. Matching inputs allow measured comparisons. Physics and rendering can still vary. A pinned reference is a working baseline. Only the director approves creative decisions.
 
-| Part | Technical role |
+### Track a Blender asset
+
+```sh
+auteur asset Art/bell.blend --blender --delivery Content/Props/Bell.uasset \
+  --rights "Modeled in-house, project-owned"
+auteur audit
+```
+
+For trusted files, Blender runs in the background with automatic script execution disabled. The report lists evaluated meshes, bounding dimensions in meters, triangle counts, materials and missing file images. Register a delivery after exporting and importing it yourself. The audit checks source and delivery hashes and flags drift. WAV sources also get sample format and length metadata.
+
+## How the team works
+
+| Responsibility | Where it lives |
 | --- | --- |
-| Project | [Text worlds](docs/game-author.md), typed rules, controls, assets, timelines and recordings live together. Stable IDs identify the same object in a note, a camera and a test. |
-| Simulation | [Rust, Bevy and Avian](crates/kernel/) advance at 60 ticks per second. [TypeScript rules](crates/script/api/engine.d.ts) run in V8. State stays in the world across rule reloads. |
-| Picture and sound | Play and capture share materials, lighting, animation, weather, positional sound and a clock. A [film frame](docs/decisions/0185-journey-reel.md) leads back to the inputs that produced it. |
-| Agent interface | The [CLI](authoring/) and [MCP server](crates/mcp/) expose the project to the agent you choose. Ask for a few measurements or a clip with sound. The engine can run checks without a window. |
-| Delivery | [Build a native game](START.md#make-a-playable-zip) with its content and controls. The shipped game needs no model or AI account. |
+| Direction, references, constraints | Game repository, `Auteur/brief.md` |
+| Builder and reviewer handoffs | Game repository, `Auteur/Handoffs/`, with evidence fingerprints |
+| Asset history and working baselines | Game repository, `Auteur/Assets/` and `Auteur/Direction/` |
+| Gameplay, lighting, physics and animation | Unreal project and source assets |
+| Recording and mesh inspection | [Unreal](integrations/unreal) and [Blender](integrations/blender) adapters |
+| Take validation, rules and offline player | [Review tools](review/keep.py) |
+| Project data and agent access | [Core](core), [CLI](cli.py), [MCP](mcp_server.py) |
 
-## Start your own project
+All operations run locally. Auteur makes no model calls. Agents bring their own reasoning and media capabilities. Keep disposable Takes and Reports out of source control. Pinned references include video and audio when present, so plan storage for those files.
 
-```sh
-./auteur new projects/my-game --template empty
-```
-
-[Start from a blank world](START.md#build-an-original-game-from-the-empty-template) · [Generate a starter project](START.md) · [Work with an agent](authoring/AGENT.md) · [Inspect engine fixtures](fixtures/README.md)
-
-[The Sable Orchard](games/briar/) is the active game. Previous projects remain available in [the last revision with the full catalogue](https://github.com/obsessixnv/auteur/tree/9cb816ff79d40639304e5190bb462dd814d4ee7c/games).
+Read the [two-agent workflow](docs/workflow.md), [development plan](docs/plan.md) and [contributor guide](AGENTS.md). Run `python3 -B -m unittest discover -v` for offline tests.

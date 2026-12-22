@@ -1,8 +1,0 @@
-{
-  "room": "new/03",
-  "brief": "Create a word game where the player types a solution for each of three scrambled animal names in a text field before using up five guesses.",
-  "guide_sha256": "f7c2a98a043aafb2e5e5ac96551f51cb16efef287222c6027361482ed8f32720",
-  "revision": "a9bbf9467ce500b4153aa2489241ea468a6d2919",
-  "started_ns": 248856792429916,
-  "utc": "2026-12-13T06:58:02Z"
-}

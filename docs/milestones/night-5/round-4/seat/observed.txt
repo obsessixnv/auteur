@@ -1,6 +1,0 @@
-rolling seconds 11235
-minimum boot load N 32.93560784
-minimum seat load per thigh N 155.9965442
-maximum combined load error N 1.6108545399999912
-shortest forward reach m 0.655232510805088
-smallest difference between last two nod angles rad 0.0032159999999999966

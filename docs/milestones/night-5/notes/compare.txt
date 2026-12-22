@@ -1,2 +1,0 @@
-CLI verified 24/24 notes across two paths with template markers, two unrelated notes omitted.
-Unchanged review 535244aa668b185d and all 676 bytes of its pending JSON. Pending queue 07974d5f96f23aa5 unchanged. No decisions.
