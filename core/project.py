@@ -28,7 +28,7 @@ def require_project():
 
 def local(path):
     resolved = Path(path).resolve(strict=True)
-    if not resolved.is_relative_to(Path.cwd()):
+    if not resolved.is_relative_to(Path.cwd().resolve(strict=True)):
         raise ValueError("Path must be inside the selected project")
     return resolved
 
@@ -37,7 +37,7 @@ def fingerprint(path):
     file = local(path)
     with file.open("rb") as stream:
         return dict(
-            path=file.relative_to(Path.cwd()).as_posix(),
+            path=file.relative_to(Path.cwd().resolve(strict=True)).as_posix(),
             sha256=hashlib.file_digest(stream, "sha256").hexdigest(),
             bytes=file.stat().st_size,
         )
