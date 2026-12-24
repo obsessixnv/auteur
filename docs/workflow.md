@@ -39,7 +39,9 @@ Use absolute paths. The process reads newline-delimited JSON-RPC on standard inp
 }
 ```
 
-The four tools are `context`, `audit`, `inspect` and `sight`. Take paths must stay inside the selected project. Use the CLI for writes, builds and capture. Connect any editor automation separately. Auteur neither launches agents nor grants them editor access.
+The six tools are `context`, `audit`, `inspect`, `sight`, `motion` and `gate`. Take paths must stay inside the selected project. Use the CLI for writes, builds and capture. Connect any editor automation separately. Auteur neither launches agents nor grants them editor access.
+
+See the [production guide](production.md) for recording, motion import, blind listening and timecoded verdicts.
 
 ## When a check fails
 

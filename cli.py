@@ -9,15 +9,39 @@ import wave
 from pathlib import Path
 
 import mcp_server
-from core import assets, project
+from core import assets, jobs, project, start
 from integrations import blender, unreal
-from review import keep
+from integrations.unreal import scaffold
+from review import audition, board, keep, production
 
 
 def parser():
     p = argparse.ArgumentParser(prog="auteur", description=__doc__)
     p.add_argument("--project", default=".", type=Path, help="Game root for all relative paths")
     sub = p.add_subparsers(dest="op", required=True)
+    production.commands(sub)
+    page = sub.add_parser("board", help="Index takes and jump to review ticks in the browser")
+    page.add_argument("output", type=Path)
+    page.add_argument("--root", default="Takes")
+    clip = sub.add_parser("mocap", help="Import a trusted FBX/BVH performance through Blender")
+    clip.add_argument("source")
+    clip.add_argument("output", type=Path)
+    clip.add_argument("--scale", type=float, default=1)
+    clip.add_argument("--rights", required=True)
+    new = sub.add_parser("new-game", help="Create a fresh production workspace")
+    new.add_argument("path", type=Path)
+    new.add_argument("--idea", required=True)
+    new.add_argument(
+        "--unreal", metavar="MODULE", help="Include blank UE 5.9 C++ project and recorder"
+    )
+    sub.add_parser("build", help="Build this project's default Linux Editor target")
+    job = sub.add_parser("lock", help="Serialize heavy jobs across games on this machine")
+    job.add_argument("--timeout", type=int, default=900)
+    job.add_argument("resource", choices=["gpu", "build"])
+    job.add_argument("command", nargs=argparse.REMAINDER)
+    listen = sub.add_parser("audition", help="Prepare a randomized loudness-matched blind test")
+    listen.add_argument("output", type=Path)
+    listen.add_argument("files", nargs="+")
     sub.add_parser("init", help="Create a game brief without overwriting existing direction")
     sub.add_parser("context", help="Read the brief, recent handoffs and asset records")
     sub.add_parser("install", help="Install the Unreal recorder in Plugins/Auteur")
@@ -45,7 +69,44 @@ def main():
     a = parser().parse_args()
     try:
         os.chdir(a.project)
-        if a.op == "init":
+        if a.op == "new-game":
+            setup = (lambda root: scaffold.generate(root, a.unreal)) if a.unreal else None
+            print(start.create(a.path, a.idea, setup))
+        elif a.op == "build":
+            scaffold.build()
+        elif a.op == "lock":
+            cmd = a.command[1:] if a.command[:1] == ["--"] else a.command
+            if not cmd:
+                raise ValueError("Provide a command")
+            with jobs.lock(a.resource, a.timeout):
+                return subprocess.run(cmd).returncode
+        elif a.op == "board":
+            print(board.build(a.root, a.output))
+        elif a.op == "mocap":
+            print(
+                json.dumps(blender.import_motion(a.source, a.output, a.scale, a.rights), indent=2)
+            )
+        elif a.op == "motion":
+            joints = Path(a.take) / "joints.jsonl"
+            if joints.exists() and not (Path(a.take) / "receipt.json").exists():
+                with joints.open(encoding="utf-8") as f:
+                    rows = [json.loads(line) for line in f]
+            else:
+                rows = keep.receipt(a.take)[2]
+            print(json.dumps(production.motion(rows, a.mark, a.start, a.stop), indent=2))
+        elif a.op == "audition":
+            print(audition.build(a.output, a.files))
+        elif a.op == "gate":
+            result = production.gate(a.take)
+            print(json.dumps(result, indent=2))
+            return int(not result["ready_for_director"])
+        elif a.op == "coverage":
+            result = production.coverage(a.root)
+            print(json.dumps(result, indent=2))
+            return int(bool(result["invalid"] or result["missing"] or not result["configured"]))
+        elif a.op == "review":
+            print(production.verdict(a))
+        elif a.op == "init":
             print(project.init())
         elif a.op == "install":
             print(unreal.install())

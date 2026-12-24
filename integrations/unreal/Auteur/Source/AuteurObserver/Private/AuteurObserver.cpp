@@ -14,6 +14,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -109,7 +110,7 @@ class FAuteurObserverModule final : public IModuleInterface
         LastCapture = FCString::Atoi(*Header[2]);
         Stride = FCString::Atoi(*Header[3]);
         if (End < 1 || End > 18000 || FirstCapture < 0 || LastCapture > End ||
-            FirstCapture > LastCapture || Stride < 1 || (LastCapture-FirstCapture+Stride-1)/Stride > 900) return false;
+            FirstCapture > LastCapture || Stride < 1 || (LastCapture-FirstCapture+Stride-1)/Stride > 3600) return false;
         for (int32 I=1; I<Rows.Num(); ++I)
         {
             if (Rows[I].IsEmpty()) continue;
@@ -207,6 +208,18 @@ class FAuteurObserverModule final : public IModuleInterface
     void After(UWorld* World, ELevelTick LevelTick, float Delta)
     {
         if (!bRunning || !IsPlay(World)) return;
+        if (Tick == 0)
+        {
+            UE_LOG(LogTemp, Display, TEXT("AuteurMap %s"), *World->GetMapName());
+            for (const TCHAR* Name : {TEXT("sg.ViewDistanceQuality"), TEXT("sg.AntiAliasingQuality"),
+                 TEXT("sg.ShadowQuality"), TEXT("sg.GlobalIlluminationQuality"), TEXT("sg.ReflectionQuality"),
+                 TEXT("sg.PostProcessQuality"), TEXT("sg.TextureQuality"), TEXT("sg.EffectsQuality"),
+                 TEXT("sg.FoliageQuality"), TEXT("sg.ShadingQuality"), TEXT("r.ScreenPercentage")})
+            {
+                if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name))
+                    UE_LOG(LogTemp, Display, TEXT("AuteurSetting %s=%s"), Name, *Var->GetString());
+            }
+        }
         Trace += FString::Printf(TEXT("step\t%d\t%.9f\n"), Tick, Delta);
         APlayerController* PC = World->GetFirstPlayerController();
         if (PC)

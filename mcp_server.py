@@ -4,12 +4,25 @@ import json
 import sys
 
 from core import assets, project
-from review import keep
+from review import keep, production
 
 TOOLS = {
     "context": ("Read the brief, recent handoffs and asset records", {}),
     "audit": ("List changed or missing registered assets", {}),
     "inspect": ("Verify a take and summarize measured channels", {"take": {"type": "string"}}),
+    "gate": (
+        "Check normal play, motion limits and independent reviews",
+        {"take": {"type": "string"}},
+    ),
+    "motion": (
+        "Measure a joint from start tick through stop exclusive",
+        {
+            "take": {"type": "string"},
+            "mark": {"type": "string"},
+            "start": {"type": "integer"},
+            "stop": {"type": "integer"},
+        },
+    ),
     "sight": (
         "Check marked frame visibility",
         {
@@ -27,6 +40,8 @@ def call(name, args):
         raise ValueError("Expected " + str(list(schema)))
     for field, spec in schema.items():
         expected = (int, float) if spec["type"] == "number" else (str,)
+        if spec["type"] == "integer":
+            expected = (int,)
         if type(args[field]) not in expected:
             raise ValueError("Invalid " + field)
     if name == "context":
@@ -37,7 +52,11 @@ def call(name, args):
     for filename in keep.STANDARD + ("receipt.json", "take.mp4", "mix.wav"):
         if (folder / filename).is_symlink():
             raise ValueError("Linked evidence is unsupported")
+    if name == "gate":
+        return production.gate(folder)
     path, meta, rows = keep.receipt(folder)
+    if name == "motion":
+        return production.motion(rows, args["mark"], args["start"], args["stop"])
     table = keep.tracks(rows)
     if name == "inspect":
         return dict(

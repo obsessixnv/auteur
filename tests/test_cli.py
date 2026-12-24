@@ -101,7 +101,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(replies[0]["result"]["protocolVersion"], "2025-03-26")
         self.assertEqual(
             {t["name"] for t in replies[1]["result"]["tools"]},
-            {"inspect", "context", "sight", "audit"},
+            {"inspect", "context", "sight", "audit", "motion", "gate"},
         )
         self.assertIn("brief", replies[2]["result"]["content"][0]["text"])
         self.assertTrue(replies[3]["result"]["isError"])

@@ -12,7 +12,7 @@ from pathlib import Path
 
 HZ = 60
 MAX_STEPS = 18000
-MAX_FRAMES = 900
+MAX_FRAMES = 3600
 KEYS = {chr(i).lower(): chr(i) for i in range(65, 91)}
 KEYS.update(
     space="SpaceBar",
@@ -89,7 +89,7 @@ def capture(text, end):
     require(0 <= frames.start < frames.stop <= end and frames.step > 0, "Invalid capture span")
     require(
         len(frames) <= MAX_FRAMES,
-        "At most 900 frames per video. Narrow the span or increase the step.",
+        "At most 3600 frames per video. Narrow the span or increase the step.",
     )
     return frames
 

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auteur · Take review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#eef0e9;font:15px/1.5 system-ui}
+main{max-width:1450px;padding:3vw;margin:auto}header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:28px;justify-content:space-between}b{color:#ff915c;letter-spacing:.13em}
+section{display:grid;grid-template-columns:minmax(220px,26%) 1fr;gap:2vw}
+aside{min-width:0}button,input,select{background:#1b222a;color:inherit;padding:10px;border:1px solid #3a434c;border-radius:6px;font:inherit}
+input{width:100%;margin-bottom:10px}button{cursor:pointer;text-align:left}button:hover,button[aria-current=true]{border-color:#ff915c}
+nav{display:grid;gap:6px;max-height:74vh;overflow:auto}nav button{overflow-wrap:anywhere;min-width:0}
+small{display:block;color:#9eafb8}video{width:100%;max-height:56vh;background:#050609;border-radius:6px}h1{font-size:30px;margin:0}
+h2{font-size:18px;margin:24px 0 10px}.ok{color:#8cdccc}.warn{color:#fbc277}article{padding:10px 0;border-top:1px solid #30383f}
+@media(max-width:700px){section{display:block}nav{max-height:22vh;margin-bottom:20px}main{padding:5vw}}
+</style>
+<main><header><b>AUTEUR &nbsp; / &nbsp; TAKE REVIEW</b><span id="count"></span></header>
+<section><aside><input type="search" id="query" aria-label="Filter takes" placeholder="Search takes, issues, maps…"><nav></nav></aside>
+<div id="detail"></div></section></main>
+<script type="application/json" id="data">@@TAKES@@</script>
+<script>
+const takes=JSON.parse(document.querySelector('#data').textContent)
+const detail=document.querySelector('#detail'),nav=document.querySelector('nav'),q=document.querySelector('#query')
+function add(parent,tag,text='',cls=''){
+  const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e
+}
+function show(t){
+  detail.querySelector('video')?.pause()
+  detail.replaceChildren()
+  for(const b of nav.children)b.setAttribute('aria-current',b.take===t)
+  add(detail,'h1',t.name)
+  add(detail,'p',[t.kind,t.map,t.commit,t.frames.length+' frames',t.audio?'Stereo':'No mix'].filter(Boolean).join(' · '))
+  function seek(tick){}
+  if(t.movie){
+    const v=add(detail,'video');v.src=t.movie;v.controls=true;v.playsInline=true
+    const row=add(detail,'div','','row')
+    const step=t.frames.length>1?t.frames[1]-t.frames[0]:1
+    const rate=60/step
+    const current=()=>Math.min(t.frames.length-1,Math.floor(v.currentTime*rate+0.001))
+    const go=i=>{v.pause();v.currentTime=(Math.max(0,Math.min(i,t.frames.length-1))+0.25)/rate}
+    seek=tick=>go(t.frames.indexOf(tick))
+    add(row,'button','− Frame').onclick=()=>go(current()-1)
+    add(row,'button','+ Frame').onclick=()=>go(current()+1)
+    const clock=add(row,'span','Tick '+t.frames[0])
+    v.ontimeupdate=()=>clock.textContent='Tick '+t.frames[current()]
+    const speed=add(row,'select');speed.ariaLabel='Speed'
+    for(const n of [1,0.5,0.25])add(speed,'option',n+'×').value=n
+    speed.onchange=()=>v.playbackRate=Number(speed.value)
+    add(row,'button','Mute / Listen').onclick=()=>v.muted=!v.muted
+  }
+  add(detail,'h2',t.issues.length?'Needs work':'Ready for director',t.issues.length?'warn':'ok')
+  for(const reason of t.issues)add(detail,'article',reason)
+  for(const [name,item] of Object.entries(t.actions)){
+    if(!item.first_match)continue
+    const [a,b]=item.first_match
+    const label=name+' · input '+a+' → state '+b
+    if(t.frames.includes(b))add(detail,'button',label).onclick=()=>seek(b)
+    else add(detail,'article',label)
+  }
+  for(const [area,r] of Object.entries(t.reviews)){
+    const card=add(detail,'article')
+    add(card,'button',area+' · '+r.result+' · tick '+r.tick).onclick=()=>seek(r.tick)
+    add(card,'p',r.by+' — '+r.note)
+  }
+}
+function filter(){
+  nav.replaceChildren()
+  const items=takes.filter(t=>[t.name,t.kind,t.map,...t.issues].join(' ').toLowerCase().includes(q.value.toLowerCase()))
+  document.querySelector('#count').textContent=items.length+' of '+takes.length+' takes'
+  for(const t of items){
+    const b=add(nav,'button',t.name);b.take=t;b.onclick=()=>show(t)
+    add(b,'small',t.kind+' · '+(t.issues.length?t.issues.length+' issues':'Ready'))
+  }
+  if(items.length)show(items[0]);else detail.replaceChildren()
+}
+q.oninput=filter;filter()
+</script></html>

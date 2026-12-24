@@ -6,9 +6,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+PLAN = dict(min_seconds=30, actions={}, required_marks=[], max_jump_cm={}, scenarios={})
 HOME = Path("Auteur")
 BRIEF = HOME / "brief.md"
-ROLES = ("builder", "reviewer", "director")
+ROLES = ("builder", "reviewer", "director", "lead", "world", "motion", "sound", "look")
 
 
 def init():
@@ -18,6 +19,10 @@ def init():
             file.write(
                 "# Game direction\n\n## Player experience\n\n## Visual and sound references\n\n## What must survive changes\n\n## Open questions\n"
             )
+    config = HOME / "plan.json"
+    if not config.exists():
+        with config.open("x", encoding="utf-8") as file:
+            file.write(json.dumps(PLAN, indent=2) + "\n")
     return BRIEF.resolve()
 
 
@@ -87,4 +92,8 @@ def context():
         brief=local(BRIEF).read_text(encoding="utf-8"),
         handoffs=recent("Handoffs"),
         assets=recent("Assets"),
+        reviews=recent("Reviews"),
+        plan=json.loads(local(HOME / "plan.json").read_text(encoding="utf-8"))
+        if (HOME / "plan.json").exists()
+        else None,
     )

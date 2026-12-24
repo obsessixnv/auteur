@@ -296,6 +296,11 @@ def same_tape(b, a):
 
 def compare(before, after, tests):
     b, a = before[2], after[2]
+    if "scenario" in before[1] or "scenario" in after[1]:
+        need(
+            before[1].get("scenario") == after[1].get("scenario"),
+            "Scenario setup changed. Record a separate case.",
+        )
     need(same_tape(b, a), "Controls or take length changed. Record a separate case.")
     left, right = tracks(b), tracks(a)
     results = []

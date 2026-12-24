@@ -10,6 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from . import provenance
 from .observation import (
     HZ,
     capture,
@@ -37,6 +38,8 @@ def editor():
 
 
 def options(p):
+    p.add_argument("--scenario", default="normal", help="Named test setup from Auteur/plan.json")
+    p.add_argument("--by", default="builder", help="Builder name for independent reviews")
     p.add_argument("keys", type=Path, help="Text file with tick and button changes")
     p.add_argument("output", type=Path, help="New take directory")
     p.add_argument("--ticks", type=int, required=True, help="Total time in 60Hz input samples")
@@ -59,9 +62,11 @@ def options(p):
     )
 
 
-def record(cmd, path, seconds):
+def record(cmd, path, seconds, env):
     with path.open("xb") as log:
-        proc = subprocess.Popen(cmd, stderr=subprocess.STDOUT, stdout=log, start_new_session=True)
+        proc = subprocess.Popen(
+            cmd, stderr=subprocess.STDOUT, stdout=log, env=env, start_new_session=True
+        )
         try:
             rc = proc.wait(timeout=seconds)
         except BaseException:
@@ -261,6 +266,9 @@ def run(a, host):
     require(not a.depth or frames, "--depth requires --frames")
     require(not (a.null and frames), "No screenshots with null RHI")
     require(not out.exists(), "Choose a new take directory")
+    require(a.by.strip(), "Supply the builder name")
+    scenario, env = provenance.setup(a.scenario)
+    build = provenance.build(host)
     engine = editor()
     require(
         not (frames or a.audio) or (shutil.which("ffmpeg") and shutil.which("ffprobe")),
@@ -322,7 +330,7 @@ def run(a, host):
                 ]
             )
         start = time.monotonic()
-        record(cmd, out / "unreal.log", a.timeout)
+        record(cmd, out / "unreal.log", a.timeout, env)
         elapsed = time.monotonic() - start
         require(
             (work / "trace.tsv").is_file(), f"Observer did not finish. Check {out / 'unreal.log'}"
@@ -356,6 +364,10 @@ def run(a, host):
                     items.append("depth.f32")
         evidence = dict(
             format=1,
+            builder=a.by.strip(),
+            scenario=scenario,
+            build=build,
+            runtime=provenance.diagnostics(out / "unreal.log"),
             hz=HZ,
             steps=a.ticks,
             frames=list(frames),

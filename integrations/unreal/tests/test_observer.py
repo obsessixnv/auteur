@@ -84,8 +84,11 @@ class Observation(unittest.TestCase):
 
     def test_limit(self):
         self.assertEqual(len(capture(None, 300)), 0)
+        self.assertEqual(len(capture("0:3600", 3600)), 3600)
+        with self.assertRaises(ValueError):
+            capture("0:3601", 3601)
         self.assertEqual(len(capture("0:1800:2", 2000)), 900)
-        for text in ("0:901", "1:3:0", "3:0", "7", "1:3:-3", "-1:60", "1:2001"):
+        for text in ("1:3:0", "3:0", "7", "1:3:-3", "-1:60", "1:2001"):
             with self.assertRaises(ValueError):
                 capture(text, 2000)
 

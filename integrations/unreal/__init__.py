@@ -5,7 +5,9 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from . import take
+from core.jobs import lock
+
+from . import provenance, take
 
 SOURCE = Path(__file__).with_name("Auteur")
 DEST = Path("Plugins/Auteur")
@@ -43,12 +45,20 @@ def record(args):
     project = host()
     if not (DEST / "Auteur.uplugin").is_file():
         raise ValueError("Run auteur install and build the Editor target first")
-    return take.run(args, project)
+    with lock("gpu"):
+        return take.run(args, project)
 
 
 def repeat(old, out):
     base, meta, _ = old
     cmd = [str(base / "keys.txt"), str(out), "--ticks", str(meta["steps"])]
+    if "builder" in meta:
+        cmd += ["--by", meta["builder"]]
+    if "scenario" in meta:
+        scenario = meta["scenario"]
+        if provenance.setup(scenario["name"])[0] != scenario:
+            raise ValueError("Scenario settings changed since the reference was recorded")
+        cmd += ["--scenario", scenario["name"]]
     if not meta["rendered"]:
         cmd.append("--null")
     if meta.get("depth"):
