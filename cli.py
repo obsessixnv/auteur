@@ -30,7 +30,9 @@ def parser():
     clip.add_argument("--rights", required=True)
     new = sub.add_parser("new-game", help="Create a fresh production workspace")
     new.add_argument("path", type=Path)
-    new.add_argument("--idea", required=True)
+    brief = new.add_mutually_exclusive_group(required=True)
+    brief.add_argument("--idea", help="Short idea to insert into the brief template")
+    brief.add_argument("--idea-file", type=Path, help="Copy a complete UTF-8 text or Markdown brief")
     new.add_argument(
         "--unreal", metavar="MODULE", help="Include blank UE 5.9 C++ project and recorder"
     )
@@ -71,7 +73,7 @@ def main():
         os.chdir(a.project)
         if a.op == "new-game":
             setup = (lambda root: scaffold.generate(root, a.unreal)) if a.unreal else None
-            print(start.create(a.path, a.idea, setup))
+            print(start.create(a.path, a.idea_file if a.idea_file else a.idea, setup))
         elif a.op == "build":
             scaffold.build()
         elif a.op == "lock":

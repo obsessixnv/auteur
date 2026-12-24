@@ -65,7 +65,15 @@ the engine's blank Entry map. Set the real game map in Config/DefaultEngine.ini.
 
 
 def create(path, idea, setup=None):
-    if not idea.strip():
+    if isinstance(idea, Path):
+        if not idea.is_file():
+            raise ValueError(f"Expected a game brief file at {idea}")
+        brief = idea.read_bytes().decode("utf-8")
+        if "\x00" in brief or not brief.lstrip("\ufeff").strip():
+            raise ValueError("Provide a nonempty UTF-8 text or Markdown brief")
+    elif idea.strip():
+        brief = f"# {path.name}\n\n{idea.strip()}\n\n## Player experience\n\n## References and rights\n\n## What must survive changes\n\n## Director decisions\n"
+    else:
         raise ValueError("Provide the core game idea")
     path = path.absolute()
     if path.exists() or path.is_symlink():
@@ -76,7 +84,7 @@ def create(path, idea, setup=None):
         for folder in ("Auteur/Cases", "Design", "Art", "References", "Reports", "Takes"):
             (base / folder).mkdir(parents=True)
         files = {
-            "Auteur/brief.md": f"# {path.name}\n\n{idea.strip()}\n\n## Player experience\n\n## References and rights\n\n## What must survive changes\n\n## Director decisions\n",
+            "Auteur/brief.md": brief,
             "Auteur/plan.json": json.dumps(PLAN, indent=2) + "\n",
             "Design/Owners.md": "# Responsibilities\n\n| Role | Agent | Owned files | Next handoff |\n|---|---|---|---|\n"
             + "".join(f"| {role} | | | |\n" for role in ROLES),
@@ -85,7 +93,7 @@ def create(path, idea, setup=None):
             ".gitignore": "/Saved/\n/Intermediate/\n/Binaries/\n/DerivedDataCache/\n/Plugins/*/Binaries/\n/Plugins/*/Intermediate/\n/Takes/\n/Reports/\n*.blend1\n",
         }
         for name, body in files.items():
-            (base / name).write_text(body, encoding="utf-8")
+            (base / name).write_text(body, encoding="utf-8", newline="")
         if setup:
             setup(base)
         base.rename(path)

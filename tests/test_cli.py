@@ -31,6 +31,24 @@ class Workflow(unittest.TestCase):
         self.assertNotIn("Traceback", p.stderr)
         return p.stdout
 
+    def test_use_complete_brief(self):
+        source = self.game / "my idea.md"
+        data = "# Příběh\r\n\r\n  Keep this spacing.  ".encode()
+        source.write_bytes(data)
+        self.run_cli("new-game", "Fresh", "--unreal", "Fresh", "--idea-file", source.name)
+        self.assertEqual((self.game / "Fresh/Auteur/brief.md").read_bytes(), data)
+        self.assertEqual(source.read_bytes(), data)
+        self.assertTrue((self.game / "Fresh/Fresh.uproject").is_file())
+
+    def test_invalid_brief_leaves_no_project(self):
+        args = ("new-game", "Fresh", "--idea-file", "idea.txt")
+        self.run_cli(*args, code=2)
+        for data in (b"  ", b"\xff", b"\x00"):
+            (self.game / "idea.txt").write_bytes(data)
+            self.run_cli(*args, code=2)
+        self.run_cli(*args, "--idea", "short", code=2)
+        self.assertFalse((self.game / "Fresh").exists())
+
     def test_handoff(self):
         brief = self.game / "Auteur/brief.md"
         brief.write_text("A tenser opening")

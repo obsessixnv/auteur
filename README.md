@@ -18,6 +18,8 @@ cd ../MyGame
 auteur build
 ```
 
+Already have a full brief? Replace `--idea "Describe the player experience here"` with `--idea-file "/path/to/game brief.md"`. Auteur copies the UTF-8 text file unchanged to `Auteur/brief.md`. Later edits are independent.
+
 This creates a blank UE 5.9 C++ project, the recorder plugin, a brief, a production plan and shared instructions for agents. The [production guide](docs/production.md) walks through the first review.
 
 | Question | Command |
